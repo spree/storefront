@@ -97,6 +97,7 @@ interface PaymentSectionProps {
   }) => Promise<Cart | null>;
   /** Resolves true once the order is placed, false when completion failed. */
   onPaymentComplete: (result: PaymentCompleteResult) => Promise<boolean>;
+  onCartChange?: (cart: Cart) => void;
   processing: boolean;
   setProcessing: (processing: boolean) => void;
   onSessionMethodChange?: (isSessionBased: boolean) => void;
@@ -162,6 +163,7 @@ export function PaymentSection({
   fetchStates,
   onUpdateBillingAddress,
   onPaymentComplete,
+  onCartChange,
   processing,
   setProcessing,
   onSessionMethodChange,
@@ -246,6 +248,7 @@ export function PaymentSection({
   const allCardsRef = useRef<SpreeCreditCard[] | null>(null);
   // null = "add new payment method", string = gateway_payment_profile_id
   const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
+  const feeTotal = (cart as unknown as { fee_total?: string }).fee_total;
 
   // ── Payment gateway state (session-based) ───────────────────────────
   // Stores the raw external_data from the Spree PaymentSession.
@@ -336,6 +339,9 @@ export function PaymentSection({
         if (requestId !== sessionRequestIdRef.current) return;
 
         if (result.success && result.session) {
+          if (result.cart) {
+            onCartChange?.(result.cart);
+          }
           const extData = result.session.external_data;
           if (extData && Object.keys(extData).length > 0) {
             // Include external_id so gateway forms can access the
@@ -366,7 +372,7 @@ export function PaymentSection({
         }
       }
     },
-    [adoptSessionId, cart.id, t],
+    [adoptSessionId, cart.id, onCartChange, t],
   );
 
   // Track the cart total so we can recreate the session when it changes
@@ -433,11 +439,35 @@ export function PaymentSection({
     if (initRef.current) return;
     if (!selectedMethod) return;
     if (isZeroAmount) return;
-    if (!isSessionBased) return;
+    if (!isSessionBased) {
+      initRef.current = true;
+      if (
+        selectedMethod.type === "Spree::PaymentMethod::DelhiveryCod" &&
+        parseFloat(feeTotal ?? "0") === 0
+      ) {
+        setLoading(true);
+        createDirectPayment(cart.id, selectedMethod.id)
+          .then((result) => {
+            if (result.success && result.cart) {
+              onCartChange?.(result.cart);
+            }
+          })
+          .finally(() => setLoading(false));
+      }
+      return;
+    }
 
     initRef.current = true;
     initSessionWithSavedCards(selectedMethod);
-  }, [selectedMethod, isSessionBased, initSessionWithSavedCards, isZeroAmount]);
+  }, [
+    selectedMethod,
+    isSessionBased,
+    initSessionWithSavedCards,
+    isZeroAmount,
+    cart.id,
+    feeTotal,
+    onCartChange,
+  ]);
 
   // Moves the live session to `requestedAmount`, in place when the provider
   // allows it. A payment submit waits for the update through amountSyncRef.
@@ -466,6 +496,9 @@ export function PaymentSection({
           if (syncRequestId !== sessionRequestIdRef.current) return false;
           if (!result.success || !result.session) {
             throw new Error("session update rejected");
+          }
+          if (result.cart) {
+            onCartChange?.(result.cart);
           }
           // Providers that can't update in place hand back fresh identifiers;
           // adopting them remounts the form (the `key` changes), which is the
@@ -513,7 +546,7 @@ export function PaymentSection({
       });
       amountSyncRef.current = syncing;
     },
-    [adoptSessionId, cart.id, createSession],
+    [adoptSessionId, cart.id, createSession, onCartChange],
   );
 
   // When the cart total changes, sync the live payment session with the
@@ -603,7 +636,14 @@ export function PaymentSection({
       adoptSessionId(null);
       setGatewayError(null);
       gatewayHandleRef.current = null;
-      setLoading(false);
+      setLoading(true);
+      createDirectPayment(cart.id, newMethod.id)
+        .then((result) => {
+          if (result.success && result.cart) {
+            onCartChange?.(result.cart);
+          }
+        })
+        .finally(() => setLoading(false));
     }
   };
 
@@ -1005,6 +1045,9 @@ export function PaymentSection({
               setProcessing(false);
               return { error: msg };
             }
+            if (paymentResult.cart) {
+              onCartChange?.(paymentResult.cart);
+            }
 
             await onPaymentComplete({ type: "direct" });
             return {};
@@ -1031,6 +1074,7 @@ export function PaymentSection({
       syncSessionAmount,
       stopForNewTotal,
       onPaymentComplete,
+      onCartChange,
       cart.id,
       setProcessing,
       t,
