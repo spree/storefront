@@ -41,7 +41,6 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useCountryStates } from "@/hooks/useCountryStates";
 import { getCreditCards } from "@/lib/data/credit-cards";
 import {
-  applyStoreCredit,
   createCheckoutPaymentSession,
   createDirectPayment,
   getCheckoutPaymentSession,
@@ -60,6 +59,15 @@ import {
   paypalClientId,
   resolveGatewayId,
 } from "@/lib/utils/payment-gateway";
+
+/**
+ * Store credit is a balance, not a way to pay: the API hands it back among the
+ * cart's payment methods, but it has to be drawn through the store-credits
+ * endpoint and only lowers `amount_due`. Keep it out of the selector.
+ */
+function isSelectablePaymentMethod(method: PaymentMethod): boolean {
+  return method.type !== "store_credit";
+}
 
 export type PaymentCompleteResult =
   | { type: "session"; sessionId: string; sessionResult?: string }
@@ -82,7 +90,6 @@ interface PaymentSectionProps {
   }) => Promise<Cart | null>;
   /** Resolves true once the order is placed, false when completion failed. */
   onPaymentComplete: (result: PaymentCompleteResult) => Promise<boolean>;
-  onCartUpdate?: (cart: Cart) => void;
   processing: boolean;
   setProcessing: (processing: boolean) => void;
   onSessionMethodChange?: (isSessionBased: boolean) => void;
@@ -148,7 +155,6 @@ export function PaymentSection({
   fetchStates,
   onUpdateBillingAddress,
   onPaymentComplete,
-  onCartUpdate,
   processing,
   setProcessing,
   onSessionMethodChange,
@@ -159,7 +165,13 @@ export function PaymentSection({
   const t = useTranslations("checkout");
 
   // ── Payment methods from Spree ──────────────────────────────────────
-  const paymentMethods = cart.payment_methods ?? [];
+  // Store credit is never selectable here. Spree returns it among the cart's
+  // payment methods, but it reduces `amount_due` instead of settling the order
+  // and is drawn through its own endpoint — StoreCreditSection owns it.
+  const paymentMethods = useMemo(
+    () => (cart.payment_methods ?? []).filter(isSelectablePaymentMethod),
+    [cart.payment_methods],
+  );
   const hasMultipleMethods = paymentMethods.length > 1;
 
   // Default to the first method; fall back if the stored ID becomes stale
@@ -171,6 +183,12 @@ export function PaymentSection({
     paymentMethods.find((pm) => pm.id === selectedMethodId) ??
     paymentMethods[0];
   const effectiveSelectedMethodId = selectedMethod?.id ?? "";
+  // What is actually left to collect — the cart total less anything already
+  // settled by store credit or a gift card. `amount_due` is the authority
+  // here, not `covered_by_store_credit`: the latter answers "does the customer
+  // hold enough credit", which is true before any of it is drawn and would
+  // hide the selector on an unpaid order.
+  //
   // Zero-amount check. A null amount (money fields are nullable for
   // prices-hidden guests) must NOT read as zero — that would complete
   // checkout with no payment. Only a real numeric 0 is a free order;
@@ -183,9 +201,12 @@ export function PaymentSection({
   }, [rawAmountDue]);
   const amountDue =
     rawAmountDue == null ? Number.NaN : parseFloat(rawAmountDue);
+  // Free orders and orders whose balance store credit (or a gift card) already
+  // wiped out alike: nothing to pay, so no payment method is offered at all.
   const isZeroAmount = Number.isFinite(amountDue) && amountDue === 0;
+  const hasStoreCredit = parseFloat(cart.store_credit_total ?? "0") > 0;
 
-  // Free orders are always treated as non-session (no payment needed)
+  // Nothing-to-pay orders are always treated as non-session (no payment needed)
   const isSessionBased =
     !isZeroAmount && (selectedMethod?.session_required ?? false);
 
@@ -354,7 +375,9 @@ export function PaymentSection({
     [adoptSessionId, cart.id, t],
   );
 
-  // Track the cart total so we can recreate the session when it changes
+  // Track the amount left to collect so we can resync the session when it
+  // changes — shipping and store credit both move it, the latter without
+  // touching the cart total.
   const lastTotalRef = useRef<string | null>(null);
   const selectedCardRef = useRef<string | null>(null);
   // The last of the amount updates in flight, resolving true once the current
@@ -500,7 +523,7 @@ export function PaymentSection({
     [adoptSessionId, cart.id, createSession],
   );
 
-  // When the cart total changes, sync the live payment session with the
+  // When the amount due changes, sync the live payment session with the
   // provider in place. Recreating it instead would unmount the gateway form
   // (fresh session ⇒ new client secret ⇒ new `key`) and silently wipe
   // whatever the customer already typed — e.g. when a shipping-rate save
@@ -952,37 +975,6 @@ export function PaymentSection({
               return {};
             }
 
-            // Store credit is drawn through its own endpoint, which returns the
-            // cart: a balance spread over several credits takes more than one
-            // payment, so there is no single payment to create.
-            if (selectedMethod.type === "store_credit") {
-              const creditResult = await applyStoreCredit(cart.id);
-              if (!creditResult.success) {
-                const msg = creditResult.error || t("failedToApplyStoreCredit");
-                setGatewayError(msg);
-                setProcessing(false);
-                return { error: msg };
-              }
-
-              // The credit is applied either way, so the parent's cart is now
-              // stale — hand it the new totals before deciding what to do.
-              onCartUpdate?.(creditResult.cart);
-
-              // Credit covering only part of the order leaves a balance for
-              // another method. What was applied stands.
-              if (!creditResult.cart.covered_by_store_credit) {
-                const msg = t("storeCreditPartiallyCovers", {
-                  amount: creditResult.cart.display_amount_due ?? "",
-                });
-                setGatewayError(msg);
-                setProcessing(false);
-                return { error: msg };
-              }
-
-              await onPaymentComplete({ type: "direct" });
-              return {};
-            }
-
             // Direct payment flow (Check, Cash on Delivery, etc.)
             const paymentResult = await createDirectPayment(
               cart.id,
@@ -1020,7 +1012,6 @@ export function PaymentSection({
       syncSessionAmount,
       stopForNewTotal,
       onPaymentComplete,
-      onCartUpdate,
       cart.id,
       setProcessing,
       t,
@@ -1029,13 +1020,13 @@ export function PaymentSection({
 
   const isAddingNew = selectedCardId === null;
 
-  // ── Zero amount: no payment required ────────────────────────────────
+  // ── Nothing left to collect: no method selector at all ──────────────
+  // Free orders, and orders whose amount due was wiped out by store credit or
+  // a gift card.
   if (isZeroAmount) {
     return (
       <div>
-        <h2 className="text-lg font-bold text-gray-900">
-          {t("paymentMethod")}
-        </h2>
+        <h2 className="text-lg font-bold text-gray-900">{t("payment")}</h2>
         {totalNotice && (
           <div className="mt-2 rounded-sm border border-red-300 bg-red-50 px-4 py-3">
             <p className="text-sm text-red-700 flex items-center gap-2">
@@ -1049,7 +1040,11 @@ export function PaymentSection({
             className="w-8 h-8 text-gray-300 mx-auto mb-2"
             strokeWidth={1.5}
           />
-          <p className="text-sm text-gray-600">{t("noPaymentRequired")}</p>
+          <p className="text-sm text-gray-600">
+            {hasStoreCredit
+              ? t("coveredByStoreCredit")
+              : t("noPaymentRequired")}
+          </p>
         </div>
 
         {/* Billing address */}
