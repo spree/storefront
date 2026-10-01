@@ -4,6 +4,7 @@ import { type Ref, useImperativeHandle } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { submitPayment } = vi.hoisted(() => ({ submitPayment: vi.fn() }));
+const mockAutoSaves: Promise<{ error?: string }>[] = [];
 
 vi.mock("next-intl", () => ({
   useLocale: () => "en",
@@ -38,7 +39,7 @@ vi.mock("@/components/checkout/AddressSection", () => ({
     <input
       aria-label="address"
       onBlur={() => {
-        void onAutoSave({ email: "buyer@example.com" });
+        mockAutoSaves.push(onAutoSave({ email: "buyer@example.com" }));
       }}
     />
   ),
@@ -163,6 +164,7 @@ async function pressPlaceOrder({ leavingAddress = false } = {}) {
 describe("CheckoutPageContent Place Order delivery", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockAutoSaves.length = 0;
     Element.prototype.scrollIntoView = vi.fn();
   });
 
@@ -214,6 +216,31 @@ describe("CheckoutPageContent Place Order delivery", () => {
     } as SaveResult);
 
     await pressPlaceOrder({ leavingAddress: true });
+
+    expect(submitPayment).not.toHaveBeenCalled();
+    expect(mockGetCheckoutOrder).not.toHaveBeenCalled();
+    expect(screen.getByText("Postal code is invalid")).toBeInTheDocument();
+  });
+
+  it("stops when the address save fails before the button is released", async () => {
+    renderCheckout(buildCart([standard]));
+    mockUpdateOrderAddresses.mockResolvedValue({
+      success: false,
+      error: "Postal code is invalid",
+    } as SaveResult);
+    mockGetCheckoutOrder.mockResolvedValue(buildCart([standard]));
+    const button = screen.getByRole("button", { name: "payNow" });
+
+    await act(async () => {
+      fireEvent.pointerDown(button, { button: 0 });
+      fireEvent.blur(screen.getByLabelText("address"));
+    });
+    await expect(mockAutoSaves[0]).resolves.toEqual({
+      error: "Postal code is invalid",
+    });
+    await act(async () => {
+      fireEvent.click(button);
+    });
 
     expect(submitPayment).not.toHaveBeenCalled();
     expect(mockGetCheckoutOrder).not.toHaveBeenCalled();

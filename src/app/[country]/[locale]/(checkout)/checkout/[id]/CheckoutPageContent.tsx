@@ -256,9 +256,10 @@ function CheckoutPageContentInner({
   // What was on screen when Place Order was pressed. Taken on pointerdown,
   // which fires before the address block's blur save can re-render the cart.
   const shownCartRef = useRef<Cart | null>(null);
-  const pendingAddressSaveRef = useRef<Promise<{ error?: string }> | null>(
-    null,
-  );
+  // The latest address save, resolving to its error if it failed. Kept until
+  // the next save replaces it, so a failure that settles before the buyer
+  // releases Place Order still stops the order.
+  const lastAddressSaveRef = useRef<Promise<{ error?: string }> | null>(null);
 
   // Handle code application (discount code or gift card — single input field)
   const handleApplyCode = useCallback(async (code: string) => {
@@ -534,12 +535,8 @@ function CheckoutPageContentInner({
         }
       })();
 
-      pendingAddressSaveRef.current = save;
-      const result = await save;
-      if (pendingAddressSaveRef.current === save) {
-        pendingAddressSaveRef.current = null;
-      }
-      return result;
+      lastAddressSaveRef.current = save;
+      return save;
     },
     [startKlaviyoCheckout],
   );
@@ -840,9 +837,13 @@ function CheckoutPageContentInner({
     // The press may have started an address save by moving focus out of the
     // address block. Wait for it rather than count on Next.js running server
     // actions one at a time, and stop if it failed: the cart still holds the
-    // old address, and its error is already on screen.
-    const addressSave = pendingAddressSaveRef.current;
-    if (addressSave && (await addressSave).error) return;
+    // old address. The error is shown again because it may have settled
+    // before this handler cleared the banner.
+    const addressSave = await lastAddressSaveRef.current;
+    if (addressSave?.error) {
+      setError(addressSave.error);
+      return;
+    }
 
     // The typed reference may not have reached the cart yet, so write it
     // before the cart is re-read. A failed write stops the checkout: the order
