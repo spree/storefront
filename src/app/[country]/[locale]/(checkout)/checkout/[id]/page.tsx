@@ -2,7 +2,7 @@ import type { Address, Cart, Country } from "@spree/sdk";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { getCheckoutOrder } from "@/lib/data/checkout";
+import { getCheckoutOrder, getCheckoutOrderFields } from "@/lib/data/checkout";
 import {
   adoptSoleStandingCompany,
   getCartAddresses,
@@ -10,6 +10,7 @@ import {
 import { isAuthenticated as checkAuth } from "@/lib/data/cookies";
 import { getCountry } from "@/lib/data/countries";
 import { getMarketCountries, resolveMarket } from "@/lib/data/markets";
+import type { CheckoutOrderFields } from "@/types/custom-fields";
 
 import { CheckoutPageContent } from "./CheckoutPageContent";
 
@@ -20,6 +21,8 @@ export interface CheckoutInitialData {
   /** Everything the cart accepts — the buyer's own book plus the sites of the
    * company the purchase is for, each naming the book it came out of. */
   selectableAddresses: Address[];
+  /** The order fields shoppers fill in, and what the cart holds for them. */
+  orderFields: CheckoutOrderFields;
 }
 
 interface CheckoutPageProps {
@@ -60,8 +63,14 @@ async function CheckoutDataLoader({ params }: CheckoutPageProps) {
   // Which addresses checkout may offer depends on who the purchase is for, so
   // the cart is asked rather than the books fetched beside it. Guests keep no
   // book and the call needs an account, so skip it for them.
-  const selectableAddresses =
-    authStatus && cartData ? await getCartAddresses(cartData.id) : [];
+  // The order fields read the cart again for their values, so after the
+  // company is settled rather than beside it.
+  const [selectableAddresses, orderFields] = cartData
+    ? await Promise.all([
+        authStatus ? getCartAddresses(cartData.id) : [],
+        getCheckoutOrderFields(cartData.id),
+      ])
+    : [[], { definitions: [], values: {} }];
 
   const countriesData = market
     ? await getMarketCountries(market.id).catch(() => ({
@@ -82,6 +91,7 @@ async function CheckoutDataLoader({ params }: CheckoutPageProps) {
         countries: countriesData.data,
         isAuthenticated: authStatus,
         selectableAddresses,
+        orderFields,
       }
     : null;
 
