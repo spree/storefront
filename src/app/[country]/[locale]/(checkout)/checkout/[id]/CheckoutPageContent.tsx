@@ -24,6 +24,11 @@ import {
 import { AddressSection } from "@/components/checkout/AddressSection";
 import { DeliveryMethodSection } from "@/components/checkout/DeliveryMethodSection";
 import {
+  type OrderFieldsSaveResult,
+  OrderFieldsSection,
+  type OrderFieldsSectionHandle,
+} from "@/components/checkout/OrderFieldsSection";
+import {
   billingFollowsShipping,
   type PaymentCompleteResult,
   PaymentSection,
@@ -52,9 +57,11 @@ import { updateAddress } from "@/lib/data/addresses";
 import {
   applyCode,
   getCheckoutOrder,
+  getCheckoutOrderFields,
   removeDiscountCode,
   removeGiftCard,
   selectDeliveryRate,
+  updateCartCustomFields,
   updateCartPoNumber,
   updateOrderAddresses,
 } from "@/lib/data/checkout";
@@ -69,7 +76,15 @@ import {
   completeCheckoutOrder,
   completeCheckoutPaymentSession,
 } from "@/lib/data/payment";
+import {
+  CUSTOM_FIELD_REQUIRED,
+  isPaymentRequirement,
+} from "@/lib/utils/custom-fields";
 import { extractBasePath } from "@/lib/utils/path";
+import type {
+  CheckoutOrderFields,
+  CustomFieldEntry,
+} from "@/types/custom-fields";
 import { CheckoutSidebar } from "./CheckoutSidebar";
 import type { CheckoutInitialData } from "./page";
 
@@ -92,6 +107,8 @@ const ExpressCheckoutButton = dynamic(
 // shipping, etc.) that update local `cart` but not `contextCart`, and
 // we don't want those legitimate divergences to trigger an overwrite.
 // Line items don't change from checkout-page mutations.
+const NO_ORDER_FIELDS: CheckoutOrderFields = { definitions: [], values: {} };
+
 function cartItemsFingerprint(cart: Cart | null): string {
   if (!cart) return "";
   return (cart.items ?? []).map((i) => `${i.id}:${i.quantity}`).join(",");
@@ -144,6 +161,13 @@ function CheckoutPageContentInner({
   const [sectionErrors, setSectionErrors] = useState<Record<string, string[]>>(
     {},
   );
+  const [orderFields, setOrderFields] = useState<CheckoutOrderFields>(
+    initialData?.orderFields ?? NO_ORDER_FIELDS,
+  );
+  // Unmet required order fields by `full_key`, from the last Pay Now.
+  const [orderFieldErrors, setOrderFieldErrors] = useState<
+    Record<string, string[]>
+  >({});
   const [policyConsent, setPolicyConsent] = useState(false);
   const [policyError, setPolicyError] = useState(false);
   const [isSessionPayment, setIsSessionPayment] = useState(true);
@@ -178,6 +202,7 @@ function CheckoutPageContentInner({
   );
   const paymentRef = useRef<PaymentSectionHandle>(null);
   const purchaseOrderRef = useRef<PurchaseOrderSectionHandle>(null);
+  const orderFieldsRef = useRef<OrderFieldsSectionHandle>(null);
   // "Same as shipping address", as the payment section last reported it; null
   // until it mounts, when the cart's own addresses decide.
   const billingFollowsShippingRef = useRef<boolean | null>(null);
@@ -302,7 +327,11 @@ function CheckoutPageContentInner({
         return;
       }
 
+      // Read after the cart, which it reads again for the saved values.
+      const fields = await getCheckoutOrderFields(cartData.id);
+
       setCart(cartData);
+      setOrderFields(fields);
       setCountries(countriesData.data);
       setSelectableAddresses(addresses);
       setIsAuthenticated(authStatus);
@@ -489,6 +518,35 @@ function CheckoutPageContentInner({
       } catch {
         setError(tRef.current("failedToSavePoNumber"));
         return false;
+      }
+    },
+    [],
+  );
+
+  // Handle the shopper-filled order fields. Written on blur (or at once for a
+  // checkbox or a choice), and once more at Pay Now for anything still unsaved.
+  const handleSaveOrderFields = useCallback(
+    async (entries: CustomFieldEntry[]): Promise<OrderFieldsSaveResult> => {
+      const currentOrder = cartRef.current;
+      if (!currentOrder) return { success: false, fieldErrors: {} };
+
+      setError(null);
+
+      try {
+        const result = await updateCartCustomFields(currentOrder.id, entries);
+        if (!result.success) {
+          // A refusal naming fields is shown next to them; anything else has
+          // nowhere better to go than the banner.
+          if (Object.keys(result.fieldErrors).length === 0) {
+            setError(result.error || tRef.current("failedToSaveOrderDetails"));
+          }
+          return { success: false, fieldErrors: result.fieldErrors };
+        }
+        setCart(result.cart);
+        return { success: true };
+      } catch {
+        setError(tRef.current("failedToSaveOrderDetails"));
+        return { success: false, fieldErrors: {} };
       }
     },
     [],
@@ -698,6 +756,7 @@ function CheckoutPageContentInner({
     if (!cart) return;
 
     setSectionErrors({});
+    setOrderFieldErrors({});
     setError(null);
 
     if (!isAuthenticated && !policyConsent) {
@@ -715,6 +774,13 @@ function CheckoutPageContentInner({
     // would otherwise be placed with the reference the buyer was replacing, or
     // none at all, which no requirement would catch.
     if ((await purchaseOrderRef.current?.flush()) === false) return;
+
+    // Likewise the order fields: what is typed has to be on the cart before
+    // its requirements are read, and a refused value stops the payment.
+    if ((await orderFieldsRef.current?.flush()) === false) {
+      scrollToSection("order-fields");
+      return;
+    }
 
     // A signed-in customer's email sits in a locked field that never blurs, so
     // it reaches the cart only alongside an address save. When nothing has
@@ -746,16 +812,36 @@ function CheckoutPageContentInner({
     }
     setCart(freshOrder);
 
-    // Check requirements — skip "payment" since we handle that via
-    // the PaymentSection imperative submit (payment is created at confirmation time)
+    // Check requirements — skip only the payment itself, which the
+    // PaymentSection imperative submit takes (the payment is created at
+    // confirmation time). Everything else, including what the server files
+    // under the payment step such as required order fields, must be met
+    // before the card is charged: completion refuses the order otherwise,
+    // leaving the payment taken.
     const prePaymentReqs = (freshOrder.requirements || []).filter(
-      (req) => req.step !== "payment",
+      (req) => !isPaymentRequirement(req),
     );
 
     if (prePaymentReqs.length > 0) {
       const errorsBySection: Record<string, string[]> = {};
+      const errorsByOrderField: Record<string, string[]> = {};
+      const orderFieldKeys = new Set(
+        orderFields.definitions.map((definition) => definition.full_key),
+      );
 
       for (const req of prePaymentReqs) {
+        if (
+          req.code === CUSTOM_FIELD_REQUIRED &&
+          orderFieldKeys.has(req.field)
+        ) {
+          errorsByOrderField[req.field] = [
+            ...(errorsByOrderField[req.field] ?? []),
+            req.message,
+          ];
+          errorsBySection["order-fields"] ??= [];
+          continue;
+        }
+
         // Map requirement steps to section IDs.
         const sectionId =
           req.field === "po_number" && freshOrder.po_number_required
@@ -772,13 +858,20 @@ function CheckoutPageContentInner({
       }
 
       setSectionErrors(errorsBySection);
+      setOrderFieldErrors(errorsByOrderField);
 
-      // Scroll to first error section
-      const firstSection = Object.keys(errorsBySection)[0];
-      const el = document.getElementById(`checkout-section-${firstSection}`);
-      if (el) {
-        el.scrollIntoView({ behavior: "smooth", block: "start" });
-      }
+      // A requirement this page has no section for (the cart step's, for
+      // one) still has to be read somewhere, or Pay Now would do nothing
+      // visible.
+      const unplaced = Object.entries(errorsBySection)
+        .filter(
+          ([sectionId]) =>
+            !document.getElementById(`checkout-section-${sectionId}`),
+        )
+        .flatMap(([, messages]) => messages);
+      if (unplaced.length > 0) setError(unplaced.join(" "));
+
+      scrollToSection(Object.keys(errorsBySection)[0]);
 
       return;
     }
@@ -793,6 +886,13 @@ function CheckoutPageContentInner({
     await paymentRef.current.submit();
     // PaymentSection handles setProcessing(false) on error internally
   };
+
+  function scrollToSection(sectionId: string | undefined) {
+    if (!sectionId) return;
+    document
+      .getElementById(`checkout-section-${sectionId}`)
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 
   // Loading state — only shown when no initial data (client-side navigation).
   // When initialData is provided (SSR), skip the authLoading check since
@@ -945,6 +1045,21 @@ function CheckoutPageContentInner({
             errors={sectionErrors.shipping}
           />
         </div>
+
+        {/* Order fields the merchant asks shoppers to fill in */}
+        {orderFields.definitions.length > 0 && (
+          <div id="checkout-section-order-fields" className="mt-6">
+            <OrderFieldsSection
+              key={cart.id}
+              ref={orderFieldsRef}
+              definitions={orderFields.definitions}
+              initialValues={orderFields.values}
+              onSave={handleSaveOrderFields}
+              processing={processing}
+              errors={orderFieldErrors}
+            />
+          </div>
+        )}
 
         {/* Payment */}
         <div id="checkout-section-payment" className="mt-6">
