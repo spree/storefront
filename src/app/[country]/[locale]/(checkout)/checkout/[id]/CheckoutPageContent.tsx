@@ -89,6 +89,8 @@ const ExpressCheckoutButton = dynamic(
   { ssr: false },
 );
 
+const NO_ORDER_FIELDS: CheckoutOrderFields = { definitions: [], values: {} };
+
 // Fingerprint of line-item state only. Used to detect when CartContext
 // has a different set of line items than our local checkout cart —
 // happens when Next's router cache restores a prior /checkout/[id] view
@@ -100,8 +102,6 @@ const ExpressCheckoutButton = dynamic(
 // shipping, etc.) that update local `cart` but not `contextCart`, and
 // we don't want those legitimate divergences to trigger an overwrite.
 // Line items don't change from checkout-page mutations.
-const NO_ORDER_FIELDS: CheckoutOrderFields = { definitions: [], values: {} };
-
 function cartItemsFingerprint(cart: Cart | null): string {
   if (!cart) return "";
   return (cart.items ?? []).map((i) => `${i.id}:${i.quantity}`).join(",");
@@ -770,9 +770,13 @@ function CheckoutPageContentInner({
             !document.getElementById(`checkout-section-${sectionId}`),
         )
         .flatMap(([, messages]) => messages);
-      if (unplaced.length > 0) setError(unplaced.join(" "));
-
-      scrollToSection(Object.keys(errorsBySection)[0]);
+      if (unplaced.length > 0) {
+        // The banner sits above every section, so bring it into view.
+        setError(unplaced.join(" "));
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } else {
+        scrollToSection(Object.keys(errorsBySection)[0]);
+      }
 
       return;
     }
@@ -788,7 +792,7 @@ function CheckoutPageContentInner({
     // PaymentSection handles setProcessing(false) on error internally
   };
 
-  function scrollToSection(sectionId: string | undefined) {
+  function scrollToSection(sectionId: string | undefined): void {
     if (!sectionId) return;
     document
       .getElementById(`checkout-section-${sectionId}`)

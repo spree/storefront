@@ -67,7 +67,7 @@ export function toFieldValue(
 
 /** The field's value as the API takes it. */
 export function toApiValue(
-  definition: CustomFieldDefinition,
+  _definition: CustomFieldDefinition,
   value: CustomFieldValue,
 ): CustomFieldValue {
   if (typeof value === "string") {

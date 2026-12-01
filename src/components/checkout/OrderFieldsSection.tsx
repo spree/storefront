@@ -77,7 +77,7 @@ export function OrderFieldsSection({
   onSave,
   processing,
   errors,
-}: OrderFieldsSectionProps) {
+}: OrderFieldsSectionProps): ReactNode {
   const t = useTranslations("checkout");
   const tc = useTranslations("common");
 
@@ -244,7 +244,7 @@ function OrderField({
   onChange,
   onCommit,
   onBlur,
-}: OrderFieldProps) {
+}: OrderFieldProps): ReactNode {
   const t = useTranslations("checkout");
   const id = `order-field-${definition.id}`;
   const errorId = `${id}-errors`;
