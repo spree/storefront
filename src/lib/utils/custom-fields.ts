@@ -59,10 +59,9 @@ export function toFieldValue(
     if (Array.isArray(raw)) return raw.map(String);
     return raw == null || raw === "" ? [] : [String(raw)];
   }
+  // A date-time stays the stored instant: this runs on the server, which
+  // does not know the shopper's time zone. The input converts it on render.
   if (raw == null) return "";
-  if (definition.field_type === "date_time") {
-    return toDateTimeLocal(String(raw));
-  }
   return String(raw);
 }
 
@@ -73,9 +72,6 @@ export function toApiValue(
 ): CustomFieldValue {
   if (typeof value === "string") {
     const trimmed = value.trim();
-    if (definition.field_type === "date_time" && trimmed) {
-      return fromDateTimeLocal(trimmed);
-    }
     // Whitespace alone is no answer, so it clears the field instead of
     // filling a required one.
     return trimmed === "" ? "" : value;

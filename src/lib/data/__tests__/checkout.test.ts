@@ -267,7 +267,7 @@ describe("checkout server actions", () => {
         "/custom_field_definitions",
         expect.objectContaining({
           locale: "en",
-          params: { "q[resource_type_eq]": "order", limit: 100 },
+          params: { "q[resource_type_eq]": "order", limit: 100, page: 1 },
         }),
       );
       expect(mockClient.request).toHaveBeenCalledWith(
@@ -282,6 +282,41 @@ describe("checkout server actions", () => {
         definitions: [giftMessage],
         values: { "checkout.gift_message": "Love you" },
       });
+    });
+
+    it("reads every page of order fields", async () => {
+      const deliveryNote = {
+        ...giftMessage,
+        id: "cfdef_3",
+        full_key: "checkout.delivery_note",
+      };
+      mockClient.request.mockImplementation(
+        (
+          _method: string,
+          path: string,
+          options: { params?: { page?: number } },
+        ) =>
+          Promise.resolve(
+            path === "/custom_field_definitions"
+              ? {
+                  data:
+                    options.params?.page === 2 ? [deliveryNote] : [giftMessage],
+                  meta: { pages: 2 },
+                }
+              : { custom_fields: [] },
+          ),
+      );
+
+      const result = await getCheckoutOrderFields("order-1");
+
+      expect(mockClient.request).toHaveBeenCalledWith(
+        "GET",
+        "/custom_field_definitions",
+        expect.objectContaining({
+          params: { "q[resource_type_eq]": "order", limit: 100, page: 2 },
+        }),
+      );
+      expect(result.definitions).toEqual([giftMessage, deliveryNote]);
     });
 
     it("reads no cart for a store that asks for nothing", async () => {
