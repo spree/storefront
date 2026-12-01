@@ -220,13 +220,21 @@ export async function getCheckoutOrderFields(
   const client = getClientForSurface(surface);
 
   const definitions = await withFallback(async () => {
-    const response = await client.request<
-      PaginatedResponse<CustomFieldDefinition>
-    >("GET", "/custom_field_definitions", {
-      ...(await getLocaleOptions()),
-      params: { "q[resource_type_eq]": "order", limit: 100 },
-    });
-    return response.data.filter(isFillableField);
+    const localeOptions = await getLocaleOptions();
+    const all: CustomFieldDefinition[] = [];
+    // Every page, so a required field past the first is still asked for.
+    for (let page = 1; ; page++) {
+      const response = await client.request<
+        PaginatedResponse<CustomFieldDefinition>
+      >("GET", "/custom_field_definitions", {
+        ...localeOptions,
+        params: { "q[resource_type_eq]": "order", limit: 100, page },
+      });
+      all.push(...response.data);
+      if (response.data.length === 0 || page >= (response.meta?.pages ?? 1))
+        break;
+    }
+    return all.filter(isFillableField);
   }, [] as CustomFieldDefinition[]);
 
   if (definitions.length === 0) return { definitions, values: {} };

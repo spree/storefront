@@ -9,6 +9,7 @@ import {
   useImperativeHandle,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -19,8 +20,10 @@ import {
 } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import {
+  fromDateTimeLocal,
   isFilled,
   toApiValue,
+  toDateTimeLocal,
   valueSignature,
 } from "@/lib/utils/custom-fields";
 import type {
@@ -28,6 +31,12 @@ import type {
   CustomFieldEntry,
   CustomFieldValue,
 } from "@/types/custom-fields";
+
+// What a field's saved value reads as after a write whose outcome is unknown:
+// it matches no value, so the next save sends that field again.
+const UNKNOWN_SAVED = "\u0000unknown";
+
+const subscribeNever = () => () => {};
 
 export interface OrderFieldsSectionHandle {
   /**
@@ -119,12 +128,32 @@ export function OrderFieldsSection({
             })),
           );
           if (!result.success) {
-            setRefused((current) => ({ ...current, ...result.fieldErrors }));
+            // The write may have reached the cart even though it failed, so
+            // what the cart holds for these fields is unknown: the next save
+            // sends them again, even when they read as before.
+            const refusedNow: Record<string, string[]> = {};
+            for (const { definition, value } of sent) {
+              const key = definition.full_key;
+              savedRef.current[key] = UNKNOWN_SAVED;
+              // A refusal is for the value sent, not one typed since.
+              if (
+                result.fieldErrors[key] &&
+                valueSignature(valuesRef.current[key]) === valueSignature(value)
+              ) {
+                refusedNow[key] = result.fieldErrors[key];
+              }
+            }
+            setRefused((current) => ({ ...current, ...refusedNow }));
             return false;
           }
           for (const { definition, value } of sent) {
             savedRef.current[definition.full_key] = valueSignature(value);
           }
+          setRefused((current) => {
+            const next = { ...current };
+            for (const { definition } of sent) delete next[definition.full_key];
+            return next;
+          });
           dirty = pending();
         }
         return true;
@@ -229,6 +258,21 @@ function OrderField({
     ? definition.label
     : t("optionalField", { label: definition.label });
   const text = typeof value === "string" ? value : "";
+  // A date-time is held as the stored instant and shown in the shopper's time
+  // zone, which only the browser knows — so the server renders it empty.
+  const hydrated = useSyncExternalStore(
+    subscribeNever,
+    () => true,
+    () => false,
+  );
+  const isDateTime = definition.field_type === "date_time";
+  const shown = isDateTime
+    ? hydrated && text
+      ? toDateTimeLocal(text)
+      : ""
+    : text;
+  const typed = (next: string) =>
+    onChange(isDateTime ? fromDateTimeLocal(next) : next);
 
   const errorList = invalid && (
     <div id={errorId} className="mt-1.5">
@@ -362,8 +406,8 @@ function OrderField({
           type={inputType}
           inputMode={inputType === "number" ? "decimal" : undefined}
           step={inputType === "number" ? "any" : undefined}
-          value={text}
-          onChange={(e) => onChange(e.target.value)}
+          value={shown}
+          onChange={(e) => typed(e.target.value)}
           onBlur={onBlur}
           disabled={disabled}
           required={required}

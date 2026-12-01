@@ -236,4 +236,80 @@ describe("OrderFieldsSection", () => {
       screen.queryByText("Gift message is too long"),
     ).not.toBeInTheDocument();
   });
+
+  it("sends a field again after a failed write, even when it reads as before", async () => {
+    const user = userEvent.setup();
+    const onSave = vi
+      .fn()
+      .mockResolvedValueOnce({ success: false, fieldErrors: {} })
+      .mockResolvedValue({ success: true });
+    const ref = createRef<OrderFieldsSectionHandle>();
+    render(
+      <OrderFieldsSection
+        ref={ref}
+        definitions={[giftMessage]}
+        initialValues={{ "checkout.gift_message": "Hi" }}
+        onSave={onSave}
+      />,
+    );
+
+    const input = screen.getByLabelText("Gift message");
+    await user.type(input, "!");
+    let flushed: boolean | undefined;
+    await act(async () => {
+      flushed = await ref.current?.flush();
+    });
+    expect(flushed).toBe(false);
+
+    // Back to what was last confirmed: the failed write may still have
+    // reached the cart, so it is sent again.
+    await user.clear(input);
+    await user.type(input, "Hi");
+    await act(async () => {
+      flushed = await ref.current?.flush();
+    });
+    expect(flushed).toBe(true);
+    expect(onSave).toHaveBeenLastCalledWith([
+      { key: "checkout.gift_message", value: "Hi" },
+    ]);
+  });
+
+  it("shows a stored date-time in the shopper's time zone and saves the instant", async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn().mockResolvedValue({ success: true });
+    const ref = createRef<OrderFieldsSectionHandle>();
+    const deliverAt: CustomFieldDefinition = {
+      ...giftMessage,
+      id: "cfdef_at",
+      key: "deliver_at",
+      full_key: "checkout.deliver_at",
+      label: "Deliver at",
+      field_type: "date_time",
+      validations: { ...giftMessage.validations, max: null },
+    };
+    const stored = new Date("2026-12-24T18:30").toISOString();
+    render(
+      <OrderFieldsSection
+        ref={ref}
+        definitions={[deliverAt]}
+        initialValues={{ "checkout.deliver_at": stored }}
+        onSave={onSave}
+      />,
+    );
+
+    const input = screen.getByLabelText("Deliver at");
+    expect(input).toHaveValue("2026-12-24T18:30");
+
+    await user.clear(input);
+    await user.type(input, "2026-12-24T18:31");
+    await act(async () => {
+      await ref.current?.flush();
+    });
+    expect(onSave).toHaveBeenLastCalledWith([
+      {
+        key: "checkout.deliver_at",
+        value: new Date("2026-12-24T18:31").toISOString(),
+      },
+    ]);
+  });
 });

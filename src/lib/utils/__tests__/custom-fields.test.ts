@@ -2,10 +2,12 @@ import type { Cart } from "@spree/sdk";
 import { describe, expect, it } from "vitest";
 import {
   awaitsShopperFields,
+  fromDateTimeLocal,
   isFillableField,
   isFilled,
   isPaymentRequirement,
   toApiValue,
+  toDateTimeLocal,
   toFieldValue,
   valueSignature,
 } from "@/lib/utils/custom-fields";
@@ -120,11 +122,17 @@ describe("toFieldValue", () => {
     expect(toFieldValue(definition("short_text"), null)).toBe("");
   });
 
+  it("keeps a stored date-time as the instant, for the browser to convert", () => {
+    const stored = "2026-12-24T18:30:00Z";
+    expect(toFieldValue(definition("date_time"), stored)).toBe(stored);
+  });
+
   it("round-trips a date-time through the shopper's time zone", () => {
     const local = "2026-12-24T18:30";
-    const stored = toApiValue(definition("date_time"), local);
+    const stored = fromDateTimeLocal(local);
     expect(stored).toBe(new Date(local).toISOString());
-    expect(toFieldValue(definition("date_time"), stored)).toBe(local);
+    expect(toApiValue(definition("date_time"), stored)).toBe(stored);
+    expect(toDateTimeLocal(stored)).toBe(local);
   });
 });
 
