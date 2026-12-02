@@ -1,6 +1,6 @@
 # Next.js Spree Storefront
 
-Instructions for coding agents working on this storefront. This is the only instruction file: every agent reads `AGENTS.md`.
+Instructions for coding agents working on this storefront. This is the only agent instruction file in the repository. A tool that does not read `AGENTS.md` on its own needs to be pointed at it.
 
 ## Project Overview
 
@@ -77,9 +77,9 @@ useEffect(() => {
 // ✅ Good - compute during render
 const fullName = `${firstName} ${lastName}`;
 
-// ✅ Good - useMemo for expensive calculations
+// ✅ Good - useMemo for expensive calculations (sort a copy: `sort()` mutates)
 const sortedProducts = useMemo(
-  () => products.sort((a, b) => a.price - b.price),
+  () => [...products].sort((a, b) => a.price - b.price),
   [products]
 );
 ```
@@ -94,7 +94,8 @@ useEffect(() => {
 // ✅ Good - use key to reset component state
 <ProductDetails key={productId} product={product} />
 
-// ✅ Good - compute initial state from props
+// ✅ Good - compute initial state from props. The initializer runs once per
+// mount, so pair it with `key` when the state must reset for a new product
 const [selectedVariant, setSelectedVariant] = useState(() => {
   return product.default_variant || product.variants[0];
 });
@@ -131,13 +132,15 @@ if (typeof window !== "undefined") {
   loadAnalytics();
 }
 
-// ✅ Good - check if already initialized
+// ✅ Good - when it must wait for the app to mount, guard the effect so it
+// runs once per page load. Never initialize during render: it also runs on the server
 let didInit = false;
 function App() {
-  if (!didInit) {
+  useEffect(() => {
+    if (didInit) return;
     didInit = true;
     loadAnalytics();
-  }
+  }, []);
   return null;
 }
 ```
@@ -177,7 +180,7 @@ Only add `"use client"` when you need:
 import { getAccessToken, getCartToken, getClient } from "@/lib/spree";
 
 export async function addToCart(variantId: string, quantity: number) {
-  const cart = await getOrCreateCart();
+  const cart = await getOrCreateCart(); // defined in this file
   const spreeToken = await getCartToken(); // guest cart token
   const token = await getAccessToken(); // customer JWT, when signed in
 
@@ -187,11 +190,16 @@ export async function addToCart(variantId: string, quantity: number) {
     { spreeToken, token },
   );
 }
+```
 
-// Component usage
+```typescript
+// src/components/products/AddToCartButton.tsx
+"use client";
+
+import { useTransition } from "react";
 import { addToCart } from "@/lib/data/cart";
 
-function AddToCartButton({ variantId }: { variantId: string }) {
+export function AddToCartButton({ variantId }: { variantId: string }) {
   const [isPending, startTransition] = useTransition();
 
   const handleClick = () => {
@@ -267,7 +275,7 @@ function ProfileForm({ user }: { user: User }) {
 
 ```typescript
 // ✅ Good - optimistic updates
-import { useOptimistic } from "react";
+import { useOptimistic, useTransition } from "react";
 
 interface CartItemProps {
   item: LineItem;
@@ -276,10 +284,14 @@ interface CartItemProps {
 
 function CartItem({ item, onUpdate }: CartItemProps) {
   const [optimisticQuantity, setOptimisticQuantity] = useOptimistic(item.quantity);
+  const [, startTransition] = useTransition();
 
-  const handleQuantityChange = async (newQuantity: number) => {
-    setOptimisticQuantity(newQuantity);
-    await onUpdate(item.id, newQuantity);
+  // An optimistic update only stays visible inside a transition
+  const handleQuantityChange = (newQuantity: number) => {
+    startTransition(async () => {
+      setOptimisticQuantity(newQuantity);
+      await onUpdate(item.id, newQuantity);
+    });
   };
 
   return (
@@ -360,9 +372,10 @@ export default async function Page() {
 ### Dynamic Params and generateStaticParams
 
 ```typescript
-// For static generation with dynamic routes
+// For static generation with dynamic routes. This runs at build time, with no
+// request, so call the client directly: `getProducts()` reads request cookies
 export async function generateStaticParams() {
-  const { data: products } = await getProducts({ limit: 100 });
+  const { data: products } = await getClient().products.list({ limit: 100 });
   return products.map((product) => ({ slug: product.slug }));
 }
 
@@ -424,7 +437,7 @@ export async function getProducts(params?: ProductListParams) {
 // src/lib/data/customer.ts
 "use server";
 
-import { getClient, setAccessToken, setRefreshToken } from "@/lib/spree";
+import { getClient } from "@/lib/spree";
 
 export async function login(email: string, password: string) {
   const { token, refresh_token, user } = await getClient().auth.login({
@@ -432,12 +445,13 @@ export async function login(email: string, password: string) {
     password,
   });
 
-  await setAccessToken(token); // httpOnly `_spree_jwt` cookie, 7 days
-  await setRefreshToken(refresh_token); // httpOnly `_spree_refresh_token` cookie, 30 days
+  await finalizeAuth(token, refresh_token);
 
   return user;
 }
 ```
+
+`finalizeAuth`, in the same file, is shared by login, registration and password reset. It stores the JWT in the httpOnly `_spree_jwt` cookie (7 days) and the refresh token in `_spree_refresh_token` (30 days), attaches the guest cart to the customer with `client.carts.associate`, and invalidates the `customer` and `cart` cache tags. A new sign-in path must call it too, or the guest cart is lost.
 
 Never read or write these cookies directly. Use the helpers in `src/lib/spree/cookies.ts` (`getAccessToken`, `setAccessToken`, `clearAccessToken`), and wrap calls that need a signed-in customer in `withAuthRefresh` from `src/lib/spree/auth-helpers.ts`, which renews an expired JWT with the refresh token.
 
