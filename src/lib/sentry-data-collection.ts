@@ -3,23 +3,35 @@ import type { init } from "@sentry/nextjs";
 type DataCollection = NonNullable<Parameters<typeof init>[0]["dataCollection"]>;
 
 /**
+ * Name snippets for headers and query params that can carry a client's IP
+ * address or identity (`x-forwarded-for`, `x-real-ip`, `cf-connecting-ip`,
+ * `via`, `remote-user`, ...). Matched as case-insensitive substrings. Same list
+ * Sentry v10 applied when `sendDefaultPii` was false.
+ */
+const PII_KEY_SNIPPETS = ["forwarded", "-ip", "remote-", "via", "-user"];
+
+/**
  * Sentry v11 replaced `sendDefaultPii` with `dataCollection`, and its defaults
- * collect user info (IP addresses), cookies, request bodies and stack-frame
- * local variables. This keeps the storefront's previous privacy-first default
- * (`sendDefaultPii: false`) unless PII collection is explicitly opted into.
+ * collect user info (IP addresses), cookies, IP-carrying headers and query
+ * params, request bodies and stack-frame local variables. This keeps the
+ * storefront's previous privacy-first default (`sendDefaultPii: false`) unless
+ * PII collection is explicitly opted into.
  *
+ * It mirrors v10's `sendDefaultPii: false` mapping, but is stricter on cookies
+ * and stack-frame local variables, which are dropped entirely. Note that
  * `userInfo: false` alone doesn't keep client IPs out: v11 still copies raw
- * request headers onto HTTP server spans, including proxy headers such as
- * `x-forwarded-for` / `x-vercel-forwarded-for`. The header denylist (substring
- * match) covers every header the SDK reads a client IP from.
+ * request headers onto HTTP server spans, hence the header denylist.
  */
 export const PRIVATE_DATA_COLLECTION = {
   userInfo: false,
   cookies: false,
   httpHeaders: {
-    request: { deny: ["forwarded", "client-ip", "real-ip", "connecting-ip"] },
-    response: true,
+    request: { deny: PII_KEY_SNIPPETS },
+    response: { deny: PII_KEY_SNIPPETS },
   },
   httpBodies: [],
+  urlQueryParams: { deny: PII_KEY_SNIPPETS },
+  genAI: { inputs: false, outputs: false },
+  databaseQueryData: false,
   stackFrameVariables: false,
 } satisfies DataCollection;
