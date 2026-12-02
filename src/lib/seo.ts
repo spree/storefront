@@ -58,12 +58,13 @@ export function buildProductJsonLd(
     schema.image = imageUrls;
   }
 
-  const variantOffers = buildVariantOffers(
-    product.variants ?? [],
-    canonicalUrl,
-  );
-  if (variantOffers.length > 1) {
-    schema.offers = variantOffers;
+  const variants = product.variants ?? [];
+  // Products with no or one variant keep the product-level Offer.
+  const variantOffers =
+    variants.length > 1 ? buildVariantOffers(variants, canonicalUrl) : [];
+  if (variantOffers.length > 0) {
+    schema.offers =
+      variantOffers.length === 1 ? variantOffers[0] : variantOffers;
   } else if (product.price?.amount && product.price?.currency) {
     schema.offers = {
       "@type": "Offer",

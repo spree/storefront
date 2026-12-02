@@ -291,12 +291,40 @@ describe("buildProductJsonLd", () => {
       {
         ...baseProduct,
         price: price(null),
-        variants: [variant({ price: price(null) }), variant({})],
+        variants: [
+          variant({ price: price(null) }),
+          variant({ price: price(null) }),
+        ],
       },
       productUrl,
     );
 
     expect(schema).not.toHaveProperty("offers");
+  });
+
+  it("keeps the only priced variant's Offer when the others have no price", () => {
+    const schema = buildProductJsonLd(
+      {
+        ...baseProduct,
+        price: price(null),
+        variants: [
+          variant({ sku: "TEE-S", price: price(null) }),
+          variant({ sku: "TEE-M", options_text: "Size: M" }),
+          variant({ sku: "TEE-L", price: price("0.00") }),
+        ],
+      },
+      productUrl,
+    );
+
+    expect(schema.offers).toEqual({
+      "@type": "Offer",
+      url: productUrl,
+      name: "Size: M",
+      sku: "TEE-M",
+      priceCurrency: "USD",
+      price: "10.00",
+      availability: "https://schema.org/InStock",
+    });
   });
 
   it("never emits brand, gtin or rating, which the Store API does not return", () => {

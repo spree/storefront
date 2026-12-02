@@ -58,7 +58,7 @@ describe("GET /llms.txt", () => {
       "text/plain; charset=utf-8",
     );
     expect(api.categories).toHaveBeenCalledWith(
-      { depth_eq: 0 },
+      { depth_eq: 0, limit: 100, fields: ["name", "permalink"] },
       { country: "de", locale: "de" },
     );
     expect(text).toContain("# Acme\n\n> Outdoor gear.");

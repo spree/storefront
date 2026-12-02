@@ -41,8 +41,12 @@ export async function GET(): Promise<Response> {
 
   const [store, categories, policies, sitemaps] = await Promise.all([
     getStore(target.locale),
-    // The root categories the storefront's footer links to.
-    getCategories({ depth_eq: 0 }, options)
+    // The root categories the storefront's footer links to, up to the Store
+    // API's page maximum of 100.
+    getCategories(
+      { depth_eq: 0, limit: 100, fields: ["name", "permalink"] },
+      options,
+    )
       .then((res) => res.data)
       .catch(logAndSkip("categories", [])),
     listPolicies(options).catch(logAndSkip("policies", [])),

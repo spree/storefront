@@ -36,7 +36,8 @@ export default async function HomePage({ params }: HomePageProps) {
 
   return (
     <div>
-      {storeUrl && (
+      {/* No id means getStore fell back to a placeholder name. */}
+      {storeUrl && store.id && (
         <JsonLd data={buildWebSiteJsonLd(store, basePath, storeUrl)} />
       )}
       <HeroSection basePath={basePath} locale={locale} />
