@@ -191,6 +191,57 @@ Soft cotton tee.
     expect(markdown).not.toContain("- SKU:");
   });
 
+  it("lists a free variant at zero and leaves out a price the market lacks", () => {
+    const free = variant({
+      id: "variant_free",
+      sku: "FREE",
+      price: price("0"),
+    });
+    const unpriced = variant({
+      id: "variant_none",
+      sku: "NONE",
+      price: price(null),
+      purchasable: false,
+    });
+    const markdown = buildProductMarkdown(
+      {
+        ...product,
+        price: price(null),
+        default_variant: unpriced,
+        variants: [free, unpriced],
+      } as Product,
+      context,
+    );
+
+    expect(markdown).toContain(`## Variants
+
+- Default: 0 USD, SKU \`FREE\`, in stock
+- Default: SKU \`NONE\`, out of stock
+`);
+    expect(markdown).not.toContain("- Price:");
+    expect(markdown).not.toMatch(/undefined|null/);
+  });
+
+  it("leaves out images whose address is not a web or site URL", () => {
+    const markdown = buildProductMarkdown(
+      {
+        ...product,
+        media: [
+          { original_url: "javascript:alert(1)", alt: "x" },
+          { original_url: "data:image/png;base64,AAAA", alt: "y" },
+          { original_url: "//evil.example/a.png", alt: "z" },
+          { original_url: "https://cdn.example/ok.png", alt: "Ok" },
+        ],
+      } as unknown as Product,
+      context,
+    );
+
+    expect(markdown).toContain(
+      "## Images\n\n- ![Ok](https://cdn.example/ok.png)\n",
+    );
+    expect(markdown).not.toMatch(/javascript:|data:|evil\.example/);
+  });
+
   it("marks a product that is in stock but cannot be bought as out of stock", () => {
     const markdown = buildProductMarkdown(
       { ...product, purchasable: false } as Product,

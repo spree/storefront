@@ -1,5 +1,7 @@
 import { SpreeError } from "@spree/sdk";
 import { resolveSupportedLocale } from "@/i18n/locales";
+import { findMarketForCountry, isLocaleEnabledForMarket } from "@/i18n/markets";
+import { getStorefrontMarkets } from "@/lib/data/markets";
 import { buildCanonicalUrl } from "@/lib/seo";
 import { getStoreUrl } from "@/lib/store";
 
@@ -14,17 +16,24 @@ export interface MarkdownMarket {
 
 /**
  * The country and language of a Markdown URL, as the HTML page reads them.
- * Null for a prefix no storefront page answers, and for a slug or permalink
+ * Null for a country no Market serves or a language that Market does not
+ * offer (where the page's layout redirects), and for a slug or permalink
  * segment that would change the Store API path (the SDK does not encode it).
+ * Reads the same cached Markets list as the layout; throws when it fails.
  */
-export function resolveMarkdownMarket(
+export async function resolveMarkdownMarket(
   country: string,
   locale: string,
   segments: string[],
-): MarkdownMarket | null {
+): Promise<MarkdownMarket | null> {
   const supportedLocale = resolveSupportedLocale(locale);
   if (!supportedLocale || !/^[a-z]{2}$/i.test(country)) return null;
   if (segments.some((s) => s === "." || s === ".." || /[/\\?#]/.test(s))) {
+    return null;
+  }
+  const { data: markets } = await getStorefrontMarkets();
+  const market = findMarketForCountry(markets, country);
+  if (!market || !isLocaleEnabledForMarket(market, supportedLocale)) {
     return null;
   }
 
@@ -49,13 +58,7 @@ export function markdownResponse(
   body: string,
   { status = 200, canonicalUrl }: { status?: number; canonicalUrl?: string },
 ): Response {
-  const headers = new Headers({
-    "Content-Type": MARKDOWN_CONTENT_TYPE,
-    // What Next.js sends for the HTML page: the Store API data behind both is
-    // cached on the server, and webhooks revalidate it, so no shared cache
-    // should keep an older copy.
-    "Cache-Control": "private, no-cache, no-store, max-age=0, must-revalidate",
-  });
+  const headers = new Headers({ "Content-Type": MARKDOWN_CONTENT_TYPE });
   if (canonicalUrl) {
     headers.set("Link", `<${encodeURI(canonicalUrl)}>; rel="canonical"`);
   }

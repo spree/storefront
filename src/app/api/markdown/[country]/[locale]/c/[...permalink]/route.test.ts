@@ -5,11 +5,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const api = vi.hoisted(() => ({
   getCategory: vi.fn(),
   listProducts: vi.fn(),
+  listMarkets: vi.fn(),
 }));
 
 vi.mock("@/lib/data/categories", () => ({
   cachedGetCategory: api.getCategory,
   cachedListCategoryProducts: api.listProducts,
+}));
+vi.mock("@/lib/data/markets", () => ({
+  getStorefrontMarkets: api.listMarkets,
 }));
 vi.mock("@/lib/store", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/store")>()),
@@ -29,6 +33,15 @@ describe("GET category Markdown", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.spyOn(console, "error").mockImplementation(() => {});
+    api.listMarkets.mockResolvedValue({
+      data: [
+        {
+          countries: [{ iso: "US" }],
+          default_locale: "en",
+          supported_locales: ["en"],
+        },
+      ],
+    });
     api.getCategory.mockResolvedValue({
       id: "ctg_1",
       name: "T-Shirts",
@@ -58,8 +71,9 @@ describe("GET category Markdown", () => {
       { expand: CATEGORY_PAGE_EXPAND },
       options,
     );
-    // The same request as the page's first page, so they share a cache entry.
-    expect(api.listProducts).toHaveBeenCalledWith(
+    // The same arguments as the page's first page for a guest, down to the
+    // trailing undefined token, so they share a cache entry.
+    expect(api.listProducts.mock.calls[0]).toStrictEqual([
       "ctg_1",
       {
         limit: 12,
@@ -68,7 +82,8 @@ describe("GET category Markdown", () => {
         page: 1,
       },
       options,
-    );
+      undefined,
+    ]);
     expect(response.status).toBe(200);
     expect(response.headers.get("Content-Type")).toBe(
       "text/markdown; charset=utf-8",
@@ -102,6 +117,19 @@ describe("GET category Markdown", () => {
 
   it("refuses a permalink segment that would change the API path", async () => {
     const response = await get(["men", ".."]);
+
+    expect(response.status).toBe(404);
+    expect(api.getCategory).not.toHaveBeenCalled();
+  });
+
+  it("answers 404 for a country no Market serves, without loading the category", async () => {
+    const response = await GET(new Request("https://shop.example/"), {
+      params: Promise.resolve({
+        country: "fr",
+        locale: "en",
+        permalink: ["men"],
+      }),
+    });
 
     expect(response.status).toBe(404);
     expect(api.getCategory).not.toHaveBeenCalled();

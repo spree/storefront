@@ -26,11 +26,12 @@ export async function GET(
   { params }: RouteContext,
 ): Promise<Response> {
   const { country, locale, slug } = await params;
-  const market = resolveMarkdownMarket(country, locale, [slug]);
-  if (!market) return markdownNotFound("product");
 
+  let market;
   let product;
   try {
+    market = await resolveMarkdownMarket(country, locale, [slug]);
+    if (!market) return markdownNotFound("product");
     product = await cachedGetProduct(
       slug,
       isMarketplaceEnabled()
@@ -38,6 +39,8 @@ export async function GET(
         : PRODUCT_PAGE_EXPAND,
       { locale: market.locale, country: market.country },
       DEFAULT_SURFACE,
+      // A guest's token, as the page passes it, so both use one cache entry.
+      undefined,
     );
   } catch (error) {
     return markdownErrorResponse(error, "product");

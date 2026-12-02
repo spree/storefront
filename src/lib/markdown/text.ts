@@ -1,13 +1,19 @@
-import { stripHtml } from "@/lib/seo";
-
 /** Characters that could start markup anywhere in a line. */
 const INLINE_MARKUP = /[\\`*_[\]<>#|~]/g;
 
 /** Marks a list item while HTML is turned into lines. Never in output. */
 const ITEM = "\u0000";
 
+// Each tag pattern also matches an unclosed tag to the end of the text, so
+// a long run of unclosed tags is removed in one pass instead of rescanned.
 const BLOCK_TAG =
-  /<\/?(?:p|div|h[1-6]|ul|ol|li|blockquote|pre|table|tr|section|article|header|footer)\b[^>]*>|<br\s*\/?>/gi;
+  /<\/?(?:p|div|h[1-6]|ul|ol|li|blockquote|pre|table|tr|section|article|header|footer)\b[^>]*(?:>|$)|<br\s*\/?>/gi;
+const SCRIPT_OR_STYLE =
+  /<(script|style)\b[^>]*(?:>[\s\S]*?(?:<\/\1\s*>|$)|$)/gi;
+const COMMENT = /<!--[\s\S]*?(?:-->|$)/g;
+const LIST_ITEM = /<li\b[^>]*(?:>|$)/gi;
+/** Any other tag, comment or declaration; a lone `<` stays text. */
+const TAG = /<[a-z!/?][^>]*(?:>|$)/gi;
 
 const ENTITIES: Record<string, string> = {
   amp: "&",
@@ -59,11 +65,12 @@ function decodeEntities(text: string): string {
 export function htmlToMarkdown(html: string): string {
   const text = html
     .replaceAll(ITEM, "")
-    .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, "")
-    .replace(/<!--[\s\S]*?-->/g, "")
-    .replace(/<li\b[^>]*>/gi, `\n${ITEM}`)
-    .replace(BLOCK_TAG, "\n");
-  const lines = decodeEntities(stripHtml(text))
+    .replace(SCRIPT_OR_STYLE, "")
+    .replace(COMMENT, "")
+    .replace(LIST_ITEM, `\n${ITEM}`)
+    .replace(BLOCK_TAG, "\n")
+    .replace(TAG, "");
+  const lines = decodeEntities(text)
     .replace(new RegExp(`${ITEM}\\s+`, "g"), ITEM)
     .split("\n");
 
@@ -89,8 +96,20 @@ export function escapeLinkUrl(url: string): string {
   );
 }
 
-/** A Markdown link whose text and target are both safe. */
+/**
+ * Whether a URL may be a link or image target: an `http(s)` URL or a path on
+ * this site. Anything else, such as `javascript:`, `data:` or `//host`, may not.
+ */
+export function isSafeUrl(url: string): boolean {
+  return /^https?:\/\//i.test(url) || /^\/(?![/\\])/.test(url);
+}
+
+/**
+ * A Markdown link whose text and target are both safe. A target that is not
+ * safe leaves the text alone, unlinked.
+ */
 export function markdownLink(text: string, url: string): string {
+  if (!isSafeUrl(url)) return inlineText(text);
   return `[${inlineText(text) || escapeLinkUrl(url)}](${escapeLinkUrl(url)})`;
 }
 

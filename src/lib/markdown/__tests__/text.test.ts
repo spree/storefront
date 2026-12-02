@@ -42,6 +42,25 @@ describe("htmlToMarkdown", () => {
     ).toBe("A & B 'C' \\<img\\> &bogus; \uFFFD");
   });
 
+  it("drops unclosed and nested tags without leaving markup", () => {
+    // What is left, `<scrok`, is an unclosed tag, dropped to the end.
+    expect(htmlToMarkdown("<scr<script>ipt>alert(1)</script>ok")).toBe("");
+    expect(htmlToMarkdown("Keep <b>this</b> <p class='x' and the rest")).toBe(
+      "Keep this",
+    );
+    expect(htmlToMarkdown("1 < 2 and <3")).toBe("1 \\< 2 and \\<3");
+    expect(htmlToMarkdown("A<script>alert(1)")).toBe("A");
+    expect(htmlToMarkdown("A<!-- never closed <b>x</b>")).toBe("A");
+  });
+
+  it("takes linear time on long runs of unclosed tags", () => {
+    const started = Date.now();
+    for (const open of ["<a ", "<p ", "<!--", "<script", "<li "]) {
+      htmlToMarkdown(open.repeat(50_000));
+    }
+    expect(Date.now() - started).toBeLessThan(1000);
+  });
+
   it("drops scripts, styles and comments with their content", () => {
     expect(
       htmlToMarkdown(
@@ -54,6 +73,21 @@ describe("htmlToMarkdown", () => {
 describe("markdownLink", () => {
   it("escapes the text and encodes the target", () => {
     expect(markdownLink("A ] B", "/c/a (b)")).toBe("[A \\] B](/c/a%20%28b%29)");
+  });
+
+  it("links only web URLs and paths on this site", () => {
+    expect(markdownLink("A", "HTTPS://shop.example/a")).toBe(
+      "[A](HTTPS://shop.example/a)",
+    );
+    for (const url of [
+      "javascript:alert(1)",
+      "data:text/html,x",
+      "//evil.example",
+      "/\\evil.example",
+      "c/relative",
+    ]) {
+      expect(markdownLink("A *b*", url)).toBe("A \\*b\\*");
+    }
   });
 });
 

@@ -12,6 +12,7 @@ import {
   escapeLinkUrl,
   htmlToMarkdown,
   inlineText,
+  isSafeUrl,
   markdownLink,
   plainTextToMarkdown,
 } from "@/lib/markdown/text";
@@ -81,7 +82,7 @@ function imageUrls(product: Product): Array<{ url: string; alt: string }> {
   if (images.length === 0 && product.thumbnail_url) {
     images.push({ url: product.thumbnail_url, alt: product.name });
   }
-  return images;
+  return images.filter(({ url }) => isSafeUrl(url));
 }
 
 function section(title: string, body: string | string[]): string[] {
