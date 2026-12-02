@@ -258,6 +258,7 @@ describe("buildProductJsonLd", () => {
             purchasable: false,
           }),
           variant({ sku: "TEE-XL", price: price(null) }),
+          variant({ sku: "TEE-SAMPLE", price: price("0.00") }),
         ],
       },
       productUrl,

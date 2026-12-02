@@ -1,3 +1,4 @@
+import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -14,7 +15,7 @@ vi.mock("@/lib/store", () => ({
   getDefaultLocale: () => "en",
 }));
 
-import { proxy } from "@/proxy";
+import { config, proxy } from "@/proxy";
 
 const REWRITE_HEADER = "x-middleware-rewrite";
 
@@ -115,5 +116,22 @@ describe("proxy", () => {
       "https://store.example/us/en/products/gone",
     );
     expect(isMissingStorefrontResource).not.toHaveBeenCalled();
+  });
+
+  it("leaves files at the site root, such as /llms.txt, to their own routes", () => {
+    for (const url of ["/llms.txt", "/robots.txt", "/sitemap/0.xml"]) {
+      expect(
+        unstable_doesMiddlewareMatch({
+          config,
+          url: `https://store.example${url}`,
+        }),
+      ).toBe(false);
+    }
+    expect(
+      unstable_doesMiddlewareMatch({
+        config,
+        url: "https://store.example/us/en/products/t-shirt",
+      }),
+    ).toBe(true);
   });
 });

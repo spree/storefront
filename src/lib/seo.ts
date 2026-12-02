@@ -97,7 +97,8 @@ function buildVariantOffers(
 ): Array<Record<string, unknown>> {
   return variants.flatMap((variant) => {
     const { amount, currency } = variant.price ?? {};
-    if (!amount || !currency) return [];
+    // Google rejects merchant-listing offers priced at zero.
+    if (!amount || !currency || !(Number(amount) > 0)) return [];
     return [
       {
         "@type": "Offer",
