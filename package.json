@@ -22,7 +22,7 @@
     "@adyen/adyen-web": "^6.48.1",
     "@next/third-parties": "^16.4.6",
     "@paypal/react-paypal-js": "^9.3.0",
-    "@sentry/nextjs": "^10.78.0",
+    "@sentry/nextjs": "^11.20.0",
     "@spree/sdk": "^6.0.7",
     "@stripe/react-stripe-js": "^5.6.1",
     "@stripe/stripe-js": "^8.11.0",
