@@ -28,7 +28,9 @@ export async function resolveMarkdownMarket(
 ): Promise<MarkdownMarket | null> {
   const supportedLocale = resolveSupportedLocale(locale);
   if (!supportedLocale || !/^[a-z]{2}$/i.test(country)) return null;
-  if (segments.some((s) => s === "." || s === ".." || /[/\\?#]/.test(s))) {
+  // A URL parser reads `%2e` as a dot, so `%2e%2e` (from a doubly encoded
+  // request path) is a parent-directory segment too.
+  if (segments.some((s) => /^(?:\.|%2e){1,2}$/i.test(s) || /[/\\?#]/.test(s))) {
     return null;
   }
   const { data: markets } = await getStorefrontMarkets();

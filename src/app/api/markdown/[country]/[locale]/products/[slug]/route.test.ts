@@ -138,6 +138,9 @@ describe("GET product Markdown", () => {
     ["fr", "en", "trail-tee"],
     ["us", "de", "trail-tee"],
     ["us", "en", "../carts"],
+    ["us", "en", ".."],
+    ["us", "en", "%2e%2e"],
+    ["us", "en", ".%2E"],
     ["us", "en", "a?b"],
   ])(
     "answers 404 for /%s/%s/products/%s without calling the API",

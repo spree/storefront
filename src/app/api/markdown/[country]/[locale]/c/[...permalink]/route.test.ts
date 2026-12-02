@@ -115,12 +115,15 @@ describe("GET category Markdown", () => {
     expect(response.status).toBe(503);
   });
 
-  it("refuses a permalink segment that would change the API path", async () => {
-    const response = await get(["men", ".."]);
+  it.each([[["men", ".."]], [["men", "%2e%2e"]], [["%2E", "men"]]])(
+    "refuses permalink %j, which would change the API path",
+    async (permalink) => {
+      const response = await get(permalink);
 
-    expect(response.status).toBe(404);
-    expect(api.getCategory).not.toHaveBeenCalled();
-  });
+      expect(response.status).toBe(404);
+      expect(api.getCategory).not.toHaveBeenCalled();
+    },
+  );
 
   it("answers 404 for a country no Market serves, without loading the category", async () => {
     const response = await GET(new Request("https://shop.example/"), {
