@@ -16,7 +16,7 @@ import { useHiddenPricing } from "@/contexts/HiddenPricingContext";
 import { useStore } from "@/contexts/StoreContext";
 import { useFormatMoney } from "@/hooks/useFormatMoney";
 import { trackAddToCart, trackViewItem } from "@/lib/analytics/gtm";
-import { strikethroughAmount } from "@/lib/utils/price";
+import { initialVariant, strikethroughAmount } from "@/lib/utils/price";
 
 interface ProductDetailsProps {
   product: Product;
@@ -49,17 +49,9 @@ export function ProductDetails({
   const hasVariants = variants.length > 0;
   const optionTypes = product.option_types || [];
 
-  // Initialize with default variant or first available variant
-  const [selectedVariant, setSelectedVariant] = useState<Variant | null>(() => {
-    if (product.default_variant) {
-      return product.default_variant;
-    }
-    if (hasVariants) {
-      return variants.find((v) => v.purchasable) || variants[0];
-    }
-    // For products without variants, use default variant
-    return product.default_variant || null;
-  });
+  const [selectedVariant, setSelectedVariant] = useState<Variant | null>(() =>
+    initialVariant(product),
+  );
 
   const [quantity, setQuantity] = useState(1);
   const [loading, setLoading] = useState(false);

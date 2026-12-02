@@ -62,7 +62,7 @@ describe("GET /llms.txt", () => {
       { country: "de", locale: "de" },
     );
     expect(text).toContain("# Acme\n\n> Outdoor gear.");
-    expect(text).toContain("- [Damen](https://shop.example/de/de/c/damen)");
+    expect(text).toContain("- [Damen](https://shop.example/de/de/c/damen.md)");
     expect(text).toContain(
       "- [Rückgabe](https://shop.example/de/de/policies/returns-policy)",
     );

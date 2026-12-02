@@ -79,11 +79,18 @@ export function buildProductJsonLd(
 }
 
 /** Matches the product page: stock that cannot be bought is not on offer. */
+export function isOnOffer(item: {
+  in_stock: boolean;
+  purchasable: boolean;
+}): boolean {
+  return item.in_stock && item.purchasable;
+}
+
 function offerAvailability(item: {
   in_stock: boolean;
   purchasable: boolean;
 }): string {
-  return item.in_stock && item.purchasable
+  return isOnOffer(item)
     ? "https://schema.org/InStock"
     : "https://schema.org/OutOfStock";
 }

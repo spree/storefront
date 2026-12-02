@@ -2,6 +2,7 @@ import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
 import type { RemotePattern } from "next/dist/shared/lib/image-config";
 import createNextIntlPlugin from "next-intl/plugin";
+import { MARKDOWN_REWRITES } from "./src/lib/markdown/rewrites";
 
 const withNextIntl = createNextIntlPlugin();
 
@@ -61,6 +62,9 @@ const nextConfig: NextConfig = {
   },
   turbopack: {
     root: __dirname,
+  },
+  async rewrites() {
+    return { beforeFiles: MARKDOWN_REWRITES, afterFiles: [], fallback: [] };
   },
   cacheComponents: true,
   cacheLife: {

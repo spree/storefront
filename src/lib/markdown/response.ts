@@ -1,0 +1,86 @@
+import { SpreeError } from "@spree/sdk";
+import { resolveSupportedLocale } from "@/i18n/locales";
+import { buildCanonicalUrl } from "@/lib/seo";
+import { getStoreUrl } from "@/lib/store";
+
+export const MARKDOWN_CONTENT_TYPE = "text/markdown; charset=utf-8";
+
+export interface MarkdownMarket {
+  country: string;
+  locale: string;
+  /** Turns a storefront path such as `/products/tee` into a URL in this market. */
+  urlFor: (path: string) => string;
+}
+
+/**
+ * The country and language of a Markdown URL, as the HTML page reads them.
+ * Null for a prefix no storefront page answers, and for a slug or permalink
+ * segment that would change the Store API path (the SDK does not encode it).
+ */
+export function resolveMarkdownMarket(
+  country: string,
+  locale: string,
+  segments: string[],
+): MarkdownMarket | null {
+  const supportedLocale = resolveSupportedLocale(locale);
+  if (!supportedLocale || !/^[a-z]{2}$/i.test(country)) return null;
+  if (segments.some((s) => s === "." || s === ".." || /[/\\?#]/.test(s))) {
+    return null;
+  }
+
+  const basePath = `/${country.toLowerCase()}/${supportedLocale}`;
+  const storeUrl = getStoreUrl();
+  return {
+    country: country.toLowerCase(),
+    locale: supportedLocale,
+    // Without a configured store URL, links stay relative, as in llms.txt.
+    urlFor: (path) =>
+      storeUrl
+        ? buildCanonicalUrl(storeUrl, `${basePath}${path}`)
+        : `${basePath}${path}`,
+  };
+}
+
+/**
+ * A Markdown document. The `Link` header names the HTML page as canonical,
+ * so search engines do not index the Markdown as a duplicate.
+ */
+export function markdownResponse(
+  body: string,
+  { status = 200, canonicalUrl }: { status?: number; canonicalUrl?: string },
+): Response {
+  const headers = new Headers({
+    "Content-Type": MARKDOWN_CONTENT_TYPE,
+    // What Next.js sends for the HTML page: the Store API data behind both is
+    // cached on the server, and webhooks revalidate it, so no shared cache
+    // should keep an older copy.
+    "Cache-Control": "private, no-cache, no-store, max-age=0, must-revalidate",
+  });
+  if (canonicalUrl) {
+    headers.set("Link", `<${encodeURI(canonicalUrl)}>; rel="canonical"`);
+  }
+  return new Response(body, { status, headers });
+}
+
+export function markdownNotFound(what: string): Response {
+  return markdownResponse(
+    `# Not found\n\nThere is no ${what} at this address.\n`,
+    { status: 404 },
+  );
+}
+
+/**
+ * The response when the Store API could not provide the record: 404 when it
+ * says the record does not exist, and 503 for an outage or any other error,
+ * so an agent retries later instead of treating the record as gone.
+ */
+export function markdownErrorResponse(error: unknown, what: string): Response {
+  if (error instanceof SpreeError && error.status === 404) {
+    return markdownNotFound(what);
+  }
+  console.error(`Markdown ${what}: the Store API request failed.`, error);
+  return markdownResponse(
+    `# Temporarily unavailable\n\nThe ${what} could not be loaded. Try again in a few minutes.\n`,
+    { status: 503 },
+  );
+}

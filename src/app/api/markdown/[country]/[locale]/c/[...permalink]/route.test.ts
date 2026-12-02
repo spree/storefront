@@ -1,0 +1,109 @@
+// @vitest-environment node
+import { SpreeError } from "@spree/sdk";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const api = vi.hoisted(() => ({
+  getCategory: vi.fn(),
+  listProducts: vi.fn(),
+}));
+
+vi.mock("@/lib/data/categories", () => ({
+  cachedGetCategory: api.getCategory,
+  cachedListCategoryProducts: api.listProducts,
+}));
+vi.mock("@/lib/store", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/store")>()),
+  getStoreUrl: () => "https://shop.example",
+}));
+
+import { CATEGORY_PAGE_EXPAND, PRODUCT_CARD_FIELDS } from "@/lib/data/cached";
+import { GET } from "./route";
+
+function get(permalink: string[]) {
+  return GET(new Request("https://shop.example/"), {
+    params: Promise.resolve({ country: "us", locale: "en", permalink }),
+  });
+}
+
+describe("GET category Markdown", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    api.getCategory.mockResolvedValue({
+      id: "ctg_1",
+      name: "T-Shirts",
+      permalink: "men/t-shirts",
+      description: "",
+      children: [],
+    });
+    api.listProducts.mockResolvedValue({
+      data: [
+        {
+          name: "Trail Tee",
+          slug: "trail-tee",
+          price: { amount: "25.00", currency: "USD" },
+          original_price: null,
+        },
+      ],
+      meta: { count: 1 },
+    });
+  });
+
+  it("answers with the category and its first page of products", async () => {
+    const response = await get(["men", "t-shirts"]);
+
+    const options = { locale: "en", country: "us" };
+    expect(api.getCategory).toHaveBeenCalledWith(
+      "men/t-shirts",
+      { expand: CATEGORY_PAGE_EXPAND },
+      options,
+    );
+    // The same request as the page's first page, so they share a cache entry.
+    expect(api.listProducts).toHaveBeenCalledWith(
+      "ctg_1",
+      {
+        limit: 12,
+        in_category: "ctg_1",
+        fields: PRODUCT_CARD_FIELDS,
+        page: 1,
+      },
+      options,
+    );
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Content-Type")).toBe(
+      "text/markdown; charset=utf-8",
+    );
+    expect(response.headers.get("Link")).toBe(
+      '<https://shop.example/us/en/c/men/t-shirts>; rel="canonical"',
+    );
+    expect(await response.text()).toContain(
+      "- [Trail Tee](https://shop.example/us/en/products/trail-tee.md): 25.00 USD",
+    );
+  });
+
+  it("answers 404 for an unknown category", async () => {
+    api.getCategory.mockRejectedValue(
+      new SpreeError({ error: { code: "record_not_found", message: "" } }, 404),
+    );
+
+    const response = await get(["gone"]);
+
+    expect(response.status).toBe(404);
+    expect(api.listProducts).not.toHaveBeenCalled();
+  });
+
+  it("answers 503 when the products cannot be loaded", async () => {
+    api.listProducts.mockRejectedValue(new Error("down"));
+
+    const response = await get(["men"]);
+
+    expect(response.status).toBe(503);
+  });
+
+  it("refuses a permalink segment that would change the API path", async () => {
+    const response = await get(["men", ".."]);
+
+    expect(response.status).toBe(404);
+    expect(api.getCategory).not.toHaveBeenCalled();
+  });
+});

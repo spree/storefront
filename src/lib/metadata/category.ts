@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
-import { getCachedCategory } from "@/lib/data/cached";
+import { CATEGORY_PAGE_EXPAND, getCachedCategory } from "@/lib/data/cached";
 import { cachedGetCategory } from "@/lib/data/categories";
+import { markdownUrl } from "@/lib/markdown/rewrites";
 import {
   buildLocalizedAlternates,
+  localizedPageUrl,
   translationFingerprint,
 } from "@/lib/metadata/alternates";
 import { getStoreUrl } from "@/lib/store";
@@ -22,10 +24,7 @@ export async function generateCategoryMetadata({
 
   let category;
   try {
-    category = await getCachedCategory(fullPermalink, [
-      "ancestors",
-      "children",
-    ]);
+    category = await getCachedCategory(fullPermalink, CATEGORY_PAGE_EXPAND);
   } catch {
     return { title: "Category Not Found" };
   }
@@ -62,11 +61,21 @@ export async function generateCategoryMetadata({
     title,
     description,
     ...(category.meta_keywords ? { keywords: category.meta_keywords } : {}),
-    ...(localizedAlternates
+    ...(localizedAlternates && storeUrl
       ? {
           alternates: {
             canonical: localizedAlternates.canonical,
             languages: localizedAlternates.languages,
+            types: {
+              "text/markdown": markdownUrl(
+                localizedPageUrl(
+                  storeUrl,
+                  country,
+                  locale,
+                  `/c/${category.permalink}`,
+                ),
+              ),
+            },
           },
         }
       : {}),

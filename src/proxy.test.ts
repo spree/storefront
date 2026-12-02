@@ -134,4 +134,19 @@ describe("proxy", () => {
       }),
     ).toBe(true);
   });
+
+  it("leaves Markdown pages and their handlers to the next.config rewrites", () => {
+    for (const url of [
+      "/us/en/products/t-shirt.md",
+      "/us/en/c/men/t-shirts.md",
+      "/api/markdown/us/en/products/t-shirt",
+    ]) {
+      expect(
+        unstable_doesMiddlewareMatch({
+          config,
+          url: `https://store.example${url}`,
+        }),
+      ).toBe(false);
+    }
+  });
 });

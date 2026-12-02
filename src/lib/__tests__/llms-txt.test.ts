@@ -11,7 +11,7 @@ const emptyData: LlmsTxtData = {
 };
 
 describe("buildLlmsTxt", () => {
-  it("lists the store's summary, categories, policies and sitemap", () => {
+  it("lists the store's summary, Markdown pages, categories, policies and sitemap", () => {
     const text = buildLlmsTxt({
       ...emptyData,
       store: {
@@ -33,6 +33,8 @@ describe("buildLlmsTxt", () => {
 
 > Outdoor gear, made to last.
 
+Product and category pages are also available as Markdown: add \`.md\` to the page's URL.
+
 ## Shop
 
 - [Home](https://shop.example/us/en)
@@ -42,8 +44,8 @@ describe("buildLlmsTxt", () => {
 
 ## Categories
 
-- [Women](https://shop.example/us/en/c/women)
-- [Men](https://shop.example/us/en/c/men)
+- [Women](https://shop.example/us/en/c/women.md)
+- [Men](https://shop.example/us/en/c/men.md)
 
 ## Policies
 
@@ -64,6 +66,8 @@ describe("buildLlmsTxt", () => {
     });
 
     expect(text).toBe(`# Spree Store
+
+Product and category pages are also available as Markdown: add \`.md\` to the page's URL.
 
 ## Shop
 
@@ -97,7 +101,7 @@ describe("buildLlmsTxt", () => {
     });
 
     expect(text).toContain(
-      "- [Sale \\[50%\\] now](https://shop.example/us/en/c/sale%20%28old%29)",
+      "- [Sale \\[50%\\] now](https://shop.example/us/en/c/sale%20%28old%29.md)",
     );
   });
 });
