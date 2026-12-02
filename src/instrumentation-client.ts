@@ -1,4 +1,5 @@
 import * as Sentry from "@sentry/nextjs";
+import { PRIVATE_DATA_COLLECTION } from "@/lib/sentry-data-collection";
 
 const dsn = process.env.NEXT_PUBLIC_SENTRY_DSN;
 
@@ -10,7 +11,7 @@ const sendDefaultPii =
 if (dsn) {
   Sentry.init({
     dsn,
-    sendDefaultPii,
+    dataCollection: sendDefaultPii ? undefined : PRIVATE_DATA_COLLECTION,
     tracesSampleRate: process.env.NODE_ENV === "development" ? 1.0 : 0.1,
   });
 }
