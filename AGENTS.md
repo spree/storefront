@@ -408,6 +408,10 @@ export async function generateMetadata({ params }: MetadataProps): Promise<Metad
 }
 ```
 
+### Structured Data for Search Engines and Agents
+
+JSON-LD builders live in `src/lib/seo.ts` and render through `src/components/seo/JsonLd.tsx`; `/llms.txt` is built by `src/lib/llms-txt.ts`. Fill a property only from a field the Store API returns. Never emit placeholder or guessed values, such as a brand, GTIN or rating the API does not provide.
+
 ## Spree SDK Usage
 
 ### Server-Side Data Fetching

@@ -53,6 +53,36 @@ export function translationFingerprint(...fields: unknown[]): string {
   return JSON.stringify(fields);
 }
 
+/**
+ * The store's default route, which `x-default` points to: the configured
+ * default country and locale when a Market serves them, else the default
+ * Market's route, else the first route any Market serves.
+ */
+export function getXDefaultTarget(
+  markets: Market[],
+  targets: MarketLocaleTarget[] = getMarketLocaleTargets(markets),
+): MarketLocaleTarget | undefined {
+  const configuredCountry = getDefaultCountry();
+  const configuredLocale = resolveSupportedLocale(getDefaultLocale());
+  const configuredTarget = configuredLocale
+    ? targets.find(
+        (target) =>
+          target.country === configuredCountry &&
+          target.locale === configuredLocale,
+      )
+    : undefined;
+  const marketDefaultTarget = getDefaultMarketLocaleTarget(markets);
+  return (
+    configuredTarget ??
+    (marketDefaultTarget
+      ? targets.find(
+          (target) => targetKey(target) === targetKey(marketDefaultTarget),
+        )
+      : undefined) ??
+    targets[0]
+  );
+}
+
 function getStoreHreflangCluster(
   markets: Market[],
   country: string,
@@ -66,24 +96,7 @@ function getStoreHreflangCluster(
   );
   if (!currentTarget) return undefined;
 
-  const configuredCountry = getDefaultCountry();
-  const configuredLocale = resolveSupportedLocale(getDefaultLocale());
-  const configuredTarget = configuredLocale
-    ? targets.find(
-        (target) =>
-          target.country === configuredCountry &&
-          target.locale === configuredLocale,
-      )
-    : undefined;
-  const marketDefaultTarget = getDefaultMarketLocaleTarget(markets);
-  const xDefaultTarget =
-    configuredTarget ??
-    (marketDefaultTarget
-      ? targets.find(
-          (target) => targetKey(target) === targetKey(marketDefaultTarget),
-        )
-      : undefined) ??
-    targets[0];
+  const xDefaultTarget = getXDefaultTarget(markets, targets);
   if (!xDefaultTarget) return undefined;
 
   const defaultMarket = markets.find((market) => market.default) ?? markets[0];

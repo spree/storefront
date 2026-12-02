@@ -80,6 +80,7 @@ export default async function CategoryPage({
           baseParams={{ in_category: category.id }}
           fetchProducts={fetchCategoryProducts}
           fetchFilters={getProductFilters}
+          storeUrl={storeUrl}
         />
       </div>
     </div>

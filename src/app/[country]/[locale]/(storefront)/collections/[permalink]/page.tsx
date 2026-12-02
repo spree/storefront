@@ -10,6 +10,7 @@ import {
 } from "@/lib/data/collections";
 import { resolveCurrency } from "@/lib/data/markets";
 import { generateCollectionMetadata } from "@/lib/metadata/collection";
+import { getStoreUrl } from "@/lib/store";
 import { parseListingSearchParams } from "@/lib/utils/listing-search-params";
 
 interface CollectionPageProps {
@@ -72,6 +73,7 @@ export default async function CollectionPage({
           fetchProducts={fetchCollectionProducts}
           fetchFilters={fetchCollectionFilters}
           emptyMessage={t("noProducts")}
+          storeUrl={getStoreUrl()}
         />
       </div>
     </div>
