@@ -34,6 +34,13 @@ describe("htmlToMarkdown", () => {
     );
   });
 
+  it("skips empty list items without leaving a marker in the text", () => {
+    expect(htmlToMarkdown("<ul><li></li><li>Warm</li></ul>")).toBe("- Warm");
+    expect(
+      htmlToMarkdown("<ul><li><br></li><li> </li><li>Warm</li><li></li></ul>"),
+    ).toBe("- Warm");
+  });
+
   it("decodes entities after removing tags, so encoded markup stays text", () => {
     expect(
       htmlToMarkdown(

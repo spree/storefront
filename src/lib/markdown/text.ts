@@ -78,7 +78,8 @@ export function htmlToMarkdown(html: string): string {
   let previousWasItem = false;
   for (const line of lines) {
     const isItem = line.startsWith(ITEM);
-    const content = paragraphLine(isItem ? line.slice(1) : line);
+    // An empty item leaves its marker joined to the next one, so drop them all.
+    const content = paragraphLine(line.replaceAll(ITEM, ""));
     if (!content) continue;
     if (markdown) markdown += isItem && previousWasItem ? "\n" : "\n\n";
     markdown += isItem ? `- ${content}` : content;
