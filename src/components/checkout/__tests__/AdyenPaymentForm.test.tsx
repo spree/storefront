@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@adyen/adyen-web/styles/adyen.css", () => ({}));
@@ -241,6 +241,68 @@ describe("AdyenPaymentForm", () => {
         expect(onFailed).toHaveBeenCalledExactlyOnceWith("ended"),
       );
       expect(actions.reject).toHaveBeenCalled();
+    });
+  });
+
+  describe("a step the shopper completes in the form", () => {
+    async function loadedForm() {
+      const onShopperAction = vi.fn();
+      const { container } = renderForm({ onShopperAction });
+      const options = await adyenOptions();
+      await waitFor(() => expect(mount).toHaveBeenCalled());
+      // The node Drop-in mounts into, inside the form's wrapper.
+      const dropinContainer = container.firstElementChild
+        ?.firstElementChild as HTMLElement;
+      return { options, onShopperAction, dropinContainer };
+    }
+
+    it("lets the shopper reach a 3D Secure challenge", async () => {
+      const { options, onShopperAction, dropinContainer } = await loadedForm();
+
+      act(() =>
+        options.onActionHandled({
+          componentType: "threeDS2Challenge",
+          actionDescription: "3DS2 challenge iframe loaded",
+        }),
+      );
+
+      expect(onShopperAction).toHaveBeenCalledExactlyOnceWith(true);
+      expect(dropinContainer).toHaveClass("pointer-events-auto");
+    });
+
+    it("ignores the fingerprint step, which the shopper never sees", async () => {
+      const { options, onShopperAction, dropinContainer } = await loadedForm();
+
+      act(() =>
+        options.onActionHandled({
+          componentType: "threeDS2DeviceFingerprint",
+          actionDescription: "3DS2 fingerprint iframe loaded",
+        }),
+      );
+
+      expect(onShopperAction).not.toHaveBeenCalled();
+      expect(dropinContainer).not.toHaveClass("pointer-events-auto");
+    });
+
+    it("ends the step when the attempt ends, paid or not", async () => {
+      const { options, onShopperAction, dropinContainer } = await loadedForm();
+      const challenge = {
+        componentType: "threeDS2Challenge",
+        actionDescription: "3DS2 challenge iframe loaded",
+      };
+
+      act(() => options.onActionHandled(challenge));
+      act(() => options.onPaymentFailed({ resultCode: "Refused" }));
+      act(() => options.onActionHandled(challenge));
+      act(() => options.onPaymentCompleted({ resultCode: "Authorised" }));
+
+      expect(onShopperAction.mock.calls).toEqual([
+        [true],
+        [false],
+        [true],
+        [false],
+      ]);
+      expect(dropinContainer).not.toHaveClass("pointer-events-auto");
     });
   });
 });

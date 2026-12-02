@@ -84,6 +84,8 @@ interface PaymentSectionProps {
   processing: boolean;
   setProcessing: (processing: boolean) => void;
   onSessionMethodChange?: (isSessionBased: boolean) => void;
+  /** Whether the payment form shows a step the shopper must complete. */
+  onShopperActionChange?: (shown: boolean) => void;
   errors?: string[];
 }
 
@@ -140,6 +142,7 @@ export function PaymentSection({
   processing,
   setProcessing,
   onSessionMethodChange,
+  onShopperActionChange,
   errors,
 }: PaymentSectionProps) {
   const t = useTranslations("checkout");
@@ -1281,6 +1284,7 @@ export function PaymentSection({
                                     onBeforeSubmit={handleAdyenBeforeSubmit}
                                     onApproved={handleAdyenApproved}
                                     onFailed={handleAdyenFailed}
+                                    onShopperAction={onShopperActionChange}
                                   />
                                 </div>
                               ) : null;

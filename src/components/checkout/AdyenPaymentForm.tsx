@@ -23,6 +23,13 @@ export const ADYEN_DROPIN_COMPONENTS = [
   "Redirect",
 ] as const;
 
+/** Steps Drop-in shows inside the form for the shopper to complete. */
+const SHOPPER_ACTIONS = new Set([
+  "3DS2 challenge iframe loaded",
+  "qr-code-loaded",
+  "voucher-presented",
+]);
+
 export interface AdyenPaymentFormHandle {
   confirmPayment: (returnUrl: string) => Promise<{ error?: string }>;
   fetchUpdates: () => Promise<void>;
@@ -51,6 +58,13 @@ interface AdyenPaymentFormProps {
    * for a refusal or error after which the session may no longer be payable.
    */
   onFailed: (reason: "invalid" | "ended") => void;
+  /**
+   * Called with true when Drop-in shows a step the shopper completes inside
+   * the form, such as a 3D Secure challenge, and with false when the attempt
+   * ends. The checkout is locked while a payment is processing, so it has to
+   * let the shopper reach that step.
+   */
+  onShopperAction?: (shown: boolean) => void;
 }
 
 export function AdyenPaymentForm({
@@ -63,11 +77,13 @@ export function AdyenPaymentForm({
   onBeforeSubmit,
   onApproved,
   onFailed,
+  onShopperAction,
 }: AdyenPaymentFormProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const dropinRef = useRef<any>(null);
   const checkoutRef = useRef<any>(null);
   const [error, setError] = useState<string | null>(null);
+  const [shopperAction, setShopperAction] = useState(false);
   const initializedRef = useRef(false);
   const approvedRef = useRef(false);
 
@@ -77,10 +93,17 @@ export function AdyenPaymentForm({
   onBeforeSubmitRef.current = onBeforeSubmit;
   const onFailedRef = useRef(onFailed);
   onFailedRef.current = onFailed;
+  const onShopperActionRef = useRef(onShopperAction);
+  onShopperActionRef.current = onShopperAction;
   const latestAmountRef = useRef(amount);
   latestAmountRef.current = amount;
   // What Drop-in shows; a session starts at the amount it was created for.
   const shownAmountRef = useRef(amount);
+
+  const showShopperAction = useCallback((shown: boolean) => {
+    setShopperAction(shown);
+    onShopperActionRef.current?.(shown);
+  }, []);
 
   const resolvedClientKey = clientKey || adyenClientKey;
   const resolvedEnvironment = resolveAdyenEnvironment(environment);
@@ -96,6 +119,7 @@ export function AdyenPaymentForm({
       if (!dropinRef.current) {
         return { error: "Adyen has not loaded yet" };
       }
+      showShopperAction(false);
       // Invalid fields get Drop-in's own messages and no callback at all.
       if (dropinRef.current.activePaymentMethod && !dropinRef.current.isValid) {
         dropinRef.current.showValidation();
@@ -115,7 +139,7 @@ export function AdyenPaymentForm({
       // The Drop-in will handle the rest via onPaymentCompleted.
       return {};
     },
-    [],
+    [showShopperAction],
   );
 
   const fetchUpdates = useCallback(async () => {}, []);
@@ -189,7 +213,13 @@ export function AdyenPaymentForm({
                 onFailedRef.current("ended");
               });
           },
+          onActionHandled: (handled: any) => {
+            if (SHOPPER_ACTIONS.has(handled?.actionDescription)) {
+              showShopperAction(true);
+            }
+          },
           onPaymentCompleted: (result: any) => {
+            showShopperAction(false);
             if (
               result.resultCode === "Authorised" ||
               result.resultCode === "Pending" ||
@@ -208,11 +238,13 @@ export function AdyenPaymentForm({
             }
           },
           onPaymentFailed: (result: any) => {
+            showShopperAction(false);
             const msg = `Payment ${result?.resultCode?.toLowerCase() || "failed"}. Please try again.`;
             setError(msg);
             onFailedRef.current("ended");
           },
           onError: (err: any) => {
+            showShopperAction(false);
             const msg = err?.message || "An error occurred during payment.";
             setError(msg);
             onFailedRef.current("ended");
@@ -260,6 +292,7 @@ export function AdyenPaymentForm({
       }
       checkoutRef.current = null;
       initializedRef.current = false;
+      showShopperAction(false);
     };
   }, [
     sessionId,
@@ -270,11 +303,17 @@ export function AdyenPaymentForm({
     confirmPayment,
     fetchUpdates,
     showLatestAmount,
+    showShopperAction,
   ]);
 
   return (
     <div>
-      <div ref={containerRef} />
+      <div
+        ref={containerRef}
+        className={
+          shopperAction ? "pointer-events-auto select-auto" : undefined
+        }
+      />
       {error && (
         <Alert variant="destructive" className="mt-3">
           <CircleAlert />

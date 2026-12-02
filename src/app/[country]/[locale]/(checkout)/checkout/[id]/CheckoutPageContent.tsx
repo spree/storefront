@@ -129,6 +129,9 @@ function CheckoutPageContentInner({
   const [loading, setLoading] = useState(!initialData);
   const [error, setError] = useState<string | null>(paymentError);
   const [processing, setProcessing] = useState(false);
+  // A step the payment form shows for the shopper, such as a 3D Secure
+  // challenge, while the payment is processing.
+  const [shopperAction, setShopperAction] = useState(false);
   const [expressAvailable, setExpressAvailable] = useState(false);
   const [saving, setSaving] = useState(false);
   const [sectionErrors, setSectionErrors] = useState<Record<string, string[]>>(
@@ -782,11 +785,15 @@ function CheckoutPageContentInner({
         </div>
       )}
 
-      {/* Checkout form sections — dimmed & disabled during express checkout */}
+      {/* Checkout form sections — dimmed & disabled while a payment is
+          processing. A step the shopper must complete in the payment form
+          keeps the rest locked but undimmed, and only that form takes input. */}
       <div
         className={
           processing
-            ? "relative opacity-50 pointer-events-none select-none"
+            ? shopperAction
+              ? "relative pointer-events-none select-none"
+              : "relative opacity-50 pointer-events-none select-none"
             : "relative"
         }
       >
@@ -852,6 +859,7 @@ function CheckoutPageContentInner({
             processing={processing}
             setProcessing={setProcessing}
             onSessionMethodChange={setIsSessionPayment}
+            onShopperActionChange={setShopperAction}
             errors={sectionErrors.payment}
           />
         </div>
