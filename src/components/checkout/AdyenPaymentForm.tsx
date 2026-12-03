@@ -1,6 +1,7 @@
 "use client";
 
 import { CircleAlert } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import "@adyen/adyen-web/styles/adyen.css";
@@ -79,6 +80,7 @@ export function AdyenPaymentForm({
   onFailed,
   onShopperAction,
 }: AdyenPaymentFormProps) {
+  const t = useTranslations("checkout");
   const containerRef = useRef<HTMLDivElement>(null);
   const dropinRef = useRef<any>(null);
   const checkoutRef = useRef<any>(null);
@@ -95,6 +97,8 @@ export function AdyenPaymentForm({
   onFailedRef.current = onFailed;
   const onShopperActionRef = useRef(onShopperAction);
   onShopperActionRef.current = onShopperAction;
+  const didNotGoThroughRef = useRef("");
+  didNotGoThroughRef.current = t("paymentDidNotGoThrough");
   const latestAmountRef = useRef(amount);
   latestAmountRef.current = amount;
   // What Drop-in shows; a session starts at the amount it was created for.
@@ -126,6 +130,7 @@ export function AdyenPaymentForm({
         onFailedRef.current("invalid");
         return {};
       }
+      setError(null);
       try {
         dropinRef.current.submit();
       } catch (err) {
@@ -187,6 +192,15 @@ export function AdyenPaymentForm({
 
         AdyenCheckout.register(...components);
 
+        // Drop-in ends a refused, cancelled or failed attempt on its final
+        // error screen, which takes no other attempt, so it is set back to
+        // ready. Adyen gives no reason to the browser, so the message is one.
+        const endWithoutPayment = () => {
+          dropinRef.current?.setStatus?.("ready");
+          setError(didNotGoThroughRef.current);
+          onFailedRef.current("ended");
+        };
+
         const checkout = await AdyenCheckout({
           clientKey: resolvedClientKey,
           environment: resolvedEnvironment,
@@ -232,16 +246,12 @@ export function AdyenPaymentForm({
                 "sessionResult" in result ? result.sessionResult : undefined;
               onApprovedRef.current(sr ?? "");
             } else {
-              const msg = `Payment ${result.resultCode?.toLowerCase() || "failed"}. Please try again.`;
-              setError(msg);
-              onFailedRef.current("ended");
+              endWithoutPayment();
             }
           },
-          onPaymentFailed: (result: any) => {
+          onPaymentFailed: () => {
             showShopperAction(false);
-            const msg = `Payment ${result?.resultCode?.toLowerCase() || "failed"}. Please try again.`;
-            setError(msg);
-            onFailedRef.current("ended");
+            endWithoutPayment();
           },
           onError: (err: any) => {
             showShopperAction(false);
