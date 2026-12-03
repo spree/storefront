@@ -1,10 +1,11 @@
-import type { Price, Product, Store, Variant } from "@spree/sdk";
+import type { CustomField, Price, Product, Store, Variant } from "@spree/sdk";
 import { describe, expect, it } from "vitest";
 import {
   buildItemListJsonLd,
   buildOrganizationJsonLd,
   buildProductJsonLd,
   buildWebSiteJsonLd,
+  productBrand,
   socialProfileUrl,
   twitterHandle,
 } from "@/lib/seo";
@@ -327,12 +328,109 @@ describe("buildProductJsonLd", () => {
     });
   });
 
-  it("never emits brand, gtin or rating, which the Store API does not return", () => {
+  it("emits no brand without a brand field, and never gtin or rating", () => {
     const schema = buildProductJsonLd(baseProduct, productUrl);
 
     for (const key of ["brand", "gtin", "mpn", "aggregateRating", "review"]) {
       expect(schema).not.toHaveProperty(key);
     }
+  });
+
+  it.each([
+    ["custom.brand", "Acme"],
+    ["details.brand", "Acme"],
+    ["brand", "Acme"],
+  ])("reads the brand from the %s custom field", (key, name) => {
+    const schema = buildProductJsonLd(
+      { ...baseProduct, custom_fields: [customField({ key })] },
+      productUrl,
+    );
+
+    expect(schema.brand).toEqual({ "@type": "Brand", name });
+  });
+});
+
+function customField(overrides: Partial<CustomField>): CustomField {
+  return {
+    id: "cf_1",
+    label: "Brand",
+    field_type: "short_text",
+    key: "custom.brand",
+    value: "Acme",
+    ...overrides,
+  };
+}
+
+describe("productBrand", () => {
+  const brandOf = (custom_fields?: CustomField[]) =>
+    productBrand({ custom_fields });
+
+  it("trims the value and accepts long text", () => {
+    expect(
+      brandOf([customField({ field_type: "long_text", value: "  Acme \n" })]),
+    ).toBe("Acme");
+  });
+
+  it("prefers custom.brand over a brand in another namespace", () => {
+    expect(
+      brandOf([
+        customField({ key: "details.brand", value: "Other" }),
+        customField({ key: "custom.brand", value: "Acme" }),
+      ]),
+    ).toBe("Acme");
+  });
+
+  it("takes the first usable brand when custom.brand has no value", () => {
+    expect(
+      brandOf([
+        customField({ key: "custom.brand", value: " " }),
+        customField({ key: "details.brand", value: "Other" }),
+        customField({ key: "specs.brand", value: "Third" }),
+      ]),
+    ).toBe("Other");
+  });
+
+  it.each([
+    ["no custom fields", undefined],
+    ["an empty list", []],
+    ["no brand field", [customField({ key: "custom.material" })]],
+    ["a blank value", [customField({ value: "" })]],
+    ["a whitespace value", [customField({ value: "  \t " })]],
+    ["a null value", [customField({ value: null })]],
+    ["a number field", [customField({ field_type: "number", value: 42 })]],
+    [
+      "a number field holding text",
+      [customField({ field_type: "number", value: "42" })],
+    ],
+    [
+      "a rich text field",
+      [customField({ field_type: "rich_text", value: "<p>Acme</p>" })],
+    ],
+    ["a boolean field", [customField({ field_type: "boolean", value: true })]],
+    [
+      "a json field",
+      [customField({ field_type: "json", value: { name: "Acme" } })],
+    ],
+    [
+      "a key ending in brand_story",
+      [customField({ key: "custom.brand_story" })],
+    ],
+    ["a key ending in subbrand", [customField({ key: "custom.subbrand" })]],
+    ["a namespace named brand", [customField({ key: "brand.name" })]],
+  ])("is null for %s", (_case, fields) => {
+    expect(brandOf(fields as CustomField[] | undefined)).toBeNull();
+  });
+
+  it("leaves brand out of the JSON-LD when there is none", () => {
+    const schema = buildProductJsonLd(
+      {
+        ...baseProduct,
+        custom_fields: [customField({ field_type: "rich_text" })],
+      },
+      productUrl,
+    );
+
+    expect(schema).not.toHaveProperty("brand");
   });
 });
 

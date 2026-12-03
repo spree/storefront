@@ -107,6 +107,28 @@ Soft cotton tee.
 `);
   });
 
+  it("names the brand from the product's brand custom field", () => {
+    const markdown = buildProductMarkdown(
+      {
+        ...product,
+        custom_fields: [
+          {
+            id: "cf_1",
+            label: "Brand",
+            field_type: "short_text",
+            key: "custom.brand",
+            value: " Acme [Outdoor] ",
+          },
+        ],
+      } as unknown as Product,
+      context,
+    );
+
+    expect(markdown).toContain(
+      "- Page: https://shop.example/us/en/products/trail-tee\n- Brand: Acme \\[Outdoor\\]\n",
+    );
+  });
+
   it("gives the original price of a reduced product", () => {
     const reduced = {
       ...product,
