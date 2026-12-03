@@ -16,7 +16,7 @@ import {
   markdownLink,
   plainTextToMarkdown,
 } from "@/lib/markdown/text";
-import { isOnOffer } from "@/lib/seo";
+import { isOnOffer, productBrand } from "@/lib/seo";
 import { initialVariant, strikethroughAmount } from "@/lib/utils/price";
 
 export interface MarkdownPageContext {
@@ -109,9 +109,11 @@ export function buildProductMarkdown(
   const struck = strikethroughAmount(price, originalPrice);
   const sku = selected?.sku ?? product.default_variant?.sku;
   const stock = hasVariants && !listVariants && selected ? selected : product;
+  const brand = productBrand(product);
 
   const facts = [
     `- Page: ${escapeLinkUrl(pageUrl)}`,
+    ...(brand ? [`- Brand: ${inlineText(brand)}`] : []),
     ...(price?.amount && price.currency
       ? [`- Price: ${formatPrice(price.amount, price.currency)}`]
       : []),
