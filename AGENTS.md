@@ -43,6 +43,7 @@ Where to look things up:
 ```
 src/
 ├── app/                          # Next.js App Router
+│   ├── api/markdown/             # Markdown versions of product and category pages
 │   └── [country]/[locale]/       # Internationalized routes
 │       ├── (checkout)/           # Checkout route group (minimal layout)
 │       ├── (storefront)/         # Storefront route group (full layout)
@@ -53,6 +54,7 @@ src/
 ├── i18n/                         # next-intl setup
 ├── lib/
 │   ├── data/                     # Server Actions for data fetching
+│   ├── markdown/                 # Markdown pages for agents: rewrites, builders, escaping
 │   └── spree/                    # SDK client, cookies, auth refresh, surfaces
 ├── proxy.ts                      # Country and locale routing
 └── types/                        # TypeScript type definitions
@@ -411,6 +413,8 @@ export async function generateMetadata({ params }: MetadataProps): Promise<Metad
 ### Structured Data for Search Engines and Agents
 
 JSON-LD builders live in `src/lib/seo.ts` and render through `src/components/seo/JsonLd.tsx`; `/llms.txt` is built by `src/lib/llms-txt.ts`. Fill a property only from a field the Store API returns. Never emit placeholder or guessed values, such as a brand, GTIN or rating the API does not provide.
+
+Product and category pages also answer as Markdown at their URL plus `.md`. `MARKDOWN_REWRITES` in `src/lib/markdown/rewrites.ts`, loaded by `next.config.ts`, sends those URLs to the route handlers under `src/app/api/markdown/`; the proxy does not run for them, so the handlers read the country and language from the URL, not from cookies, and check them against the Markets as the layout does. They call the same cached data functions as the page. Pass every store-provided string through the escaping helpers in `src/lib/markdown/text.ts`.
 
 ## Spree SDK Usage
 

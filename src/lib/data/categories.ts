@@ -46,7 +46,7 @@ export async function getCategory(
  * all function arguments (categoryId, params, locale, country, userToken).
  * Guest users pass undefined so the cache entry is shared.
  */
-async function cachedListCategoryProducts(
+export async function cachedListCategoryProducts(
   categoryId: string,
   params: ProductListParams | undefined,
   options: { locale?: string; country?: string },

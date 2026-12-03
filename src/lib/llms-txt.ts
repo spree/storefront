@@ -1,4 +1,6 @@
 import type { Category, Policy, Store } from "@spree/sdk";
+import { markdownUrl } from "@/lib/markdown/rewrites";
+import { escapeLinkUrl } from "@/lib/markdown/text";
 import { stripHtml } from "@/lib/seo";
 import { LISTING_PARAM_KEYS } from "@/lib/utils/listing-search-params";
 
@@ -31,15 +33,6 @@ function escapeLinkText(text: string): string {
     .trim();
 }
 
-/** Percent-encode the characters that would end a Markdown link target. */
-function escapeLinkUrl(url: string): string {
-  return url.replace(
-    /[ \t\r\n()<>]/g,
-    (char) =>
-      `%${char.charCodeAt(0).toString(16).toUpperCase().padStart(2, "0")}`,
-  );
-}
-
 function section(title: string, links: Link[]): string[] {
   if (links.length === 0) return [];
   return [
@@ -69,6 +62,8 @@ export function buildLlmsTxt(data: LlmsTxtData): string {
     `# ${store.name.replace(/\s+/g, " ").trim()}`,
     "",
     ...(summary ? [`> ${summary}`, ""] : []),
+    "Product and category pages are also available as Markdown: add `.md` to the page's URL.",
+    "",
     ...section("Shop", [
       { name: "Home", url: homeUrl },
       { name: "All products", url: `${homeUrl}/products` },
@@ -86,7 +81,7 @@ export function buildLlmsTxt(data: LlmsTxtData): string {
       "Categories",
       data.categories.map((category) => ({
         name: category.name,
-        url: `${homeUrl}/c/${category.permalink}`,
+        url: markdownUrl(`${homeUrl}/c/${category.permalink}`),
       })),
     ),
     ...section(

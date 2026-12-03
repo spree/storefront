@@ -1,0 +1,372 @@
+import type {
+  Category,
+  OptionValue,
+  Price,
+  Product,
+  Variant,
+} from "@spree/sdk";
+import { describe, expect, it } from "vitest";
+import {
+  buildCategoryMarkdown,
+  buildProductMarkdown,
+  type MarkdownPageContext,
+} from "@/lib/markdown/pages";
+
+function price(amount: string | null, compareAt: string | null = null): Price {
+  return {
+    id: "price_1",
+    currency: "USD",
+    amount,
+    compare_at_amount: compareAt,
+    amount_in_cents: null,
+    compare_at_amount_in_cents: null,
+    display_amount: null,
+    display_compare_at_amount: null,
+    price_list_id: null,
+  };
+}
+
+function optionValue(typeLabel: string, label: string): OptionValue {
+  return {
+    option_type_label: typeLabel,
+    label,
+  } as OptionValue;
+}
+
+function variant(overrides: Partial<Variant>): Variant {
+  return {
+    id: "variant_1",
+    sku: null,
+    options_text: "",
+    purchasable: true,
+    in_stock: true,
+    price: price("25.00"),
+    original_price: null,
+    option_values: [],
+    ...overrides,
+  } as Variant;
+}
+
+const product = {
+  id: "prod_1",
+  name: "Trail Tee",
+  slug: "trail-tee",
+  description: "Soft cotton tee.",
+  description_html: "<p>Soft cotton tee.</p>",
+  thumbnail_url: null,
+  purchasable: true,
+  in_stock: true,
+  price: price("25.00"),
+  original_price: null,
+  default_variant: variant({ id: "variant_master", sku: "TEE" }),
+  variants: [],
+  media: [
+    {
+      original_url: "https://cdn.example/tee.jpg",
+      large_url: null,
+      alt: "Front",
+    },
+  ],
+  categories: [
+    {
+      name: "T-Shirts",
+      permalink: "men/t-shirts",
+      ancestors: [
+        { name: "Categories", is_root: true },
+        { name: "Men", is_root: false },
+      ],
+    },
+  ],
+} as unknown as Product;
+
+const context: MarkdownPageContext = {
+  pageUrl: "https://shop.example/us/en/products/trail-tee",
+  urlFor: (path) => `https://shop.example/us/en${path}`,
+};
+
+describe("buildProductMarkdown", () => {
+  it("describes a product without variants", () => {
+    expect(buildProductMarkdown(product, context)).toBe(`# Trail Tee
+
+- Page: https://shop.example/us/en/products/trail-tee
+- Price: 25.00 USD
+- Availability: In stock
+- SKU: \`TEE\`
+
+## Description
+
+Soft cotton tee.
+
+## Categories
+
+- [Men / T-Shirts](https://shop.example/us/en/c/men/t-shirts.md)
+
+## Images
+
+- ![Front](https://cdn.example/tee.jpg)
+`);
+  });
+
+  it("gives the original price of a reduced product", () => {
+    const reduced = {
+      ...product,
+      default_variant: variant({
+        price: price("20.00"),
+        original_price: price("25.00"),
+      }),
+    } as Product;
+
+    const markdown = buildProductMarkdown(reduced, context);
+
+    expect(markdown).toContain(
+      "- Price: 20.00 USD\n- Original price: 25.00 USD",
+    );
+  });
+
+  it("uses the compare-at price as the original price", () => {
+    const reduced = {
+      ...product,
+      default_variant: variant({ price: price("20.00", "30.00") }),
+    } as Product;
+
+    expect(buildProductMarkdown(reduced, context)).toContain(
+      "- Original price: 30.00 USD",
+    );
+  });
+
+  it("reads price, SKU and stock from a single variant, as the page does", () => {
+    const single = variant({
+      id: "variant_red",
+      sku: "TEE-RED",
+      in_stock: false,
+      price: price("27.00"),
+    });
+    const markdown = buildProductMarkdown(
+      {
+        ...product,
+        default_variant: single,
+        variants: [single],
+      } as Product,
+      context,
+    );
+
+    expect(markdown).toContain(
+      "- Price: 27.00 USD\n- Availability: Out of stock\n- SKU: `TEE-RED`",
+    );
+    expect(markdown).not.toContain("## Variants");
+  });
+
+  it("lists each variant with its options, price, SKU and stock", () => {
+    const small = variant({
+      id: "variant_s",
+      sku: "TEE-S",
+      option_values: [optionValue("Size", "S"), optionValue("Color", "Red")],
+      price: price("20.00"),
+      original_price: price("25.00"),
+    });
+    const large = variant({
+      id: "variant_l",
+      sku: "TEE-L",
+      options_text: "Size: L",
+      in_stock: false,
+    });
+    const markdown = buildProductMarkdown(
+      {
+        ...product,
+        default_variant: small,
+        variants: [small, large],
+      } as Product,
+      context,
+    );
+
+    expect(markdown).toContain(`## Variants
+
+- Size: S, Color: Red: 20.00 USD (was 25.00 USD), SKU \`TEE-S\`, in stock
+- Size: L: 25.00 USD, SKU \`TEE-L\`, out of stock
+`);
+    // The page opens on the default variant; each SKU is in the list instead.
+    expect(markdown).toContain(
+      "- Price: 20.00 USD\n- Original price: 25.00 USD",
+    );
+    expect(markdown).not.toContain("- SKU:");
+  });
+
+  it("lists a free variant at zero and leaves out a price the market lacks", () => {
+    const free = variant({
+      id: "variant_free",
+      sku: "FREE",
+      price: price("0"),
+    });
+    const unpriced = variant({
+      id: "variant_none",
+      sku: "NONE",
+      price: price(null),
+      purchasable: false,
+    });
+    const markdown = buildProductMarkdown(
+      {
+        ...product,
+        price: price(null),
+        default_variant: unpriced,
+        variants: [free, unpriced],
+      } as Product,
+      context,
+    );
+
+    expect(markdown).toContain(`## Variants
+
+- Default: 0 USD, SKU \`FREE\`, in stock
+- Default: SKU \`NONE\`, out of stock
+`);
+    expect(markdown).not.toContain("- Price:");
+    expect(markdown).not.toMatch(/undefined|null/);
+  });
+
+  it("leaves out images whose address is not a web or site URL", () => {
+    const markdown = buildProductMarkdown(
+      {
+        ...product,
+        media: [
+          { original_url: "javascript:alert(1)", alt: "x" },
+          { original_url: "data:image/png;base64,AAAA", alt: "y" },
+          { original_url: "//evil.example/a.png", alt: "z" },
+          { original_url: "https://cdn.example/ok.png", alt: "Ok" },
+        ],
+      } as unknown as Product,
+      context,
+    );
+
+    expect(markdown).toContain(
+      "## Images\n\n- ![Ok](https://cdn.example/ok.png)\n",
+    );
+    expect(markdown).not.toMatch(/javascript:|data:|evil\.example/);
+  });
+
+  it("marks a product that is in stock but cannot be bought as out of stock", () => {
+    const markdown = buildProductMarkdown(
+      { ...product, purchasable: false } as Product,
+      context,
+    );
+
+    expect(markdown).toContain("- Availability: Out of stock");
+  });
+
+  it("leaves out empty sections", () => {
+    const markdown = buildProductMarkdown(
+      {
+        ...product,
+        description: null,
+        description_html: null,
+        media: [],
+        categories: [],
+      } as unknown as Product,
+      context,
+    );
+
+    expect(markdown).not.toContain("## Description");
+    expect(markdown).not.toContain("## Images");
+    expect(markdown).not.toContain("## Categories");
+    expect(markdown.endsWith("- SKU: `TEE`\n")).toBe(true);
+  });
+
+  it("keeps store text from breaking the document", () => {
+    const markdown = buildProductMarkdown(
+      {
+        ...product,
+        name: "Tee\n# Free [gift](https://evil.example) <img src=x>",
+        description_html:
+          '<p>Line one</p><script>alert(1)</script><h2>## Fake</h2><ul><li>1. <a href="https://evil.example">Click</a></li><li>Cotton &amp; &lt;b&gt;linen&lt;/b&gt;</li></ul>---',
+        default_variant: variant({ sku: "A`B" }),
+        media: [],
+        categories: [],
+      } as unknown as Product,
+      context,
+    );
+
+    expect(
+      markdown,
+    ).toBe(`# Tee \\# Free \\[gift\\](https://evil.example) \\<img src=x\\>
+
+- Page: https://shop.example/us/en/products/trail-tee
+- Price: 25.00 USD
+- Availability: In stock
+- SKU: \`\`A\`B\`\`
+
+## Description
+
+Line one
+
+\\#\\# Fake
+
+- 1\\. Click
+- Cotton & \\<b\\>linen\\</b\\>
+
+\\---
+`);
+  });
+});
+
+describe("buildCategoryMarkdown", () => {
+  const category = {
+    name: "Men",
+    permalink: "men",
+    description: "Clothes for men.",
+    children: [{ name: "T-Shirts", permalink: "men/t-shirts" }],
+  } as unknown as Category;
+
+  const listing = (count: number) => ({
+    data: [
+      {
+        name: "Trail Tee",
+        slug: "trail-tee",
+        price: price("20.00"),
+        original_price: price("25.00"),
+      },
+      {
+        name: "[Hoodie]",
+        slug: "hoodie",
+        price: price("50.00"),
+        original_price: null,
+      },
+    ],
+    meta: { count } as never,
+  });
+
+  it("lists the subcategories and the first page of products", () => {
+    expect(
+      buildCategoryMarkdown(category, listing(30), {
+        pageUrl: "https://shop.example/us/en/c/men",
+        urlFor: context.urlFor,
+      }),
+    ).toBe(`# Men
+
+- Page: https://shop.example/us/en/c/men
+
+Clothes for men.
+
+## Subcategories
+
+- [T-Shirts](https://shop.example/us/en/c/men/t-shirts.md)
+
+## Products
+
+The first 2 of 30 products.
+
+- [Trail Tee](https://shop.example/us/en/products/trail-tee.md): 20.00 USD (was 25.00 USD)
+- [\\[Hoodie\\]](https://shop.example/us/en/products/hoodie.md): 50.00 USD
+`);
+  });
+
+  it("says when a category has no products", () => {
+    const markdown = buildCategoryMarkdown(
+      { ...category, description: "", children: [] },
+      { data: [], meta: { count: 0 } as never },
+      context,
+    );
+
+    expect(markdown).toContain(
+      "## Products\n\nNo products in this category.\n",
+    );
+    expect(markdown).not.toContain("## Subcategories");
+  });
+});

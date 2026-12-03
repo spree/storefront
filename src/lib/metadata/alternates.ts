@@ -138,6 +138,16 @@ function normalizeHrefLang(
   }
 }
 
+/** A page's own URL in one country and language, whatever its canonical. */
+export function localizedPageUrl(
+  storeUrl: string,
+  country: string,
+  locale: string,
+  path: string,
+): string {
+  return buildCanonicalUrl(storeUrl, withLocalePrefix(country, locale, path));
+}
+
 function withLocalePrefix(
   country: string,
   locale: string,
@@ -166,10 +176,7 @@ export async function buildLocalizedAlternates({
   resolvePath,
 }: BuildHreflangLanguagesParams): Promise<LocalizedAlternates> {
   const currentLocale = resolveSupportedLocale(locale);
-  const currentUrl = buildCanonicalUrl(
-    storeUrl,
-    withLocalePrefix(country, locale, path),
-  );
+  const currentUrl = localizedPageUrl(storeUrl, country, locale, path);
   let cluster: StoreHreflangCluster | undefined;
 
   try {
