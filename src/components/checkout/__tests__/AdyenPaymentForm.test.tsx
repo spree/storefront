@@ -2,6 +2,9 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@adyen/adyen-web/styles/adyen.css", () => ({}));
+vi.mock("next-intl", () => ({
+  useTranslations: () => (key: string) => key,
+}));
 
 const checkoutOptions = vi.fn();
 const register = vi.fn();
@@ -10,6 +13,7 @@ const unmount = vi.fn();
 const dropinOptions = vi.fn();
 const dropinSubmit = vi.fn();
 const showValidation = vi.fn();
+const setStatus = vi.fn();
 const dropinState = { activePaymentMethod: {} as unknown, isValid: true };
 
 vi.mock("@adyen/adyen-web", () => {
@@ -28,6 +32,7 @@ vi.mock("@adyen/adyen-web", () => {
     unmount = unmount;
     submit = dropinSubmit;
     showValidation = showValidation;
+    setStatus = setStatus;
     get activePaymentMethod() {
       return dropinState.activePaymentMethod;
     }
@@ -149,19 +154,52 @@ describe("AdyenPaymentForm", () => {
     ).toBeTruthy();
   });
 
-  it("keeps Drop-in mounted after a failed payment, for another try", async () => {
+  it("sets Drop-in back to ready after a refused payment, for another try", async () => {
     const onApproved = vi.fn();
     renderForm({ onApproved });
     const options = await adyenOptions();
     await waitFor(() => expect(mount).toHaveBeenCalled());
 
-    options.onPaymentCompleted({ resultCode: "Refused" });
+    act(() => options.onPaymentFailed({ resultCode: "Refused" }));
 
-    expect(
-      await screen.findByText("Payment refused. Please try again."),
-    ).toBeTruthy();
+    expect(await screen.findByText("paymentDidNotGoThrough")).toBeTruthy();
+    expect(setStatus).toHaveBeenCalledWith("ready");
     expect(onApproved).not.toHaveBeenCalled();
     expect(unmount).not.toHaveBeenCalled();
+  });
+
+  it("sets Drop-in back to ready when a completed attempt took no payment", async () => {
+    renderForm();
+    const options = await adyenOptions();
+    await waitFor(() => expect(mount).toHaveBeenCalled());
+
+    act(() => options.onPaymentCompleted({ resultCode: "Cancelled" }));
+
+    expect(await screen.findByText("paymentDidNotGoThrough")).toBeTruthy();
+    expect(setStatus).toHaveBeenCalledWith("ready");
+  });
+
+  it("clears the last attempt's message when the shopper pays again", async () => {
+    let handle:
+      | { confirmPayment: (url: string) => Promise<unknown> }
+      | undefined;
+    renderForm({
+      onReady: (h) => {
+        handle = h;
+      },
+    });
+    const options = await adyenOptions();
+    await waitFor(() => expect(handle).toBeDefined());
+
+    act(() => options.onPaymentFailed({ resultCode: "Refused" }));
+    expect(await screen.findByText("paymentDidNotGoThrough")).toBeTruthy();
+
+    await act(async () => {
+      await handle?.confirmPayment("https://shop.test/return");
+    });
+
+    expect(screen.queryByText("paymentDidNotGoThrough")).toBeNull();
+    expect(dropinSubmit).toHaveBeenCalled();
   });
 
   it("hands the session result on when Adyen authorises the payment", async () => {
