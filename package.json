@@ -26,7 +26,7 @@
   },
   "dependencies": {
     "@adyen/adyen-web": "^6.48.1",
-    "@next/third-parties": "^16.4.6",
+    "@next/third-parties": "^16.5.0",
     "@paypal/react-paypal-js": "^9.3.0",
     "@sentry/nextjs": "^11.20.0",
     "@spree/sdk": "^6.0.7",
@@ -39,7 +39,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-react": "^0.577.0",
-    "next": "^16.4.6",
+    "next": "^16.5.0",
     "next-intl": "^4.15.3",
     "next-themes": "^0.4.6",
     "radix-ui": "^1.8.1",
