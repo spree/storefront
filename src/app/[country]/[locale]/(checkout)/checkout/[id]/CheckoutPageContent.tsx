@@ -511,6 +511,18 @@ function CheckoutPageContentInner({
 
       setError(null);
 
+      // A failed completion can return the payment of a cart changed in
+      // another tab, so show the cart the buyer now pays for.
+      const showCurrentCart = () => {
+        getCheckoutOrder(currentOrder.id)
+          .then((fresh) => {
+            if (fresh) setCart(fresh);
+          })
+          .catch(() => {
+            // Best-effort: keep the cart on screen.
+          });
+      };
+
       try {
         // For session-based payments, complete the payment session first
         if (result.type === "session") {
@@ -528,6 +540,7 @@ function CheckoutPageContentInner({
                 tRef.current("failedToCompletePaymentSession"),
             );
             setProcessing(false);
+            showCurrentCart();
             return false;
           }
         }
@@ -547,6 +560,7 @@ function CheckoutPageContentInner({
             completeResult.error || tRef.current("failedToCompleteOrder"),
           );
           setProcessing(false);
+          showCurrentCart();
           return false;
         }
 
