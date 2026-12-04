@@ -11,6 +11,7 @@ const mockClient = {
     giftCards: { apply: vi.fn(), remove: vi.fn() },
   },
   orders: { get: vi.fn() },
+  request: vi.fn(),
 };
 
 vi.mock("@/lib/spree", () => ({
@@ -35,6 +36,7 @@ vi.mock("@/lib/spree", () => ({
     token: undefined,
   }),
   requireCartId: vi.fn().mockResolvedValue("order-1"),
+  getLocaleOptions: vi.fn().mockResolvedValue({ locale: "en", country: "US" }),
   withAuthRefresh: vi.fn(
     async (fn: (options: { token: string }) => Promise<unknown>) => {
       return fn({ token: "jwt-token" });
@@ -61,12 +63,15 @@ vi.mock("next/cache", () => ({
   updateTag: vi.fn(),
 }));
 
+import { SpreeError } from "@spree/sdk";
 import {
   applyCode,
   getCheckoutOrder,
+  getCheckoutOrderFields,
   removeDiscountCode,
   removeGiftCard,
   selectDeliveryRate,
+  updateCartCustomFields,
   updateCartMarket,
   updateCartPoNumber,
   updateOrderAddresses,
@@ -224,6 +229,161 @@ describe("checkout server actions", () => {
       expect(result).toEqual({
         success: false,
         error: "Failed to save the purchase order number",
+      });
+    });
+  });
+
+  describe("getCheckoutOrderFields", () => {
+    const giftMessage = {
+      id: "cfdef_1",
+      full_key: "checkout.gift_message",
+      label: "Gift message",
+      field_type: "short_text",
+      validations: { required: true, multiple: false, choices: [] },
+    };
+
+    it("lists the order fields shoppers fill in, with the cart's values", async () => {
+      mockClient.request.mockImplementation((_method: string, path: string) =>
+        Promise.resolve(
+          path === "/custom_field_definitions"
+            ? {
+                data: [
+                  giftMessage,
+                  { ...giftMessage, id: "cfdef_2", field_type: "json" },
+                ],
+              }
+            : {
+                custom_fields: [
+                  { key: "checkout.gift_message", value: "Love you" },
+                ],
+              },
+        ),
+      );
+
+      const result = await getCheckoutOrderFields("order-1");
+
+      expect(mockClient.request).toHaveBeenCalledWith(
+        "GET",
+        "/custom_field_definitions",
+        expect.objectContaining({
+          locale: "en",
+          params: { "q[resource_type_eq]": "order", limit: 100, page: 1 },
+        }),
+      );
+      expect(mockClient.request).toHaveBeenCalledWith(
+        "GET",
+        "/carts/order-1",
+        expect.objectContaining({
+          spreeToken: "order-token-123",
+          params: { expand: "custom_fields" },
+        }),
+      );
+      expect(result).toEqual({
+        definitions: [giftMessage],
+        values: { "checkout.gift_message": "Love you" },
+      });
+    });
+
+    it("reads every page of order fields", async () => {
+      const deliveryNote = {
+        ...giftMessage,
+        id: "cfdef_3",
+        full_key: "checkout.delivery_note",
+      };
+      mockClient.request.mockImplementation(
+        (
+          _method: string,
+          path: string,
+          options: { params?: { page?: number } },
+        ) =>
+          Promise.resolve(
+            path === "/custom_field_definitions"
+              ? {
+                  data:
+                    options.params?.page === 2 ? [deliveryNote] : [giftMessage],
+                  meta: { pages: 2 },
+                }
+              : { custom_fields: [] },
+          ),
+      );
+
+      const result = await getCheckoutOrderFields("order-1");
+
+      expect(mockClient.request).toHaveBeenCalledWith(
+        "GET",
+        "/custom_field_definitions",
+        expect.objectContaining({
+          params: { "q[resource_type_eq]": "order", limit: 100, page: 2 },
+        }),
+      );
+      expect(result.definitions).toEqual([giftMessage, deliveryNote]);
+    });
+
+    it("reads no cart for a store that asks for nothing", async () => {
+      mockClient.request.mockResolvedValue({ data: [] });
+
+      const result = await getCheckoutOrderFields("order-1");
+
+      expect(mockClient.request).toHaveBeenCalledTimes(1);
+      expect(result).toEqual({ definitions: [], values: {} });
+    });
+
+    it("asks for nothing on a backend without the endpoint", async () => {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      mockClient.request.mockRejectedValue(new Error("Not found"));
+
+      await expect(getCheckoutOrderFields("order-1")).resolves.toEqual({
+        definitions: [],
+        values: {},
+      });
+    });
+  });
+
+  describe("updateCartCustomFields", () => {
+    it("writes the values to the cart", async () => {
+      mockClient.carts.update.mockResolvedValue(mockOrder);
+
+      const result = await updateCartCustomFields("order-1", [
+        { key: "checkout.gift_message", value: "Love you" },
+      ]);
+
+      expect(mockClient.carts.update).toHaveBeenCalledWith(
+        "order-1",
+        {
+          custom_fields: [{ key: "checkout.gift_message", value: "Love you" }],
+        },
+        expect.objectContaining({ spreeToken: "order-token-123" }),
+      );
+      expect(result).toEqual({ success: true, cart: mockOrder });
+    });
+
+    it("names each refused field by its key", async () => {
+      const error = new SpreeError(
+        {
+          error: { code: "validation_error", message: "Validation failed" },
+        } as ConstructorParameters<typeof SpreeError>[0],
+        422,
+      );
+      Object.assign(error, {
+        details: {
+          "custom_fields.checkout.gift_message": [
+            { code: "too_long", message: "Gift message is too long" },
+          ],
+          email: ["is invalid"],
+        },
+      });
+      mockClient.carts.update.mockRejectedValue(error);
+
+      const result = await updateCartCustomFields("order-1", [
+        { key: "checkout.gift_message", value: "x".repeat(300) },
+      ]);
+
+      expect(result).toEqual({
+        success: false,
+        error: "Validation failed",
+        fieldErrors: {
+          "checkout.gift_message": ["Gift message is too long"],
+        },
       });
     });
   });
