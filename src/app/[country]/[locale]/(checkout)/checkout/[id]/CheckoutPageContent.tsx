@@ -314,14 +314,21 @@ function CheckoutPageContentInner({
   //
   // Only `cart` is touched — addresses / countries / auth state are left
   // alone, so the address form keeps typed input.
+  //
+  // Synced once per context fingerprint: a refresh after a failed payment can
+  // show line items another tab changed before CartContext sees them, and
+  // refetching on every resulting `cart` change would never stop.
+  const syncedContextFingerprintRef = useRef<string | null>(null);
   useEffect(() => {
     if (!contextCart || contextCart.id !== cartId) return;
-    if (cartItemsFingerprint(contextCart) === cartItemsFingerprint(cart))
-      return;
+    const contextFingerprint = cartItemsFingerprint(contextCart);
+    if (contextFingerprint === cartItemsFingerprint(cart)) return;
+    if (syncedContextFingerprintRef.current === contextFingerprint) return;
     let cancelled = false;
     getCheckoutOrder(cartId)
       .then((fresh) => {
         if (cancelled || !fresh) return;
+        syncedContextFingerprintRef.current = contextFingerprint;
         if (fresh.current_step === "complete") {
           routerRef.current.push(`${basePath}/order-placed/${cartId}`);
           return;
@@ -513,14 +520,22 @@ function CheckoutPageContentInner({
 
       // A failed completion can return the payment of a cart changed in
       // another tab, so show the cart the buyer now pays for.
-      const showCurrentCart = () => {
-        getCheckoutOrder(currentOrder.id)
-          .then((fresh) => {
-            if (fresh) setCart(fresh);
-          })
-          .catch(() => {
-            // Best-effort: keep the cart on screen.
-          });
+      const showCurrentCart = async () => {
+        const shown = cartRef.current;
+        try {
+          const fresh = await getCheckoutOrder(currentOrder.id);
+          // A cart set meanwhile, such as a discount applied, is newer than this read.
+          if (!fresh || cartRef.current !== shown) return;
+          if (fresh.current_step === "complete") {
+            routerRef.current.push(
+              `${basePath}/order-placed/${currentOrder.id}`,
+            );
+            return;
+          }
+          setCart(fresh);
+        } catch {
+          // Best-effort: keep the cart on screen.
+        }
       };
 
       try {
@@ -539,8 +554,9 @@ function CheckoutPageContentInner({
               sessionResult.error ||
                 tRef.current("failedToCompletePaymentSession"),
             );
+            // Pay stays disabled until the buyer sees the cart they now pay for.
+            await showCurrentCart();
             setProcessing(false);
-            showCurrentCart();
             return false;
           }
         }
@@ -559,8 +575,8 @@ function CheckoutPageContentInner({
           setError(
             completeResult.error || tRef.current("failedToCompleteOrder"),
           );
+          await showCurrentCart();
           setProcessing(false);
-          showCurrentCart();
           return false;
         }
 
