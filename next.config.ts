@@ -23,10 +23,14 @@ function spreeImagePatterns(): RemotePattern[] {
   )?.trim();
   let hostname = "localhost";
   if (raw) {
+    // Accept a bare host such as `cdn.mystore.com`, the format of Spree's CDN_HOST.
+    const url = /^[a-z][a-z\d+.-]*:\/\//i.test(raw) ? raw : `https://${raw}`;
     try {
-      hostname = new URL(raw).hostname;
+      hostname = new URL(url).hostname;
     } catch {
-      // Malformed URL — keep the localhost fallback.
+      console.warn(
+        `next.config: cannot parse "${raw}" as a URL; images are allowed from localhost only.`,
+      );
     }
   }
   const pathname = "/rails/active_storage/**";

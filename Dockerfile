@@ -8,6 +8,9 @@
 #     --build-arg SPREE_PUBLISHABLE_KEY=your_publishable_key \
 #     -t storefront .
 #
+# Add --build-arg SPREE_IMAGES_URL=https://cdn.your-store.com when Spree returns
+# image URLs on a different host than SPREE_API_URL (see .env.example).
+#
 # Run:
 #   docker run -p 3001:3001 --env-file .env.local storefront
 #
@@ -54,6 +57,12 @@ ARG SPREE_API_URL
 ARG SPREE_PUBLISHABLE_KEY
 ENV SPREE_API_URL=$SPREE_API_URL \
     SPREE_PUBLISHABLE_KEY=$SPREE_PUBLISHABLE_KEY
+
+# Optional: the host in the image URLs Spree returns, when it differs from the
+# SPREE_API_URL host. next.config.ts bakes it into the image allowlist and falls
+# back to SPREE_API_URL when empty.
+ARG SPREE_IMAGES_URL=""
+ENV SPREE_IMAGES_URL=$SPREE_IMAGES_URL
 
 # Optional Sentry release/source-map upload. When SENTRY_DSN is empty,
 # next.config.ts skips withSentryConfig entirely, so the build still works.
