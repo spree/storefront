@@ -147,6 +147,35 @@ describe("CountryLocaleLayout Market fallback", () => {
     expect(mocks.getStorefrontMarkets).toHaveBeenCalled();
   });
 
+  it("renders a regional Market locale with its base language bundle", async () => {
+    mocks.getStorefrontMarkets.mockResolvedValue({
+      data: [
+        market(),
+        market({
+          id: "market-uk",
+          currency: "GBP",
+          default: false,
+          default_locale: "en-GB",
+          supported_locales: ["en-GB"],
+          country_codes: ["GB"],
+          countries: [country("GB")],
+        }),
+      ],
+    });
+    mocks.headers.mockResolvedValue(
+      new Headers({ [REQUEST_PATHNAME_HEADER]: "/gb/en" }),
+    );
+
+    await expect(
+      CountryLocaleLayoutContent({
+        children: <main />,
+        params: Promise.resolve({ country: "gb", locale: "en" }),
+      }),
+    ).resolves.toBeTruthy();
+    expect(mocks.notFound).not.toHaveBeenCalled();
+    expect(mocks.redirect).not.toHaveBeenCalled();
+  });
+
   it("redirects an unknown country to the default Market and keeps the page", async () => {
     mocks.getStorefrontMarkets.mockResolvedValue({ data: [market()] });
     mocks.headers.mockResolvedValue(

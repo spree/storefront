@@ -1,5 +1,9 @@
 import type { Market } from "@spree/sdk";
-import { resolveSupportedLocale, type SupportedLocale } from "@/i18n/locales";
+import {
+  resolveRenderableLocale,
+  resolveSupportedLocale,
+  type SupportedLocale,
+} from "@/i18n/locales";
 import {
   getDefaultMarketLocaleTarget,
   getMarketDefaultLocale,
@@ -100,7 +104,7 @@ function getStoreHreflangCluster(
   if (!xDefaultTarget) return undefined;
 
   const defaultMarket = markets.find((market) => market.default) ?? markets[0];
-  const contentDefaultLocale = resolveSupportedLocale(
+  const contentDefaultLocale = resolveRenderableLocale(
     defaultMarket?.default_locale,
   );
   const marketDefaultLocales = new Map<string, SupportedLocale>();

@@ -1,4 +1,8 @@
-import { canonicalizeLocale, matchLocale } from "@/i18n/normalize";
+import {
+  canonicalizeLocale,
+  matchLocale,
+  negotiateLocale,
+} from "@/i18n/normalize";
 
 /**
  * The single registry for storefront message bundles. Adding a locale here
@@ -28,6 +32,19 @@ export function resolveSupportedLocale(
   value: string | undefined,
 ): SupportedLocale | undefined {
   return matchLocale(value, SUPPORTED_LOCALES) as SupportedLocale | undefined;
+}
+
+/**
+ * Resolve a configured locale to the bundle that renders it: the exact bundle,
+ * otherwise its base language (en-GB → en). Use this for Market locales, not
+ * for route segments, which must match a bundle exactly.
+ */
+export function resolveRenderableLocale(
+  value: string | undefined,
+): SupportedLocale | undefined {
+  return negotiateLocale(value, SUPPORTED_LOCALES) as
+    | SupportedLocale
+    | undefined;
 }
 
 export async function loadMessages(
