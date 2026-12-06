@@ -1,6 +1,7 @@
 import type { Market } from "@spree/sdk";
 import {
   DEFAULT_LOCALE,
+  resolveRenderableLocale,
   resolveSupportedLocale,
   type SupportedLocale,
 } from "@/i18n/locales";
@@ -23,7 +24,11 @@ export function findMarketForCountry(
   );
 }
 
-/** Return only locales that both the Market and this storefront can render. */
+/**
+ * Return the storefront locales that render the Market's locales. A regional
+ * Market locale without its own bundle uses its base language bundle, so a
+ * Market set to en-GB is served at /{country}/en instead of having no route.
+ */
 export function getMarketLocales(market: Market): SupportedLocale[] {
   const locales: SupportedLocale[] = [];
 
@@ -31,7 +36,7 @@ export function getMarketLocales(market: Market): SupportedLocale[] {
     market.default_locale,
     ...(market.supported_locales ?? []),
   ]) {
-    const locale = resolveSupportedLocale(candidate);
+    const locale = resolveRenderableLocale(candidate);
     if (locale && !locales.includes(locale)) locales.push(locale);
   }
 
@@ -53,7 +58,7 @@ export function getMarketDefaultLocale(
   market: Market,
 ): SupportedLocale | undefined {
   const locales = getMarketLocales(market);
-  return resolveSupportedLocale(market.default_locale) ?? locales[0];
+  return resolveRenderableLocale(market.default_locale) ?? locales[0];
 }
 
 /** Build every valid country/locale route exposed by the configured Markets. */

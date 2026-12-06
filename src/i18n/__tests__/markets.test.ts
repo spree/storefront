@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   findMarketForCountry,
   getDefaultMarketLocaleTarget,
+  getMarketDefaultLocale,
   getMarketLocales,
   getMarketLocaleTargets,
   isLocaleEnabledForMarket,
@@ -39,6 +40,33 @@ describe("Market locale routes", () => {
     expect(getMarketLocales(current)).toEqual(["en", "de"]);
     expect(isLocaleEnabledForMarket(current, "DE")).toBe(true);
     expect(isLocaleEnabledForMarket(current, "fr")).toBe(false);
+  });
+
+  it("serves a regional Market locale with its base language bundle", () => {
+    const uk = market({
+      id: "market-uk",
+      default_locale: "en-GB",
+      supported_locales: ["en-GB"],
+      countries: [country("GB")],
+    });
+
+    expect(getMarketLocales(uk)).toEqual(["en"]);
+    expect(getMarketDefaultLocale(uk)).toBe("en");
+    expect(isLocaleEnabledForMarket(uk, "en")).toBe(true);
+    expect(getMarketLocaleTargets([uk])).toEqual([
+      { marketId: "market-uk", country: "gb", locale: "en" },
+    ]);
+  });
+
+  it("leaves a Market without any renderable locale unroutable", () => {
+    const japan = market({
+      default_locale: "ja",
+      supported_locales: ["ja"],
+      countries: [country("JP")],
+    });
+
+    expect(getMarketLocales(japan)).toEqual([]);
+    expect(getMarketDefaultLocale(japan)).toBeUndefined();
   });
 
   it("builds deduplicated country and locale targets across Markets", () => {
