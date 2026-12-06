@@ -61,6 +61,22 @@ export function getMarketDefaultLocale(
   return resolveRenderableLocale(market.default_locale) ?? locales[0];
 }
 
+/**
+ * Replace a Market's locales with the route locales the storefront serves them
+ * at, so client-side region switching links straight to a renderable route
+ * (en-GB → en) instead of one the middleware has to redirect.
+ */
+export function withRoutableLocales(market: Market): Market {
+  const locales = getMarketLocales(market);
+  if (locales.length === 0) return market;
+
+  return {
+    ...market,
+    default_locale: getMarketDefaultLocale(market) ?? locales[0],
+    supported_locales: locales,
+  };
+}
+
 /** Build every valid country/locale route exposed by the configured Markets. */
 export function getMarketLocaleTargets(
   markets: Market[],

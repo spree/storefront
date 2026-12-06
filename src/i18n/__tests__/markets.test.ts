@@ -7,6 +7,7 @@ import {
   getMarketLocales,
   getMarketLocaleTargets,
   isLocaleEnabledForMarket,
+  withRoutableLocales,
 } from "@/i18n/markets";
 
 function market(overrides: Partial<Market> = {}): Market {
@@ -56,6 +57,10 @@ describe("Market locale routes", () => {
     expect(getMarketLocaleTargets([uk])).toEqual([
       { marketId: "market-uk", country: "gb", locale: "en" },
     ]);
+    expect(withRoutableLocales(uk)).toMatchObject({
+      default_locale: "en",
+      supported_locales: ["en"],
+    });
   });
 
   it("leaves a Market without any renderable locale unroutable", () => {
