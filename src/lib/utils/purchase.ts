@@ -11,6 +11,7 @@
 
 import type {
   Address,
+  CurrencyCode,
   Fulfillment,
   LineItem,
   Order,
@@ -44,7 +45,7 @@ export interface Purchase {
   /** When the checkout was placed. */
   completed_at: string | null;
   email: string | null;
-  currency: string;
+  currency: CurrencyCode;
   /**
    * What the customer asked for at checkout. A group holds none of its own —
    * the split copies the note onto every child, so one of them carries it.

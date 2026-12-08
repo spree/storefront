@@ -1,9 +1,10 @@
-import type { Collection, Product } from "@spree/sdk";
+import type { Collection, CurrencyCode, LocaleCode, Product } from "@spree/sdk";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { FeaturedProductsSection } from "@/components/home/FeaturedProductsSection";
 import { LazyProductCarousel } from "@/components/products/LazyProductCarousel";
 import { Button } from "@/components/ui/button";
+import { countryCodeOf, type RouteCountry } from "@/lib/codes";
 import { PRODUCT_CARD_FIELDS } from "@/lib/data/cached";
 import {
   cachedListCollectionProducts,
@@ -21,9 +22,9 @@ const PRODUCTS_PER_CAROUSEL = 8;
 
 interface CollectionCarouselsSectionProps {
   basePath: string;
-  locale: string;
-  country: string;
-  currency?: string;
+  locale: LocaleCode;
+  country: RouteCountry;
+  currency?: CurrencyCode;
 }
 
 interface CollectionShelf {
@@ -97,10 +98,10 @@ export async function CollectionCarouselsSection({
 
 /** Promoted collections with their first products; empty ones are skipped. */
 async function loadShelves(
-  locale: string,
-  country: string,
+  locale: LocaleCode,
+  country: RouteCountry,
 ): Promise<CollectionShelf[]> {
-  const options = { locale, country };
+  const options = { locale, country: countryCodeOf(country) };
   try {
     const [{ data: collections }, userToken] = await Promise.all([
       getCollections(

@@ -1,6 +1,6 @@
 "use server";
 
-import type { ProductListParams } from "@spree/sdk";
+import type { CountryCode, LocaleCode, ProductListParams } from "@spree/sdk";
 import { cacheLife, cacheTag } from "next/cache";
 import {
   cacheTagSuffix,
@@ -26,7 +26,7 @@ import {
  */
 export async function cachedListProducts(
   params: ProductListParams | undefined,
-  options: { locale?: string; country?: string },
+  options: { locale?: LocaleCode; country?: CountryCode },
   surface: Surface,
   userToken?: string,
 ) {
@@ -64,7 +64,7 @@ export async function getProducts(
 export async function cachedGetProduct(
   slugOrId: string,
   expand: string[],
-  options: { locale?: string; country?: string },
+  options: { locale?: LocaleCode; country?: CountryCode },
   surface: Surface,
   userToken?: string,
 ) {
@@ -104,7 +104,7 @@ export async function getProduct(
 
 async function cachedGetProductFilters(
   params: Record<string, unknown> | undefined,
-  options: { locale?: string; country?: string },
+  options: { locale?: LocaleCode; country?: CountryCode },
   surface: Surface,
   userToken?: string,
 ) {

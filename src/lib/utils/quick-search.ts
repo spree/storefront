@@ -1,4 +1,11 @@
-import type { Category, Collection, Product, Seller } from "@spree/sdk";
+import type {
+  Category,
+  Collection,
+  LocaleCode,
+  Product,
+  Seller,
+} from "@spree/sdk";
+import type { RouteCountry } from "@/lib/codes";
 
 /**
  * Client-safe half of the header quick search: the response shape and the
@@ -30,7 +37,7 @@ export const QUICK_SEARCH_PATH = "/api/search";
 
 export function quickSearchUrl(
   query: string,
-  { country, locale }: { country: string; locale: string },
+  { country, locale }: { country: RouteCountry; locale: LocaleCode },
 ): string {
   const params = new URLSearchParams({ q: query.trim(), country, locale });
   return `${QUICK_SEARCH_PATH}?${params.toString()}`;
@@ -38,7 +45,7 @@ export function quickSearchUrl(
 
 export async function fetchQuickSearch(
   query: string,
-  options: { country: string; locale: string },
+  options: { country: RouteCountry; locale: LocaleCode },
 ): Promise<QuickSearchResults> {
   const response = await fetch(quickSearchUrl(query, options), {
     headers: { accept: "application/json" },

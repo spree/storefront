@@ -1,6 +1,9 @@
+import type { LocaleCode } from "@spree/sdk";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { ProductDetails } from "@/app/[country]/[locale]/(storefront)/products/[slug]/ProductDetails";
+import { routeParams } from "@/i18n/route-params";
+import type { RouteCountry } from "@/lib/codes";
 import { PRODUCT_PAGE_EXPAND } from "@/lib/data/cached";
 import { getWholesaleProduct } from "@/lib/data/wholesale";
 import { WHOLESALE_MIN_QUANTITY } from "@/lib/wholesale";
@@ -21,7 +24,7 @@ interface WholesaleProductPageProps {
 export default async function WholesaleProductPage({
   params,
 }: WholesaleProductPageProps) {
-  const { country, locale, slug } = await params;
+  const { country, locale, slug } = routeParams(await params);
 
   return (
     <WholesaleGate basePath={`/${country}/${locale}`} allowGuestBrowse>
@@ -41,8 +44,8 @@ async function WholesaleProductContent({
   locale,
   slug,
 }: {
-  country: string;
-  locale: string;
+  country: RouteCountry;
+  locale: LocaleCode;
   slug: string;
 }) {
   const basePath = `/${country}/${locale}/wholesale`;

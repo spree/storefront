@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { routeParams } from "@/i18n/route-params";
 import { getCustomer } from "@/lib/data/customer";
 import { getWholesaleChannel } from "@/lib/data/wholesale";
 import { safeRedirectPath } from "@/lib/utils/path";
@@ -23,7 +24,7 @@ export default async function WholesaleSignInPage({
   params,
   searchParams,
 }: WholesaleSignInPageProps) {
-  const { country, locale } = await params;
+  const { country, locale } = routeParams(await params);
   const { redirect: redirectParam } = await searchParams;
   const basePath = `/${country}/${locale}`;
 

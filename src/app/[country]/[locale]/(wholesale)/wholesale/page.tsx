@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { ProductListing } from "@/components/products/ProductListing";
+import { routeParams } from "@/i18n/route-params";
 import { resolveCurrency } from "@/lib/data/markets";
 import {
   getWholesaleProductFilters,
@@ -18,7 +19,7 @@ export default async function WholesaleProductsPage({
   params,
   searchParams,
 }: WholesalePlpProps) {
-  const { country, locale } = await params;
+  const { country, locale } = routeParams(await params);
   const rawSearchParams = await searchParams;
   const basePath = `/${country}/${locale}/wholesale`;
   const currency = await resolveCurrency(country);

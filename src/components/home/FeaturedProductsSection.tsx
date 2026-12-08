@@ -1,15 +1,17 @@
+import type { CurrencyCode, LocaleCode } from "@spree/sdk";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { FeaturedProducts } from "@/components/products/FeaturedProducts";
 import { ProductCarouselSkeleton } from "@/components/products/LazyProductCarousel";
 import { Button } from "@/components/ui/button";
+import type { RouteCountry } from "@/lib/codes";
 
 interface FeaturedProductsSectionProps {
   basePath: string;
-  locale: string;
-  country: string;
-  currency?: string;
+  locale: LocaleCode;
+  country: RouteCountry;
+  currency?: CurrencyCode;
 }
 
 export async function FeaturedProductsSection({

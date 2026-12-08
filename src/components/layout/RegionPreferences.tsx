@@ -1,5 +1,6 @@
 "use client";
 
+import type { LocaleCode } from "@spree/sdk";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { type FormEvent, useMemo, useState } from "react";
@@ -25,6 +26,7 @@ import {
 } from "@/components/ui/native-select";
 import { type CountryWithMarket, useStore } from "@/contexts/StoreContext";
 import { useCountrySwitch } from "@/hooks/useCountrySwitch";
+import { type RouteCountry, routeCountryOf } from "@/lib/codes";
 import { cn } from "@/lib/utils";
 import { countryName } from "@/lib/utils/format";
 
@@ -33,7 +35,7 @@ interface RegionPreferencesProps {
 }
 
 interface CountryFlagProps {
-  country: string;
+  country: RouteCountry;
   className: string;
   sizes: string;
 }
@@ -65,7 +67,7 @@ function getCountry(
   );
 }
 
-function getSupportedLocales(entry: CountryWithMarket): string[] {
+function getSupportedLocales(entry: CountryWithMarket): LocaleCode[] {
   return entry.supported_locales.length > 0
     ? entry.supported_locales
     : [entry.default_locale];
@@ -112,7 +114,7 @@ export function RegionPreferences({ variant }: RegionPreferencesProps) {
     if (!entry) return;
 
     const supportedLocales = getSupportedLocales(entry);
-    setDraftCountry(nextCountry);
+    setDraftCountry(routeCountryOf(entry.iso));
     setDraftLocale((currentLocale) =>
       supportedLocales.includes(currentLocale)
         ? currentLocale
@@ -215,7 +217,11 @@ export function RegionPreferences({ variant }: RegionPreferencesProps) {
                 className="w-full"
                 value={draftLocale}
                 onChange={(event) => {
-                  setDraftLocale(event.target.value);
+                  const next = localeOptions.find(
+                    (code) => code === event.target.value,
+                  );
+                  if (!next) return;
+                  setDraftLocale(next);
                   setSwitchError(false);
                 }}
               >

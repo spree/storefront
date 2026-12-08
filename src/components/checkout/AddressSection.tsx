@@ -7,6 +7,7 @@ import type {
   Cart,
   CartAddressParams,
   Country,
+  CountryCode,
   State,
 } from "@spree/sdk";
 import { Loader2 } from "lucide-react";
@@ -37,7 +38,7 @@ interface AddressSectionProps {
   selectableAddresses: Address[];
   isAuthenticated: boolean;
   signInUrl: string;
-  fetchStates: (countryIso: string) => Promise<State[]>;
+  fetchStates: (countryIso: CountryCode) => Promise<State[]>;
   onEmailBlur: (email: string) => Promise<void>;
   onAutoSave: (data: {
     email: string;

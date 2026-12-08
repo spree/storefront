@@ -1,10 +1,12 @@
 "use client";
 
+import type { LocaleCode } from "@spree/sdk";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { useCart } from "@/contexts/CartContext";
 import type { CountryWithMarket } from "@/contexts/StoreContext";
 import { matchLocale } from "@/i18n/normalize";
+import { type RouteCountry, routeCountryOf } from "@/lib/codes";
 import { updateCartMarket } from "@/lib/data/checkout";
 import { rebaseAccountRedirectSearch } from "@/lib/utils/account-redirect";
 import { setStoreCookies } from "@/lib/utils/cookies";
@@ -14,8 +16,8 @@ import {
 } from "@/lib/utils/locale-switch";
 
 interface UseCountrySwitchOptions {
-  currentCountry: string;
-  currentLocale: string;
+  currentCountry: RouteCountry;
+  currentLocale: LocaleCode;
   onBeforeNavigate?: () => void;
 }
 
@@ -24,7 +26,7 @@ interface UseCountrySwitchResult {
   isCountryNavigating: boolean;
   handleCountrySelect: (
     entry: CountryWithMarket,
-    locale?: string,
+    locale?: LocaleCode,
   ) => Promise<boolean>;
 }
 
@@ -39,9 +41,9 @@ export function useCountrySwitch({
 
   const handleCountrySelect = async (
     entry: CountryWithMarket,
-    locale?: string,
+    locale?: LocaleCode,
   ): Promise<boolean> => {
-    const nextCountry = entry.iso.toLowerCase();
+    const nextCountry = routeCountryOf(entry.iso);
     const activeCountry = currentCountry.toLowerCase();
     const matchedLocale = matchLocale(locale, entry.supported_locales);
     const newLocale =

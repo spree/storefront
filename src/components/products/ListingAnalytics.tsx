@@ -1,6 +1,6 @@
 "use client";
 
-import type { Product } from "@spree/sdk";
+import type { CurrencyCode, Product } from "@spree/sdk";
 import { useEffect, useRef } from "react";
 import { trackViewItemList, trackViewSearchResults } from "@/lib/analytics/gtm";
 
@@ -8,7 +8,7 @@ interface ListingAnalyticsProps {
   products: Product[];
   listId: string;
   listName: string;
-  currency?: string;
+  currency?: CurrencyCode;
   query?: string;
   /** Stable key that changes when the listing state (page/filters/sort) changes. */
   stateKey: string;

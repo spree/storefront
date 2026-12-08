@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { CollectionHeader } from "@/components/collections/CollectionHeader";
 import { ProductListing } from "@/components/products/ProductListing";
+import { routeParams } from "@/i18n/route-params";
+import { storeApiOptions } from "@/lib/codes";
 import {
   getCollection,
   getCollectionFilters,
@@ -21,7 +23,7 @@ interface CollectionPageProps {
 export async function generateMetadata({
   params,
 }: CollectionPageProps): Promise<Metadata> {
-  const { country, locale, permalink } = await params;
+  const { country, locale, permalink } = routeParams(await params);
   return generateCollectionMetadata({ country, locale, permalink });
 }
 
@@ -29,10 +31,10 @@ export default async function CollectionPage({
   params,
   searchParams,
 }: CollectionPageProps): Promise<React.JSX.Element> {
-  const { country, locale, permalink } = await params;
+  const { country, locale, permalink } = routeParams(await params);
   const [rawSearchParams, collection, currency, t] = await Promise.all([
     searchParams,
-    getCollection(permalink, { country, locale }),
+    getCollection(permalink, storeApiOptions({ country, locale })),
     resolveCurrency(country),
     getTranslations({ locale: locale as Locale, namespace: "collections" }),
   ]);

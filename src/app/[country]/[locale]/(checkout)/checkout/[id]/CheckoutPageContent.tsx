@@ -6,6 +6,7 @@ import type {
   Cart,
   CartAddressParams,
   Country,
+  CountryCode,
 } from "@spree/sdk";
 import { CircleAlert, Loader2 } from "lucide-react";
 import dynamic from "next/dynamic";
@@ -41,6 +42,7 @@ import {
   trackAddShippingInfo,
   trackBeginCheckout,
 } from "@/lib/analytics/gtm";
+import type { RouteCountry } from "@/lib/codes";
 import { updateAddress } from "@/lib/data/addresses";
 import {
   applyCode,
@@ -92,7 +94,7 @@ function cartItemsFingerprint(cart: Cart | null): string {
 
 interface CheckoutPageContentProps {
   cartId: string;
-  urlCountry: string;
+  urlCountry: RouteCountry;
   initialData: CheckoutInitialData | null;
 }
 
@@ -600,7 +602,7 @@ function CheckoutPageContentInner({
   );
 
   // Fetch states for a country
-  const fetchStates = useCallback(async (countryIso: string) => {
+  const fetchStates = useCallback(async (countryIso: CountryCode) => {
     try {
       const country = await getCountry(countryIso);
       return country.states || [];

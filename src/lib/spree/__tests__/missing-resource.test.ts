@@ -42,7 +42,7 @@ createClient.mockReturnValue({
 
 import { isMissingStorefrontResource } from "@/lib/spree/missing-resource";
 
-const options = { country: "de", locale: "de" };
+const options = { country: "DE", locale: "de" } as const;
 
 function apiError(status: number): SpreeError {
   return new SpreeError(

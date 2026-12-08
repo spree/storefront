@@ -1,3 +1,4 @@
+import type { CurrencyCode } from "@spree/sdk";
 import { formatMoney } from "@spree/sdk";
 import { useLocale } from "next-intl";
 import { useCallback } from "react";
@@ -12,7 +13,7 @@ export function useFormatMoney() {
   return useCallback(
     (
       amount: string | null | undefined,
-      currency: string | null | undefined,
+      currency: CurrencyCode | null | undefined,
       options?: { unitPrice?: boolean },
     ) => (currency ? formatMoney(amount, currency, locale, options) : ""),
     [locale],

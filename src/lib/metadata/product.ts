@@ -1,4 +1,6 @@
+import type { LocaleCode } from "@spree/sdk";
 import type { Metadata } from "next";
+import { countryCodeOf, type RouteCountry } from "@/lib/codes";
 import { getCachedProduct, PRODUCT_METADATA_EXPAND } from "@/lib/data/cached";
 import { cachedGetProduct } from "@/lib/data/products";
 import { markdownUrl } from "@/lib/markdown/rewrites";
@@ -12,8 +14,8 @@ import { DEFAULT_SURFACE } from "@/lib/spree";
 import { getStoreUrl } from "@/lib/store";
 
 interface ProductMetadataParams {
-  country: string;
-  locale: string;
+  country: RouteCountry;
+  locale: LocaleCode;
   slug: string;
 }
 
@@ -48,7 +50,7 @@ export async function generateProductMetadata({
           const localizedProduct = await cachedGetProduct(
             product.id,
             [],
-            { country: target.country, locale: target.locale },
+            { country: countryCodeOf(target.country), locale: target.locale },
             DEFAULT_SURFACE,
           );
           return {

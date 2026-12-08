@@ -350,7 +350,7 @@ describe("localized sitemap generation", () => {
         { page, limit }: { page: number; limit: number },
         { country }: { country: string },
       ) => {
-        const count = country === "us" ? 2 : 0;
+        const count = country === "US" ? 2 : 0;
         return {
           data:
             limit === 1

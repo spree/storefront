@@ -1,3 +1,4 @@
+import type { CountryCode, LocaleCode } from "@spree/sdk";
 export function formatDate(
   dateString: string | null,
   fallback = "-",
@@ -88,7 +89,7 @@ export function getFulfillmentStatusColor(status: string | null): string {
 
 const regionNames = new Map<string, Intl.DisplayNames | null>();
 
-function regionNamesFor(locale: string): Intl.DisplayNames | null {
+function regionNamesFor(locale: LocaleCode): Intl.DisplayNames | null {
   if (!regionNames.has(locale)) {
     try {
       regionNames.set(
@@ -103,14 +104,14 @@ function regionNamesFor(locale: string): Intl.DisplayNames | null {
 }
 
 /** A country's name in the reader's language, from its ISO 3166-1 code. */
-export function countryName(iso: string, locale: string): string {
+export function countryName(iso: CountryCode, locale: LocaleCode): string {
   return regionNamesFor(locale)?.of(iso) ?? iso;
 }
 
 /** Countries sorted by their name in the reader's language. */
-export function sortByCountryName<T extends { iso: string }>(
+export function sortByCountryName<T extends { iso: CountryCode }>(
   countries: T[],
-  locale: string,
+  locale: LocaleCode,
 ): T[] {
   const collator = new Intl.Collator(locale);
   return countries

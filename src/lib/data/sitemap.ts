@@ -1,12 +1,20 @@
 "use server";
 
-import type { Category, Collection, Media, Product, Seller } from "@spree/sdk";
+import type {
+  Category,
+  Collection,
+  CountryCode,
+  LocaleCode,
+  Media,
+  Product,
+  Seller,
+} from "@spree/sdk";
 import { cacheLife, cacheTag } from "next/cache";
 import { getClient } from "@/lib/spree";
 
 interface LocaleOptions {
-  locale: string;
-  country: string;
+  locale: LocaleCode;
+  country: CountryCode;
 }
 
 export type SitemapProduct = Product & {

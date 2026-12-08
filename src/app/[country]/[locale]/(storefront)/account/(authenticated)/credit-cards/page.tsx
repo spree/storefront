@@ -2,6 +2,7 @@ import { CreditCard, Lock } from "lucide-react";
 import { connection } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { CreditCardList } from "@/components/account/CreditCardList";
+import { routeParams } from "@/i18n/route-params";
 import { getCreditCards } from "@/lib/data/credit-cards";
 
 interface CreditCardsPageProps {
@@ -12,7 +13,7 @@ export default async function CreditCardsPage({
   params,
 }: CreditCardsPageProps) {
   await connection();
-  const { locale } = await params;
+  const { locale } = routeParams(await params);
   const t = await getTranslations({
     locale: locale as Locale,
     namespace: "creditCards",

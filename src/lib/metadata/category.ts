@@ -1,4 +1,6 @@
+import type { LocaleCode } from "@spree/sdk";
 import type { Metadata } from "next";
+import { countryCodeOf, type RouteCountry } from "@/lib/codes";
 import { CATEGORY_PAGE_EXPAND, getCachedCategory } from "@/lib/data/cached";
 import { cachedGetCategory } from "@/lib/data/categories";
 import { markdownUrl } from "@/lib/markdown/rewrites";
@@ -10,8 +12,8 @@ import {
 import { getStoreUrl } from "@/lib/store";
 
 export interface CategoryMetadataParams {
-  country: string;
-  locale: string;
+  country: RouteCountry;
+  locale: LocaleCode;
   permalink: string[];
 }
 
@@ -47,7 +49,7 @@ export async function generateCategoryMetadata({
           const localizedCategory = await cachedGetCategory(
             category.id,
             undefined,
-            { country: target.country, locale: target.locale },
+            { country: countryCodeOf(target.country), locale: target.locale },
           );
           return {
             path: `/c/${localizedCategory.permalink}`,

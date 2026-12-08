@@ -1,3 +1,4 @@
+import { storeApiOptions } from "@/lib/codes";
 import {
   CATEGORY_PAGE_EXPAND,
   LISTING_PAGE_SIZE,
@@ -35,7 +36,7 @@ export async function GET(
   try {
     market = await resolveMarkdownMarket(country, locale, permalink);
     if (!market) return markdownNotFound("category");
-    const options = { locale: market.locale, country: market.country };
+    const options = storeApiOptions(market);
     category = await cachedGetCategory(
       permalink.join("/"),
       { expand: CATEGORY_PAGE_EXPAND },

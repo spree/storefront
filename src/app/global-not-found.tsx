@@ -14,6 +14,7 @@ import {
 } from "@/i18n/locales";
 import { findMarketForCountry } from "@/i18n/markets";
 import { REQUEST_PATHNAME_HEADER } from "@/i18n/routing";
+import { toRouteCountry } from "@/lib/codes";
 import { getStorefrontMarkets } from "@/lib/data/markets";
 import { getStore } from "@/lib/data/store";
 import { storeViewport } from "@/lib/metadata/viewport";
@@ -33,9 +34,10 @@ async function getRequestContext() {
   const markets = await getStorefrontMarkets()
     .then((res) => res.data)
     .catch(() => []);
+  const requested = toRouteCountry(requestedCountry);
   const country =
-    requestedCountry && findMarketForCountry(markets, requestedCountry)
-      ? requestedCountry.toLowerCase()
+    requested && findMarketForCountry(markets, requested)
+      ? requested
       : getDefaultCountry();
   const locale =
     resolveSupportedLocale(requestedLocale) ??

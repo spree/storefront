@@ -1,3 +1,5 @@
+import { type RouteCountry, toRouteCountry } from "@/lib/codes";
+
 /**
  * Centralized store configuration.
  *
@@ -43,10 +45,10 @@ export function getStoreUrl(): string | undefined {
 export const FALLBACK_STORE_NAME = "Spree Store";
 
 /**
- * Get the default country ISO code (lowercase).
+ * Get the default country ISO code (lowercase), as the URL spells it.
  */
-export function getDefaultCountry(): string {
-  return (process.env.NEXT_PUBLIC_DEFAULT_COUNTRY || "us").toLowerCase();
+export function getDefaultCountry(): RouteCountry {
+  return toRouteCountry(process.env.NEXT_PUBLIC_DEFAULT_COUNTRY) ?? "us";
 }
 
 /**

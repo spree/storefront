@@ -1,6 +1,6 @@
 "use client";
 
-import type { Product } from "@spree/sdk";
+import type { CurrencyCode, Product } from "@spree/sdk";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { memo } from "react";
@@ -19,7 +19,7 @@ interface ProductCardProps {
   listName?: string;
   fetchPriority?: "high" | "low" | "auto";
   /** Optional currency used for analytics; omit to skip the select_item event. */
-  currency?: string;
+  currency?: CurrencyCode;
 }
 
 export const ProductCard = memo(function ProductCard({

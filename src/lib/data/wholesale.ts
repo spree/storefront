@@ -1,5 +1,6 @@
 "use server";
 
+import type { LocaleCode } from "@spree/sdk";
 import {
   type Channel,
   formatMoney,
@@ -22,7 +23,7 @@ import { withFallback } from "./utils";
 
 function formatVariantPrice(
   price: Price | null | undefined,
-  locale: string | undefined,
+  locale: LocaleCode | undefined,
 ): string | undefined {
   if (!price?.amount || !price.currency) return undefined;
   return formatMoney(price.amount, price.currency, locale, { unitPrice: true });

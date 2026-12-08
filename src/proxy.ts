@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { SUPPORTED_LOCALES } from "@/i18n/locales";
 import { REQUEST_PATHNAME_HEADER } from "@/i18n/routing";
+import { isLocaleCode, toCountryCode } from "@/lib/codes";
 import { createSpreeMiddleware } from "@/lib/spree/middleware";
 import { isMissingStorefrontResource } from "@/lib/spree/missing-resource";
 import { getDefaultCountry, getDefaultLocale } from "@/lib/store";
@@ -68,7 +69,9 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     return markedMissing ? rewriteToNotFound(request) : response;
   }
 
-  const [, country, locale, path] = match;
+  const [, routeCountry, locale, path] = match;
+  const country = toCountryCode(routeCountry);
+  if (!country || !isLocaleCode(locale)) return response;
   if (await isMissingStorefrontResource(path, { country, locale })) {
     const notFound = rewriteToNotFound(request);
     // Keep the country and language cookies the middleware set for this URL,

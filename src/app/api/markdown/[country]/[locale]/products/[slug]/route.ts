@@ -1,3 +1,4 @@
+import { storeApiOptions } from "@/lib/codes";
 import {
   MARKETPLACE_PRODUCT_PAGE_EXPAND,
   PRODUCT_PAGE_EXPAND,
@@ -37,7 +38,7 @@ export async function GET(
       isMarketplaceEnabled()
         ? MARKETPLACE_PRODUCT_PAGE_EXPAND
         : PRODUCT_PAGE_EXPAND,
-      { locale: market.locale, country: market.country },
+      storeApiOptions(market),
       DEFAULT_SURFACE,
       // A guest's token, as the page passes it, so both use one cache entry.
       undefined,

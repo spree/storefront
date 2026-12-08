@@ -31,6 +31,29 @@ describe("Spree locale middleware", () => {
     expect(response.cookies.get("spree_locale")?.value).toBe("en");
   });
 
+  it("redirects a segment that is no country code to the default route", () => {
+    const response = middleware(
+      new NextRequest("https://store.example/zz/de/products/coffee"),
+    );
+
+    expect(response.headers.get("location")).toBe(
+      "https://store.example/us/en/products/coffee",
+    );
+    expect(response.cookies.get("spree_country")?.value).toBe("us");
+  });
+
+  it("skips a geo header that is no country code", () => {
+    const response = middleware(
+      new NextRequest("https://store.example/products", {
+        headers: { "cf-ipcountry": "T1", "accept-language": "de" },
+      }),
+    );
+
+    expect(response.headers.get("location")).toBe(
+      "https://store.example/us/de/products",
+    );
+  });
+
   it("falls back to a supported locale when the configured default is unavailable", () => {
     const invalidDefaultMiddleware = createSpreeMiddleware({
       defaultCountry: "us",
