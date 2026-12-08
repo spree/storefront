@@ -24,6 +24,7 @@ import {
   expressCheckoutResolveShipping,
   expressCheckoutSelectRates,
 } from "@/lib/data/express-checkout-flow";
+import { awaitsShopperFields } from "@/lib/utils/custom-fields";
 import {
   buildLineItems,
   buildShippingRateMap,
@@ -529,15 +530,19 @@ export function ExpressCheckoutButton(props: ExpressCheckoutButtonProps) {
   // Express Checkout needs a positive payable amount. A prices-hidden cart has
   // a null total, which would otherwise mount Elements with `amount: 0` and
   // break the flow — so skip it entirely and report unavailable.
-  const payable = hasPayableTotal(cart);
+  //
+  // A wallet charges from its own sheet, which cannot ask for the order fields
+  // the merchant requires, so it waits until the cart has them — otherwise the
+  // payment is taken and completion then refuses the order.
+  const offered = hasPayableTotal(cart) && !awaitsShopperFields(cart);
 
   useEffect(() => {
-    if (!isStripeConfigured || !payable) {
+    if (!isStripeConfigured || !offered) {
       onAvailabilityChange?.(false);
     }
-  }, [onAvailabilityChange, payable]);
+  }, [onAvailabilityChange, offered]);
 
-  if (!isStripeConfigured || !payable) {
+  if (!isStripeConfigured || !offered) {
     return null;
   }
 

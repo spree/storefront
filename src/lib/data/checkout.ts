@@ -4,9 +4,12 @@ import type {
   Cart,
   CartAddressParams,
   CurrencyCode,
+  CustomField,
   LocaleCode,
   Order,
   OrderGroup,
+  PaginatedResponse,
+  UpdateCartParams,
 } from "@spree/sdk";
 import { SpreeError } from "@spree/sdk";
 import { updateTag } from "next/cache";
@@ -15,10 +18,17 @@ import {
   getCartId,
   getCartOptions,
   getClientForSurface,
+  getLocaleOptions,
   isWholesaleEnabled,
   requireCartId,
   type Surface,
 } from "@/lib/spree";
+import { isFillableField, toFieldValue } from "@/lib/utils/custom-fields";
+import type {
+  CheckoutOrderFields,
+  CustomFieldDefinition,
+  CustomFieldEntry,
+} from "@/types/custom-fields";
 import { getCart } from "./cart";
 import { getOrder } from "./orders";
 import { actionResult, withFallback } from "./utils";
@@ -196,6 +206,113 @@ export async function updateCartPoNumber(cartId: string, poNumber: string) {
     updateTag(checkoutTag(surface));
     return { cart };
   }, "Failed to save the purchase order number");
+}
+
+/**
+ * The order fields shoppers fill in at checkout, with what the cart holds for
+ * them. Empty when the store asks for none, or on a backend that predates
+ * shopper-writable fields.
+ */
+export async function getCheckoutOrderFields(
+  cartId: string,
+): Promise<CheckoutOrderFields> {
+  const surface = await resolveSurfaceForCart(cartId);
+  const client = getClientForSurface(surface);
+
+  const definitions = await withFallback(async () => {
+    const localeOptions = await getLocaleOptions();
+    const all: CustomFieldDefinition[] = [];
+    // Every page, so a required field past the first is still asked for.
+    for (let page = 1; ; page++) {
+      const response = await client.request<
+        PaginatedResponse<CustomFieldDefinition>
+      >("GET", "/custom_field_definitions", {
+        ...localeOptions,
+        params: { "q[resource_type_eq]": "order", limit: 100, page },
+      });
+      all.push(...response.data);
+      if (response.data.length === 0 || page >= (response.meta?.pages ?? 1))
+        break;
+    }
+    return all.filter(isFillableField);
+  }, [] as CustomFieldDefinition[]);
+
+  if (definitions.length === 0) return { definitions, values: {} };
+
+  // The cart is read again only for a store that asks, since its values come
+  // with it only on request.
+  const saved = await withFallback(async () => {
+    const options = await getCartOptions(surface);
+    const id = await requireCartId(surface);
+    const cart = await client.request<{ custom_fields?: CustomField[] }>(
+      "GET",
+      `/carts/${id}`,
+      { ...options, params: { expand: "custom_fields" } },
+    );
+    return cart.custom_fields ?? [];
+  }, [] as CustomField[]);
+
+  const values: CheckoutOrderFields["values"] = {};
+  for (const definition of definitions) {
+    const field = saved.find((entry) => entry.key === definition.full_key);
+    if (field)
+      values[definition.full_key] = toFieldValue(definition, field.value);
+  }
+
+  return { definitions, values };
+}
+
+export type UpdateCartCustomFieldsResult =
+  | { success: true; cart: Cart }
+  | { success: false; error: string; fieldErrors: Record<string, string[]> };
+
+/**
+ * Writes the shopper's order field values to the cart. A refused write names
+ * every refused field at once, keyed by `full_key`, so each message can sit
+ * next to its input.
+ */
+export async function updateCartCustomFields(
+  cartId: string,
+  entries: CustomFieldEntry[],
+): Promise<UpdateCartCustomFieldsResult> {
+  try {
+    const surface = await resolveSurfaceForCart(cartId);
+    const options = await getCartOptions(surface);
+    const id = await requireCartId(surface);
+    // `custom_fields` is on UpdateCartParams from the next SDK minor.
+    const params: UpdateCartParams & { custom_fields: CustomFieldEntry[] } = {
+      custom_fields: entries,
+    };
+    const cart = await getClientForSurface(surface).carts.update(
+      id,
+      params,
+      options,
+    );
+    updateTag(checkoutTag(surface));
+    return { success: true, cart };
+  } catch (error) {
+    return {
+      success: false,
+      error:
+        error instanceof Error ? error.message : "Failed to save order details",
+      fieldErrors: customFieldErrors(error),
+    };
+  }
+}
+
+const CUSTOM_FIELD_ERROR_PREFIX = "custom_fields.";
+
+function customFieldErrors(error: unknown): Record<string, string[]> {
+  const fieldErrors: Record<string, string[]> = {};
+  if (!(error instanceof SpreeError) || !error.details) return fieldErrors;
+
+  for (const [path, messages] of Object.entries(error.details)) {
+    if (!path.startsWith(CUSTOM_FIELD_ERROR_PREFIX)) continue;
+    fieldErrors[path.slice(CUSTOM_FIELD_ERROR_PREFIX.length)] = messages.map(
+      (message) => (typeof message === "string" ? message : message.message),
+    );
+  }
+  return fieldErrors;
 }
 
 export async function updateCartMarket(
