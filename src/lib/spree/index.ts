@@ -9,6 +9,8 @@ export {
   type SessionState,
   withAuthRefresh,
 } from "./auth-helpers";
+// JWT helpers (expiry inspection, no signature verification)
+export { getBuyerIp, getBuyerIpOptions } from "./buyer-ip";
 export {
   getClient,
   getClientForSurface,
@@ -37,7 +39,6 @@ export {
   setCartCookies,
   setRefreshToken,
 } from "./cookies";
-// JWT helpers (expiry inspection, no signature verification)
 export { decodeJwtExp, isJwtExpired } from "./jwt";
 // Locale resolution (reads country/locale from cookies)
 export { getLocaleOptions } from "./locale";

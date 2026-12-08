@@ -1,5 +1,6 @@
 import type { RequestOptions } from "@spree/sdk";
 import { SpreeError } from "@spree/sdk";
+import { getBuyerIpOptions } from "./buyer-ip";
 import { getClient } from "./config";
 import {
   canPersistCookies,
@@ -36,20 +37,21 @@ export function isAuthError(error: unknown): boolean {
  * Proactively refreshes the token using the refresh token if the JWT is close to expiry.
  */
 export async function getAuthOptions(): Promise<RequestOptions> {
+  const buyerIpOptions = await getBuyerIpOptions();
   const token = await getAccessToken();
   if (!token) {
-    return {};
+    return buyerIpOptions;
   }
 
   // Refresh proactively when the JWT is within 5 minutes of expiry.
   if (isJwtExpired(token, 300)) {
     const newToken = await tryRefresh();
     if (newToken) {
-      return { token: newToken };
+      return { ...buyerIpOptions, token: newToken };
     }
   }
 
-  return { token };
+  return { ...buyerIpOptions, token };
 }
 
 /**
@@ -77,7 +79,7 @@ export async function withAuthRefresh<T>(
     if (error instanceof SpreeError && error.status === 401) {
       const newToken = await tryRefresh();
       if (newToken) {
-        return await fn({ token: newToken });
+        return await fn({ ...options, token: newToken });
       }
       // tryRefresh drops the session only when the refresh token is confirmed
       // invalid; a transient failure leaves it intact so the client can retry.
@@ -147,9 +149,10 @@ async function tryRefresh(): Promise<string | null> {
 
   const refresh = (async () => {
     try {
-      const refreshed = await getClient().auth.refresh({
-        refresh_token: refreshToken,
-      });
+      const refreshed = await getClient().auth.refresh(
+        { refresh_token: refreshToken },
+        await getBuyerIpOptions(),
+      );
       await setAccessToken(refreshed.token);
       await setRefreshToken(refreshed.refresh_token);
       return refreshed.token;
