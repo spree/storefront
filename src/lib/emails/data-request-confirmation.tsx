@@ -1,3 +1,4 @@
+import type { DataRequestKind } from "@spree/sdk";
 import {
   Body,
   Button,
@@ -15,7 +16,7 @@ import { FALLBACK_STORE_NAME, getStoreUrl } from "@/lib/store";
 
 interface DataRequestConfirmationEmailProps {
   confirmUrl: string;
-  kind: "access" | "erasure";
+  kind: DataRequestKind;
   storeName?: string;
   storeUrl?: string;
 }

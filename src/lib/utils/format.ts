@@ -1,4 +1,22 @@
-import type { CountryCode, LocaleCode } from "@spree/sdk";
+import type {
+  CountryCode,
+  FulfillmentStatus,
+  LocaleCode,
+  OrderFulfillmentStatus,
+  OrderPaymentStatus,
+} from "@spree/sdk";
+
+/**
+ * Payment statuses from Spree 5.6. Orders saved before 6.0 can still carry
+ * them until they are next updated, although the API types the field as
+ * `OrderPaymentStatus`.
+ */
+type LegacyOrderPaymentStatus =
+  | "balance_due"
+  | "credit_owed"
+  | "pending"
+  | "failed"
+  | "void";
 export function formatDate(
   dateString: string | null,
   fallback = "-",
@@ -32,7 +50,11 @@ export function formatDateTime(
  * its own words ("in_production" → "in production").
  */
 export function getStatusLabel(
-  status: string | null,
+  status:
+    | OrderPaymentStatus
+    | OrderFulfillmentStatus
+    | FulfillmentStatus
+    | null,
   t: { (key: string): string; has(key: string): boolean },
 ): string {
   if (!status) return t("notAvailable");
@@ -43,7 +65,9 @@ export function getStatusLabel(
 
 // Orders saved before Spree 6.0 can carry the 5.6 values (balance_due,
 // credit_owed, pending, void, ready, shipped) until they are next updated, so those are mapped too.
-export function getPaymentStatusColor(status: string | null): string {
+export function getPaymentStatusColor(
+  status: OrderPaymentStatus | LegacyOrderPaymentStatus | null,
+): string {
   switch (status) {
     case "paid":
       return "bg-green-100 text-green-800";
@@ -67,7 +91,9 @@ export function getPaymentStatusColor(status: string | null): string {
   }
 }
 
-export function getFulfillmentStatusColor(status: string | null): string {
+export function getFulfillmentStatusColor(
+  status: OrderFulfillmentStatus | FulfillmentStatus | null,
+): string {
   switch (status) {
     case "fulfilled":
     case "delivered":

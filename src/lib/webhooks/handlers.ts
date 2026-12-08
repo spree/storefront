@@ -273,7 +273,7 @@ export async function handleDataRequestConfirmation(
     react: createElement(DataRequestConfirmationEmail, {
       storeName,
       confirmUrl: url.toString(),
-      kind: erasure ? "erasure" : "access",
+      kind,
     }),
   });
 
