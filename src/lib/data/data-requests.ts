@@ -1,7 +1,7 @@
 "use server";
 
 import type { DataRequest } from "@spree/sdk";
-import { getClient } from "@/lib/spree";
+import { getBuyerIpOptions, getClient } from "@/lib/spree";
 import { actionResult } from "./utils";
 
 export type DataRequestLookup =
@@ -20,7 +20,10 @@ export async function getDataRequest(
   try {
     return {
       found: true,
-      dataRequest: await getClient().dataRequests.get(token),
+      dataRequest: await getClient().dataRequests.get(
+        token,
+        await getBuyerIpOptions(),
+      ),
     };
   } catch (error) {
     const status =
@@ -38,7 +41,10 @@ export async function getDataRequest(
 export async function confirmDataRequest(token: string) {
   return actionResult(
     async () => ({
-      dataRequest: await getClient().dataRequests.confirm(token),
+      dataRequest: await getClient().dataRequests.confirm(
+        token,
+        await getBuyerIpOptions(),
+      ),
     }),
     "Could not confirm the request",
   );

@@ -20,6 +20,9 @@ const mockSetRefreshToken = vi.fn(async (token: string) => {
 });
 
 vi.mock("../config", () => ({ getClient: () => mockClient }));
+vi.mock("../buyer-ip", () => ({
+  getBuyerIpOptions: async () => ({ buyerIp: "203.0.113.7" }),
+}));
 vi.mock("../jwt", () => ({ isJwtExpired: () => mockIsJwtExpired() }));
 vi.mock("../cookies", () => ({
   getAccessToken: async () => mockCookieState.access,
@@ -98,6 +101,10 @@ describe("ensureFreshSession refresh resilience", () => {
     expect(first).toBe("refreshed");
     expect(second).toBe("refreshed");
     expect(mockClient.auth.refresh).toHaveBeenCalledTimes(1);
+    expect(mockClient.auth.refresh).toHaveBeenCalledWith(
+      { refresh_token: expect.any(String) },
+      { buyerIp: "203.0.113.7" },
+    );
   });
 
   it("recovers a refresh-only session after the access cookie expires", async () => {

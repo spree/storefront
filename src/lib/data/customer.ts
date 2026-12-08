@@ -11,6 +11,7 @@ import {
   clearRefreshToken,
   ensureFreshSession,
   getAccessToken,
+  getBuyerIpOptions,
   getCartId,
   getCartToken,
   getClient,
@@ -132,7 +133,10 @@ export async function login(
   error?: string;
 }> {
   try {
-    const result = await getClient().auth.login({ email, password });
+    const result = await getClient().auth.login(
+      { email, password },
+      await getBuyerIpOptions(),
+    );
     await finalizeAuth(result.token, result.refresh_token);
     return { success: true, user: result.user };
   } catch (error) {
@@ -173,7 +177,10 @@ export async function register(params: {
   error?: string;
 }> {
   try {
-    const result = await getClient().customers.create(params);
+    const result = await getClient().customers.create(
+      params,
+      await getBuyerIpOptions(),
+    );
     await finalizeAuth(result.token, result.refresh_token);
     return { success: true, user: result.user };
   } catch (error) {
@@ -191,7 +198,10 @@ export async function logout(): Promise<void> {
   const refreshToken = await getRefreshToken();
   if (refreshToken) {
     try {
-      await getClient().auth.logout({ refresh_token: refreshToken });
+      await getClient().auth.logout(
+        { refresh_token: refreshToken },
+        await getBuyerIpOptions(),
+      );
     } catch {
       // Non-fatal — token may already be expired/revoked
     }
@@ -219,10 +229,13 @@ export async function requestPasswordReset(
   email: string,
   redirectUrl?: string,
 ) {
-  return getClient().passwordResets.create({
-    email,
-    ...(redirectUrl && { redirect_url: redirectUrl }),
-  });
+  return getClient().passwordResets.create(
+    {
+      email,
+      ...(redirectUrl && { redirect_url: redirectUrl }),
+    },
+    await getBuyerIpOptions(),
+  );
 }
 
 /**
@@ -235,10 +248,14 @@ export async function resetPassword(
   passwordConfirmation: string,
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    const result = await getClient().passwordResets.update(token, {
-      password,
-      password_confirmation: passwordConfirmation,
-    });
+    const result = await getClient().passwordResets.update(
+      token,
+      {
+        password,
+        password_confirmation: passwordConfirmation,
+      },
+      await getBuyerIpOptions(),
+    );
     await finalizeAuth(result.token, result.refresh_token);
     return { success: true };
   } catch (error) {
