@@ -27,10 +27,15 @@ vi.mock("@/lib/data/customer", () => ({
 vi.mock("@/lib/analytics/klaviyo", () => ({
   forgetKlaviyo: vi.fn(),
   identifyKlaviyo: vi.fn(),
+  reloadOnKlaviyoSignOut: vi.fn(() => () => {}),
 }));
 
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
-import { forgetKlaviyo, identifyKlaviyo } from "@/lib/analytics/klaviyo";
+import {
+  forgetKlaviyo,
+  identifyKlaviyo,
+  reloadOnKlaviyoSignOut,
+} from "@/lib/analytics/klaviyo";
 import {
   login,
   logout as logoutAction,
@@ -187,5 +192,11 @@ describe("AuthContext Klaviyo identify", () => {
     });
 
     expect(mockRefresh).toHaveBeenCalled();
+  });
+
+  it("listens for sign-outs in other tabs", () => {
+    renderHook(() => useAuth(), { wrapper });
+
+    expect(reloadOnKlaviyoSignOut).toHaveBeenCalled();
   });
 });

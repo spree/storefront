@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   forgetKlaviyo,
   identifyKlaviyo,
+  reloadOnKlaviyoSignOut,
   trackKlaviyoAddedToCart,
   trackKlaviyoStartedCheckout,
   trackKlaviyoViewedProduct,
@@ -161,5 +162,50 @@ describe("forgetKlaviyo", () => {
 
     expect(await forgetKlaviyo()).toBe(true);
     expect(document.cookie).not.toContain("__kla_id=");
+  });
+});
+
+describe("signing out in another tab", () => {
+  let otherTab: BroadcastChannel;
+  let stopListening: () => void;
+  const reload = vi.fn();
+
+  beforeEach(() => {
+    otherTab = new BroadcastChannel("klaviyo-sign-out");
+    reload.mockReset();
+    vi.stubGlobal("location", { ...window.location, reload });
+    stopListening = reloadOnKlaviyoSignOut();
+  });
+
+  afterEach(() => {
+    stopListening();
+    otherTab.close();
+    delete (window as unknown as { klaviyo?: unknown }).klaviyo;
+    vi.unstubAllGlobals();
+  });
+
+  it("tells the other tabs when this one forgets the shopper", async () => {
+    const heard = new Promise((resolve) => {
+      otherTab.onmessage = (event) => resolve(event.data);
+    });
+
+    await forgetKlaviyo();
+
+    expect(await heard).toBe("forget");
+  });
+
+  it("reloads this tab when another tab signs out", async () => {
+    (window as unknown as { klaviyo: unknown }).klaviyo = { track: vi.fn() };
+
+    otherTab.postMessage("forget");
+
+    await vi.waitFor(() => expect(reload).toHaveBeenCalled());
+  });
+
+  it("leaves this tab alone without Klaviyo's script", async () => {
+    otherTab.postMessage("forget");
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    expect(reload).not.toHaveBeenCalled();
   });
 });

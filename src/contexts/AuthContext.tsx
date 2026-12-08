@@ -11,7 +11,11 @@ import {
   useRef,
   useState,
 } from "react";
-import { forgetKlaviyo, identifyKlaviyo } from "@/lib/analytics/klaviyo";
+import {
+  forgetKlaviyo,
+  identifyKlaviyo,
+  reloadOnKlaviyoSignOut,
+} from "@/lib/analytics/klaviyo";
 import {
   login as loginAction,
   logout as logoutAction,
@@ -118,6 +122,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       window.removeEventListener("focus", maybeResync);
     };
   }, [refreshUser]);
+
+  useEffect(() => reloadOnKlaviyoSignOut(), []);
 
   // Login
   const login = useCallback(

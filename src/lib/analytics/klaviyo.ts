@@ -103,13 +103,14 @@ const KLAVIYO_IDENTITY_COOKIE = "__kla_id";
  * Drops the shopper Klaviyo remembers, so the next person on this browser
  * browses anonymously. Klaviyo's script has no reset: the identity lives in
  * its cookie, set on this host or a parent domain, and in memory until the
- * page reloads.
+ * page reloads. Every open tab holds it, so the other tabs are told to reload.
  *
  * @returns whether there was an identity to drop, or calls still queued for
  * Klaviyo's script (such as a sign-in's identify), so the caller reloads.
  */
 export async function forgetKlaviyo(): Promise<boolean> {
   if (typeof document === "undefined") return false;
+  signOutChannel()?.postMessage(SIGN_OUT_MESSAGE);
   const present = document.cookie
     .split("; ")
     .some((cookie) => cookie.startsWith(`${KLAVIYO_IDENTITY_COOKIE}=`));
@@ -121,6 +122,32 @@ export async function forgetKlaviyo(): Promise<boolean> {
     [undefined, ...domains].map((domain) => expireCookie(domain)),
   );
   return true;
+}
+
+/**
+ * Reloads this tab when another tab signs out, because Klaviyo still holds
+ * the signed-out shopper in this tab's memory.
+ *
+ * @returns a function that stops listening
+ */
+export function reloadOnKlaviyoSignOut(): () => void {
+  const channel = signOutChannel();
+  if (!channel) return () => {};
+  const onMessage = (event: MessageEvent) => {
+    if (event.data === SIGN_OUT_MESSAGE && klaviyo()) window.location.reload();
+  };
+  channel.addEventListener("message", onMessage);
+  return () => channel.removeEventListener("message", onMessage);
+}
+
+const SIGN_OUT_MESSAGE = "forget";
+let sharedChannel: BroadcastChannel | undefined;
+
+// One channel posts and listens, because a channel never hears its own messages.
+function signOutChannel(): BroadcastChannel | undefined {
+  if (typeof BroadcastChannel === "undefined") return undefined;
+  sharedChannel ??= new BroadcastChannel("klaviyo-sign-out");
+  return sharedChannel;
 }
 
 // Klaviyo's loader holds calls here until its script loads and drains it.
