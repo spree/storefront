@@ -105,14 +105,15 @@ const KLAVIYO_IDENTITY_COOKIE = "__kla_id";
  * its cookie, set on this host or a parent domain, and in memory until the
  * page reloads.
  *
- * @returns whether there was an identity to drop, so the caller reloads.
+ * @returns whether there was an identity to drop, or calls still queued for
+ * Klaviyo's script (such as a sign-in's identify), so the caller reloads.
  */
 export async function forgetKlaviyo(): Promise<boolean> {
   if (typeof document === "undefined") return false;
   const present = document.cookie
     .split("; ")
     .some((cookie) => cookie.startsWith(`${KLAVIYO_IDENTITY_COOKIE}=`));
-  if (!present) return false;
+  if (!present) return klaviyoQueueLength() > 0;
 
   const labels = window.location.hostname.split(".");
   const domains = labels.map((_, index) => labels.slice(index).join("."));
@@ -120,6 +121,12 @@ export async function forgetKlaviyo(): Promise<boolean> {
     [undefined, ...domains].map((domain) => expireCookie(domain)),
   );
   return true;
+}
+
+// Klaviyo's loader holds calls here until its script loads and drains it.
+function klaviyoQueueLength(): number {
+  const queue = (window as unknown as { _klOnsite?: unknown[] })._klOnsite;
+  return Array.isArray(queue) ? queue.length : 0;
 }
 
 async function expireCookie(domain: string | undefined): Promise<void> {

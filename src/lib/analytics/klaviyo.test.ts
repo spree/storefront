@@ -140,10 +140,19 @@ describe("forgetKlaviyo", () => {
   afterEach(() => {
     // biome-ignore lint/suspicious/noDocumentCookie: jsdom has no Cookie Store API
     document.cookie = "__kla_id=; Max-Age=0; path=/";
+    delete (window as unknown as { _klOnsite?: unknown })._klOnsite;
   });
 
   it("reports nothing to forget when Klaviyo set no identity", async () => {
     expect(await forgetKlaviyo()).toBe(false);
+  });
+
+  it("asks for a reload when an identify still waits for Klaviyo's script", async () => {
+    (window as unknown as { _klOnsite: unknown[] })._klOnsite = [
+      ["identify", { email: "ada@example.com" }],
+    ];
+
+    expect(await forgetKlaviyo()).toBe(true);
   });
 
   it("expires the identity cookie", async () => {
