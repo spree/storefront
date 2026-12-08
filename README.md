@@ -91,7 +91,8 @@ Project structure, the `src/lib/data/` server actions, and the JWT-in-httpOnly-c
 
 ### Prerequisites
 
-- Node.js 20+ (required for Next.js 16)
+- Node.js 26 (the version CI and the Docker image use; Next.js 16 needs 20+)
+- [pnpm](https://pnpm.io) 12, the version `package.json` pins. Node.js 25+ ships no Corepack: install it with `npx get-pnpm` (needs Node.js 22.13+) or `curl -fsSL https://get.pnpm.io/install.sh | sh -`, or prefix commands with `npx pnpm@12.26.0` instead of `pnpm`.
 - A running Spree Commerce 6.0.6+
 
 ### Installation

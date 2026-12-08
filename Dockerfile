@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 
-# Multi-stage build for Next.js 16 (standalone output) on Node.js 22 (Alpine).
+# Multi-stage build for Next.js 16 (standalone output) on Node.js 26 (Alpine).
 #
 # Build (Spree env required: pages are prerendered against the Spree API at build time):
 #   docker build \
@@ -23,12 +23,19 @@
 #     --secret id=sentry_auth_token,env=SENTRY_AUTH_TOKEN \
 #     -t storefront .
 
-ARG NODE_VERSION=22-alpine
+ARG NODE_VERSION=26-alpine
 
 
-# ---- base: Node with pnpm (same version as package.json's `packageManager`) ----
+# ---- base: Node with pnpm (the version package.json's `packageManager` pins) ----
+# Node.js 25+ ships no Corepack, so pnpm comes from npm. The version is read from
+# package.json rather than repeated here, so a pin bump needs no Dockerfile edit;
+# npm checks the tarball against the registry's integrity hash.
 FROM node:${NODE_VERSION} AS base
-RUN npm install -g pnpm@10.33.4
+COPY package.json /tmp/pnpm-pin/package.json
+RUN npm install -g --no-audit --no-fund \
+      "pnpm@$(node -p "/^pnpm@([^+]+)/.exec(require('/tmp/pnpm-pin/package.json').packageManager)[1]")" \
+ && rm -rf /tmp/pnpm-pin /root/.npm \
+ && pnpm --version
 RUN apk add --no-cache libc6-compat
 
 
