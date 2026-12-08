@@ -9,6 +9,7 @@ const mockClient = {
 
 vi.mock("@/lib/spree", () => ({
   getClient: () => mockClient,
+  getBuyerIpOptions: async () => ({ buyerIp: "203.0.113.7" }),
 }));
 
 import { confirmDataRequest, getDataRequest } from "../data-requests";
@@ -32,7 +33,9 @@ describe("data requests", () => {
       found: true,
       dataRequest,
     });
-    expect(mockClient.dataRequests.get).toHaveBeenCalledWith("signed-token");
+    expect(mockClient.dataRequests.get).toHaveBeenCalledWith("signed-token", {
+      buyerIp: "203.0.113.7",
+    });
   });
 
   it("calls a token Spree does not recognise invalid", async () => {

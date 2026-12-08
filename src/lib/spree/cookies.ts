@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { getBuyerIpOptions } from "./buyer-ip";
 import { getConfig } from "./config";
 import {
   cartCookieBaseName,
@@ -172,10 +173,11 @@ export async function getCartOptions(
 ): Promise<{
   spreeToken: string | undefined;
   token: string | undefined;
+  buyerIp?: string;
 }> {
   const spreeToken = await getCartToken(surface);
   const token = await getAccessToken();
-  return { spreeToken, token };
+  return { ...(await getBuyerIpOptions()), spreeToken, token };
 }
 
 // --- Cart ID (required) ---
