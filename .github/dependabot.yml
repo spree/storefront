@@ -8,9 +8,9 @@
 #
 # Most of this project's advisories land on transitive dependencies that
 # Dependabot cannot bump on its own, because no parent release requires the
-# fixed version yet. Those are pinned via `pnpm.overrides` in package.json;
-# drop an override once the parent package ships a release that carries the
-# fix on its own.
+# fixed version yet. Those are pinned via `overrides:` in pnpm-workspace.yaml
+# (pnpm 12 no longer reads the `pnpm` field of package.json); drop an override
+# once the parent package ships a release that carries the fix on its own.
 version: 2
 updates:
   - package-ecosystem: "npm"

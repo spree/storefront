@@ -5,3 +5,14 @@
 # pnpm would otherwise adopt that parent workspace and install it instead of
 # this project, applying its overrides and lockfile here.
 packages: []
+
+# allowBuilds: per-package decision on whether install scripts run (pnpm 11+
+# no longer reads the `pnpm` field in package.json, where this list used to
+# live as `onlyBuiltDependencies`). Anything not listed here is skipped, and
+# pnpm fails the install when a skipped package needed its build. Audit a
+# package's install script before adding it.
+allowBuilds:
+  '@parcel/watcher': true
+  '@swc/core': true
+  esbuild: true
+  lefthook: true
