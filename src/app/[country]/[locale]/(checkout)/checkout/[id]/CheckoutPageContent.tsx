@@ -160,6 +160,19 @@ function CheckoutPageContentInner({
     billingFollowsShippingRef.current = checked;
   }, []);
 
+  const errorBannerRef = useRef<HTMLDivElement>(null);
+  const policyErrorRef = useRef(policyError);
+  policyErrorRef.current = policyError;
+  // The banner sits above the form, out of sight of Place Order; the consent
+  // checkbox scrolls to its own error instead.
+  useEffect(() => {
+    if (!error || policyErrorRef.current) return;
+    errorBannerRef.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "nearest",
+    });
+  }, [error]);
+
   // Handle code application (discount code or gift card — single input field)
   const handleApplyCode = useCallback(async (code: string) => {
     const currentOrder = cartRef.current;
@@ -808,7 +821,11 @@ function CheckoutPageContentInner({
     <div>
       {/* Error banner */}
       {error && (
-        <Alert variant="destructive" className="mb-6">
+        <Alert
+          ref={errorBannerRef}
+          variant="destructive"
+          className="mb-6 scroll-mt-6"
+        >
           <CircleAlert />
           <AlertDescription>{error}</AlertDescription>
         </Alert>
