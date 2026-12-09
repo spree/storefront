@@ -86,6 +86,9 @@ export default function RegisterPage() {
         password_confirmation: passwordConfirmation,
         ...(firstName && { first_name: firstName }),
         ...(lastName && { last_name: lastName }),
+        // The form only submits once the box is ticked; Spree records the
+        // agreement as a terms_of_service consent only when this is true.
+        terms_of_service: policyConsent,
       });
       if (result.success) {
         router.push(`${basePath}/account`);

@@ -299,6 +299,25 @@ describe("customer server actions", () => {
       });
       expect(result).toEqual({ success: true, user: mockUser });
     });
+
+    it("sends terms_of_service so Spree records the consent", async () => {
+      mockClient.customers.create.mockResolvedValue({
+        token: "jwt",
+        refresh_token: "rt",
+        user: mockUser,
+      });
+
+      await register({
+        email: "test@example.com",
+        password: "pass",
+        password_confirmation: "pass",
+        terms_of_service: true,
+      });
+
+      expect(mockClient.customers.create).toHaveBeenCalledWith(
+        expect.objectContaining({ terms_of_service: true }),
+      );
+    });
   });
 
   describe("logout", () => {
