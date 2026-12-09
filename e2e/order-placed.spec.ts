@@ -150,3 +150,31 @@ test("a single-seller checkout reads as one plain order", async ({ page }) => {
     0,
   );
 });
+
+test("an order's manual discount and fee are listed, so its lines add up", async ({
+  page,
+}) => {
+  const adjusted = sellerOrder({
+    id: "or_e2e_adjusted",
+    number: "R-E2E-200",
+    items: [lineItem("li_e2e_3", "E2E Adjusted Lamp", "879.99")],
+    item_total: "879.99",
+    total: "874.99",
+    amount_due: "0.0",
+    manual_discounts: [
+      { id: "disc_e2e", label: "Goodwill", kind: "manual", amount: "-10.00" },
+    ],
+    fees: [{ id: "fee_e2e", label: "Duty", kind: "duty", amount: "5.00" }],
+  } as unknown as Partial<Order>);
+
+  await openOrderPlaced(page, adjusted);
+
+  await expect(page.getByText("Order #R-E2E-200", { exact: true })).toBeVisible(
+    { timeout: 30_000 },
+  );
+  await expect(page.getByText("Goodwill")).toBeVisible();
+  await expect(page.getByText("-$10.00")).toBeVisible();
+  await expect(page.getByText("Duty")).toBeVisible();
+  await expect(page.getByText("$5.00", { exact: true })).toBeVisible();
+  await expect(page.getByText("$874.99").first()).toBeVisible();
+});

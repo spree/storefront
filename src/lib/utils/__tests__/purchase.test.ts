@@ -1,6 +1,6 @@
 import type { Order, OrderGroup } from "@spree/sdk";
 import { describe, expect, it } from "vitest";
-import { toPurchase } from "../purchase";
+import { summaryLines, toPurchase } from "../purchase";
 
 function order(overrides: Partial<Order> = {}): Order {
   return {
@@ -163,5 +163,65 @@ describe("toPurchase", () => {
 
     expect(toPurchase(paid).payments).toHaveLength(1);
     expect(toPurchase(group).payments).toEqual([]);
+  });
+});
+
+describe("summaryLines", () => {
+  const discount = (label: string, amount: string | null) => ({
+    label,
+    amount,
+    kind: "manual",
+  });
+  const fee = (label: string, amount: string | null) => ({
+    label,
+    amount,
+    kind: "duty",
+  });
+
+  it("lists an order's manual discounts and fees", () => {
+    const placed = order({
+      fees: [fee("Duty", "5.00")] as Order["fees"],
+      manual_discounts: [discount("Goodwill", "-10.00")],
+    } as Partial<Order>);
+
+    expect(summaryLines(placed)).toEqual({
+      manualDiscounts: [{ label: "Goodwill", amount: "-10.00" }],
+      fees: [{ label: "Duty", amount: "5.00" }],
+    });
+  });
+
+  it("sums rows that share a label, across a group's orders", () => {
+    const group = {
+      id: "og_1",
+      number: "R1033",
+      currency: "USD",
+      orders: [
+        order({
+          manual_discounts: [discount("Goodwill", "-3.33")],
+          fees: [fee("Duty", "2.50")] as Order["fees"],
+        } as Partial<Order>),
+        order({
+          id: "or_2",
+          manual_discounts: [discount("Goodwill", "-6.67")],
+          fees: [fee("Duty", "2.50")] as Order["fees"],
+        } as Partial<Order>),
+      ],
+    } as unknown as OrderGroup;
+
+    expect(summaryLines(group)).toEqual({
+      manualDiscounts: [{ label: "Goodwill", amount: "-10.00" }],
+      fees: [{ label: "Duty", amount: "5.00" }],
+    });
+  });
+
+  it("shows nothing when the API sends no manual discounts or hides prices", () => {
+    expect(summaryLines(order())).toEqual({ manualDiscounts: [], fees: [] });
+    expect(
+      summaryLines(
+        order({
+          fees: [fee("Duty", null)] as Order["fees"],
+        }),
+      ),
+    ).toEqual({ manualDiscounts: [], fees: [] });
   });
 });
