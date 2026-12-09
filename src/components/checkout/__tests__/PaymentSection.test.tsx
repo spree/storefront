@@ -84,6 +84,7 @@ vi.mock("@/lib/data/payment", () => ({
 }));
 
 import {
+  billingFollowsShipping,
   PaymentSection,
   type PaymentSectionHandle,
 } from "@/components/checkout/PaymentSection";
@@ -954,5 +955,70 @@ describe("PaymentSection", () => {
         sessionId: "ps_stripe",
       });
     });
+  });
+});
+
+describe("PaymentSection billing follows shipping", () => {
+  const directCart = {
+    ...cart,
+    payment_methods: [directMethod],
+  } as unknown as Cart;
+
+  function renderReporting(currentCart: Cart) {
+    const onUseShippingForBillingChange = vi.fn();
+    render(
+      <PaymentSection
+        cart={currentCart}
+        countries={[]}
+        isAuthenticated
+        fetchStates={vi.fn().mockResolvedValue([])}
+        onUpdateBillingAddress={vi.fn().mockResolvedValue(currentCart)}
+        onPaymentComplete={vi.fn().mockResolvedValue(true)}
+        processing={false}
+        setProcessing={vi.fn()}
+        onUseShippingForBillingChange={onUseShippingForBillingChange}
+      />,
+    );
+    return onUseShippingForBillingChange;
+  }
+
+  it("reports the ticked box on mount and each change", () => {
+    const onChange = renderReporting(directCart);
+
+    expect(onChange).toHaveBeenLastCalledWith(true);
+
+    fireEvent.click(screen.getByRole("checkbox"));
+    expect(onChange).toHaveBeenLastCalledWith(false);
+
+    fireEvent.click(screen.getByRole("checkbox"));
+    expect(onChange).toHaveBeenLastCalledWith(true);
+  });
+
+  it("reports an unticked box for a cart billed to its own address", () => {
+    const onChange = renderReporting({
+      ...directCart,
+      billing_address: { id: "addr_bill" },
+      shipping_eq_billing_address: false,
+    } as unknown as Cart);
+
+    expect(onChange).toHaveBeenLastCalledWith(false);
+  });
+
+  it("starts ticked for a cart with no billing address or one matching shipping", () => {
+    expect(billingFollowsShipping(directCart)).toBe(true);
+    expect(
+      billingFollowsShipping({
+        ...directCart,
+        billing_address: { id: "addr_1" },
+        shipping_eq_billing_address: true,
+      } as unknown as Cart),
+    ).toBe(true);
+    expect(
+      billingFollowsShipping({
+        ...directCart,
+        billing_address: { id: "addr_1" },
+        shipping_eq_billing_address: false,
+      } as unknown as Cart),
+    ).toBe(false);
   });
 });

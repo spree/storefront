@@ -260,6 +260,7 @@
     "failedToLoadCheckout": "Error al cargar el checkout. Por favor, intenta de nuevo.",
     "orderNotFoundAfterPayment": "Pedido no encontrado despues del pago. Por favor, contacta a soporte.",
     "failedToSaveAddress": "Error al guardar la direccion",
+    "addressSavedButUnusable": "Guardada en tus direcciones, pero no se puede usar para este pedido. {error}",
     "failedToSavePoNumber": "Error al guardar el número de orden de compra",
     "failedToProceed": "Error al continuar al siguiente paso",
     "generalError": "Ocurrio un error. Por favor, intenta de nuevo.",

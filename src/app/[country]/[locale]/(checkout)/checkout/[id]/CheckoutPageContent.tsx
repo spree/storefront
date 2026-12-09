@@ -23,6 +23,7 @@ import {
 import { AddressSection } from "@/components/checkout/AddressSection";
 import { DeliveryMethodSection } from "@/components/checkout/DeliveryMethodSection";
 import {
+  billingFollowsShipping,
   type PaymentCompleteResult,
   PaymentSection,
   type PaymentSectionHandle,
@@ -152,6 +153,12 @@ function CheckoutPageContentInner({
   const beginCheckoutFiredRef = useRef(false);
   const paymentRef = useRef<PaymentSectionHandle>(null);
   const purchaseOrderRef = useRef<PurchaseOrderSectionHandle>(null);
+  // "Same as shipping address", as the payment section last reported it; null
+  // until it mounts, when the cart's own addresses decide.
+  const billingFollowsShippingRef = useRef<boolean | null>(null);
+  const handleUseShippingForBillingChange = useCallback((checked: boolean) => {
+    billingFollowsShippingRef.current = checked;
+  }, []);
 
   // Handle code application (discount code or gift card — single input field)
   const handleApplyCode = useCallback(async (code: string) => {
@@ -362,18 +369,26 @@ function CheckoutPageContentInner({
     }
   }, []);
 
-  // Handle auto-save (address + email on blur)
+  // Handle auto-save (address + email on blur). Resolves with the error when
+  // the cart refused the address, which then still holds the one before it.
   const handleAutoSave = useCallback(
     async (addressData: {
       email: string;
       shipping_address?: CartAddressParams;
       shipping_address_id?: string;
-    }) => {
+    }): Promise<{ error?: string }> => {
       const currentOrder = cartRef.current;
-      if (!currentOrder) return;
+      if (!currentOrder) return {};
 
       setSaving(true);
       setError(null);
+
+      // Billing moves with shipping while "Same as shipping address" is
+      // ticked; left behind, it would be taxed on an address the customer
+      // no longer uses, and refuse every pick until Pay.
+      const followShipping =
+        billingFollowsShippingRef.current ??
+        billingFollowsShipping(currentOrder);
 
       try {
         const updateResult = await updateOrderAddresses(currentOrder.id, {
@@ -384,18 +399,24 @@ function CheckoutPageContentInner({
           ...(addressData.shipping_address_id && {
             shipping_address_id: addressData.shipping_address_id,
           }),
+          ...(followShipping && { use_shipping: true }),
         });
 
         if (!updateResult.success) {
-          setError(updateResult.error || tRef.current("failedToSaveAddress"));
-          return;
+          const message =
+            updateResult.error || tRef.current("failedToSaveAddress");
+          setError(message);
+          return { error: message };
         }
 
         if (updateResult.cart) {
           setCart(updateResult.cart);
         }
+        return {};
       } catch {
-        setError(tRef.current("generalError"));
+        const message = tRef.current("generalError");
+        setError(message);
+        return { error: message };
       } finally {
         setSaving(false);
       }
@@ -890,6 +911,7 @@ function CheckoutPageContentInner({
             setProcessing={setProcessing}
             onSessionMethodChange={setIsSessionPayment}
             onShopperActionChange={setShopperAction}
+            onUseShippingForBillingChange={handleUseShippingForBillingChange}
             errors={sectionErrors.payment}
           />
         </div>

@@ -86,7 +86,14 @@ interface PaymentSectionProps {
   onSessionMethodChange?: (isSessionBased: boolean) => void;
   /** Whether the payment form shows a step the shopper must complete. */
   onShopperActionChange?: (shown: boolean) => void;
+  /** Whether "Same as shipping address" is ticked, on mount and on change. */
+  onUseShippingForBillingChange?: (checked: boolean) => void;
   errors?: string[];
+}
+
+/** Whether billing starts out as "Same as shipping address" for this cart. */
+export function billingFollowsShipping(cart: Cart): boolean {
+  return !cart.billing_address || !!cart.shipping_eq_billing_address;
 }
 
 function amountDueOf(cart: Cart): string | null {
@@ -143,6 +150,7 @@ export function PaymentSection({
   setProcessing,
   onSessionMethodChange,
   onShopperActionChange,
+  onUseShippingForBillingChange,
   errors,
 }: PaymentSectionProps) {
   const t = useTranslations("checkout");
@@ -198,14 +206,23 @@ export function PaymentSection({
     () => addressToFormData(cart.billing_address),
     [cart.billing_address],
   );
-  const initialUseShipping =
-    !cart.billing_address || cart.shipping_eq_billing_address;
+  const initialUseShipping = billingFollowsShipping(cart);
 
   const [billAddress, setBillAddress] = useState<AddressFormData>(
     initialUseShipping ? shipAddressData : billAddressData,
   );
   const [useShippingForBilling, setUseShippingForBilling] =
     useState(initialUseShipping);
+
+  // The shipping section saves billing along with each address it picks while
+  // this is ticked, so it needs to know the current choice.
+  const onUseShippingForBillingChangeRef = useRef(
+    onUseShippingForBillingChange,
+  );
+  onUseShippingForBillingChangeRef.current = onUseShippingForBillingChange;
+  useEffect(() => {
+    onUseShippingForBillingChangeRef.current?.(useShippingForBilling);
+  }, [useShippingForBilling]);
 
   // ── Saved cards (session-based gateways only) ───────────────────────
   const [savedCards, setSavedCards] = useState<SpreeCreditCard[]>([]);
