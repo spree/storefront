@@ -157,6 +157,11 @@ export async function register(params: {
   phone?: string;
   /** Arbitrary key-value data stored on the customer (e.g. wholesale company). */
   metadata?: Record<string, unknown>;
+  /**
+   * True when the customer ticked the Terms of Service box. Spree records it
+   * as a terms_of_service consent (source: registration) on the new customer.
+   */
+  terms_of_service?: boolean;
 }): Promise<{
   success: boolean;
   user?: {
