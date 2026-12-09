@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   register: vi.fn(),
@@ -41,6 +41,8 @@ function submit() {
 }
 
 describe("RegisterPage", () => {
+  const originalScrollIntoView = Element.prototype.scrollIntoView;
+
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.register.mockResolvedValue({ success: true });
@@ -54,6 +56,11 @@ describe("RegisterPage", () => {
         disconnect() {}
       },
     );
+  });
+
+  afterEach(() => {
+    Element.prototype.scrollIntoView = originalScrollIntoView;
+    vi.unstubAllGlobals();
   });
 
   it("does not create the account until the policy box is ticked", async () => {
