@@ -151,7 +151,7 @@ export function summaryLines(purchase: Cart | CompletedPurchase): {
   };
 }
 
-function byLabel(rows: LabelledRow[], currency: string): SummaryLine[] {
+function byLabel(rows: LabelledRow[], currency: CurrencyCode): SummaryLine[] {
   const amounts = new Map<string, string[]>();
   for (const row of rows) {
     // Null when prices are hidden from this shopper.
