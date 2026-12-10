@@ -260,6 +260,7 @@
     "failedToLoadCheckout": "Nie udało się załadować kasy. Spróbuj ponownie.",
     "orderNotFoundAfterPayment": "Zamówienie nie zostało znalezione po płatności. Skontaktuj się z obsługą.",
     "failedToSaveAddress": "Nie udało się zapisać adresu",
+    "addressSavedButUnusable": "Zapisano w Twoich adresach, ale nie można go użyć dla tego zamówienia. {error}",
     "failedToSavePoNumber": "Nie udało się zapisać numeru zamówienia zakupu",
     "failedToProceed": "Nie udało się przejść do następnego kroku",
     "generalError": "Wystąpił błąd. Spróbuj ponownie.",
