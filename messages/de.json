@@ -260,6 +260,7 @@
     "failedToLoadCheckout": "Kasse konnte nicht geladen werden. Bitte versuchen Sie es erneut.",
     "orderNotFoundAfterPayment": "Bestellung nach Zahlung nicht gefunden. Bitte kontaktieren Sie den Support.",
     "failedToSaveAddress": "Adresse konnte nicht gespeichert werden",
+    "addressSavedButUnusable": "In deinen Adressen gespeichert, kann aber für diese Bestellung nicht verwendet werden. {error}",
     "failedToSavePoNumber": "Bestellnummer konnte nicht gespeichert werden",
     "failedToProceed": "Weiter zum nächsten Schritt fehlgeschlagen",
     "generalError": "Ein Fehler ist aufgetreten. Bitte versuchen Sie es erneut.",

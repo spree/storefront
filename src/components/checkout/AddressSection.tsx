@@ -40,11 +40,12 @@ interface AddressSectionProps {
   signInUrl: string;
   fetchStates: (countryIso: CountryCode) => Promise<State[]>;
   onEmailBlur: (email: string) => Promise<void>;
+  /** Resolves with the error when the cart refused the address. */
   onAutoSave: (data: {
     email: string;
     shipping_address?: CartAddressParams;
     shipping_address_id?: string;
-  }) => Promise<void>;
+  }) => Promise<{ error?: string }>;
   onUpdateSavedAddress?: (
     id: string,
     data: AddressUpdateParams,
@@ -136,9 +137,15 @@ export function AddressSection({
   const email = accountEmail || typedEmail;
   const defaultCountryIso = countries[0]?.iso ?? "";
 
-  const [shipAddress, setShipAddress] = useState<AddressFormData>(() => {
-    if (initialSavedAddress) return addressToFormData(initialSavedAddress);
-    const formData = addressToFormData(cart.shipping_address);
+  // Read through a ref, so a save that answers later sees the cart as it is then.
+  const cartRef = useRef(cart);
+  cartRef.current = cart;
+  // Bumped by every address choice, so a refusal answering an older one is ignored.
+  const selectionRef = useRef(0);
+
+  // The form as the cart's own shipping address fills it.
+  const cartShipFormData = (): AddressFormData => {
+    const formData = addressToFormData(cartRef.current.shipping_address);
     // Pre-fill country from the market's first country when empty
     if (!formData.country_code && defaultCountryIso) {
       formData.country_code = defaultCountryIso;
@@ -151,7 +158,13 @@ export function AddressSection({
       formData.last_name = user.last_name;
     }
     return formData;
-  });
+  };
+
+  const [shipAddress, setShipAddress] = useState<AddressFormData>(() =>
+    initialSavedAddress
+      ? addressToFormData(initialSavedAddress)
+      : cartShipFormData(),
+  );
   // Held locally so an edit lands in the list without another round-trip.
   const [addresses, setAddresses] = useState(selectableAddresses);
   const addressGroups = groupByBook(addresses, ta("yourAddresses"));
@@ -171,14 +184,19 @@ export function AddressSection({
   const processingRef = useRef(processing);
   processingRef.current = processing;
 
+  // Resolves with the error when the cart refused the address. Only a save
+  // the cart took is remembered, so a refused one is sent again next time.
+  // `force` sends a saved address whose id the cart already holds, as after
+  // an edit, when only its contents changed.
   const tryAutoSave = useCallback(
     async (
       currentEmail: string,
       currentAddress: AddressFormData,
       savedAddrId?: string,
-    ) => {
-      if (!currentEmail.trim()) return;
-      if (processingRef.current) return;
+      { force = false }: { force?: boolean } = {},
+    ): Promise<{ error?: string }> => {
+      if (!currentEmail.trim()) return {};
+      if (processingRef.current) return {};
 
       if (savedAddrId) {
         const hash = buildAutoSaveHash(
@@ -186,31 +204,34 @@ export function AddressSection({
           currentAddress,
           savedAddrId,
         );
-        if (hash === lastSavedRef.current) return;
+        if (!force && hash === lastSavedRef.current) return {};
         try {
-          await onAutoSave({
+          const result = await onAutoSave({
             email: currentEmail,
             shipping_address_id: savedAddrId,
           });
-          lastSavedRef.current = hash;
+          if (!result.error) lastSavedRef.current = hash;
+          return result;
         } catch {
           // Allow retry on next blur
+          return {};
         }
-        return;
       }
 
-      if (!isAddressComplete(currentAddress)) return;
+      if (!isAddressComplete(currentAddress)) return {};
 
       const hash = buildAutoSaveHash(currentEmail, currentAddress);
-      if (hash === lastSavedRef.current) return;
+      if (hash === lastSavedRef.current) return {};
       try {
-        await onAutoSave({
+        const result = await onAutoSave({
           email: currentEmail,
           shipping_address: formDataToAddress(currentAddress),
         });
-        lastSavedRef.current = hash;
+        if (!result.error) lastSavedRef.current = hash;
+        return result;
       } catch {
         // Allow retry on next blur
+        return {};
       }
     },
     [onAutoSave],
@@ -235,6 +256,7 @@ export function AddressSection({
   ]);
 
   const updateShipAddress = (field: keyof AddressFormData, value: string) => {
+    selectionRef.current += 1;
     setShipAddress((prev) => updateAddressField(prev, field, value));
     if (selectedSavedAddressId) {
       setSelectedSavedAddressId(undefined);
@@ -262,11 +284,36 @@ export function AddressSection({
     }
   };
 
-  const handleSelectSavedAddress = (address: Address) => {
+  // Saved address has all fields filled, so it is saved to the cart at once.
+  // A refused one goes back to the address the cart still holds: left
+  // selected, the order would be placed to the old one under its name.
+  const selectSavedAddress = async (
+    address: Address,
+    options?: { force?: boolean },
+  ): Promise<{ error?: string }> => {
+    const selection = ++selectionRef.current;
     setShipAddress(addressToFormData(address));
     setSelectedSavedAddressId(address.id);
-    // Saved address has all fields filled, trigger auto-save immediately
-    tryAutoSave(email, addressToFormData(address), address.id);
+    const result = await tryAutoSave(
+      email,
+      addressToFormData(address),
+      address.id,
+      options,
+    );
+    if (result.error && selection === selectionRef.current) {
+      const cartAddressId = cartRef.current.shipping_address?.id;
+      setShipAddress(cartShipFormData());
+      setSelectedSavedAddressId(
+        addresses.some((addr) => addr.id === cartAddressId)
+          ? cartAddressId
+          : undefined,
+      );
+    }
+    return result;
+  };
+
+  const handleSelectSavedAddress = (address: Address) => {
+    void selectSavedAddress(address);
   };
 
   const handleSaveEditedAddress = async (
@@ -289,7 +336,12 @@ export function AddressSection({
         addr.id === id ? { ...addr, ...updatedAddress } : addr,
       ),
     );
-    handleSelectSavedAddress(updatedAddress);
+    // The cart may already hold this id, so it is sent anyway: tax has to be
+    // asked again for the new contents. A refusal keeps the dialog open.
+    const result = await selectSavedAddress(updatedAddress, { force: true });
+    if (result.error) {
+      throw new Error(t("addressSavedButUnusable", { error: result.error }));
+    }
   };
 
   return (

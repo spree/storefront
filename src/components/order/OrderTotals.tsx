@@ -1,6 +1,7 @@
 import type { Cart, Order, OrderGroup } from "@spree/sdk";
 import { useTranslations } from "next-intl";
 import { useFormatMoney } from "@/hooks/useFormatMoney";
+import { summaryLines } from "@/lib/utils/purchase";
 
 type OrderLike = Cart | Order | OrderGroup;
 
@@ -11,6 +12,7 @@ interface OrderTotalsProps {
 export function OrderTotals({ order }: OrderTotalsProps) {
   const t = useTranslations("common");
   const formatMoney = useFormatMoney();
+  const { manualDiscounts, fees } = summaryLines(order);
 
   return (
     <div className="space-y-2">
@@ -37,6 +39,27 @@ export function OrderTotals({ order }: OrderTotalsProps) {
             </span>
           </div>
         )}
+
+      {manualDiscounts.map((line) => (
+        <div
+          key={`discount-${line.label}`}
+          className="flex justify-between text-sm"
+        >
+          <span className="text-gray-500">{line.label}</span>
+          <span className="text-green-600">
+            {formatMoney(line.amount, order.currency)}
+          </span>
+        </div>
+      ))}
+
+      {fees.map((line) => (
+        <div key={`fee-${line.label}`} className="flex justify-between text-sm">
+          <span className="text-gray-500">{line.label}</span>
+          <span className="text-gray-900">
+            {formatMoney(line.amount, order.currency)}
+          </span>
+        </div>
+      ))}
 
       {Number.parseFloat(order.tax_total ?? "0") > 0 && (
         <div className="flex justify-between text-sm">

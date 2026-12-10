@@ -11,6 +11,7 @@
 
 import type {
   Address,
+  Cart,
   CurrencyCode,
   Fulfillment,
   LineItem,
@@ -18,7 +19,7 @@ import type {
   OrderGroup,
   Payment,
 } from "@spree/sdk";
-import { isOrderGroup } from "@spree/sdk";
+import { isOrderGroup, isZeroMoney, sumMoney } from "@spree/sdk";
 
 /** What a completed checkout comes back as. */
 export type CompletedPurchase = Order | OrderGroup;
@@ -105,4 +106,60 @@ export function toPurchase(result: CompletedPurchase): Purchase {
     split: segments.length > 1,
     totals: result,
   };
+}
+
+/** One labelled amount in a summary: a manual discount or a fee. */
+export interface SummaryLine {
+  label: string;
+  amount: string;
+}
+
+/**
+ * What a purchase carries besides promotions, delivery and tax. Fees come on
+ * carts and orders alike. Manual discounts are given by staff on a placed
+ * order and are not in `discount_total`; an older Spree API leaves them out,
+ * so the field is optional here.
+ */
+type LabelledRow = { label: string; amount: string | null };
+type Adjusted = {
+  fees?: LabelledRow[] | null;
+  manual_discounts?: LabelledRow[] | null;
+};
+
+/**
+ * The manual discounts and fees the summary lists, one line per label. A
+ * discount spread over several line items, or a fee divided between seller
+ * orders, is one charge to the customer, so rows sharing a label are summed
+ * back together. A group holds none of its own: they live on its orders.
+ */
+export function summaryLines(purchase: Cart | CompletedPurchase): {
+  manualDiscounts: SummaryLine[];
+  fees: SummaryLine[];
+} {
+  const parts: Adjusted[] =
+    "orders" in purchase ? (purchase.orders ?? []) : [purchase as Adjusted];
+
+  return {
+    manualDiscounts: byLabel(
+      parts.flatMap((part) => part.manual_discounts ?? []),
+      purchase.currency,
+    ),
+    fees: byLabel(
+      parts.flatMap((part) => part.fees ?? []),
+      purchase.currency,
+    ),
+  };
+}
+
+function byLabel(rows: LabelledRow[], currency: string): SummaryLine[] {
+  const amounts = new Map<string, string[]>();
+  for (const row of rows) {
+    // Null when prices are hidden from this shopper.
+    if (row.amount === null) continue;
+    amounts.set(row.label, [...(amounts.get(row.label) ?? []), row.amount]);
+  }
+
+  return [...amounts]
+    .map(([label, values]) => ({ label, amount: sumMoney(values, currency) }))
+    .filter((line) => !isZeroMoney(line.amount));
 }

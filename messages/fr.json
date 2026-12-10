@@ -260,6 +260,7 @@
     "failedToLoadCheckout": "Echec du chargement du paiement. Veuillez reessayer.",
     "orderNotFoundAfterPayment": "Commande introuvable apres le paiement. Veuillez contacter le support.",
     "failedToSaveAddress": "Echec de l'enregistrement de l'adresse",
+    "addressSavedButUnusable": "Enregistrée dans vos adresses, mais elle ne peut pas être utilisée pour cette commande. {error}",
     "failedToSavePoNumber": "Échec de l'enregistrement du numéro de bon de commande",
     "failedToProceed": "Echec du passage a l'etape suivante",
     "generalError": "Une erreur est survenue. Veuillez reessayer.",

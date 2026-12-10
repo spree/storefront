@@ -260,6 +260,7 @@
     "failedToLoadCheckout": "Failed to load checkout. Please try again.",
     "orderNotFoundAfterPayment": "Order not found after payment. Please contact support.",
     "failedToSaveAddress": "Failed to save address",
+    "addressSavedButUnusable": "Saved to your addresses, but it can't be used for this order. {error}",
     "failedToSavePoNumber": "Failed to save purchase order number",
     "failedToProceed": "Failed to proceed to next step",
     "generalError": "An error occurred. Please try again.",
