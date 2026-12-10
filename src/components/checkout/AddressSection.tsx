@@ -136,9 +136,15 @@ export function AddressSection({
   const email = accountEmail || typedEmail;
   const defaultCountryIso = countries[0]?.iso ?? "";
 
+  // Read through a ref, so a save that answers later sees the cart as it is then.
+  const cartRef = useRef(cart);
+  cartRef.current = cart;
+  // Bumped by every address choice, so a refusal answering an older one is ignored.
+  const selectionRef = useRef(0);
+
   // The form as the cart's own shipping address fills it.
   const cartShipFormData = (): AddressFormData => {
-    const formData = addressToFormData(cart.shipping_address);
+    const formData = addressToFormData(cartRef.current.shipping_address);
     // Pre-fill country from the market's first country when empty
     if (!formData.country_code && defaultCountryIso) {
       formData.country_code = defaultCountryIso;
@@ -249,6 +255,7 @@ export function AddressSection({
   ]);
 
   const updateShipAddress = (field: keyof AddressFormData, value: string) => {
+    selectionRef.current += 1;
     setShipAddress((prev) => updateAddressField(prev, field, value));
     if (selectedSavedAddressId) {
       setSelectedSavedAddressId(undefined);
@@ -283,6 +290,7 @@ export function AddressSection({
     address: Address,
     options?: { force?: boolean },
   ): Promise<{ error?: string }> => {
+    const selection = ++selectionRef.current;
     setShipAddress(addressToFormData(address));
     setSelectedSavedAddressId(address.id);
     const result = await tryAutoSave(
@@ -291,8 +299,8 @@ export function AddressSection({
       address.id,
       options,
     );
-    if (result.error) {
-      const cartAddressId = cart.shipping_address?.id;
+    if (result.error && selection === selectionRef.current) {
+      const cartAddressId = cartRef.current.shipping_address?.id;
       setShipAddress(cartShipFormData());
       setSelectedSavedAddressId(
         addresses.some((addr) => addr.id === cartAddressId)

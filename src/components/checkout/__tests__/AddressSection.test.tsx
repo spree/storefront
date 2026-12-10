@@ -204,6 +204,44 @@ describe("AddressSection when the cart refuses a saved address", () => {
     await waitFor(() => expect(onAutoSave).toHaveBeenCalledTimes(2));
   });
 
+  it("keeps a later pick when an earlier one is refused after it", async () => {
+    const addressC = {
+      ...addressA,
+      id: "addr_c",
+      address1: "3 Far St",
+      postal_code: "10003",
+    };
+    let refuseB: (value: { error: string }) => void = () => {};
+    const onAutoSave = vi
+      .fn()
+      .mockImplementationOnce(
+        () => new Promise((resolve) => (refuseB = resolve)),
+      )
+      .mockResolvedValue({});
+    renderSection({
+      user,
+      cart: cartOnA,
+      selectableAddresses: [
+        ...selectable,
+        addressC,
+      ] as unknown as React.ComponentProps<
+        typeof AddressSection
+      >["selectableAddresses"],
+      onAutoSave,
+    });
+
+    fireEvent.click(radioFor("2 Side St"));
+    await waitFor(() => expect(onAutoSave).toHaveBeenCalledTimes(1));
+    fireEvent.click(radioFor("3 Far St"));
+    await waitFor(() => expect(onAutoSave).toHaveBeenCalledTimes(2));
+    refuseB({ error: "Zip is not valid for the state." });
+
+    await waitFor(() =>
+      expect(radioFor("3 Far St")).toHaveAttribute("aria-checked", "true"),
+    );
+    expect(radioFor("1 Main St")).toHaveAttribute("aria-checked", "false");
+  });
+
   it("saves the edited address to the cart again, and keeps the dialog open with the refusal", async () => {
     const onAutoSave = vi
       .fn()
