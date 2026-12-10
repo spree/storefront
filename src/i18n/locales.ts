@@ -15,6 +15,7 @@ const MESSAGE_LOADERS = {
   en: () => import("../../messages/en.json"),
   es: () => import("../../messages/es.json"),
   fr: () => import("../../messages/fr.json"),
+  nl: () => import("../../messages/nl.json"),
   pl: () => import("../../messages/pl.json"),
 } as const;
 
