@@ -432,6 +432,20 @@
     "paymentFailedTitle": "Payment not received",
     "paymentFailedDescription": "Your payment was declined, so this order hasn't been paid yet. Please contact us to pay another way.",
     "paymentDeclined": "Declined",
+    "paymentFailureReason": {
+      "declined": "Your bank declined the payment, so this order hasn't been paid yet. Please contact us to try again or pay another way.",
+      "actionRequired": "Your bank asked you to confirm the payment and it wasn't confirmed, so this order hasn't been paid yet. Please contact us to try again.",
+      "incorrectDetails": "Some of your card details were incorrect, such as the security code or postal code, so this order hasn't been paid yet. Please contact us to pay with the correct details.",
+      "sourceInvalid": "Your card can't be used, for example because it has expired, so this order hasn't been paid yet. Please contact us to pay with another card or method.",
+      "processingError": "We couldn't process your payment because of a problem on our side, not with your card. This order hasn't been paid yet. Please contact us and we'll help you complete it."
+    },
+    "paymentFailureLabel": {
+      "declined": "Declined by your bank",
+      "actionRequired": "Not confirmed",
+      "incorrectDetails": "Incorrect card details",
+      "sourceInvalid": "Card can't be used",
+      "processingError": "Not processed"
+    },
     "void": "Void",
     "notAvailable": "N/A",
     "unknownShipmentStatus": "Unknown",

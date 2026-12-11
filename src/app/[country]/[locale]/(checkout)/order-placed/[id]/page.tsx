@@ -159,7 +159,12 @@ export default function OrderPlacedPage({ params }: OrderPlacedPageProps) {
         )}
       </div>
 
-      {purchase.failedPayment && <FailedPaymentNotice className="mb-6" />}
+      {purchase.failedPayment && (
+        <FailedPaymentNotice
+          payment={purchase.failedPayment}
+          className="mb-6"
+        />
+      )}
 
       {/* Order Items */}
       <div className="bg-white rounded-xl border border-gray-200 overflow-hidden mb-6">

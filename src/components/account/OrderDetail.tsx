@@ -64,7 +64,12 @@ export async function OrderDetail({
         )}
       </div>
 
-      {purchase.failedPayment && <FailedPaymentNotice className="mb-4" />}
+      {purchase.failedPayment && (
+        <FailedPaymentNotice
+          payment={purchase.failedPayment}
+          className="mb-4"
+        />
+      )}
 
       {/* Walked per seller order: a parcel with no manifest falls back to its
           own seller's items, and a seller order with no parcels yet still

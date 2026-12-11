@@ -432,6 +432,20 @@
     "paymentFailedTitle": "Betaling niet ontvangen",
     "paymentFailedDescription": "Je betaling is geweigerd, dus deze bestelling is nog niet betaald. Neem contact met ons op om op een andere manier te betalen.",
     "paymentDeclined": "Geweigerd",
+    "paymentFailureReason": {
+      "declined": "Je bank heeft de betaling geweigerd, dus deze bestelling is nog niet betaald. Neem contact met ons op om het opnieuw te proberen of op een andere manier te betalen.",
+      "actionRequired": "Je bank vroeg je de betaling te bevestigen en die is niet bevestigd, dus deze bestelling is nog niet betaald. Neem contact met ons op om het opnieuw te proberen.",
+      "incorrectDetails": "Sommige kaartgegevens klopten niet, zoals de beveiligingscode of de postcode, dus deze bestelling is nog niet betaald. Neem contact met ons op om met de juiste gegevens te betalen.",
+      "sourceInvalid": "Je kaart kan niet worden gebruikt, bijvoorbeeld omdat hij verlopen is, dus deze bestelling is nog niet betaald. Neem contact met ons op om met een andere kaart of methode te betalen.",
+      "processingError": "We konden je betaling niet verwerken door een probleem aan onze kant, niet door je kaart. Deze bestelling is nog niet betaald. Neem contact met ons op, dan helpen we je haar af te ronden."
+    },
+    "paymentFailureLabel": {
+      "declined": "Geweigerd door je bank",
+      "actionRequired": "Niet bevestigd",
+      "incorrectDetails": "Onjuiste kaartgegevens",
+      "sourceInvalid": "Kaart niet bruikbaar",
+      "processingError": "Niet verwerkt"
+    },
     "void": "Ongeldig",
     "notAvailable": "N.v.t.",
     "unknownShipmentStatus": "Onbekend",
