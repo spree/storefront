@@ -15,7 +15,7 @@ function failed(kind?: string | null): Payment {
   return {
     id: "py_1",
     status: "failed",
-    general_failure_kind: kind,
+    failure_category: kind,
   } as unknown as Payment;
 }
 
