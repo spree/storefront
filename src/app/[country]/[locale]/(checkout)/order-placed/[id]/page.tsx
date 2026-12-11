@@ -6,6 +6,10 @@ import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { use, useEffect, useMemo, useRef, useState } from "react";
 import { AddressBlock } from "@/components/order/AddressBlock";
+import {
+  DeclinedPayment,
+  FailedPaymentNotice,
+} from "@/components/order/FailedPayment";
 import { OrderTotals } from "@/components/order/OrderTotals";
 import { PaymentInfo } from "@/components/order/PaymentInfo";
 import { Button } from "@/components/ui/button";
@@ -155,6 +159,8 @@ export default function OrderPlacedPage({ params }: OrderPlacedPageProps) {
         )}
       </div>
 
+      {purchase.failedPayment && <FailedPaymentNotice className="mb-6" />}
+
       {/* Order Items */}
       <div className="bg-white rounded-xl border border-gray-200 overflow-hidden mb-6">
         <div className="px-6 py-4 border-b border-gray-200">
@@ -248,22 +254,26 @@ export default function OrderPlacedPage({ params }: OrderPlacedPageProps) {
           )}
 
           {/* Payment Information */}
-          {purchase.payments.length > 0 && (
+          {(purchase.payments.length > 0 || purchase.failedPayment) && (
             <div className="px-6 py-4">
               <h3 className="text-sm font-semibold text-gray-900 mb-3">
                 {t("payment")}
               </h3>
-              {purchase.payments
-                .filter((p) => p.status !== "void" && p.status !== "invalid")
-                .map((payment) => (
-                  <div key={payment.id} className="mb-3 last:mb-0">
-                    <PaymentInfo
-                      payment={payment}
-                      currency={purchase.currency}
-                      giftCardTotal={purchase.totals.gift_card_total}
-                    />
-                  </div>
-                ))}
+              {purchase.payments.map((payment) => (
+                <div key={payment.id} className="mb-3 last:mb-0">
+                  <PaymentInfo
+                    payment={payment}
+                    currency={purchase.currency}
+                    giftCardTotal={purchase.totals.gift_card_total}
+                  />
+                </div>
+              ))}
+              {purchase.failedPayment && (
+                <DeclinedPayment
+                  payment={purchase.failedPayment}
+                  currency={purchase.currency}
+                />
+              )}
             </div>
           )}
         </div>
