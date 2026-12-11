@@ -6,7 +6,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 /** An older Spree API sends no failure reason, so the field is optional here. */
 type FailedPaymentWithReason = Payment & {
-  general_failure_kind?: string | null;
+  failure_category?: string | null;
 };
 
 /**
@@ -15,7 +15,7 @@ type FailedPaymentWithReason = Payment & {
  * reports it as `declined`.
  */
 function failureKey(payment: FailedPaymentWithReason): string | null {
-  switch (payment.general_failure_kind) {
+  switch (payment.failure_category) {
     case "declined":
     case "fraud_suspected":
       return "declined";
