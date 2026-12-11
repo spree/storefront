@@ -1,4 +1,4 @@
-import type { Order, OrderGroup } from "@spree/sdk";
+import type { LocaleCode, Order, OrderGroup } from "@spree/sdk";
 import { formatMoney } from "@spree/sdk";
 import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
@@ -18,7 +18,7 @@ interface OrderDetailProps {
    */
   order: Order | OrderGroup;
   basePath: string;
-  locale: string;
+  locale: LocaleCode;
 }
 
 export async function OrderDetail({

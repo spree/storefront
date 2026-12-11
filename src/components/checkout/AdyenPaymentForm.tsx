@@ -1,5 +1,6 @@
 "use client";
 
+import type { CurrencyCode } from "@spree/sdk";
 import { CircleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -44,7 +45,7 @@ interface AdyenPaymentFormProps {
   /** The session's environment, "test" or "live". */
   environment?: unknown;
   /** The amount due, which Drop-in shows; updated in place. */
-  amount?: { value: number; currency: string };
+  amount?: { value: number; currency: CurrencyCode };
   onReady: (handle: AdyenPaymentFormHandle) => void;
   /**
    * Makes the session payable through Spree before Drop-in pays it, and

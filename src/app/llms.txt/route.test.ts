@@ -59,7 +59,7 @@ describe("GET /llms.txt", () => {
     );
     expect(api.categories).toHaveBeenCalledWith(
       { depth_eq: 0, limit: 100, fields: ["name", "permalink"] },
-      { country: "de", locale: "de" },
+      { country: "DE", locale: "de" },
     );
     expect(text).toContain("# Acme\n\n> Outdoor gear.");
     expect(text).toContain("- [Damen](https://shop.example/de/de/c/damen.md)");

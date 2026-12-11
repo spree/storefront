@@ -144,7 +144,7 @@ export default function ConfirmDataRequestPage() {
   }
 
   const { dataRequest } = state;
-  const kind = dataRequest.kind === "erasure" ? "erasure" : "access";
+  const { kind } = dataRequest;
 
   if (dataRequest.status === "failed") {
     return (

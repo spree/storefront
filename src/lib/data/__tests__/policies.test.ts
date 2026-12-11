@@ -5,7 +5,7 @@ const getPolicyFromApi = vi.fn();
 
 vi.mock("@/lib/spree", () => ({
   getClient: () => ({ policies: { get: getPolicyFromApi } }),
-  getLocaleOptions: vi.fn().mockResolvedValue({ country: "us", locale: "en" }),
+  getLocaleOptions: vi.fn().mockResolvedValue({ country: "US", locale: "en" }),
 }));
 
 vi.mock("next/cache", () => ({
@@ -29,7 +29,7 @@ describe("cachedGetPolicy", () => {
     );
 
     await expect(
-      cachedGetPolicy("missing", { country: "us", locale: "en" }),
+      cachedGetPolicy("missing", { country: "US", locale: "en" }),
     ).resolves.toBeNull();
   });
 
@@ -41,7 +41,7 @@ describe("cachedGetPolicy", () => {
     getPolicyFromApi.mockRejectedValue(error);
 
     await expect(
-      cachedGetPolicy("privacy", { country: "us", locale: "en" }),
+      cachedGetPolicy("privacy", { country: "US", locale: "en" }),
     ).rejects.toBe(error);
   });
 
@@ -50,7 +50,7 @@ describe("cachedGetPolicy", () => {
     getPolicyFromApi.mockRejectedValue(error);
 
     await expect(
-      cachedGetPolicy("privacy", { country: "us", locale: "en" }),
+      cachedGetPolicy("privacy", { country: "US", locale: "en" }),
     ).rejects.toBe(error);
   });
 });

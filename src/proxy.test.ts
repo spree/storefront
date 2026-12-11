@@ -33,7 +33,7 @@ describe("proxy", () => {
     );
 
     expect(isMissingStorefrontResource).toHaveBeenCalledWith("/products/gone", {
-      country: "de",
+      country: "DE",
       locale: "de",
     });
     expect(response.headers.get(REWRITE_HEADER)).toBe(

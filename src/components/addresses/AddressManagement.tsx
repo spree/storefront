@@ -1,6 +1,11 @@
 "use client";
 
-import type { Address, AddressCreateParams, Country } from "@spree/sdk";
+import type {
+  Address,
+  AddressCreateParams,
+  Country,
+  CountryCode,
+} from "@spree/sdk";
 import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useCallback, useState } from "react";
@@ -109,7 +114,7 @@ export function AddressManagement({
   const [modalOpen, setModalOpen] = useState(false);
   const [editingAddress, setEditingAddress] = useState<Address | null>(null);
 
-  const fetchStates = useCallback(async (countryIso: string) => {
+  const fetchStates = useCallback(async (countryIso: CountryCode) => {
     try {
       const country = await getCountry(countryIso);
       return country?.states ?? [];

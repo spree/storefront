@@ -1,3 +1,22 @@
+import type {
+  CountryCode,
+  FulfillmentStatus,
+  LocaleCode,
+  OrderFulfillmentStatus,
+  OrderPaymentStatus,
+} from "@spree/sdk";
+
+/**
+ * Payment statuses from Spree 5.6. Orders saved before 6.0 can still carry
+ * them until they are next updated, although the API types the field as
+ * `OrderPaymentStatus`.
+ */
+type LegacyOrderPaymentStatus =
+  | "balance_due"
+  | "credit_owed"
+  | "pending"
+  | "failed"
+  | "void";
 export function formatDate(
   dateString: string | null,
   fallback = "-",
@@ -31,7 +50,11 @@ export function formatDateTime(
  * its own words ("in_production" → "in production").
  */
 export function getStatusLabel(
-  status: string | null,
+  status:
+    | OrderPaymentStatus
+    | OrderFulfillmentStatus
+    | FulfillmentStatus
+    | null,
   t: { (key: string): string; has(key: string): boolean },
 ): string {
   if (!status) return t("notAvailable");
@@ -42,7 +65,9 @@ export function getStatusLabel(
 
 // Orders saved before Spree 6.0 can carry the 5.6 values (balance_due,
 // credit_owed, pending, void, ready, shipped) until they are next updated, so those are mapped too.
-export function getPaymentStatusColor(status: string | null): string {
+export function getPaymentStatusColor(
+  status: OrderPaymentStatus | LegacyOrderPaymentStatus | null,
+): string {
   switch (status) {
     case "paid":
       return "bg-green-100 text-green-800";
@@ -66,7 +91,9 @@ export function getPaymentStatusColor(status: string | null): string {
   }
 }
 
-export function getFulfillmentStatusColor(status: string | null): string {
+export function getFulfillmentStatusColor(
+  status: OrderFulfillmentStatus | FulfillmentStatus | null,
+): string {
   switch (status) {
     case "fulfilled":
     case "delivered":
@@ -88,7 +115,7 @@ export function getFulfillmentStatusColor(status: string | null): string {
 
 const regionNames = new Map<string, Intl.DisplayNames | null>();
 
-function regionNamesFor(locale: string): Intl.DisplayNames | null {
+function regionNamesFor(locale: LocaleCode): Intl.DisplayNames | null {
   if (!regionNames.has(locale)) {
     try {
       regionNames.set(
@@ -103,14 +130,14 @@ function regionNamesFor(locale: string): Intl.DisplayNames | null {
 }
 
 /** A country's name in the reader's language, from its ISO 3166-1 code. */
-export function countryName(iso: string, locale: string): string {
+export function countryName(iso: CountryCode, locale: LocaleCode): string {
   return regionNamesFor(locale)?.of(iso) ?? iso;
 }
 
 /** Countries sorted by their name in the reader's language. */
-export function sortByCountryName<T extends { iso: string }>(
+export function sortByCountryName<T extends { iso: CountryCode }>(
   countries: T[],
-  locale: string,
+  locale: LocaleCode,
 ): T[] {
   const collator = new Intl.Collator(locale);
   return countries

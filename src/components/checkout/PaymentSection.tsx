@@ -4,6 +4,7 @@ import type {
   Cart,
   CartAddressParams,
   Country,
+  CountryCode,
   PaymentMethod,
   CreditCard as SpreeCreditCard,
   State,
@@ -73,7 +74,7 @@ interface PaymentSectionProps {
   cart: Cart;
   countries: Country[];
   isAuthenticated: boolean;
-  fetchStates: (countryIso: string) => Promise<State[]>;
+  fetchStates: (countryIso: CountryCode) => Promise<State[]>;
   /** Resolves to the re-priced cart, or null when the address was not saved. */
   onUpdateBillingAddress: (data: {
     billing_address?: CartAddressParams;

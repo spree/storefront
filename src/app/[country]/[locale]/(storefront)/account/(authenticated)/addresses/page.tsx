@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { AddressManagement } from "@/components/addresses/AddressManagement";
 import type { User } from "@/contexts/AuthContext";
+import { routeParams } from "@/i18n/route-params";
 import { getAddresses } from "@/lib/data/addresses";
 import { getCustomer } from "@/lib/data/customer";
 import { getMarketCountries, resolveMarket } from "@/lib/data/markets";
@@ -13,7 +14,7 @@ interface AddressesPageProps {
 
 export default async function AddressesPage({ params }: AddressesPageProps) {
   await connection();
-  const { country: urlCountry, locale } = await params;
+  const { country: urlCountry, locale } = routeParams(await params);
   const t = await getTranslations({
     locale: locale as Locale,
     namespace: "account",

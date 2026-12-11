@@ -1,5 +1,6 @@
 "use client";
 
+import type { CurrencyCode } from "@spree/sdk";
 import { CircleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -44,7 +45,7 @@ interface PayPalPaymentFormProps {
   clientId: string;
   /** The order's intent, from the payment session; the SDK must match it. */
   intent: string;
-  currency: string;
+  currency: CurrencyCode;
   onReady: (handle: PayPalPaymentFormHandle) => void;
   /** Called when the PayPal popup opens on the order, before the buyer sees it. */
   onOpen?: () => void;

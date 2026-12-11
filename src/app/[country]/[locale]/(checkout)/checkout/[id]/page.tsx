@@ -2,6 +2,7 @@ import type { Address, Cart, Country } from "@spree/sdk";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { routeParams } from "@/i18n/route-params";
 import { getCheckoutOrder } from "@/lib/data/checkout";
 import {
   adoptSoleStandingCompany,
@@ -10,7 +11,6 @@ import {
 import { isAuthenticated as checkAuth } from "@/lib/data/cookies";
 import { getCountry } from "@/lib/data/countries";
 import { getMarketCountries, resolveMarket } from "@/lib/data/markets";
-
 import { CheckoutPageContent } from "./CheckoutPageContent";
 
 export interface CheckoutInitialData {
@@ -33,7 +33,7 @@ interface CheckoutPageProps {
 async function CheckoutDataLoader({ params }: CheckoutPageProps) {
   await connection();
 
-  const { id: cartId, country: urlCountry, locale } = await params;
+  const { id: cartId, country: urlCountry, locale } = routeParams(await params);
 
   // Check auth first so we can skip address fetch for guests
   const authStatus = await checkAuth();

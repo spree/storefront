@@ -37,7 +37,7 @@ describe("getStorefrontMarkets", () => {
     await getStorefrontMarkets();
 
     // pt-BR has no message bundle, so the lookup falls back to a supported locale.
-    expect(listMarkets).toHaveBeenCalledWith({ country: "us", locale: "en" });
+    expect(listMarkets).toHaveBeenCalledWith({ country: "US", locale: "en" });
     expect(getLocaleOptions).not.toHaveBeenCalled();
   });
 

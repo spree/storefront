@@ -1,5 +1,6 @@
 "use server";
 
+import type { CountryCode, LocaleCode } from "@spree/sdk";
 import {
   type Collection,
   type CollectionListParams,
@@ -13,7 +14,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { getProductFilters } from "@/lib/data/products";
 import { getAccessToken, getClient, getLocaleOptions } from "@/lib/spree";
 
-type LocaleOptions = { locale?: string; country?: string };
+type LocaleOptions = { locale?: LocaleCode; country?: CountryCode };
 
 /** Fields a collection card needs; keeps the cached index payload small. */
 const COLLECTION_CARD_FIELDS = [

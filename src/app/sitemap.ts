@@ -1,3 +1,4 @@
+import type { LocaleCode } from "@spree/sdk";
 import type { MetadataRoute } from "next";
 import { connection } from "next/server";
 import { DEFAULT_LOCALE, resolveSupportedLocale } from "@/i18n/locales";
@@ -5,6 +6,7 @@ import {
   getMarketLocaleTargets,
   type MarketLocaleTarget,
 } from "@/i18n/markets";
+import { type RouteCountry, storeApiOptions } from "@/lib/codes";
 import {
   getSitemapCategoryPage,
   getSitemapCollectionPage,
@@ -23,9 +25,10 @@ import { getDefaultCountry, getDefaultLocale, getStoreUrl } from "@/lib/store";
 
 type CountryLocale = MarketLocaleTarget;
 
+/** A sitemap's country and language, as its URLs spell them. */
 interface LocaleOptions {
-  locale: string;
-  country: string;
+  locale: LocaleCode;
+  country: RouteCountry;
 }
 
 type SitemapEntry = MetadataRoute.Sitemap[number];
@@ -76,6 +79,13 @@ interface ResourceSource {
   ) => Promise<RelativeEntry[]>;
 }
 
+/** A page loader's arguments with its options in the Store API's codes. */
+function apiArgs([marketId, page, limit, options]: Parameters<
+  ResourceSource["loadPage"]
+>) {
+  return [marketId, page, limit, storeApiOptions(options)] as const;
+}
+
 /**
  * Every resource listed per country/locale, in sitemap order. Required
  * resources of every country/locale come first and optional ones after them
@@ -87,25 +97,25 @@ const RESOURCES: Record<SitemapResource, ResourceSource> = {
     enabled: () => true,
     optional: false,
     loadPage: async (...args) =>
-      (await getSitemapProductPage(...args)).map(productEntry),
+      (await getSitemapProductPage(...apiArgs(args))).map(productEntry),
   },
   categories: {
     enabled: () => true,
     optional: false,
     loadPage: async (...args) =>
-      (await getSitemapCategoryPage(...args)).map(categoryEntry),
+      (await getSitemapCategoryPage(...apiArgs(args))).map(categoryEntry),
   },
   collections: {
     enabled: () => true,
     optional: true,
     loadPage: async (...args) =>
-      (await getSitemapCollectionPage(...args)).map(collectionEntry),
+      (await getSitemapCollectionPage(...apiArgs(args))).map(collectionEntry),
   },
   sellers: {
     enabled: isMarketplaceEnabled,
     optional: true,
     loadPage: async (...args) =>
-      (await getSitemapSellerPage(...args)).map(sellerEntry),
+      (await getSitemapSellerPage(...apiArgs(args))).map(sellerEntry),
   },
 };
 
@@ -129,7 +139,7 @@ const MAX_FETCHABLE_ITEMS = ITEMS_PER_PAGE * MAX_PAGES;
  */
 function getDefaultLocaleOptions(): LocaleOptions {
   return {
-    locale: getDefaultLocale(),
+    locale: resolveSupportedLocale(getDefaultLocale()) ?? DEFAULT_LOCALE,
     country: getDefaultCountry(),
   };
 }
@@ -167,7 +177,7 @@ async function resolveLocaleCatalogs(
   return new Map(entries);
 }
 
-function catalogKey(target: { marketId: string; locale: string }): string {
+function catalogKey(target: { marketId: string; locale: LocaleCode }): string {
   return `${target.marketId}:${target.locale.toLowerCase()}`;
 }
 
@@ -458,7 +468,7 @@ function sellerEntry(seller: SitemapSeller): SitemapEntry {
 /** Resolve every valid country/locale URL exposed by configured Markets. */
 async function resolveCountryLocales(): Promise<CountryLocale[]> {
   const localeOptions = getDefaultLocaleOptions();
-  const markets = await getSitemapMarkets(localeOptions);
+  const markets = await getSitemapMarkets(storeApiOptions(localeOptions));
   const targets = getMarketLocaleTargets(markets);
 
   return targets.length > 0
@@ -484,7 +494,7 @@ async function buildLocaleCatalog(
       const count = getSitemapResourceCount(
         resource,
         target.marketId,
-        localeOptions,
+        storeApiOptions(localeOptions),
       );
       // An optional extra that fails to count drops only its own pages,
       // never the products and categories alongside it.

@@ -2,6 +2,7 @@ import type {
   Cart,
   CartAddressParams,
   CountryCode,
+  CurrencyCode,
   Fulfillment,
 } from "@spree/sdk";
 
@@ -33,7 +34,10 @@ const STRIPE_ZERO_DECIMAL_CURRENCIES = new Set([
  * For most currencies this means multiplying by 100 (e.g. $9.99 → 999).
  * For zero-decimal currencies (JPY, KRW, etc.) the amount is returned as-is.
  */
-export function toCents(amount: string | number, currency?: string): number {
+export function toCents(
+  amount: string | number,
+  currency?: CurrencyCode,
+): number {
   const n = Number(amount);
   if (!Number.isFinite(n)) {
     throw new TypeError(
@@ -155,7 +159,7 @@ interface ShippingRateMapping {
 export function buildShippingRateMap(
   shipments: Fulfillment[],
   isGooglePay: boolean,
-  currency: string,
+  currency: CurrencyCode,
 ): ShippingRateMapping {
   const rateMap = new Map<
     string,

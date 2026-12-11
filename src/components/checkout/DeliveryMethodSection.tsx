@@ -1,6 +1,6 @@
 "use client";
 
-import type { Fulfillment } from "@spree/sdk";
+import type { CurrencyCode, Fulfillment } from "@spree/sdk";
 import { useTranslations } from "next-intl";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useFormatMoney } from "@/hooks/useFormatMoney";
@@ -8,7 +8,7 @@ import { useFormatMoney } from "@/hooks/useFormatMoney";
 interface DeliveryMethodSectionProps {
   fulfillments: Fulfillment[];
   /** The cart's currency; delivery rates carry none of their own. */
-  currency: string;
+  currency: CurrencyCode;
   onDeliveryRateSelect: (
     fulfillmentId: string,
     rateId: string,

@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Breadcrumbs } from "@/components/navigation/Breadcrumbs";
 import { JsonLd } from "@/components/seo/JsonLd";
+import { routeParams } from "@/i18n/route-params";
 import {
   getCachedProduct,
   MARKETPLACE_PRODUCT_PAGE_EXPAND,
@@ -32,7 +33,7 @@ interface ProductPageProps {
 export async function generateMetadata({
   params,
 }: ProductPageProps): Promise<Metadata> {
-  const { country, locale, slug } = await params;
+  const { country, locale, slug } = routeParams(await params);
   return generateProductMetadata({ country, locale, slug });
 }
 
@@ -52,7 +53,7 @@ export default async function ProductPage({
   params,
   searchParams,
 }: ProductPageProps) {
-  const { country, locale, slug } = await params;
+  const { country, locale, slug } = routeParams(await params);
   const { category_id } = await searchParams;
   const basePath = `/${country}/${locale}`;
   const marketplaceEnabled = isMarketplaceEnabled();

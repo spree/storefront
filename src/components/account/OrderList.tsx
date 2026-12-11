@@ -1,4 +1,4 @@
-import type { Order, OrderGroup } from "@spree/sdk";
+import type { LocaleCode, Order, OrderGroup } from "@spree/sdk";
 import { formatMoney } from "@spree/sdk";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
@@ -18,7 +18,7 @@ interface OrderListProps {
    */
   orders: Array<Order | OrderGroup>;
   basePath: string;
-  locale: string;
+  locale: LocaleCode;
 }
 
 export async function OrderList({ orders, basePath, locale }: OrderListProps) {

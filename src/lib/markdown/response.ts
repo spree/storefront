@@ -1,6 +1,8 @@
+import type { LocaleCode } from "@spree/sdk";
 import { SpreeError } from "@spree/sdk";
 import { resolveSupportedLocale } from "@/i18n/locales";
 import { findMarketForCountry, isLocaleEnabledForMarket } from "@/i18n/markets";
+import { type RouteCountry, toRouteCountry } from "@/lib/codes";
 import { getStorefrontMarkets } from "@/lib/data/markets";
 import { buildCanonicalUrl } from "@/lib/seo";
 import { getStoreUrl } from "@/lib/store";
@@ -8,8 +10,8 @@ import { getStoreUrl } from "@/lib/store";
 export const MARKDOWN_CONTENT_TYPE = "text/markdown; charset=utf-8";
 
 export interface MarkdownMarket {
-  country: string;
-  locale: string;
+  country: RouteCountry;
+  locale: LocaleCode;
   /** Turns a storefront path such as `/products/tee` into a URL in this market. */
   urlFor: (path: string) => string;
 }
@@ -22,12 +24,13 @@ export interface MarkdownMarket {
  * Reads the same cached Markets list as the layout; throws when it fails.
  */
 export async function resolveMarkdownMarket(
-  country: string,
+  rawCountry: string,
   locale: string,
   segments: string[],
 ): Promise<MarkdownMarket | null> {
   const supportedLocale = resolveSupportedLocale(locale);
-  if (!supportedLocale || !/^[a-z]{2}$/i.test(country)) return null;
+  const country = toRouteCountry(rawCountry);
+  if (!supportedLocale || !country) return null;
   // A URL parser reads `%2e` as a dot, so `%2e%2e` (from a doubly encoded
   // request path) is a parent-directory segment too.
   if (segments.some((s) => /^(?:\.|%2e){1,2}$/i.test(s) || /[/\\?#]/.test(s))) {
@@ -39,10 +42,10 @@ export async function resolveMarkdownMarket(
     return null;
   }
 
-  const basePath = `/${country.toLowerCase()}/${supportedLocale}`;
+  const basePath = `/${country}/${supportedLocale}`;
   const storeUrl = getStoreUrl();
   return {
-    country: country.toLowerCase(),
+    country,
     locale: supportedLocale,
     // Without a configured store URL, links stay relative, as in llms.txt.
     urlFor: (path) =>

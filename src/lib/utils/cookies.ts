@@ -1,3 +1,6 @@
+import type { LocaleCode } from "@spree/sdk";
+import type { RouteCountry } from "@/lib/codes";
+
 const ONE_YEAR = 60 * 60 * 24 * 365;
 
 function setCookie(name: string, value: string): void {
@@ -22,7 +25,10 @@ function setCookie(name: string, value: string): void {
 /**
  * Persist the selected country and locale in client-side cookies.
  */
-export function setStoreCookies(country: string, locale: string): void {
+export function setStoreCookies(
+  country: RouteCountry,
+  locale: LocaleCode,
+): void {
   setCookie("spree_country", country);
   setCookie("spree_locale", locale);
 }

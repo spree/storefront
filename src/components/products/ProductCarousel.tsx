@@ -1,6 +1,6 @@
 "use client";
 
-import type { Product } from "@spree/sdk";
+import type { CurrencyCode, Product } from "@spree/sdk";
 import type { ReactElement } from "react";
 import { useCallback, useRef, useState } from "react";
 import type Swiper from "swiper";
@@ -16,7 +16,7 @@ interface ProductCarouselProps {
   products: Product[];
   basePath: string;
   /** Optional currency used for analytics in each ProductCard. */
-  currency?: string;
+  currency?: CurrencyCode;
   /** Analytics list the cards belong to. */
   listId?: string;
   listName?: string;

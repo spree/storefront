@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { routeParams } from "@/i18n/route-params";
+import { storeApiOptions } from "@/lib/codes";
 import { cachedGetPolicy, getPolicy } from "@/lib/data/policies";
 import { getStore } from "@/lib/data/store";
 import {
@@ -20,9 +22,9 @@ interface PolicyPageProps {
 export async function generateMetadata({
   params,
 }: PolicyPageProps): Promise<Metadata> {
-  const { country, locale, slug } = await params;
+  const { country, locale, slug } = routeParams(await params);
   const [policy, store] = await Promise.all([
-    getPolicy(slug, { country, locale }),
+    getPolicy(slug, storeApiOptions({ country, locale })),
     getStore(locale),
   ]);
 
@@ -47,7 +49,10 @@ export async function generateMetadata({
         path: `/policies/${policy.slug}`,
         currentResourceFingerprint: policyTranslationFingerprint(policy),
         resolvePath: async (target) => {
-          const localizedPolicy = await cachedGetPolicy(policy.id, target);
+          const localizedPolicy = await cachedGetPolicy(
+            policy.id,
+            storeApiOptions(target),
+          );
           return localizedPolicy
             ? {
                 path: `/policies/${localizedPolicy.slug}`,
@@ -80,9 +85,9 @@ export async function generateMetadata({
 export default async function PolicyPage({
   params,
 }: PolicyPageProps): Promise<React.JSX.Element> {
-  const { country, slug, locale } = await params;
+  const { country, slug, locale } = routeParams(await params);
   const [policy, t] = await Promise.all([
-    getPolicy(slug, { country, locale }),
+    getPolicy(slug, storeApiOptions({ country, locale })),
     getTranslations({ locale: locale as Locale, namespace: "policies" }),
   ]);
 

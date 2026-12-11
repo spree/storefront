@@ -1,4 +1,4 @@
-import type { Category } from "@spree/sdk";
+import type { Category, LocaleCode } from "@spree/sdk";
 import { cacheLife, cacheTag } from "next/cache";
 import Link from "next/link";
 import { Breadcrumbs } from "@/components/navigation/Breadcrumbs";
@@ -6,7 +6,7 @@ import { Breadcrumbs } from "@/components/navigation/Breadcrumbs";
 interface CategoryBannerProps {
   category: Category;
   basePath: string;
-  locale: string;
+  locale: LocaleCode;
 }
 
 export async function CategoryBanner({

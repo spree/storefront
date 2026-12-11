@@ -2,6 +2,7 @@
 
 import type { Country, CurrencyCode, LocaleCode, Market } from "@spree/sdk";
 import { createContext, type ReactNode, useContext, useMemo } from "react";
+import { type RouteCountry, routeCountryOf } from "@/lib/codes";
 import { sortByCountryName } from "@/lib/utils/format";
 
 /** Country enriched with market info (currency, locale, etc.) */
@@ -14,9 +15,9 @@ export interface CountryWithMarket extends Country {
 
 interface StoreContextValue {
   storeName: string;
-  country: string;
-  locale: string;
-  currency: string;
+  country: RouteCountry;
+  locale: LocaleCode;
+  currency: CurrencyCode;
   countries: CountryWithMarket[];
   loading: boolean;
 }
@@ -25,8 +26,8 @@ const StoreContext = createContext<StoreContextValue | undefined>(undefined);
 
 interface StoreProviderProps {
   children: ReactNode;
-  initialCountry: string;
-  initialLocale: string;
+  initialCountry: RouteCountry;
+  initialLocale: LocaleCode;
   initialMarkets: Market[];
   /** The store's name from the Store API, in the request locale. */
   storeName: string;
@@ -35,7 +36,7 @@ interface StoreProviderProps {
 /** Build a flat country list from markets, enriching each country with market info. */
 function buildCountriesFromMarkets(
   markets: Market[],
-  locale: string,
+  locale: LocaleCode,
 ): CountryWithMarket[] {
   const seen = new Set<string>();
   const result: CountryWithMarket[] = [];
@@ -90,7 +91,9 @@ export function StoreProvider({
 
   // The layout performs server-side validation, so the URL country should
   // always be valid. Use fallbacks only as a defensive measure.
-  const country = (selectedCountry?.iso || initialCountry).toLowerCase();
+  const country = selectedCountry
+    ? routeCountryOf(selectedCountry.iso)
+    : initialCountry;
   const locale = selectedCountry
     ? initialLocale
     : (countries[0]?.default_locale ?? initialLocale);

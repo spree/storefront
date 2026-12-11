@@ -1,4 +1,5 @@
 import { GoogleTagManager } from "@next/third-parties/google";
+import type { LocaleCode } from "@spree/sdk";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Geist } from "next/font/google";
@@ -24,7 +25,7 @@ const geist = Geist({
 
 interface DocumentShellProps {
   children: React.ReactNode;
-  locale: string;
+  locale: LocaleCode;
 }
 
 /** Shared document markup for each root layout. */

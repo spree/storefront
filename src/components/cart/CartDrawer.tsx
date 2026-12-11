@@ -249,9 +249,7 @@ export function CartDrawer() {
                 <div className="space-y-2">
                   <div className="flex justify-between items-center">
                     <span>{tc("subtotal")}</span>
-                    <span>
-                      {formatMoney(cart?.item_total, cart?.currency ?? "")}
-                    </span>
+                    <span>{formatMoney(cart?.item_total, cart?.currency)}</span>
                   </div>
                   {cart?.discount_total &&
                     parseFloat(cart.discount_total) < 0 && (

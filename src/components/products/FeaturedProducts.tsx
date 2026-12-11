@@ -1,13 +1,15 @@
+import type { CurrencyCode, LocaleCode } from "@spree/sdk";
 import { LazyProductCarousel } from "@/components/products/LazyProductCarousel";
+import { countryCodeOf, type RouteCountry } from "@/lib/codes";
 import { PRODUCT_CARD_FIELDS } from "@/lib/data/cached";
 import { cachedListProducts } from "@/lib/data/products";
 import { getAccessToken } from "@/lib/spree";
 
 interface FeaturedProductsProps {
   basePath: string;
-  locale: string;
-  country: string;
-  currency?: string;
+  locale: LocaleCode;
+  country: RouteCountry;
+  currency?: CurrencyCode;
 }
 
 export async function FeaturedProducts({
@@ -19,7 +21,7 @@ export async function FeaturedProducts({
   const userToken = await getAccessToken();
   const productsResponse = await cachedListProducts(
     { limit: 8, fields: PRODUCT_CARD_FIELDS },
-    { locale, country },
+    { locale, country: countryCodeOf(country) },
     "dtc",
     userToken,
   );

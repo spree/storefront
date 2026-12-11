@@ -12,6 +12,7 @@
 import type {
   Address,
   Cart,
+  CurrencyCode,
   Fulfillment,
   LineItem,
   Order,
@@ -45,7 +46,7 @@ export interface Purchase {
   /** When the checkout was placed. */
   completed_at: string | null;
   email: string | null;
-  currency: string;
+  currency: CurrencyCode;
   /**
    * What the customer asked for at checkout. A group holds none of its own —
    * the split copies the note onto every child, so one of them carries it.
@@ -150,7 +151,7 @@ export function summaryLines(purchase: Cart | CompletedPurchase): {
   };
 }
 
-function byLabel(rows: LabelledRow[], currency: string): SummaryLine[] {
+function byLabel(rows: LabelledRow[], currency: CurrencyCode): SummaryLine[] {
   const amounts = new Map<string, string[]>();
   for (const row of rows) {
     // Null when prices are hidden from this shopper.

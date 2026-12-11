@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { CollectionCard } from "@/components/collections/CollectionCard";
+import { routeParams } from "@/i18n/route-params";
+import { storeApiOptions } from "@/lib/codes";
 import { getCollections } from "@/lib/data/collections";
 import { buildHreflangLanguages } from "@/lib/metadata/alternates";
 import { buildCanonicalUrl } from "@/lib/seo";
@@ -32,7 +34,7 @@ export async function generateMetadata({
   searchParams,
 }: CollectionsPageProps): Promise<Metadata> {
   const [{ country, locale }, rawSearchParams] = await Promise.all([
-    params,
+    params.then(routeParams),
     searchParams,
   ]);
   const t = await getTranslations({
@@ -77,7 +79,7 @@ export default async function CollectionsPage({
   searchParams,
 }: CollectionsPageProps): Promise<React.JSX.Element> {
   const [{ country, locale }, rawSearchParams] = await Promise.all([
-    params,
+    params.then(routeParams),
     searchParams,
   ]);
   const basePath = `/${country}/${locale}`;
@@ -88,7 +90,7 @@ export default async function CollectionsPage({
     getTranslations({ locale: locale as Locale, namespace: "collections" }),
     getCollections(
       { page, limit: PAGE_SIZE, sort: "position" },
-      { country, locale },
+      storeApiOptions({ country, locale }),
     ),
   ]);
 

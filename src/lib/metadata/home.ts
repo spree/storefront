@@ -1,4 +1,6 @@
+import type { LocaleCode } from "@spree/sdk";
 import type { Metadata } from "next";
+import type { RouteCountry } from "@/lib/codes";
 import { getStore, storeSeoTitle } from "@/lib/data/store";
 import { buildHreflangLanguages } from "@/lib/metadata/alternates";
 import { storeMetaDescription } from "@/lib/metadata/store";
@@ -6,8 +8,8 @@ import { buildCanonicalUrl, SOCIAL_IMAGE_PATH } from "@/lib/seo";
 import { getStoreUrl } from "@/lib/store";
 
 interface HomeMetadataParams {
-  country: string;
-  locale: string;
+  country: RouteCountry;
+  locale: LocaleCode;
 }
 
 export async function generateHomeMetadata({
