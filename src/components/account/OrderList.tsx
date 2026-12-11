@@ -9,6 +9,7 @@ import {
   getPaymentStatusColor,
   getStatusLabel,
 } from "@/lib/utils/format";
+import { toPurchase } from "@/lib/utils/purchase";
 
 interface OrderListProps {
   /**
@@ -71,11 +72,19 @@ export async function OrderList({ orders, basePath, locale }: OrderListProps) {
                   </span>
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap">
-                  <span
-                    className={`inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-medium capitalize ${getPaymentStatusColor(order.payment_status)}`}
-                  >
-                    {getStatusLabel(order.payment_status ?? null, t)}
-                  </span>
+                  {toPurchase(order).failedPayment ? (
+                    <span
+                      className={`inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-medium ${getPaymentStatusColor("failed")}`}
+                    >
+                      {t("paymentFailed")}
+                    </span>
+                  ) : (
+                    <span
+                      className={`inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-medium capitalize ${getPaymentStatusColor(order.payment_status)}`}
+                    >
+                      {getStatusLabel(order.payment_status ?? null, t)}
+                    </span>
+                  )}
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap">
                   <span

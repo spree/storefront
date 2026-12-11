@@ -428,6 +428,24 @@
     "balanceDue": "Offener Betrag",
     "creditOwed": "Guthaben geschuldet",
     "failed": "Fehlgeschlagen",
+    "paymentFailed": "Zahlung fehlgeschlagen",
+    "paymentFailedTitle": "Zahlung nicht erhalten",
+    "paymentFailedDescription": "Ihre Zahlung wurde abgelehnt, daher ist diese Bestellung noch nicht bezahlt. Bitte kontaktieren Sie uns, um auf anderem Weg zu bezahlen.",
+    "paymentDeclined": "Abgelehnt",
+    "paymentFailureReason": {
+      "declined": "Ihre Bank hat die Zahlung abgelehnt, daher ist diese Bestellung noch nicht bezahlt. Bitte kontaktieren Sie uns, um es erneut zu versuchen oder auf anderem Weg zu bezahlen.",
+      "actionRequired": "Ihre Bank hat Sie gebeten, die Zahlung zu bestätigen, und sie wurde nicht bestätigt, daher ist diese Bestellung noch nicht bezahlt. Bitte kontaktieren Sie uns, um es erneut zu versuchen.",
+      "incorrectDetails": "Einige Ihrer Kartendaten waren falsch, etwa die Prüfnummer oder die Postleitzahl, daher ist diese Bestellung noch nicht bezahlt. Bitte kontaktieren Sie uns, um mit den richtigen Daten zu bezahlen.",
+      "sourceInvalid": "Ihre Karte kann nicht verwendet werden, zum Beispiel weil sie abgelaufen ist, daher ist diese Bestellung noch nicht bezahlt. Bitte kontaktieren Sie uns, um mit einer anderen Karte oder Zahlungsart zu bezahlen.",
+      "processingError": "Wir konnten Ihre Zahlung wegen eines Problems auf unserer Seite nicht verarbeiten, nicht wegen Ihrer Karte. Diese Bestellung ist noch nicht bezahlt. Bitte kontaktieren Sie uns, wir helfen Ihnen, sie abzuschließen."
+    },
+    "paymentFailureLabel": {
+      "declined": "Von Ihrer Bank abgelehnt",
+      "actionRequired": "Nicht bestätigt",
+      "incorrectDetails": "Falsche Kartendaten",
+      "sourceInvalid": "Karte nicht verwendbar",
+      "processingError": "Nicht verarbeitet"
+    },
     "void": "Storniert",
     "notAvailable": "k. A.",
     "unknownShipmentStatus": "Unbekannt",

@@ -4,6 +4,10 @@ import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { AddressBlock } from "@/components/order/AddressBlock";
+import {
+  DeclinedPayment,
+  FailedPaymentNotice,
+} from "@/components/order/FailedPayment";
 import { FulfillmentBlock } from "@/components/order/FulfillmentBlock";
 import { LineItemCard } from "@/components/order/LineItemCard";
 import { OrderTotals } from "@/components/order/OrderTotals";
@@ -59,6 +63,13 @@ export async function OrderDetail({
           </p>
         )}
       </div>
+
+      {purchase.failedPayment && (
+        <FailedPaymentNotice
+          payment={purchase.failedPayment}
+          className="mb-4"
+        />
+      )}
 
       {/* Walked per seller order: a parcel with no manifest falls back to its
           own seller's items, and a seller order with no parcels yet still
@@ -121,25 +132,29 @@ export async function OrderDetail({
               <AddressBlock address={purchase.billing_address} />
             </div>
           )}
-          {purchase.payments.length > 0 && (
+          {(purchase.payments.length > 0 || purchase.failedPayment) && (
             <div className="px-6 py-4">
               <h3 className="text-sm font-semibold text-gray-900 mb-2">
                 {t("paymentInformation")}
               </h3>
-              {purchase.payments
-                .filter((p) => p.status !== "void" && p.status !== "invalid")
-                .map((payment) => (
-                  <div key={payment.id} className="mb-3 last:mb-0">
-                    <PaymentInfo
-                      payment={payment}
-                      currency={purchase.currency}
-                      giftCardTotal={purchase.totals.gift_card_total}
-                    />
-                    <p className="text-sm text-gray-500 mt-1">
-                      {formatMoney(payment.amount, purchase.currency, locale)}
-                    </p>
-                  </div>
-                ))}
+              {purchase.payments.map((payment) => (
+                <div key={payment.id} className="mb-3 last:mb-0">
+                  <PaymentInfo
+                    payment={payment}
+                    currency={purchase.currency}
+                    giftCardTotal={purchase.totals.gift_card_total}
+                  />
+                  <p className="text-sm text-gray-500 mt-1">
+                    {formatMoney(payment.amount, purchase.currency, locale)}
+                  </p>
+                </div>
+              ))}
+              {purchase.failedPayment && (
+                <DeclinedPayment
+                  payment={purchase.failedPayment}
+                  currency={purchase.currency}
+                />
+              )}
             </div>
           )}
         </div>

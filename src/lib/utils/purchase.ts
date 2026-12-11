@@ -54,7 +54,13 @@ export interface Purchase {
   po_number: string | null;
   billing_address: Address | null;
   shipping_address: Address | null;
+  /** The payments that paid, or are paying, for the checkout. */
   payments: Payment[];
+  /**
+   * The latest declined payment, when nothing else paid for the checkout. A
+   * declined attempt the customer then paid past is left out.
+   */
+  failedPayment: Payment | null;
   /** Every delivery, across every order the checkout produced. */
   fulfillments: Fulfillment[];
   segments: PurchaseSegment[];
@@ -66,6 +72,27 @@ export interface Purchase {
    * amount due) only exist on the group, since the payment is made against it.
    */
   totals: CompletedPurchase;
+}
+
+/** A payment in one of these paid for nothing. */
+const UNCOUNTED_PAYMENT_STATUSES = ["failed", "void", "invalid"];
+
+function unpaidFailure(
+  result: CompletedPurchase,
+  payments: Payment[],
+  counted: Payment[],
+): Payment | null {
+  const failed = payments.filter((payment) => payment.status === "failed");
+  if (failed.length === 0) return null;
+  // Null when prices are hidden from this shopper, which says nothing about
+  // whether the order is paid.
+  if (result.amount_due != null && isZeroMoney(result.amount_due)) return null;
+  // Store credit can cover part of an order a declined card was meant to pay
+  // the rest of; any other payment is the customer paying again.
+  if (counted.some((payment) => payment.source_type !== "store_credit")) {
+    return null;
+  }
+  return failed[failed.length - 1];
 }
 
 function toSegment(order: Order): PurchaseSegment {
@@ -86,6 +113,12 @@ function toSegment(order: Order): PurchaseSegment {
 export function toPurchase(result: CompletedPurchase): Purchase {
   const orders = isOrderGroup(result) ? (result.orders ?? []) : [result];
   const segments = orders.map(toSegment);
+  // The payment is made once, against the group — a child serializes an
+  // empty list, so the group's own is the only one to show.
+  const payments = result.payments ?? [];
+  const counted = payments.filter(
+    (payment) => !UNCOUNTED_PAYMENT_STATUSES.includes(payment.status),
+  );
 
   return {
     number: result.number,
@@ -97,9 +130,8 @@ export function toPurchase(result: CompletedPurchase): Purchase {
     po_number: orders.find((order) => order.po_number)?.po_number ?? null,
     billing_address: result.billing_address,
     shipping_address: result.shipping_address,
-    // The payment is made once, against the group — a child serializes an
-    // empty list, so the group's own is the only one to show.
-    payments: result.payments ?? [],
+    payments: counted,
+    failedPayment: unpaidFailure(result, payments, counted),
     fulfillments: segments.flatMap((segment) => segment.fulfillments),
     segments,
     split: segments.length > 1,

@@ -428,6 +428,24 @@
     "balanceDue": "Do zapłaty",
     "creditOwed": "Należny kredyt",
     "failed": "Nieudane",
+    "paymentFailed": "Płatność nieudana",
+    "paymentFailedTitle": "Nie otrzymaliśmy płatności",
+    "paymentFailedDescription": "Twoja płatność została odrzucona, więc to zamówienie nie jest jeszcze opłacone. Skontaktuj się z nami, aby zapłacić w inny sposób.",
+    "paymentDeclined": "Odrzucona",
+    "paymentFailureReason": {
+      "declined": "Twój bank odrzucił płatność, więc to zamówienie nie jest jeszcze opłacone. Skontaktuj się z nami, aby spróbować ponownie lub zapłacić w inny sposób.",
+      "actionRequired": "Twój bank poprosił o potwierdzenie płatności, ale nie została potwierdzona, więc to zamówienie nie jest jeszcze opłacone. Skontaktuj się z nami, aby spróbować ponownie.",
+      "incorrectDetails": "Niektóre dane karty były nieprawidłowe, na przykład kod CVC lub kod pocztowy, więc to zamówienie nie jest jeszcze opłacone. Skontaktuj się z nami, aby zapłacić z poprawnymi danymi.",
+      "sourceInvalid": "Nie można użyć Twojej karty, na przykład dlatego, że wygasła, więc to zamówienie nie jest jeszcze opłacone. Skontaktuj się z nami, aby zapłacić inną kartą lub metodą.",
+      "processingError": "Nie mogliśmy przetworzyć płatności z powodu problemu po naszej stronie, a nie z Twoją kartą. To zamówienie nie jest jeszcze opłacone. Skontaktuj się z nami, a pomożemy je sfinalizować."
+    },
+    "paymentFailureLabel": {
+      "declined": "Odrzucona przez bank",
+      "actionRequired": "Niepotwierdzona",
+      "incorrectDetails": "Nieprawidłowe dane karty",
+      "sourceInvalid": "Nie można użyć karty",
+      "processingError": "Nieprzetworzona"
+    },
     "void": "Unieważnione",
     "notAvailable": "Brak",
     "unknownShipmentStatus": "Nieznany",

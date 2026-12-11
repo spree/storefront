@@ -428,6 +428,24 @@
     "balanceDue": "Solde du",
     "creditOwed": "Credit du",
     "failed": "Echoue",
+    "paymentFailed": "Paiement échoué",
+    "paymentFailedTitle": "Paiement non reçu",
+    "paymentFailedDescription": "Votre paiement a été refusé, cette commande n'est donc pas encore payée. Contactez-nous pour payer autrement.",
+    "paymentDeclined": "Refusé",
+    "paymentFailureReason": {
+      "declined": "Votre banque a refusé le paiement, cette commande n'est donc pas encore payée. Contactez-nous pour réessayer ou payer autrement.",
+      "actionRequired": "Votre banque vous a demandé de confirmer le paiement et il n'a pas été confirmé, cette commande n'est donc pas encore payée. Contactez-nous pour réessayer.",
+      "incorrectDetails": "Certaines informations de votre carte étaient incorrectes, comme le cryptogramme ou le code postal, cette commande n'est donc pas encore payée. Contactez-nous pour payer avec les bonnes informations.",
+      "sourceInvalid": "Votre carte ne peut pas être utilisée, par exemple parce qu'elle a expiré, cette commande n'est donc pas encore payée. Contactez-nous pour payer avec une autre carte ou un autre moyen.",
+      "processingError": "Nous n'avons pas pu traiter votre paiement à cause d'un problème de notre côté, pas de votre carte. Cette commande n'est pas encore payée. Contactez-nous et nous vous aiderons à la finaliser."
+    },
+    "paymentFailureLabel": {
+      "declined": "Refusé par votre banque",
+      "actionRequired": "Non confirmé",
+      "incorrectDetails": "Informations de carte incorrectes",
+      "sourceInvalid": "Carte inutilisable",
+      "processingError": "Non traité"
+    },
     "void": "Annule",
     "notAvailable": "N/D",
     "unknownShipmentStatus": "Inconnu",
