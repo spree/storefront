@@ -357,6 +357,7 @@ function customField(overrides: Partial<CustomField>): CustomField {
     field_type: "short_text",
     key: "custom.brand",
     value: "Acme",
+    display_value: "Acme",
     ...overrides,
   };
 }
