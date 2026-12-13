@@ -469,7 +469,26 @@
     "orderTitle": "Bestelling #{number}",
     "shipmentCanceledRefund": "Zending geannuleerd — er is een terugbetaling uitgevoerd.",
     "shippingMethodUnavailable": "Niet beschikbaar",
-    "totalColumn": "Totaal"
+    "totalColumn": "Totaal",
+    "documents": "Facturen & documenten",
+    "documentsFor": "Facturen & documenten voor {number}",
+    "noDocuments": "Nog geen facturen of documenten.",
+    "requestInvoice": "Factuur aanvragen",
+    "invoiceCompanyName": "Bedrijfsnaam",
+    "invoiceTaxId": "Btw- of belastingnummer",
+    "sendInvoiceRequest": "Aanvraag versturen",
+    "invoiceRequested": "Je hebt een factuur aangevraagd. Deze verschijnt hier zodra hij is uitgereikt.",
+    "documentName": "Naam van het document",
+    "documentFile": "Bestand",
+    "addDocument": "Document toevoegen",
+    "documentEmpty": "Kies een bestand om te uploaden.",
+    "documentTooLarge": "Kies een bestand van maximaal 10 MB.",
+    "paperworkError": "Er is iets misgegaan. Probeer het opnieuw.",
+    "invoiceKinds": {
+      "invoice": "Factuur",
+      "receipt": "Kassabon",
+      "credit_note": "Creditnota"
+    }
   },
   "orderPlaced": {
     "thanksForOrder": "Bedankt voor je bestelling, {name}!",
