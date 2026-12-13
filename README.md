@@ -197,6 +197,10 @@ Agents see what a guest sees: prices and stock for the country and language in t
 
 Working on the storefront with a coding agent? [AGENTS.md](AGENTS.md) holds the project's conventions and the Spree 6 patterns to follow.
 
+## Rate Limits per Shopper
+
+Every Store API call leaves from the storefront's server, so Spree would count all shoppers as one visitor. The storefront sends each shopper's IP address with their requests (sign-in, sign-up, password reset, cart, checkout and account), taken from the `x-forwarded-for` header the host's proxy sets. Spree uses it only when `SPREE_PUBLISHABLE_KEY` is a key marked as **Server-side key** in Spree Admin → Settings → API keys. New publishable keys are server-side by default; tick the setting on a key created before Spree 6.1. Run the storefront behind a proxy that sets `x-forwarded-for`, as Vercel and most hosts do. See [Rate Limiting](https://spreecommerce.org/docs/api-reference/store-api/rate-limitting#server-side-storefronts).
+
 ## Deployment
 
 Deploy to Vercel, Docker (a multi-stage `Dockerfile` ships at the repo root), or any Node.js host. See the [Deployment guide](https://spreecommerce.org/docs/developer/storefront/nextjs/deployment).
