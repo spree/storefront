@@ -614,7 +614,8 @@
   "expressCheckout": {
     "shipping": "Livraison",
     "finalizingPayment": "Finalisation du paiement…",
-    "or": "ou"
+    "or": "ou",
+    "totalChanged": "Votre livraison ou votre total a changé après son affichage, aucun montant n'a donc été débité. Fermez la fenêtre de paiement et repassez commande pour voir le nouveau total."
   },
   "wholesale": {
     "portalTitle": "Portail grossiste",

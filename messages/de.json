@@ -614,7 +614,8 @@
   "expressCheckout": {
     "shipping": "Versand",
     "finalizingPayment": "Zahlung wird abgeschlossen…",
-    "or": "oder"
+    "or": "oder",
+    "totalChanged": "Ihre Lieferung oder Ihr Gesamtbetrag hat sich nach der Anzeige geändert, daher wurde nichts belastet. Schließen Sie das Zahlungsfenster und gehen Sie erneut zur Kasse, um den neuen Gesamtbetrag zu sehen."
   },
   "wholesale": {
     "portalTitle": "Großhandelsportal",

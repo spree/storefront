@@ -1,6 +1,6 @@
 "use client";
 
-import type { Cart, CountryCode } from "@spree/sdk";
+import type { Cart, CountryCode, Fulfillment } from "@spree/sdk";
 import {
   Elements,
   ExpressCheckoutElement,
@@ -26,10 +26,14 @@ import {
 } from "@/lib/data/express-checkout-flow";
 import {
   buildLineItems,
+  buildSheetLineItems,
   buildShippingRateMap,
   buildSpreeAddress,
+  deliveryRateSelections,
   hasPayableTotal,
+  holdsDeliveryMethod,
   parseName,
+  sheetAmount,
 } from "@/lib/utils/express-checkout";
 import { isStripeConfigured, stripePromise } from "@/lib/utils/stripe";
 
@@ -61,9 +65,10 @@ function ExpressCheckoutInner({
   const [processing, setProcessing] = useState(false);
   const isConfirmingRef = useRef(false);
   const isGooglePayRef = useRef(false);
-  const shippingRateMapRef = useRef(
-    new Map<string, Array<{ fulfillmentId: string; rateId: string }>>(),
-  );
+  const methodIdsRef = useRef(new Map<string, string>());
+  const fulfillmentsRef = useRef<Fulfillment[]>([]);
+  // The total last put in the sheet, which Pay must not exceed or undercut.
+  const sheetAmountRef = useRef<number | null>(null);
   const onProcessingChangeRef = useRef(onProcessingChange);
   onProcessingChangeRef.current = onProcessingChange;
   const onAvailabilityChangeRef = useRef(onAvailabilityChange);
@@ -131,33 +136,43 @@ function ExpressCheckoutInner({
           return;
         }
 
-        const order = result.cart;
+        let order = result.cart;
 
-        const { shippingRates, selectionMap } = buildShippingRateMap(
+        const { shippingRates, methodIds } = buildShippingRateMap(
           order.fulfillments || [],
           isGooglePayRef.current,
           order.currency,
         );
-        shippingRateMapRef.current = selectionMap;
+        methodIdsRef.current = methodIds;
 
         if (shippingRates.length === 0) {
           event.reject();
           return;
         }
 
-        const lineItems = buildLineItems(order);
-        const defaultShippingAmount = shippingRates[0]?.amount ?? 0;
-        lineItems.push({ name: t("shipping"), amount: defaultShippingAmount });
+        // The sheet preselects its first rate, so the cart must hold it too.
+        const shownMethodId = methodIds.get(shippingRates[0].id)!;
+        if (!holdsDeliveryMethod(order.fulfillments || [], shownMethodId)) {
+          const selected = await expressCheckoutSelectRates(
+            cart.id,
+            deliveryRateSelections(order.fulfillments || [], shownMethodId),
+          );
+          if (!selected.success) {
+            event.reject();
+            return;
+          }
+          order = selected.cart;
+        }
+        fulfillmentsRef.current = order.fulfillments || [];
 
-        const lineItemsSum = lineItems.reduce(
-          (sum, item) => sum + item.amount,
-          0,
-        );
+        const lineItems = buildSheetLineItems(order, t("shipping"));
+        const amount = sheetAmount(order);
 
         // Amount must be updated BEFORE resolve — Stripe validates
         // that Elements amount >= sum(lineItems).
         if (!elements) throw new Error("Elements not available");
-        elements.update({ amount: lineItemsSum });
+        elements.update({ amount });
+        sheetAmountRef.current = amount;
 
         event.resolve({ shippingRates, lineItems });
       } catch (err) {
@@ -177,8 +192,11 @@ function ExpressCheckoutInner({
       try {
         const { shippingRate } = event;
 
-        const selections = shippingRateMapRef.current.get(shippingRate.id);
-        if (!selections || selections.length === 0) {
+        const methodId = methodIdsRef.current.get(shippingRate.id);
+        const selections = methodId
+          ? deliveryRateSelections(fulfillmentsRef.current, methodId)
+          : [];
+        if (selections.length === 0) {
           event.reject();
           return;
         }
@@ -188,13 +206,14 @@ function ExpressCheckoutInner({
           event.reject();
           return;
         }
+        fulfillmentsRef.current = result.cart.fulfillments || [];
 
-        const lineItems = buildLineItems(result.cart);
-        lineItems.push({ name: t("shipping"), amount: shippingRate.amount });
-        const newAmount = lineItems.reduce((s, i) => s + i.amount, 0);
+        const lineItems = buildSheetLineItems(result.cart, t("shipping"));
+        const newAmount = sheetAmount(result.cart);
 
         if (!elements) throw new Error("Elements not available");
         elements.update({ amount: newAmount });
+        sheetAmountRef.current = newAmount;
 
         event.resolve({ lineItems });
       } catch (_err) {
@@ -232,9 +251,14 @@ function ExpressCheckoutInner({
           | "invalid_payment_data"
           | "address_unserviceable",
         msg: string,
+        showInSheet = false,
       ) => {
         if (!stripePaymentConfirmed) {
-          event.paymentFailed({ reason });
+          // The wallet sheet covers the page, so a message meant for the
+          // buyer has to be shown in the sheet too.
+          event.paymentFailed(
+            showInSheet ? { reason, message: msg } : { reason },
+          );
         }
         setError(msg);
         updateProcessing(false);
@@ -268,7 +292,36 @@ function ExpressCheckoutInner({
           fail("invalid_shipping_address", prepareResult.error);
           return;
         }
-        const advancedOrder = prepareResult.cart;
+
+        // Saving the full address re-quotes delivery from the store's default,
+        // so the method chosen in the sheet is selected again, and nothing is
+        // charged unless the cart then comes to the total the sheet showed.
+        const methodId = event.shippingRate
+          ? methodIdsRef.current.get(event.shippingRate.id)
+          : undefined;
+        const selections = methodId
+          ? deliveryRateSelections(
+              prepareResult.cart.fulfillments || [],
+              methodId,
+            )
+          : [];
+        if (selections.length === 0) {
+          fail("fail", t("totalChanged"), true);
+          return;
+        }
+        const selectResult = await expressCheckoutSelectRates(
+          orderId,
+          selections,
+        );
+        if (!selectResult.success) {
+          fail("fail", selectResult.error);
+          return;
+        }
+        if (sheetAmount(selectResult.cart) !== sheetAmountRef.current) {
+          fail("fail", t("totalChanged"), true);
+          return;
+        }
+        const advancedOrder = selectResult.cart;
 
         const submitResult = await elements.submit();
         if (submitResult.error) {
@@ -383,6 +436,7 @@ function ExpressCheckoutInner({
       onComplete,
       router,
       updateProcessing,
+      t,
     ],
   );
 
