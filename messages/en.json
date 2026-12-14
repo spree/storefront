@@ -614,7 +614,8 @@
   "expressCheckout": {
     "shipping": "Shipping",
     "finalizingPayment": "Finalizing your payment…",
-    "or": "or"
+    "or": "or",
+    "totalChanged": "Your delivery or total changed after it was shown, so you have not been charged. Close the payment window and check out again to see the new total."
   },
   "wholesale": {
     "portalTitle": "Wholesale Portal",

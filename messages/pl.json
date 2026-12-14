@@ -614,7 +614,8 @@
   "expressCheckout": {
     "shipping": "Dostawa",
     "finalizingPayment": "Finalizowanie płatności…",
-    "or": "lub"
+    "or": "lub",
+    "totalChanged": "Dostawa lub suma zmieniła się po wyświetleniu, więc płatność nie została pobrana. Zamknij okno płatności i złóż zamówienie ponownie, aby zobaczyć nową sumę."
   },
   "wholesale": {
     "portalTitle": "Portal hurtowy",

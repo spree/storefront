@@ -614,7 +614,8 @@
   "expressCheckout": {
     "shipping": "Verzending",
     "finalizingPayment": "Je betaling wordt afgerond…",
-    "or": "of"
+    "or": "of",
+    "totalChanged": "Je bezorging of totaal is gewijzigd nadat het werd getoond, dus er is niets afgeschreven. Sluit het betaalvenster en reken opnieuw af om het nieuwe totaal te zien."
   },
   "wholesale": {
     "portalTitle": "Groothandelsportaal",

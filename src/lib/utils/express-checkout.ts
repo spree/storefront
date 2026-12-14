@@ -95,6 +95,11 @@ export function buildLineItems(order: Cart) {
     items.push({ name: "Tax", amount: additionalTaxTotal });
   }
 
+  const feeTotal = toCents(order.fee_total ?? "0", currency);
+  if (feeTotal > 0) {
+    items.push({ name: "Fees", amount: feeTotal });
+  }
+
   return items;
 }
 
@@ -141,16 +146,16 @@ export function buildSpreeAddress(
 }
 
 interface ShippingRateMapping {
-  /** Stripe-formatted rates for the payment sheet */
+  /** Stripe-formatted rates for the payment sheet, the cart's selection first */
   shippingRates: Array<{ id: string; displayName: string; amount: number }>;
-  /** Maps Stripe rate ID → [ { fulfillmentId, rateId } ] for selectDeliveryRate */
-  selectionMap: Map<string, Array<{ fulfillmentId: string; rateId: string }>>;
+  /** Maps Stripe rate ID → the Spree delivery method it stands for */
+  methodIds: Map<string, string>;
 }
 
 /**
- * Build Stripe shipping rates and a selection map from Spree fulfillments.
- * Deduplicates by delivery_method_id. For Google Pay, appends a random suffix
- * to each rate ID to work around its duplicate-ID rejection.
+ * Build Stripe shipping rates from Spree fulfillments, one per delivery method.
+ * For Google Pay, appends a random suffix to each rate ID to work around its
+ * duplicate-ID rejection.
  */
 export function buildShippingRateMap(
   shipments: Fulfillment[],
@@ -159,11 +164,7 @@ export function buildShippingRateMap(
 ): ShippingRateMapping {
   const rateMap = new Map<
     string,
-    { id: string; displayName: string; amount: number }
-  >();
-  const selectionMap = new Map<
-    string,
-    Array<{ fulfillmentId: string; rateId: string }>
+    { id: string; displayName: string; amount: number; selected: boolean }
   >();
 
   // A rate without a price yet (a freight quote, for example) cannot be shown
@@ -191,23 +192,79 @@ export function buildShippingRateMap(
           id,
           displayName: rate.name,
           amount: toCents(rate.cost, currency),
+          selected: rate.selected,
         });
-        selectionMap.set(id, []);
       } else {
         // Accumulate shipping cost from additional fulfillments
         const existing = rateMap.get(methodId)!;
         existing.amount += toCents(rate.cost, currency);
+        existing.selected ||= rate.selected;
       }
-      const stripeId = rateMap.get(methodId)!.id;
-      selectionMap.get(stripeId)!.push({
-        fulfillmentId: shipment.id,
-        rateId: rate.id,
-      });
     }
   }
 
+  // The sheet preselects its first rate without telling us, so the rate the
+  // cart already holds goes first, or the sheet would show another total.
+  const entries = Array.from(rateMap.entries()).sort(
+    ([, a], [, b]) => Number(b.selected) - Number(a.selected),
+  );
+
   return {
-    shippingRates: Array.from(rateMap.values()),
-    selectionMap,
+    shippingRates: entries.map(([, { id, displayName, amount }]) => ({
+      id,
+      displayName,
+      amount,
+    })),
+    methodIds: new Map(entries.map(([methodId, { id }]) => [id, methodId])),
   };
+}
+
+/**
+ * The rate to select on each fulfillment for a delivery method. Read from the
+ * current cart each time, because saving an address rebuilds the fulfillments
+ * and issues new ids.
+ */
+export function deliveryRateSelections(
+  shipments: Fulfillment[],
+  methodId: string,
+): Array<{ fulfillmentId: string; rateId: string }> {
+  return shipments.flatMap((shipment) =>
+    (shipment.delivery_rates ?? [])
+      .filter((rate) => rate.delivery_method_id === methodId)
+      .map((rate) => ({ fulfillmentId: shipment.id, rateId: rate.id })),
+  );
+}
+
+/** Whether every fulfillment quoting a delivery method has it selected. */
+export function holdsDeliveryMethod(
+  shipments: Fulfillment[],
+  methodId: string,
+): boolean {
+  return shipments.every((shipment) =>
+    (shipment.delivery_rates ?? []).every(
+      (rate) => rate.delivery_method_id !== methodId || rate.selected,
+    ),
+  );
+}
+
+/**
+ * The payment sheet's breakdown for a cart, with the delivery it holds rather
+ * than one method's price, so a split cart's other deliveries are counted.
+ */
+export function buildSheetLineItems(order: Cart, shippingLabel: string) {
+  return [
+    ...buildLineItems(order),
+    {
+      name: shippingLabel,
+      amount: toCents(order.delivery_total ?? "0", order.currency),
+    },
+  ];
+}
+
+/** The total the payment sheet shows for a cart. */
+export function sheetAmount(order: Cart): number {
+  return buildSheetLineItems(order, "").reduce(
+    (sum, item) => sum + item.amount,
+    0,
+  );
 }

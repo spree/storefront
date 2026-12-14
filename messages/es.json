@@ -614,7 +614,8 @@
   "expressCheckout": {
     "shipping": "Envio",
     "finalizingPayment": "Finalizando tu pago…",
-    "or": "o"
+    "or": "o",
+    "totalChanged": "Tu envío o tu total cambió después de mostrarse, así que no se te ha cobrado. Cierra la ventana de pago y vuelve a finalizar la compra para ver el nuevo total."
   },
   "wholesale": {
     "portalTitle": "Portal mayorista",
