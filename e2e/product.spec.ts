@@ -20,6 +20,27 @@ test.describe("product page", () => {
     ).toBeVisible();
   });
 
+  // Seeded by scripts/e2e/bootstrap-spree.sh under e2e-original-mug, then
+  // renamed.
+  test("redirects a renamed product's old URL to its current one", async ({
+    page,
+  }) => {
+    const response = await page.request.get(
+      `${BASE_PATH}/products/e2e-original-mug`,
+      { maxRedirects: 0 },
+    );
+    expect(response.status()).toBe(301);
+    expect(response.headers().location).toMatch(
+      new RegExp(`${BASE_PATH}/products/e2e-renamed-mug$`),
+    );
+
+    await page.goto(`${BASE_PATH}/products/e2e-original-mug`);
+    await expect(page).toHaveURL(`${BASE_PATH}/products/e2e-renamed-mug`);
+    await expect(
+      page.getByRole("heading", { level: 1, name: "E2E Renamed Mug" }),
+    ).toBeVisible();
+  });
+
   test("adds the chosen quantity to the cart", async ({ page }) => {
     const name = await openFirstProduct(page, `${BASE_PATH}/products`);
     const quantity = page.getByRole("textbox", { name: "Quantity" });

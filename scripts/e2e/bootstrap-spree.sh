@@ -164,6 +164,25 @@ store.channels.each { |channel| product.product_publications.find_or_create_by!(
 puts "OK: #{product.slug} (#{product.variants.count} variants)"
 RUBY
 
+# A product whose slug was renamed, so its old URL redirects to the current
+# one through the Store API's slug history.
+echo "==> Creating a product with a renamed slug"
+docker compose exec -T web bin/rails runner - <<'RUBY'
+store = Spree::Store.default
+product = store.products.find_by(slug: 'e2e-renamed-mug') ||
+          store.products.find_or_initialize_by(slug: 'e2e-original-mug')
+product.assign_attributes(name: 'E2E Renamed Mug', status: 'active', description: 'A product whose slug was renamed.')
+product.save!
+variant = product.default_variant
+variant.set_price('USD', 12)
+variant.save!
+stock_item = variant.stock_items.find_or_create_by!(stock_location: Spree::StockLocation.order_default.first)
+stock_item.set_count_on_hand(1000)
+store.channels.each { |channel| product.product_publications.find_or_create_by!(channel: channel) }
+product.update!(slug: 'e2e-renamed-mug') unless product.slug == 'e2e-renamed-mug'
+puts "OK: #{product.slug} (was e2e-original-mug)"
+RUBY
+
 # A basket holding goods from more than one seller completes into an order
 # group — one order per seller — and the order-placed page has to render the
 # whole group, on arrival and after a reload. That needs a second seller next

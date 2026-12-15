@@ -2,7 +2,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { SUPPORTED_LOCALES } from "@/i18n/locales";
 import { REQUEST_PATHNAME_HEADER } from "@/i18n/routing";
 import { createSpreeMiddleware } from "@/lib/spree/middleware";
-import { isMissingStorefrontResource } from "@/lib/spree/missing-resource";
+import { checkStorefrontResource } from "@/lib/spree/missing-resource";
 import { getDefaultCountry, getDefaultLocale } from "@/lib/store";
 
 const spreeMiddleware = createSpreeMiddleware({
@@ -69,7 +69,19 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   }
 
   const [, country, locale, path] = match;
-  if (await isMissingStorefrontResource(path, { country, locale })) {
+  const status = await checkStorefrontResource(path, { country, locale });
+
+  if (typeof status === "object") {
+    const url = request.nextUrl.clone();
+    url.pathname = `/${country}/${locale}${status.movedTo}`;
+    const redirect = NextResponse.redirect(url, 301);
+    for (const cookie of response.cookies.getAll()) {
+      redirect.cookies.set(cookie);
+    }
+    return redirect;
+  }
+
+  if (status === "missing") {
     const notFound = rewriteToNotFound(request);
     // Keep the country and language cookies the middleware set for this URL,
     // which the 404 page's cart and session actions read.

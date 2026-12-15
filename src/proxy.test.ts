@@ -2,12 +2,12 @@ import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { isMissingStorefrontResource } = vi.hoisted(() => ({
-  isMissingStorefrontResource: vi.fn(),
+const { checkStorefrontResource } = vi.hoisted(() => ({
+  checkStorefrontResource: vi.fn(),
 }));
 
 vi.mock("@/lib/spree/missing-resource", () => ({
-  isMissingStorefrontResource,
+  checkStorefrontResource,
 }));
 
 vi.mock("@/lib/store", () => ({
@@ -22,17 +22,17 @@ const REWRITE_HEADER = "x-middleware-rewrite";
 describe("proxy", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    isMissingStorefrontResource.mockResolvedValue(false);
+    checkStorefrontResource.mockResolvedValue("found");
   });
 
   it("answers a missing product with the 404 page", async () => {
-    isMissingStorefrontResource.mockResolvedValue(true);
+    checkStorefrontResource.mockResolvedValue("missing");
 
     const response = await proxy(
       new NextRequest("https://store.example/de/de/products/gone"),
     );
 
-    expect(isMissingStorefrontResource).toHaveBeenCalledWith("/products/gone", {
+    expect(checkStorefrontResource).toHaveBeenCalledWith("/products/gone", {
       country: "de",
       locale: "de",
     });
@@ -50,8 +50,26 @@ describe("proxy", () => {
     expect(response.status).toBe(200);
   });
 
+  it("redirects a renamed record to its current path for good", async () => {
+    checkStorefrontResource.mockResolvedValue({
+      movedTo: "/products/linen-overshirt",
+    });
+
+    const response = await proxy(
+      new NextRequest(
+        "https://store.example/de/de/products/linen-shirt?variant=red",
+      ),
+    );
+
+    expect(response.status).toBe(301);
+    expect(response.headers.get("location")).toBe(
+      "https://store.example/de/de/products/linen-overshirt?variant=red",
+    );
+    expect(response.cookies.get("spree_locale")?.value).toBe("de");
+  });
+
   it("marks the missing URL so the 404 page's own requests reach it", async () => {
-    isMissingStorefrontResource.mockResolvedValue(true);
+    checkStorefrontResource.mockResolvedValue("missing");
 
     const response = await proxy(
       new NextRequest("https://store.example/us/en/products/gone"),
@@ -77,7 +95,7 @@ describe("proxy", () => {
       }),
     );
 
-    expect(isMissingStorefrontResource).not.toHaveBeenCalled();
+    expect(checkStorefrontResource).not.toHaveBeenCalled();
   });
 
   it("answers the 404 page's actions and refreshes with the 404 page", async () => {
@@ -88,7 +106,7 @@ describe("proxy", () => {
       }),
     );
 
-    expect(isMissingStorefrontResource).not.toHaveBeenCalled();
+    expect(checkStorefrontResource).not.toHaveBeenCalled();
     expect(response.headers.get(REWRITE_HEADER)).toBe(
       "https://store.example/_storefront-not-found",
     );
@@ -115,7 +133,7 @@ describe("proxy", () => {
     expect(response.headers.get("location")).toBe(
       "https://store.example/us/en/products/gone",
     );
-    expect(isMissingStorefrontResource).not.toHaveBeenCalled();
+    expect(checkStorefrontResource).not.toHaveBeenCalled();
   });
 
   it("leaves files at the site root, such as /llms.txt, to their own routes", () => {

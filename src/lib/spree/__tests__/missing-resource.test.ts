@@ -40,7 +40,7 @@ createClient.mockReturnValue({
   sellers: { get: getSeller },
 });
 
-import { isMissingStorefrontResource } from "@/lib/spree/missing-resource";
+import { checkStorefrontResource } from "@/lib/spree/missing-resource";
 
 const options = { country: "de", locale: "de" };
 
@@ -51,7 +51,7 @@ function apiError(status: number): SpreeError {
   );
 }
 
-describe("isMissingStorefrontResource", () => {
+describe("checkStorefrontResource", () => {
   beforeEach(() => {
     getProduct.mockReset();
     getCategory.mockReset();
@@ -68,24 +68,24 @@ describe("isMissingStorefrontResource", () => {
 
   it("checks collection pages by permalink", async () => {
     await expect(
-      isMissingStorefrontResource("/collections/summer-sale", options),
-    ).resolves.toBe(false);
+      checkStorefrontResource("/collections/summer-sale", options),
+    ).resolves.toBe("found");
     expect(getCollection).toHaveBeenCalledWith(
       "summer-sale",
-      { fields: ["id"] },
+      { fields: ["id", "permalink"] },
       options,
     );
 
     getCollection.mockRejectedValue(apiError(404));
     await expect(
-      isMissingStorefrontResource("/collections/gone", options),
-    ).resolves.toBe(true);
+      checkStorefrontResource("/collections/gone", options),
+    ).resolves.toBe("missing");
   });
 
   it("leaves the collections index and nested paths to the page", async () => {
     for (const path of ["/collections", "/collections/a/b"]) {
-      await expect(isMissingStorefrontResource(path, options)).resolves.toBe(
-        false,
+      await expect(checkStorefrontResource(path, options)).resolves.toBe(
+        "found",
       );
     }
     expect(getCollection).not.toHaveBeenCalled();
@@ -93,8 +93,8 @@ describe("isMissingStorefrontResource", () => {
 
   it("checks seller profiles by slug on marketplace builds", async () => {
     await expect(
-      isMissingStorefrontResource("/sellers/sparks-audio", options),
-    ).resolves.toBe(false);
+      checkStorefrontResource("/sellers/sparks-audio", options),
+    ).resolves.toBe("found");
     expect(getSeller).toHaveBeenCalledWith(
       "sparks-audio",
       { fields: ["id"] },
@@ -103,39 +103,39 @@ describe("isMissingStorefrontResource", () => {
 
     getSeller.mockRejectedValue(apiError(404));
     await expect(
-      isMissingStorefrontResource("/sellers/gone", options),
-    ).resolves.toBe(true);
+      checkStorefrontResource("/sellers/gone", options),
+    ).resolves.toBe("missing");
   });
 
   it("leaves the seller directory to the page on marketplace builds", async () => {
-    await expect(
-      isMissingStorefrontResource("/sellers", options),
-    ).resolves.toBe(false);
+    await expect(checkStorefrontResource("/sellers", options)).resolves.toBe(
+      "found",
+    );
     expect(getSeller).not.toHaveBeenCalled();
   });
 
   it("treats every seller URL as missing when the marketplace is off", async () => {
     flags.marketplace = false;
 
+    await expect(checkStorefrontResource("/sellers", options)).resolves.toBe(
+      "missing",
+    );
     await expect(
-      isMissingStorefrontResource("/sellers", options),
-    ).resolves.toBe(true);
-    await expect(
-      isMissingStorefrontResource("/sellers/sparks-audio", options),
-    ).resolves.toBe(true);
-    await expect(
-      isMissingStorefrontResource("/sellersfoo", options),
-    ).resolves.toBe(false);
+      checkStorefrontResource("/sellers/sparks-audio", options),
+    ).resolves.toBe("missing");
+    await expect(checkStorefrontResource("/sellersfoo", options)).resolves.toBe(
+      "found",
+    );
     expect(getSeller).not.toHaveBeenCalled();
   });
 
   it("asks for the record in the URL's country and language", async () => {
     await expect(
-      isMissingStorefrontResource("/products/t-shirt", options),
-    ).resolves.toBe(false);
+      checkStorefrontResource("/products/t-shirt", options),
+    ).resolves.toBe("found");
     expect(getProduct).toHaveBeenCalledWith(
       "t-shirt",
-      { fields: ["id"] },
+      { fields: ["id", "slug"] },
       options,
     );
   });
@@ -146,45 +146,88 @@ describe("isMissingStorefrontResource", () => {
     getPolicy.mockRejectedValue(apiError(404));
 
     await expect(
-      isMissingStorefrontResource("/products/gone", options),
-    ).resolves.toBe(true);
+      checkStorefrontResource("/products/gone", options),
+    ).resolves.toBe("missing");
     await expect(
-      isMissingStorefrontResource("/c/men/shirts", options),
-    ).resolves.toBe(true);
+      checkStorefrontResource("/c/men/shirts", options),
+    ).resolves.toBe("missing");
     await expect(
-      isMissingStorefrontResource("/policies/gone", options),
-    ).resolves.toBe(true);
+      checkStorefrontResource("/policies/gone", options),
+    ).resolves.toBe("missing");
     expect(getCategory).toHaveBeenCalledWith(
       "men/shirts",
-      { fields: ["id"] },
+      { fields: ["id", "permalink"] },
       options,
     );
   });
 
   it("decodes path segments the way the page receives them", async () => {
-    await isMissingStorefrontResource("/products/caf%C3%A9", options);
+    await checkStorefrontResource("/products/caf%C3%A9", options);
 
     expect(getProduct).toHaveBeenCalledWith(
       "café",
-      { fields: ["id"] },
+      { fields: ["id", "slug"] },
       options,
     );
+  });
+
+  it("returns the current path of a record reached by an old slug or permalink", async () => {
+    getProduct.mockResolvedValue({ id: "prod_1", slug: "linen-overshirt" });
+    getCategory.mockResolvedValue({ id: "ctg_1", permalink: "men/tops" });
+    getCollection.mockResolvedValue({
+      id: "coll_1",
+      permalink: "summer-deals",
+    });
+    getPolicy.mockResolvedValue({ id: "pol_1", slug: "returns" });
+
+    await expect(
+      checkStorefrontResource("/products/linen-shirt", options),
+    ).resolves.toEqual({ movedTo: "/products/linen-overshirt" });
+    await expect(
+      checkStorefrontResource("/c/men/shirts", options),
+    ).resolves.toEqual({ movedTo: "/c/men/tops" });
+    await expect(
+      checkStorefrontResource("/collections/summer-sale", options),
+    ).resolves.toEqual({ movedTo: "/collections/summer-deals" });
+    await expect(
+      checkStorefrontResource("/policies/return-policy", options),
+    ).resolves.toEqual({ movedTo: "/policies/returns" });
+  });
+
+  it("finds a record under its current slug or permalink", async () => {
+    getProduct.mockResolvedValue({ id: "prod_1", slug: "café" });
+    getCategory.mockResolvedValue({ id: "ctg_1", permalink: "men/shirts" });
+
+    await expect(
+      checkStorefrontResource("/products/caf%C3%A9", options),
+    ).resolves.toBe("found");
+    await expect(
+      checkStorefrontResource("/c/men/shirts", options),
+    ).resolves.toBe("found");
+  });
+
+  it("encodes the current slug into the path it redirects to", async () => {
+    getProduct.mockResolvedValue({ id: "prod_1", slug: "café crème" });
+
+    await expect(
+      checkStorefrontResource("/products/prod_1", options),
+    ).resolves.toEqual({ movedTo: "/products/caf%C3%A9%20cr%C3%A8me" });
   });
 
   it("leaves the decision to the page when the Store API fails", async () => {
     getProduct.mockRejectedValue(apiError(500));
     await expect(
-      isMissingStorefrontResource("/products/t-shirt", options),
-    ).resolves.toBe(false);
+      checkStorefrontResource("/products/t-shirt", options),
+    ).resolves.toBe("found");
 
     getProduct.mockRejectedValue(new TypeError("fetch failed"));
     await expect(
-      isMissingStorefrontResource("/products/t-shirt", options),
-    ).resolves.toBe(false);
+      checkStorefrontResource("/products/t-shirt", options),
+    ).resolves.toBe("found");
   });
 
   it("cancels a slow lookup with a single, unretried request", async () => {
-    await isMissingStorefrontResource("/products/t-shirt", options);
+    await checkStorefrontResource("/products/t-shirt", options);
 
     const config = createClient.mock.calls[0]?.[0];
     expect(config).toMatchObject({
@@ -216,8 +259,8 @@ describe("isMissingStorefrontResource", () => {
       "/policies/terms%23x",
       "/products/a%5C..%5Cb",
     ]) {
-      await expect(isMissingStorefrontResource(path, options)).resolves.toBe(
-        false,
+      await expect(checkStorefrontResource(path, options)).resolves.toBe(
+        "found",
       );
     }
     expect(getProduct).not.toHaveBeenCalled();
