@@ -35,9 +35,12 @@ describe("initialVariant", () => {
     expect(initialVariant(product, "variant_m")).toBe(medium);
   });
 
+  it("opens on a linked variant that cannot be bought", () => {
+    expect(initialVariant(product, "variant_l")).toBe(soldOut);
+  });
+
   it.each([
     ["an unknown id", "variant_gone"],
-    ["a variant that cannot be bought", "variant_l"],
     ["an empty id", ""],
   ])("ignores %s", (_case, id) => {
     expect(initialVariant(product, id)).toBe(small);

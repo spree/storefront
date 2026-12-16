@@ -44,8 +44,8 @@ export function lineItemAmount(item: {
 
 /**
  * The variant a product page shows first: the one a `?variant=` link asks
- * for when the product has it and it can be bought, else the default
- * variant, else the first one that can be bought, else the first one. The
+ * for when the product has it, even out of stock (the link names it, and
+ * the page shows it as out of stock), else the default variant, else the first one that can be bought, else the first one. The
  * page's price, SKU and stock read from it until the shopper picks another.
  */
 export function initialVariant(
@@ -55,7 +55,7 @@ export function initialVariant(
   const variants = (product.variants ?? []).filter(Boolean);
   const requested = requestedId
     ? [...variants, product.default_variant].find(
-        (variant) => variant?.id === requestedId && variant.purchasable,
+        (variant) => variant?.id === requestedId,
       )
     : undefined;
   return (

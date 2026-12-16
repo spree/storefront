@@ -251,19 +251,29 @@ describe("ProductDetails", () => {
       );
     });
 
-    it.each(["variant-gone", "variant-l"])(
-      "opens on the default variant for %s",
-      (id) => {
-        render(
-          <ProductDetails
-            product={product}
-            basePath="/us/en"
-            initialVariantId={id}
-          />,
-        );
+    it("opens on an out-of-stock variant and shows it as out of stock", () => {
+      render(
+        <ProductDetails
+          product={product}
+          basePath="/us/en"
+          initialVariantId="variant-l"
+        />,
+      );
 
-        expect(screen.getByText("Size: S")).toBeInTheDocument();
-      },
-    );
+      expect(screen.getByText("Size: L")).toBeInTheDocument();
+      expect(screen.getAllByText("outOfStock")).toHaveLength(2);
+    });
+
+    it("opens on the default variant for an unknown id", () => {
+      render(
+        <ProductDetails
+          product={product}
+          basePath="/us/en"
+          initialVariantId="variant-gone"
+        />,
+      );
+
+      expect(screen.getByText("Size: S")).toBeInTheDocument();
+    });
   });
 });

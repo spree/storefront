@@ -85,8 +85,9 @@ export default async function ProductPage({
     category_id,
   );
 
-  // A `?variant=` link preselects that variant; an unknown or unbuyable id
-  // falls back to the variant the page shows by default.
+  // A `?variant=` link preselects that variant, even out of stock, so the
+  // page matches the variant's JSON-LD; an unknown id falls back to the
+  // variant the page shows by default.
   const requestedVariantId = typeof variant === "string" ? variant : null;
   const preselected = initialVariant(product, requestedVariantId);
 
