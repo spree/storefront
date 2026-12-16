@@ -3,6 +3,7 @@ import {
   addToCart,
   BASE_PATH,
   fillShippingAddress,
+  fillStripeTestCard,
   payWithStripeTestCard,
   signUp,
   skipWithoutStripe,
@@ -165,4 +166,82 @@ test("a customer who reopens a placed order's checkout link sees the order", asy
   await page.goto(checkoutHref);
   await expect(page).toHaveURL(orderPlacedUrl, { timeout: 30_000 });
   await expect(page.getByText(/order #/i)).toBeVisible();
+});
+
+test("a payment Spree refuses for a cart changed in another tab shows the cart as it is now", async ({
+  page,
+}) => {
+  skipWithoutStripe();
+  test.setTimeout(300_000);
+  await signUp(page);
+
+  // Seeded by scripts/e2e/bootstrap-spree.sh.
+  const mug = { slug: "e2e-first-party-mug", name: "E2E First-Party Mug" };
+  const tee = { slug: "e2e-two-option-tee", name: "E2E Two-Option Tee" };
+  await page.goto(`${BASE_PATH}/products/${mug.slug}`);
+  await expect(
+    page.getByRole("heading", { level: 1, name: mug.name }),
+  ).toBeVisible({ timeout: 30_000 });
+  const drawer = await addToCart(page, mug.name);
+
+  const checkoutLink = drawer.getByRole("link", { name: /^checkout$/i });
+  let checkoutHref = "";
+  await expect(async () => {
+    checkoutHref =
+      (await checkoutLink.getAttribute("href", { timeout: 3_000 })) ?? "";
+    expect(checkoutHref).toBeTruthy();
+  }).toPass({ timeout: 30_000 });
+  await page.goto(checkoutHref);
+
+  await expect(page.getByLabel(/country/i)).toHaveCount(1, { timeout: 20_000 });
+  await fillShippingAddress(page);
+  await page.getByRole("heading", { name: /shipping method/i }).click();
+  const firstRate = page.getByRole("radio").first();
+  await expect(firstRate).toBeVisible({ timeout: 30_000 });
+  await firstRate.check();
+  await expect(() => fillStripeTestCard(page)).toPass({ timeout: 60_000 });
+
+  // Stripe's confirmation is held while the buyer adds an item in another
+  // tab, so Stripe charges the total this tab showed, for a cart that now
+  // costs more and cannot be placed with it.
+  let confirmStarted!: () => void;
+  const confirming = new Promise<void>((resolve) => {
+    confirmStarted = resolve;
+  });
+  let releaseConfirm!: () => void;
+  const released = new Promise<void>((resolve) => {
+    releaseConfirm = resolve;
+  });
+  await page
+    .context()
+    .route(
+      /api\.stripe\.com\/v1\/payment_intents\/[^/]+\/confirm/,
+      async (route) => {
+        confirmStarted();
+        await released;
+        await route.continue();
+      },
+    );
+
+  await page.getByRole("button", { name: /pay now|place order/i }).click();
+  await confirming;
+
+  const otherTab = await page.context().newPage();
+  await otherTab.goto(`${BASE_PATH}/products/${tee.slug}`);
+  await expect(
+    otherTab.getByRole("heading", { level: 1, name: tee.name }),
+  ).toBeVisible({ timeout: 30_000 });
+  await addToCart(otherTab, tee.name);
+  await otherTab.close();
+  releaseConfirm();
+
+  // The order is not placed, and the summary shows the item added in the
+  // other tab before the buyer can pay again.
+  await expect(page.getByText(tee.name, { exact: true })).toBeVisible({
+    timeout: 60_000,
+  });
+  expect(page.url()).not.toMatch(/\/order-placed\//);
+  await expect(
+    page.getByRole("button", { name: /pay now|place order/i }),
+  ).toBeEnabled({ timeout: 30_000 });
 });

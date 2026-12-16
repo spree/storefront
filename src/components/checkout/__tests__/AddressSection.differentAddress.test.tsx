@@ -43,7 +43,7 @@ const savedAddress = {
 } as unknown as Address;
 
 function renderSection() {
-  const onAutoSave = vi.fn().mockResolvedValue(undefined);
+  const onAutoSave = vi.fn().mockResolvedValue({});
   render(
     <AddressSection
       cart={{ id: "cart_1", email: null, shipping_address: null } as Cart}

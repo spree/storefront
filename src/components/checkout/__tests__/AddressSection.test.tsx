@@ -31,7 +31,7 @@ function cartWith(overrides: Partial<Cart> = {}): Cart {
 function renderSection(
   props: Partial<React.ComponentProps<typeof AddressSection>> = {},
 ) {
-  const onAutoSave = vi.fn().mockResolvedValue(undefined);
+  const onAutoSave = vi.fn().mockResolvedValue({});
   const onEmailBlur = vi.fn().mockResolvedValue(undefined);
   const defaults: React.ComponentProps<typeof AddressSection> = {
     cart: cartWith(),
@@ -149,5 +149,134 @@ describe("AddressSection email for a signed-in customer", () => {
     expect(input).toHaveValue("guest@example.com");
     expect(input).not.toBeDisabled();
     expect(screen.queryByText("usingAccountEmail")).not.toBeInTheDocument();
+  });
+});
+
+describe("AddressSection when the cart refuses a saved address", () => {
+  const addressA = {
+    id: "addr_a",
+    first_name: "Ada",
+    last_name: "Lovelace",
+    address1: "1 Main St",
+    city: "New York",
+    postal_code: "10001",
+    country_code: "US",
+    is_default_shipping: false,
+  };
+  const addressB = {
+    ...addressA,
+    id: "addr_b",
+    address1: "2 Side St",
+    postal_code: "10002",
+  };
+  const selectable = [addressA, addressB] as unknown as React.ComponentProps<
+    typeof AddressSection
+  >["selectableAddresses"];
+  const cartOnA = cartWith({
+    email: "buyer@example.com",
+    shipping_address: addressA,
+  } as unknown as Partial<Cart>);
+
+  function radioFor(street: string) {
+    const row = screen.getByText(new RegExp(street)).closest("label");
+    return row?.querySelector('[role="radio"]') as HTMLElement;
+  }
+
+  it("goes back to the address the cart holds and sends the pick again next time", async () => {
+    const onAutoSave = vi
+      .fn()
+      .mockResolvedValue({ error: "Zip is not valid for the state." });
+    renderSection({
+      user,
+      cart: cartOnA,
+      selectableAddresses: selectable,
+      onAutoSave,
+    });
+
+    fireEvent.click(radioFor("2 Side St"));
+    await waitFor(() => expect(onAutoSave).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(radioFor("1 Main St")).toHaveAttribute("aria-checked", "true"),
+    );
+    expect(radioFor("2 Side St")).toHaveAttribute("aria-checked", "false");
+
+    fireEvent.click(radioFor("2 Side St"));
+    await waitFor(() => expect(onAutoSave).toHaveBeenCalledTimes(2));
+  });
+
+  it("keeps a later pick when an earlier one is refused after it", async () => {
+    const addressC = {
+      ...addressA,
+      id: "addr_c",
+      address1: "3 Far St",
+      postal_code: "10003",
+    };
+    let refuseB: (value: { error: string }) => void = () => {};
+    const onAutoSave = vi
+      .fn()
+      .mockImplementationOnce(
+        () => new Promise((resolve) => (refuseB = resolve)),
+      )
+      .mockResolvedValue({});
+    renderSection({
+      user,
+      cart: cartOnA,
+      selectableAddresses: [
+        ...selectable,
+        addressC,
+      ] as unknown as React.ComponentProps<
+        typeof AddressSection
+      >["selectableAddresses"],
+      onAutoSave,
+    });
+
+    fireEvent.click(radioFor("2 Side St"));
+    await waitFor(() => expect(onAutoSave).toHaveBeenCalledTimes(1));
+    fireEvent.click(radioFor("3 Far St"));
+    await waitFor(() => expect(onAutoSave).toHaveBeenCalledTimes(2));
+    refuseB({ error: "Zip is not valid for the state." });
+
+    await waitFor(() =>
+      expect(radioFor("3 Far St")).toHaveAttribute("aria-checked", "true"),
+    );
+    expect(radioFor("1 Main St")).toHaveAttribute("aria-checked", "false");
+  });
+
+  it("saves the edited address to the cart again, and keeps the dialog open with the refusal", async () => {
+    const onAutoSave = vi
+      .fn()
+      .mockResolvedValueOnce({})
+      .mockResolvedValueOnce({})
+      .mockResolvedValue({ error: "Zip is not valid for the state." });
+    const onUpdateSavedAddress = vi
+      .fn()
+      .mockResolvedValue({ ...addressA, postal_code: "94111" });
+    renderSection({
+      user,
+      cart: cartOnA,
+      selectableAddresses: selectable,
+      onAutoSave,
+      onUpdateSavedAddress,
+    });
+
+    // Away and back, so the cart has taken this id and a plain pick of it
+    // would send nothing.
+    fireEvent.click(radioFor("2 Side St"));
+    await waitFor(() => expect(onAutoSave).toHaveBeenCalledTimes(1));
+    fireEvent.click(radioFor("1 Main St"));
+    await waitFor(() => expect(onAutoSave).toHaveBeenCalledTimes(2));
+
+    fireEvent.click(screen.getAllByText("edit")[0]);
+    fireEvent.click(await screen.findByText("saveAddress"));
+
+    await waitFor(() => expect(onAutoSave).toHaveBeenCalledTimes(3));
+    expect(onAutoSave.mock.calls[2][0]).toEqual({
+      email: "buyer@example.com",
+      shipping_address_id: "addr_a",
+    });
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "addressSavedButUnusable",
+    );
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 });

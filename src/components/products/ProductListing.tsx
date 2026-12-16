@@ -11,7 +11,9 @@ import { InfiniteProductList } from "@/components/products/InfiniteProductList";
 import { ListingAnalytics } from "@/components/products/ListingAnalytics";
 import { ListingFilterBar } from "@/components/products/ListingFilterBar";
 import { ProductListingSkeleton } from "@/components/products/ProductListingSkeleton";
-import { PRODUCT_CARD_FIELDS } from "@/lib/data/cached";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { LISTING_PAGE_SIZE, PRODUCT_CARD_FIELDS } from "@/lib/data/cached";
+import { buildItemListJsonLd } from "@/lib/seo";
 import { getActiveFilterCount } from "@/lib/utils/filters";
 import {
   type ListingSearchParams,
@@ -21,8 +23,6 @@ import {
   buildProductQueryParams,
   wrapInRansackParams,
 } from "@/lib/utils/product-query";
-
-const PAGE_SIZE = 12;
 
 interface ProductListingProps {
   state: ListingSearchParams;
@@ -48,6 +48,8 @@ interface ProductListingProps {
   ) => Promise<ProductFiltersResponse>;
   /** Shown when the fetch returns zero results. */
   emptyMessage?: string;
+  /** When set, the first page of products is described as a JSON-LD ItemList. */
+  storeUrl?: string;
 }
 
 /**
@@ -93,6 +95,7 @@ async function ProductListingInner({
   fetchProducts,
   fetchFilters,
   emptyMessage,
+  storeUrl,
 }: ProductListingProps): Promise<ReactElement> {
   const t = await getTranslations({ locale, namespace: "products" });
 
@@ -109,7 +112,7 @@ async function ProductListingInner({
   // actually read — shrinking the cached entry, the RSC→client
   // serialization, and the streaming HTML.
   const listParams: ProductListParams = {
-    limit: PAGE_SIZE,
+    limit: LISTING_PAGE_SIZE,
     ...queryParams,
     ...baseParams,
     fields: PRODUCT_CARD_FIELDS,
@@ -155,6 +158,9 @@ async function ProductListingInner({
 
       {hasResults ? (
         <>
+          {storeUrl && (
+            <JsonLd data={buildItemListJsonLd(products, basePath, storeUrl)} />
+          )}
           <InfiniteProductList
             // Remount on any filter / sort / query change so the
             // island picks up the new initialProducts and resets its

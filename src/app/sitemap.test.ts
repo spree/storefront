@@ -10,6 +10,7 @@ const api = vi.hoisted(() => ({
   categoriesList: vi.fn(),
   collectionsList: vi.fn(),
   sellersList: vi.fn(),
+  policiesList: vi.fn(),
 }));
 
 const marketplace = vi.hoisted(() => ({ enabled: false }));
@@ -22,10 +23,18 @@ vi.mock("@/lib/data/sitemap", () => ({
   getSitemapMarkets: async (options: { country: string; locale: string }) =>
     (await api.marketsList(options)).data,
   getSitemapResourceCount: async (
-    resource: "products" | "categories" | "collections" | "sellers",
+    resource:
+      | "products"
+      | "categories"
+      | "collections"
+      | "sellers"
+      | "policies",
     _marketId: string,
     options: { country: string; locale: string },
   ) => {
+    if (resource === "policies") {
+      return (await api.policiesList(options)).data.length;
+    }
     const query = { page: 1, limit: 1 };
     const response = await {
       products: () => api.productsList(query, options),
@@ -48,6 +57,16 @@ vi.mock("@/lib/data/sitemap", () => ({
     limit: number,
     options: { country: string; locale: string },
   ) => (await api.sellersList({ page, limit }, options)).data,
+  getSitemapPolicyPage: async (
+    _marketId: string,
+    page: number,
+    limit: number,
+    options: { country: string; locale: string },
+  ) =>
+    (await api.policiesList(options)).data.slice(
+      (page - 1) * limit,
+      page * limit,
+    ),
   getSitemapProductPage: async (
     _marketId: string,
     page: number,
@@ -69,7 +88,12 @@ vi.mock("@/lib/data/sitemap", () => ({
     ).data,
 }));
 
+vi.mock("@/lib/data/markets", () => ({
+  getStorefrontMarkets: () => api.marketsList({ country: "us", locale: "en" }),
+}));
+
 vi.mock("@/lib/store", () => ({
+  ensureProtocol: (url: string) => url,
   getDefaultCountry: () => "us",
   getDefaultLocale: () => "en",
   getStoreUrl: () => "https://store.example",
@@ -142,6 +166,7 @@ describe("localized sitemap generation", () => {
     vi.resetModules();
     vi.clearAllMocks();
     marketplace.enabled = false;
+    api.policiesList.mockResolvedValue({ data: [] });
   });
 
   it("lists collections after categories, then sellers when the marketplace is enabled", async () => {
@@ -424,6 +449,227 @@ describe("localized sitemap generation", () => {
     expect(entries.some((entry) => entry.url.includes("/products/p-"))).toBe(
       false,
     );
+  });
+
+  it("lists policies for every country and locale after the other resources", async () => {
+    api.marketsList.mockResolvedValue({
+      data: [
+        {
+          ...marketCountries("US")[0],
+          supported_locales: ["en", "de"],
+        },
+      ],
+    });
+    mockCatalog(1, 1, 1);
+    api.policiesList.mockImplementation(
+      async ({ locale }: { locale: string }) => ({
+        data: [
+          {
+            id: "pol_1",
+            name: "Returns",
+            slug: locale === "de" ? "rueckgabe" : "returns",
+            body: null,
+            body_html: null,
+            updated_at: "2026-11-02T10:00:00.000Z",
+          },
+          {
+            id: "pol_2",
+            name: "Shipping",
+            slug: locale === "de" ? "versand" : "shipping",
+            body: null,
+            body_html: null,
+            updated_at: "",
+          },
+        ],
+      }),
+    );
+    const { default: sitemap } = await import("@/app/sitemap");
+
+    const entries = await sitemap({ id: Promise.resolve("0") });
+    const urls = entries.map((entry) => entry.url);
+
+    expect(urls.slice(-6)).toEqual([
+      "https://store.example/us/en/collections/col-0",
+      "https://store.example/us/en/policies/returns",
+      "https://store.example/us/en/policies/shipping",
+      "https://store.example/us/de/collections/col-0",
+      "https://store.example/us/de/policies/rueckgabe",
+      "https://store.example/us/de/policies/versand",
+    ]);
+    const returns = entries.find((entry) =>
+      entry.url.endsWith("/us/en/policies/returns"),
+    );
+    expect(returns?.lastModified).toEqual(new Date("2026-11-02T10:00:00.000Z"));
+    // A translated policy slug is not guessed at: no alternates.
+    expect(returns?.alternates).toBeUndefined();
+    const shipping = entries.find((entry) =>
+      entry.url.endsWith("/us/en/policies/shipping"),
+    );
+    expect(shipping).not.toHaveProperty("lastModified");
+    // Per locale, one list request to count and one to load the page.
+    expect(api.policiesList).toHaveBeenCalledTimes(4);
+  });
+
+  it("keeps the catalog when the policies request fails", async () => {
+    api.marketsList.mockResolvedValue({ data: marketCountries("US") });
+    mockCatalog(1, 1, 1);
+    api.policiesList.mockRejectedValue(new Error("policies down"));
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    const { default: sitemap, generateSitemaps } = await import(
+      "@/app/sitemap"
+    );
+
+    await expect(generateSitemaps()).resolves.toEqual([{ id: 0 }]);
+    const urls = (await sitemap({ id: Promise.resolve("0") })).map(
+      (entry) => entry.url,
+    );
+
+    expect(urls).toEqual([
+      "https://store.example/us/en",
+      "https://store.example/us/en/products",
+      "https://store.example/us/en/collections",
+      "https://store.example/us/en/products/p-0",
+      "https://store.example/us/en/c/c-0",
+      "https://store.example/us/en/collections/col-0",
+    ]);
+    consoleError.mockRestore();
+  });
+
+  it("keeps product positions when the policy count fails only during discovery", async () => {
+    // Two locales of 3 static pages + 4,990 products fill 9,986 positions;
+    // 20 policies each push the total past one 10,000-URL chunk.
+    api.marketsList.mockResolvedValue({ data: marketCountries("US", "CA") });
+    mockCatalog(4_990, 0);
+    const policies = Array.from({ length: 20 }, (_, index) => ({
+      id: `pol_${index}`,
+      name: `Policy ${index}`,
+      slug: `policy-${index}`,
+      body: null,
+      body_html: null,
+      updated_at: "2026-11-02T10:00:00.000Z",
+    }));
+    api.policiesList.mockRejectedValue(new Error("policies down"));
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    const { default: sitemap, generateSitemaps } = await import(
+      "@/app/sitemap"
+    );
+
+    await expect(generateSitemaps()).resolves.toEqual([{ id: 0 }]);
+
+    api.policiesList.mockResolvedValue({ data: policies });
+    const chunk0 = (await sitemap({ id: Promise.resolve("0") })).map(
+      (entry) => entry.url,
+    );
+    const chunk1 = (await sitemap({ id: Promise.resolve("1") })).map(
+      (entry) => entry.url,
+    );
+
+    expect(chunk0.filter((url) => url.includes("/products/"))).toHaveLength(
+      9_980,
+    );
+    expect(chunk1.length).toBeGreaterThan(0);
+    expect(chunk1.every((url) => url.includes("/policies/"))).toBe(true);
+    consoleError.mockRestore();
+  });
+
+  it("counts policies when splitting the sitemap into chunks", async () => {
+    api.marketsList.mockResolvedValue({ data: marketCountries("US") });
+    mockCatalog(9_997, 0);
+    api.policiesList.mockResolvedValue({
+      data: [
+        {
+          id: "pol_1",
+          name: "Returns",
+          slug: "returns",
+          body: null,
+          body_html: null,
+          updated_at: "2026-11-02T10:00:00.000Z",
+        },
+      ],
+    });
+    const { default: sitemap, generateSitemaps } = await import(
+      "@/app/sitemap"
+    );
+
+    await expect(generateSitemaps()).resolves.toEqual([{ id: 0 }, { id: 1 }]);
+    expect(
+      (await sitemap({ id: Promise.resolve("1") })).map((entry) => entry.url),
+    ).toEqual(["https://store.example/us/en/policies/returns"]);
+  });
+
+  it("adds the HTML pages' hreflang cluster to static pages only", async () => {
+    api.marketsList.mockResolvedValue({
+      data: [
+        {
+          ...marketCountries("US")[0],
+          supported_locales: ["en", "de"],
+        },
+      ],
+    });
+    mockCatalog(1, 1);
+    const { default: sitemap } = await import("@/app/sitemap");
+
+    const entries = await sitemap({ id: Promise.resolve("0") });
+    const byUrl = new Map(entries.map((entry) => [entry.url, entry]));
+
+    expect(
+      byUrl.get("https://store.example/us/de/products")?.alternates,
+    ).toEqual({
+      languages: {
+        en: "https://store.example/us/en/products",
+        de: "https://store.example/us/de/products",
+        "x-default": "https://store.example/us/en/products",
+      },
+    });
+    expect(byUrl.get("https://store.example/us/en")?.alternates).toEqual({
+      languages: {
+        en: "https://store.example/us/en",
+        de: "https://store.example/us/de",
+        "x-default": "https://store.example/us/en",
+      },
+    });
+    for (const url of [
+      "https://store.example/us/en/products/p-0",
+      "https://store.example/us/de/products/p-0",
+      "https://store.example/us/en/c/c-0",
+    ]) {
+      expect(byUrl.get(url)).toBeDefined();
+      expect(byUrl.get(url)?.alternates).toBeUndefined();
+    }
+  });
+
+  it("uses regional hreflang codes when Markets span several countries", async () => {
+    api.marketsList.mockResolvedValue({ data: marketCountries("US", "CA") });
+    mockCatalog(0, 0);
+    const { default: sitemap } = await import("@/app/sitemap");
+
+    const entries = await sitemap({ id: Promise.resolve("0") });
+
+    expect(
+      entries.find((entry) => entry.url === "https://store.example/ca/en")
+        ?.alternates,
+    ).toEqual({
+      languages: {
+        "en-US": "https://store.example/us/en",
+        "en-CA": "https://store.example/ca/en",
+        "x-default": "https://store.example/us/en",
+      },
+    });
+  });
+
+  it("leaves alternates out when the store serves a single country and locale", async () => {
+    api.marketsList.mockResolvedValue({ data: marketCountries("US") });
+    mockCatalog(0, 0);
+    const { default: sitemap } = await import("@/app/sitemap");
+
+    const entries = await sitemap({ id: Promise.resolve("0") });
+
+    expect(entries).toHaveLength(3);
+    expect(entries.every((entry) => entry.alternates === undefined)).toBe(true);
   });
 
   it("rejects invalid sitemap chunk identifiers before loading data", async () => {

@@ -4,8 +4,12 @@ import { CollectionCarouselsSection } from "@/components/home/CollectionCarousel
 import { HeroSection } from "@/components/home/HeroSection";
 import { WholesaleSection } from "@/components/home/WholesaleSection";
 import { ProductCarouselSkeleton } from "@/components/products/LazyProductCarousel";
+import { JsonLd } from "@/components/seo/JsonLd";
 import { resolveCurrency } from "@/lib/data/markets";
+import { getStore } from "@/lib/data/store";
 import { generateHomeMetadata } from "@/lib/metadata/home";
+import { buildWebSiteJsonLd } from "@/lib/seo";
+import { getStoreUrl } from "@/lib/store";
 
 interface HomePageProps {
   params: Promise<{
@@ -24,10 +28,18 @@ export async function generateMetadata({
 export default async function HomePage({ params }: HomePageProps) {
   const { country, locale } = await params;
   const basePath = `/${country}/${locale}`;
-  const currency = await resolveCurrency(country);
+  const storeUrl = getStoreUrl();
+  const [currency, store] = await Promise.all([
+    resolveCurrency(country),
+    getStore(locale),
+  ]);
 
   return (
     <div>
+      {/* No id means getStore fell back to a placeholder name. */}
+      {storeUrl && store.id && (
+        <JsonLd data={buildWebSiteJsonLd(store, basePath, storeUrl)} />
+      )}
       <HeroSection basePath={basePath} locale={locale} />
       <Suspense
         fallback={

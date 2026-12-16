@@ -260,6 +260,7 @@
     "failedToLoadCheckout": "Failed to load checkout. Please try again.",
     "orderNotFoundAfterPayment": "Order not found after payment. Please contact support.",
     "failedToSaveAddress": "Failed to save address",
+    "addressSavedButUnusable": "Saved to your addresses, but it can't be used for this order. {error}",
     "failedToSavePoNumber": "Failed to save purchase order number",
     "failedToProceed": "Failed to proceed to next step",
     "generalError": "An error occurred. Please try again.",
@@ -282,6 +283,7 @@
     "paypalApproveFirst": "Please approve the PayPal payment before continuing.",
     "paypalApproved": "PayPal payment approved. Completing your order…",
     "paypalChooseAnother": "PayPal declined that payment method. Choose another to try again.",
+    "paymentDidNotGoThrough": "The payment didn't go through. Check your details or try another payment method.",
     "paypalCancelled": "PayPal payment was cancelled.",
     "paypalError": "An error occurred with PayPal. Please try again.",
     "policyConsentRequired": "You must agree to the store policies before placing your order",
@@ -612,7 +614,8 @@
   "expressCheckout": {
     "shipping": "Shipping",
     "finalizingPayment": "Finalizing your payment…",
-    "or": "or"
+    "or": "or",
+    "totalChanged": "Your delivery or total changed after it was shown, so you have not been charged. Close the payment window and check out again to see the new total."
   },
   "wholesale": {
     "portalTitle": "Wholesale Portal",

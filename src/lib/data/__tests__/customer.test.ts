@@ -19,6 +19,7 @@ const mockClient = {
 
 vi.mock("@/lib/spree", () => ({
   getClient: () => mockClient,
+  getBuyerIpOptions: async () => ({ buyerIp: "203.0.113.7" }),
   withAuthRefresh: vi.fn(
     async (fn: (options: { token: string }) => Promise<unknown>) => {
       return fn({ token: "jwt-token" });
@@ -266,10 +267,10 @@ describe("customer server actions", () => {
 
       const result = await login("test@example.com", "password123");
 
-      expect(mockClient.auth.login).toHaveBeenCalledWith({
-        email: "test@example.com",
-        password: "password123",
-      });
+      expect(mockClient.auth.login).toHaveBeenCalledWith(
+        { email: "test@example.com", password: "password123" },
+        { buyerIp: "203.0.113.7" },
+      );
       expect(result).toEqual({ success: true, user: mockUser });
     });
   });
@@ -290,14 +291,37 @@ describe("customer server actions", () => {
         last_name: "User",
       });
 
-      expect(mockClient.customers.create).toHaveBeenCalledWith({
+      expect(mockClient.customers.create).toHaveBeenCalledWith(
+        {
+          email: "test@example.com",
+          password: "pass",
+          password_confirmation: "pass",
+          first_name: "Test",
+          last_name: "User",
+        },
+        { buyerIp: "203.0.113.7" },
+      );
+      expect(result).toEqual({ success: true, user: mockUser });
+    });
+
+    it("sends terms_of_service so Spree records the consent", async () => {
+      mockClient.customers.create.mockResolvedValue({
+        token: "jwt",
+        refresh_token: "rt",
+        user: mockUser,
+      });
+
+      await register({
         email: "test@example.com",
         password: "pass",
         password_confirmation: "pass",
-        first_name: "Test",
-        last_name: "User",
+        terms_of_service: true,
       });
-      expect(result).toEqual({ success: true, user: mockUser });
+
+      expect(mockClient.customers.create).toHaveBeenCalledWith(
+        expect.objectContaining({ terms_of_service: true }),
+        { buyerIp: "203.0.113.7" },
+      );
     });
   });
 

@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { getCachedProduct, PRODUCT_METADATA_EXPAND } from "@/lib/data/cached";
 import { cachedGetProduct } from "@/lib/data/products";
+import { markdownUrl } from "@/lib/markdown/rewrites";
 import {
   buildLocalizedAlternates,
+  localizedPageUrl,
   translationFingerprint,
 } from "@/lib/metadata/alternates";
 import { stripHtml } from "@/lib/seo";
@@ -78,11 +80,21 @@ export async function generateProductMetadata({
     title,
     description,
     ...(product.meta_keywords ? { keywords: product.meta_keywords } : {}),
-    ...(localizedAlternates
+    ...(localizedAlternates && storeUrl
       ? {
           alternates: {
             canonical: localizedAlternates.canonical,
             languages: localizedAlternates.languages,
+            types: {
+              "text/markdown": markdownUrl(
+                localizedPageUrl(
+                  storeUrl,
+                  country,
+                  locale,
+                  `/products/${product.slug}`,
+                ),
+              ),
+            },
           },
         }
       : {}),

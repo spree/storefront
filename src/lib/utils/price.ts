@@ -1,4 +1,10 @@
-import { compareMoney, multiplyMoney, type Price } from "@spree/sdk";
+import {
+  compareMoney,
+  multiplyMoney,
+  type Price,
+  type Product,
+  type Variant,
+} from "@spree/sdk";
 
 /**
  * The amount to show struck through beside a reduced price: the price before
@@ -34,4 +40,21 @@ export function lineItemAmount(item: {
   quantity: number;
 }): string | null {
   return item.price ? multiplyMoney(item.price, item.quantity) : null;
+}
+
+/**
+ * The variant a product page shows first: the default variant, else the
+ * first one that can be bought, else the first one. The page's price, SKU
+ * and stock read from it until the shopper picks another.
+ */
+export function initialVariant(
+  product: Pick<Product, "default_variant" | "variants">,
+): Variant | null {
+  const variants = (product.variants ?? []).filter(Boolean);
+  return (
+    product.default_variant ??
+    variants.find((variant) => variant.purchasable) ??
+    variants[0] ??
+    null
+  );
 }

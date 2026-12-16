@@ -1,4 +1,5 @@
 import * as Sentry from "@sentry/nextjs";
+import { PRIVATE_DATA_COLLECTION } from "@/lib/sentry-data-collection";
 
 const dsn = process.env.NEXT_PUBLIC_SENTRY_DSN;
 
@@ -10,8 +11,14 @@ const sendDefaultPii =
 if (dsn) {
   Sentry.init({
     dsn,
-    sendDefaultPii,
+    dataCollection: sendDefaultPii ? undefined : PRIVATE_DATA_COLLECTION,
     tracesSampleRate: process.env.NODE_ENV === "development" ? 1.0 : 0.1,
+    ignoreErrors: [
+      // Microsoft's Safe Links scanner opens links from Outlook emails (order
+      // confirmations, password resets) in a headless browser that rejects a
+      // promise of its own. It is no shopper, and nothing on the page threw.
+      /^Non-Error promise rejection captured with value: Object Not Found Matching Id:\d+, MethodName:\w+, ParamCount:\d+$/,
+    ],
   });
 }
 

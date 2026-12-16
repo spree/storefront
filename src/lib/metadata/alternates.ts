@@ -1,5 +1,9 @@
 import type { Market } from "@spree/sdk";
-import { resolveSupportedLocale, type SupportedLocale } from "@/i18n/locales";
+import {
+  resolveRenderableLocale,
+  resolveSupportedLocale,
+  type SupportedLocale,
+} from "@/i18n/locales";
 import {
   getDefaultMarketLocaleTarget,
   getMarketDefaultLocale,
@@ -53,6 +57,36 @@ export function translationFingerprint(...fields: unknown[]): string {
   return JSON.stringify(fields);
 }
 
+/**
+ * The store's default route, which `x-default` points to: the configured
+ * default country and locale when a Market serves them, else the default
+ * Market's route, else the first route any Market serves.
+ */
+export function getXDefaultTarget(
+  markets: Market[],
+  targets: MarketLocaleTarget[] = getMarketLocaleTargets(markets),
+): MarketLocaleTarget | undefined {
+  const configuredCountry = getDefaultCountry();
+  const configuredLocale = resolveSupportedLocale(getDefaultLocale());
+  const configuredTarget = configuredLocale
+    ? targets.find(
+        (target) =>
+          target.country === configuredCountry &&
+          target.locale === configuredLocale,
+      )
+    : undefined;
+  const marketDefaultTarget = getDefaultMarketLocaleTarget(markets);
+  return (
+    configuredTarget ??
+    (marketDefaultTarget
+      ? targets.find(
+          (target) => targetKey(target) === targetKey(marketDefaultTarget),
+        )
+      : undefined) ??
+    targets[0]
+  );
+}
+
 function getStoreHreflangCluster(
   markets: Market[],
   country: string,
@@ -66,28 +100,11 @@ function getStoreHreflangCluster(
   );
   if (!currentTarget) return undefined;
 
-  const configuredCountry = getDefaultCountry();
-  const configuredLocale = resolveSupportedLocale(getDefaultLocale());
-  const configuredTarget = configuredLocale
-    ? targets.find(
-        (target) =>
-          target.country === configuredCountry &&
-          target.locale === configuredLocale,
-      )
-    : undefined;
-  const marketDefaultTarget = getDefaultMarketLocaleTarget(markets);
-  const xDefaultTarget =
-    configuredTarget ??
-    (marketDefaultTarget
-      ? targets.find(
-          (target) => targetKey(target) === targetKey(marketDefaultTarget),
-        )
-      : undefined) ??
-    targets[0];
+  const xDefaultTarget = getXDefaultTarget(markets, targets);
   if (!xDefaultTarget) return undefined;
 
   const defaultMarket = markets.find((market) => market.default) ?? markets[0];
-  const contentDefaultLocale = resolveSupportedLocale(
+  const contentDefaultLocale = resolveRenderableLocale(
     defaultMarket?.default_locale,
   );
   const marketDefaultLocales = new Map<string, SupportedLocale>();
@@ -125,6 +142,16 @@ function normalizeHrefLang(
   }
 }
 
+/** A page's own URL in one country and language, whatever its canonical. */
+export function localizedPageUrl(
+  storeUrl: string,
+  country: string,
+  locale: string,
+  path: string,
+): string {
+  return buildCanonicalUrl(storeUrl, withLocalePrefix(country, locale, path));
+}
+
 function withLocalePrefix(
   country: string,
   locale: string,
@@ -153,10 +180,7 @@ export async function buildLocalizedAlternates({
   resolvePath,
 }: BuildHreflangLanguagesParams): Promise<LocalizedAlternates> {
   const currentLocale = resolveSupportedLocale(locale);
-  const currentUrl = buildCanonicalUrl(
-    storeUrl,
-    withLocalePrefix(country, locale, path),
-  );
+  const currentUrl = localizedPageUrl(storeUrl, country, locale, path);
   let cluster: StoreHreflangCluster | undefined;
 
   try {

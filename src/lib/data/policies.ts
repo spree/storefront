@@ -25,3 +25,14 @@ export async function getPolicy(
 ): Promise<Policy | null> {
   return cachedGetPolicy(slugOrId, options ?? (await getLocaleOptions()));
 }
+
+/** Every policy the store publishes, for link lists such as `/llms.txt`. */
+export async function listPolicies(options: {
+  locale?: string;
+  country?: string;
+}): Promise<Policy[]> {
+  "use cache: remote";
+  cacheLife("tenMinutes");
+  cacheTag("policies");
+  return (await getClient().policies.list(options)).data;
+}

@@ -1,5 +1,6 @@
-import type { Category, Media, Product, Store } from "@spree/sdk";
+import type { Category, Media, Product, Store, Variant } from "@spree/sdk";
 import { ensureProtocol, getStoreUrl } from "@/lib/store";
+import { LISTING_PARAM_KEYS } from "@/lib/utils/listing-search-params";
 
 /**
  * Default social image path (stored in public/).
@@ -21,6 +22,32 @@ export function buildCanonicalUrl(storeUrl: string, path: string): string {
  */
 export function stripHtml(html: string): string {
   return html.replace(/<[^>]*>/g, "").trim();
+}
+
+/** Custom field types whose value is plain text. */
+const TEXT_FIELD_TYPES = new Set(["short_text", "long_text"]);
+
+/**
+ * The product's brand: the text of its custom field whose key is `brand`
+ * in any namespace (`custom.brand`, `details.brand`), preferring
+ * `custom.brand`. Null unless that value is non-blank plain text.
+ */
+export function productBrand(
+  product: Pick<Product, "custom_fields">,
+): string | null {
+  const brands = (product.custom_fields ?? []).flatMap((field) => {
+    const value =
+      field.key.split(".").pop() === "brand" &&
+      TEXT_FIELD_TYPES.has(field.field_type) &&
+      typeof field.value === "string"
+        ? field.value.trim()
+        : "";
+    return value ? [{ key: field.key, value }] : [];
+  });
+  return (
+    (brands.find(({ key }) => key === "custom.brand") ?? brands[0])?.value ??
+    null
+  );
 }
 
 /**
@@ -46,6 +73,11 @@ export function buildProductJsonLd(
     schema.sku = product.default_variant.sku;
   }
 
+  const brand = productBrand(product);
+  if (brand) {
+    schema.brand = { "@type": "Brand", name: brand };
+  }
+
   const imageUrls = (product.media || [])
     .map((img: Media) => img.original_url || img.large_url)
     .filter(Boolean);
@@ -57,21 +89,115 @@ export function buildProductJsonLd(
     schema.image = imageUrls;
   }
 
-  if (product.price?.amount && product.price?.currency) {
+  const variants = product.variants ?? [];
+  // Products with no or one variant keep the product-level Offer.
+  const variantOffers =
+    variants.length > 1 ? buildVariantOffers(variants, canonicalUrl) : [];
+  if (variantOffers.length > 0) {
+    schema.offers =
+      variantOffers.length === 1 ? variantOffers[0] : variantOffers;
+  } else if (product.price?.amount && product.price?.currency) {
     schema.offers = {
       "@type": "Offer",
       url: canonicalUrl,
       priceCurrency: product.price.currency,
       price: product.price.amount,
-      // Matches the product page: stock that cannot be bought is not on offer.
-      availability:
-        product.in_stock && product.purchasable
-          ? "https://schema.org/InStock"
-          : "https://schema.org/OutOfStock",
+      availability: offerAvailability(product),
     };
   }
 
   return schema;
+}
+
+/** Matches the product page: stock that cannot be bought is not on offer. */
+export function isOnOffer(item: {
+  in_stock: boolean;
+  purchasable: boolean;
+}): boolean {
+  return item.in_stock && item.purchasable;
+}
+
+function offerAvailability(item: {
+  in_stock: boolean;
+  purchasable: boolean;
+}): string {
+  return isOnOffer(item)
+    ? "https://schema.org/InStock"
+    : "https://schema.org/OutOfStock";
+}
+
+/**
+ * One Offer per priced variant, so each option's SKU, price and stock are
+ * described. Google's merchant listings take Offers, not an AggregateOffer.
+ */
+function buildVariantOffers(
+  variants: Variant[],
+  canonicalUrl: string,
+): Array<Record<string, unknown>> {
+  return variants.flatMap((variant) => {
+    const { amount, currency } = variant.price ?? {};
+    // Google rejects merchant-listing offers priced at zero.
+    if (!amount || !currency || !(Number(amount) > 0)) return [];
+    return [
+      {
+        "@type": "Offer",
+        url: canonicalUrl,
+        ...(variant.options_text ? { name: variant.options_text } : {}),
+        ...(variant.sku ? { sku: variant.sku } : {}),
+        priceCurrency: currency,
+        price: amount,
+        availability: offerAvailability(variant),
+      },
+    ];
+  });
+}
+
+/**
+ * Build JSON-LD WebSite schema with a SearchAction pointing at the product
+ * listing's search, for the home page.
+ * https://schema.org/WebSite
+ */
+export function buildWebSiteJsonLd(
+  store: Pick<Store, "name">,
+  basePath: string,
+  storeUrl: string,
+): Record<string, unknown> {
+  const homeUrl = buildCanonicalUrl(storeUrl, basePath);
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: store.name,
+    url: homeUrl,
+    potentialAction: {
+      "@type": "SearchAction",
+      target: {
+        "@type": "EntryPoint",
+        urlTemplate: `${homeUrl}/products?${LISTING_PARAM_KEYS.query}={search_term_string}`,
+      },
+      "query-input": "required name=search_term_string",
+    },
+  };
+}
+
+/**
+ * Build JSON-LD ItemList schema for the products shown on a listing page.
+ * https://schema.org/ItemList
+ */
+export function buildItemListJsonLd(
+  products: Array<Pick<Product, "name" | "slug">>,
+  basePath: string,
+  storeUrl: string,
+): Record<string, unknown> {
+  return {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    itemListElement: products.map((product, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      url: buildCanonicalUrl(storeUrl, `${basePath}/products/${product.slug}`),
+      name: product.name,
+    })),
+  };
 }
 
 /**

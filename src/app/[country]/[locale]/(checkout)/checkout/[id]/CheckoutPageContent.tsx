@@ -23,6 +23,7 @@ import {
 import { AddressSection } from "@/components/checkout/AddressSection";
 import { DeliveryMethodSection } from "@/components/checkout/DeliveryMethodSection";
 import {
+  billingFollowsShipping,
   type PaymentCompleteResult,
   PaymentSection,
   type PaymentSectionHandle,
@@ -41,6 +42,10 @@ import {
   trackAddShippingInfo,
   trackBeginCheckout,
 } from "@/lib/analytics/gtm";
+import {
+  identifyKlaviyo,
+  trackKlaviyoStartedCheckout,
+} from "@/lib/analytics/klaviyo";
 import { updateAddress } from "@/lib/data/addresses";
 import {
   applyCode,
@@ -129,6 +134,9 @@ function CheckoutPageContentInner({
   const [loading, setLoading] = useState(!initialData);
   const [error, setError] = useState<string | null>(paymentError);
   const [processing, setProcessing] = useState(false);
+  // A step the payment form shows for the shopper, such as a 3D Secure
+  // challenge, while the payment is processing.
+  const [shopperAction, setShopperAction] = useState(false);
   const [expressAvailable, setExpressAvailable] = useState(false);
   const [saving, setSaving] = useState(false);
   const [sectionErrors, setSectionErrors] = useState<Record<string, string[]>>(
@@ -147,8 +155,46 @@ function CheckoutPageContentInner({
   const tRef = useRef(t);
   tRef.current = t;
   const beginCheckoutFiredRef = useRef(false);
+  // Klaviyo needs to know the shopper, so Started Checkout waits for an email:
+  // the cart's own when checkout opens, otherwise the first one saved here,
+  // whether alone or together with the address.
+  const klaviyoCheckoutStartedRef = useRef(false);
+  const klaviyoEmailRef = useRef<string | null>(null);
+  const startKlaviyoCheckout = useCallback(
+    (checkoutCart: Cart | null | undefined) => {
+      const email = checkoutCart?.email;
+      if (!email) return;
+      if (email !== klaviyoEmailRef.current) {
+        klaviyoEmailRef.current = email;
+        identifyKlaviyo(email);
+      }
+      if (klaviyoCheckoutStartedRef.current) return;
+      klaviyoCheckoutStartedRef.current = true;
+      trackKlaviyoStartedCheckout(checkoutCart, basePath);
+    },
+    [basePath],
+  );
   const paymentRef = useRef<PaymentSectionHandle>(null);
   const purchaseOrderRef = useRef<PurchaseOrderSectionHandle>(null);
+  // "Same as shipping address", as the payment section last reported it; null
+  // until it mounts, when the cart's own addresses decide.
+  const billingFollowsShippingRef = useRef<boolean | null>(null);
+  const handleUseShippingForBillingChange = useCallback((checked: boolean) => {
+    billingFollowsShippingRef.current = checked;
+  }, []);
+
+  const errorBannerRef = useRef<HTMLDivElement>(null);
+  const policyErrorRef = useRef(policyError);
+  policyErrorRef.current = policyError;
+  // The banner sits above the form, out of sight of Place Order; the consent
+  // checkbox scrolls to its own error instead.
+  useEffect(() => {
+    if (!error || policyErrorRef.current) return;
+    errorBannerRef.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "nearest",
+    });
+  }, [error]);
 
   // Handle code application (discount code or gift card — single input field)
   const handleApplyCode = useCallback(async (code: string) => {
@@ -278,6 +324,7 @@ function CheckoutPageContentInner({
         } catch {
           // Analytics should never break checkout flow
         }
+        startKlaviyoCheckout(initialData.cart);
         beginCheckoutFiredRef.current = true;
       }
       return;
@@ -289,10 +336,11 @@ function CheckoutPageContentInner({
         } catch {
           // Analytics should never break checkout flow
         }
+        startKlaviyoCheckout(cartData);
         beginCheckoutFiredRef.current = true;
       }
     });
-  }, [initialData, loadOrder]);
+  }, [initialData, loadOrder, startKlaviyoCheckout]);
 
   // When the router cache restores a stale /checkout/[id] view (e.g. the
   // user added an item, went to checkout, went back, changed quantity,
@@ -311,14 +359,21 @@ function CheckoutPageContentInner({
   //
   // Only `cart` is touched — addresses / countries / auth state are left
   // alone, so the address form keeps typed input.
+  //
+  // Synced once per context fingerprint: a refresh after a failed payment can
+  // show line items another tab changed before CartContext sees them, and
+  // refetching on every resulting `cart` change would never stop.
+  const syncedContextFingerprintRef = useRef<string | null>(null);
   useEffect(() => {
     if (!contextCart || contextCart.id !== cartId) return;
-    if (cartItemsFingerprint(contextCart) === cartItemsFingerprint(cart))
-      return;
+    const contextFingerprint = cartItemsFingerprint(contextCart);
+    if (contextFingerprint === cartItemsFingerprint(cart)) return;
+    if (syncedContextFingerprintRef.current === contextFingerprint) return;
     let cancelled = false;
     getCheckoutOrder(cartId)
       .then((fresh) => {
         if (cancelled || !fresh) return;
+        syncedContextFingerprintRef.current = contextFingerprint;
         if (fresh.current_step === "complete") {
           routerRef.current.push(`${basePath}/order-placed/${cartId}`);
           return;
@@ -335,35 +390,47 @@ function CheckoutPageContentInner({
   }, [contextCart, cartId, cart, basePath]);
 
   // Handle email blur — persist email as the first backend call
-  const handleEmailBlur = useCallback(async (email: string) => {
-    const currentOrder = cartRef.current;
-    if (!currentOrder || !email.trim()) return;
+  const handleEmailBlur = useCallback(
+    async (email: string) => {
+      const currentOrder = cartRef.current;
+      if (!currentOrder || !email.trim()) return;
 
-    // Only persist email if it changed
-    if (email === currentOrder.email) return;
+      // Only persist email if it changed
+      if (email === currentOrder.email) return;
 
-    try {
-      const result = await updateOrderAddresses(currentOrder.id, { email });
-      if (result.success && result.cart) {
-        setCart(result.cart);
+      try {
+        const result = await updateOrderAddresses(currentOrder.id, { email });
+        if (result.success && result.cart) {
+          setCart(result.cart);
+          startKlaviyoCheckout(result.cart);
+        }
+      } catch {
+        // Email save failure is not critical — will be caught on "Pay now"
       }
-    } catch {
-      // Email save failure is not critical — will be caught on "Pay now"
-    }
-  }, []);
+    },
+    [startKlaviyoCheckout],
+  );
 
-  // Handle auto-save (address + email on blur)
+  // Handle auto-save (address + email on blur). Resolves with the error when
+  // the cart refused the address, which then still holds the one before it.
   const handleAutoSave = useCallback(
     async (addressData: {
       email: string;
       shipping_address?: CartAddressParams;
       shipping_address_id?: string;
-    }) => {
+    }): Promise<{ error?: string }> => {
       const currentOrder = cartRef.current;
-      if (!currentOrder) return;
+      if (!currentOrder) return {};
 
       setSaving(true);
       setError(null);
+
+      // Billing moves with shipping while "Same as shipping address" is
+      // ticked; left behind, it would be taxed on an address the customer
+      // no longer uses, and refuse every pick until Pay.
+      const followShipping =
+        billingFollowsShippingRef.current ??
+        billingFollowsShipping(currentOrder);
 
       try {
         const updateResult = await updateOrderAddresses(currentOrder.id, {
@@ -374,23 +441,30 @@ function CheckoutPageContentInner({
           ...(addressData.shipping_address_id && {
             shipping_address_id: addressData.shipping_address_id,
           }),
+          ...(followShipping && { use_shipping: true }),
         });
 
         if (!updateResult.success) {
-          setError(updateResult.error || tRef.current("failedToSaveAddress"));
-          return;
+          const message =
+            updateResult.error || tRef.current("failedToSaveAddress");
+          setError(message);
+          return { error: message };
         }
 
         if (updateResult.cart) {
           setCart(updateResult.cart);
+          startKlaviyoCheckout(updateResult.cart);
         }
+        return {};
       } catch {
-        setError(tRef.current("generalError"));
+        const message = tRef.current("generalError");
+        setError(message);
+        return { error: message };
       } finally {
         setSaving(false);
       }
     },
-    [],
+    [startKlaviyoCheckout],
   );
 
   // Handle the purchase-order reference. Written on blur, and once more at
@@ -508,6 +582,26 @@ function CheckoutPageContentInner({
 
       setError(null);
 
+      // A failed completion can return the payment of a cart changed in
+      // another tab, so show the cart the buyer now pays for.
+      const showCurrentCart = async () => {
+        const shown = cartRef.current;
+        try {
+          const fresh = await getCheckoutOrder(currentOrder.id);
+          // A cart set meanwhile, such as a discount applied, is newer than this read.
+          if (!fresh || cartRef.current !== shown) return;
+          if (fresh.current_step === "complete") {
+            routerRef.current.push(
+              `${basePath}/order-placed/${currentOrder.id}`,
+            );
+            return;
+          }
+          setCart(fresh);
+        } catch {
+          // Best-effort: keep the cart on screen.
+        }
+      };
+
       try {
         // For session-based payments, complete the payment session first
         if (result.type === "session") {
@@ -524,6 +618,8 @@ function CheckoutPageContentInner({
               sessionResult.error ||
                 tRef.current("failedToCompletePaymentSession"),
             );
+            // Pay stays disabled until the buyer sees the cart they now pay for.
+            await showCurrentCart();
             setProcessing(false);
             return false;
           }
@@ -543,6 +639,7 @@ function CheckoutPageContentInner({
           setError(
             completeResult.error || tRef.current("failedToCompleteOrder"),
           );
+          await showCurrentCart();
           setProcessing(false);
           return false;
         }
@@ -754,7 +851,11 @@ function CheckoutPageContentInner({
     <div>
       {/* Error banner */}
       {error && (
-        <Alert variant="destructive" className="mb-6">
+        <Alert
+          ref={errorBannerRef}
+          variant="destructive"
+          className="mb-6 scroll-mt-6"
+        >
           <CircleAlert />
           <AlertDescription>{error}</AlertDescription>
         </Alert>
@@ -782,11 +883,15 @@ function CheckoutPageContentInner({
         </div>
       )}
 
-      {/* Checkout form sections — dimmed & disabled during express checkout */}
+      {/* Checkout form sections — dimmed & disabled while a payment is
+          processing. A step the shopper must complete in the payment form
+          keeps the rest locked but undimmed, and only that form takes input. */}
       <div
         className={
           processing
-            ? "relative opacity-50 pointer-events-none select-none"
+            ? shopperAction
+              ? "relative pointer-events-none select-none"
+              : "relative opacity-50 pointer-events-none select-none"
             : "relative"
         }
       >
@@ -852,6 +957,8 @@ function CheckoutPageContentInner({
             processing={processing}
             setProcessing={setProcessing}
             onSessionMethodChange={setIsSessionPayment}
+            onShopperActionChange={setShopperAction}
+            onUseShippingForBillingChange={handleUseShippingForBillingChange}
             errors={sectionErrors.payment}
           />
         </div>

@@ -22,6 +22,7 @@ import {
   getDefaultMarketLocaleTarget,
   getMarketDefaultLocale,
   isLocaleEnabledForMarket,
+  withRoutableLocales,
 } from "@/i18n/markets";
 import {
   buildLocalizedRedirectPath,
@@ -202,7 +203,7 @@ export function CountryLocaleProviders({
       <StoreProvider
         initialCountry={country}
         initialLocale={locale}
-        initialMarkets={markets}
+        initialMarkets={markets.map(withRoutableLocales)}
         storeName={store.name}
       >
         <AuthProvider>

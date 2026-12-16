@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ProductListing } from "@/components/products/ProductListing";
 import { JsonLd } from "@/components/seo/JsonLd";
+import { CATEGORY_PAGE_EXPAND } from "@/lib/data/cached";
 import { getCategory, getCategoryProducts } from "@/lib/data/categories";
 import { resolveCurrency } from "@/lib/data/markets";
 import { getProductFilters } from "@/lib/data/products";
@@ -39,7 +40,7 @@ export default async function CategoryPage({
   let category;
   try {
     category = await getCategory(fullPermalink, {
-      expand: ["ancestors", "children"],
+      expand: CATEGORY_PAGE_EXPAND,
     });
   } catch (error) {
     console.error("Failed to fetch category:", error);
@@ -80,6 +81,7 @@ export default async function CategoryPage({
           baseParams={{ in_category: category.id }}
           fetchProducts={fetchCategoryProducts}
           fetchFilters={getProductFilters}
+          storeUrl={storeUrl}
         />
       </div>
     </div>

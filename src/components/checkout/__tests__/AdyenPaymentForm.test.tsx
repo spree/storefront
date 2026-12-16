@@ -1,7 +1,10 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@adyen/adyen-web/styles/adyen.css", () => ({}));
+vi.mock("next-intl", () => ({
+  useTranslations: () => (key: string) => key,
+}));
 
 const checkoutOptions = vi.fn();
 const register = vi.fn();
@@ -10,6 +13,7 @@ const unmount = vi.fn();
 const dropinOptions = vi.fn();
 const dropinSubmit = vi.fn();
 const showValidation = vi.fn();
+const setStatus = vi.fn();
 const dropinState = { activePaymentMethod: {} as unknown, isValid: true };
 
 vi.mock("@adyen/adyen-web", () => {
@@ -28,6 +32,7 @@ vi.mock("@adyen/adyen-web", () => {
     unmount = unmount;
     submit = dropinSubmit;
     showValidation = showValidation;
+    setStatus = setStatus;
     get activePaymentMethod() {
       return dropinState.activePaymentMethod;
     }
@@ -149,19 +154,52 @@ describe("AdyenPaymentForm", () => {
     ).toBeTruthy();
   });
 
-  it("keeps Drop-in mounted after a failed payment, for another try", async () => {
+  it("sets Drop-in back to ready after a refused payment, for another try", async () => {
     const onApproved = vi.fn();
     renderForm({ onApproved });
     const options = await adyenOptions();
     await waitFor(() => expect(mount).toHaveBeenCalled());
 
-    options.onPaymentCompleted({ resultCode: "Refused" });
+    act(() => options.onPaymentFailed({ resultCode: "Refused" }));
 
-    expect(
-      await screen.findByText("Payment refused. Please try again."),
-    ).toBeTruthy();
+    expect(await screen.findByText("paymentDidNotGoThrough")).toBeTruthy();
+    expect(setStatus).toHaveBeenCalledWith("ready");
     expect(onApproved).not.toHaveBeenCalled();
     expect(unmount).not.toHaveBeenCalled();
+  });
+
+  it("sets Drop-in back to ready when a completed attempt took no payment", async () => {
+    renderForm();
+    const options = await adyenOptions();
+    await waitFor(() => expect(mount).toHaveBeenCalled());
+
+    act(() => options.onPaymentCompleted({ resultCode: "Cancelled" }));
+
+    expect(await screen.findByText("paymentDidNotGoThrough")).toBeTruthy();
+    expect(setStatus).toHaveBeenCalledWith("ready");
+  });
+
+  it("clears the last attempt's message when the shopper pays again", async () => {
+    let handle:
+      | { confirmPayment: (url: string) => Promise<unknown> }
+      | undefined;
+    renderForm({
+      onReady: (h) => {
+        handle = h;
+      },
+    });
+    const options = await adyenOptions();
+    await waitFor(() => expect(handle).toBeDefined());
+
+    act(() => options.onPaymentFailed({ resultCode: "Refused" }));
+    expect(await screen.findByText("paymentDidNotGoThrough")).toBeTruthy();
+
+    await act(async () => {
+      await handle?.confirmPayment("https://shop.test/return");
+    });
+
+    expect(screen.queryByText("paymentDidNotGoThrough")).toBeNull();
+    expect(dropinSubmit).toHaveBeenCalled();
   });
 
   it("hands the session result on when Adyen authorises the payment", async () => {
@@ -241,6 +279,68 @@ describe("AdyenPaymentForm", () => {
         expect(onFailed).toHaveBeenCalledExactlyOnceWith("ended"),
       );
       expect(actions.reject).toHaveBeenCalled();
+    });
+  });
+
+  describe("a step the shopper completes in the form", () => {
+    async function loadedForm() {
+      const onShopperAction = vi.fn();
+      const { container } = renderForm({ onShopperAction });
+      const options = await adyenOptions();
+      await waitFor(() => expect(mount).toHaveBeenCalled());
+      // The node Drop-in mounts into, inside the form's wrapper.
+      const dropinContainer = container.firstElementChild
+        ?.firstElementChild as HTMLElement;
+      return { options, onShopperAction, dropinContainer };
+    }
+
+    it("lets the shopper reach a 3D Secure challenge", async () => {
+      const { options, onShopperAction, dropinContainer } = await loadedForm();
+
+      act(() =>
+        options.onActionHandled({
+          componentType: "threeDS2Challenge",
+          actionDescription: "3DS2 challenge iframe loaded",
+        }),
+      );
+
+      expect(onShopperAction).toHaveBeenCalledExactlyOnceWith(true);
+      expect(dropinContainer).toHaveClass("pointer-events-auto");
+    });
+
+    it("ignores the fingerprint step, which the shopper never sees", async () => {
+      const { options, onShopperAction, dropinContainer } = await loadedForm();
+
+      act(() =>
+        options.onActionHandled({
+          componentType: "threeDS2DeviceFingerprint",
+          actionDescription: "3DS2 fingerprint iframe loaded",
+        }),
+      );
+
+      expect(onShopperAction).not.toHaveBeenCalled();
+      expect(dropinContainer).not.toHaveClass("pointer-events-auto");
+    });
+
+    it("ends the step when the attempt ends, paid or not", async () => {
+      const { options, onShopperAction, dropinContainer } = await loadedForm();
+      const challenge = {
+        componentType: "threeDS2Challenge",
+        actionDescription: "3DS2 challenge iframe loaded",
+      };
+
+      act(() => options.onActionHandled(challenge));
+      act(() => options.onPaymentFailed({ resultCode: "Refused" }));
+      act(() => options.onActionHandled(challenge));
+      act(() => options.onPaymentCompleted({ resultCode: "Authorised" }));
+
+      expect(onShopperAction.mock.calls).toEqual([
+        [true],
+        [false],
+        [true],
+        [false],
+      ]);
+      expect(dropinContainer).not.toHaveClass("pointer-events-auto");
     });
   });
 });
