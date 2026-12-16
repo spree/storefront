@@ -144,12 +144,20 @@ describe("proxy", () => {
     ).toBe(true);
   });
 
-  it("runs for Markdown pages but leaves their handlers alone", () => {
+  it("runs for every .md URL and the Markdown handlers", () => {
     for (const [url, matches] of [
       ["/us/en/products/t-shirt.md", true],
       ["/us/en/c/men/t-shirts.md", true],
-      ["/api/markdown/us/en/products/t-shirt", false],
-      ["/_next/static/chunks/notes.md", false],
+      ["/api/markdown/us/en/products/t-shirt", true],
+      ["/api/markdown/us/en/c/men/t-shirts", true],
+      // MARKDOWN_REWRITES sends these to a Markdown handler as well.
+      ["/api/en/products/t-shirt.md", true],
+      ["/_next/en/products/t-shirt.md", true],
+      // The router matches the extension in any case.
+      ["/us/en/products/t-shirt.MD", true],
+      ["/us/en/c/men.Md", true],
+      ["/api/webhooks/spree", false],
+      ["/_next/static/chunks/main.js", false],
     ] as const) {
       expect(
         unstable_doesMiddlewareMatch({
@@ -174,6 +182,45 @@ describe("proxy", () => {
       "/us/en/products/t-shirt.md",
     );
     expect(response.headers.get("set-cookie")).toBeNull();
+  });
+});
+
+describe("proxy for direct Markdown handler requests", () => {
+  it.each(["/api/en/products/t-shirt.md", "/us/en/products/t-shirt.MD"])(
+    "records %s as a .md request",
+    async (path) => {
+      const response = await proxy(
+        new NextRequest(`https://store.example${path}`, {
+          headers: {
+            [MARKDOWN_VIA_HEADER]: "accept",
+            [MARKDOWN_PATH_HEADER]: "/forged",
+          },
+        }),
+      );
+
+      expect(requestOverride(response, MARKDOWN_VIA_HEADER)).toBe("md-url");
+      expect(requestOverride(response, MARKDOWN_PATH_HEADER)).toBe(path);
+    },
+  );
+
+  it("drops a record of the request's origin that the client sent", async () => {
+    const response = await proxy(
+      new NextRequest("https://store.example/api/markdown/us/en/products/tee", {
+        headers: {
+          [MARKDOWN_VIA_HEADER]: "accept",
+          [MARKDOWN_PATH_HEADER]: "/forged",
+          "user-agent": "curl/8.4.0",
+        },
+      }),
+    );
+
+    expect(response.headers.get(REWRITE_HEADER)).toBeNull();
+    expect(response.headers.get("location")).toBeNull();
+    const passedOn = response.headers.get("x-middleware-override-headers");
+    expect(passedOn).not.toContain(MARKDOWN_VIA_HEADER);
+    expect(passedOn).not.toContain(MARKDOWN_PATH_HEADER);
+    expect(passedOn).toContain("user-agent");
+    expect(isMissingStorefrontResource).not.toHaveBeenCalled();
   });
 });
 
