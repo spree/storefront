@@ -1,5 +1,6 @@
 import type {
   Category,
+  CustomField,
   Media,
   PaginatedResponse,
   Price,
@@ -92,6 +93,23 @@ function imageUrls(product: Product): Array<{ url: string; alt: string }> {
   return images.filter(({ url }) => isSafeUrl(url));
 }
 
+/**
+ * A custom field as a list item, as the page's Properties list shows it.
+ * `display_value` is already plain text (choice labels, Yes or No, rich text
+ * without markup); a backend without it falls back to a plain value.
+ */
+function propertyLine(field: CustomField): string | null {
+  const display: unknown = field.display_value;
+  const value =
+    typeof display === "string" && display.trim()
+      ? display
+      : typeof field.value === "string" || typeof field.value === "number"
+        ? String(field.value)
+        : "";
+  const text = inlineText(value);
+  return text ? `- ${inlineText(field.label)}: ${text}` : null;
+}
+
 function section(title: string, body: string | string[]): string[] {
   const text = Array.isArray(body) ? body.join("\n") : body;
   return text ? [`## ${title}`, "", text, ""] : [];
@@ -146,6 +164,13 @@ export function buildProductMarkdown(
     ...facts,
     "",
     ...section("Description", description),
+    ...section(
+      "Properties",
+      (product.custom_fields ?? []).flatMap((field) => {
+        const line = propertyLine(field);
+        return line ? [line] : [];
+      }),
+    ),
     ...section("Variants", listVariants ? variants.map(variantLine) : []),
     ...section("Categories", categories),
     ...section(

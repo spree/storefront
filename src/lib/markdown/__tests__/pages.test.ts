@@ -129,6 +129,52 @@ Soft cotton tee.
     );
   });
 
+  it("lists the custom fields as the page's properties", () => {
+    const field = (
+      label: string,
+      field_type: string,
+      value: unknown,
+      display_value?: string,
+    ) => ({
+      id: `cf_${label}`,
+      key: `custom.${label.toLowerCase()}`,
+      label,
+      field_type,
+      value,
+      display_value,
+    });
+    const markdown = buildProductMarkdown(
+      {
+        ...product,
+        custom_fields: [
+          field("Warranty", "short_text", "3 Years", "3 Years"),
+          field("Wattage", "number", 5, "5"),
+          field("Waterproof", "boolean", true, "Yes"),
+          field(
+            "Care",
+            "rich_text",
+            "<p>Rinse <b>[daily]</b></p>",
+            "Rinse [daily]",
+          ),
+          field("Voltage", "short_text", "5V USB-C"),
+          field("Empty", "short_text", "", ""),
+          field("Specs", "json", { a: 1 }),
+        ],
+      } as unknown as Product,
+      context,
+    );
+
+    expect(markdown).toContain(`## Properties
+
+- Warranty: 3 Years
+- Wattage: 5
+- Waterproof: Yes
+- Care: Rinse \\[daily\\]
+- Voltage: 5V USB-C
+
+## Categories`);
+  });
+
   it("gives the original price of a reduced product", () => {
     const reduced = {
       ...product,
