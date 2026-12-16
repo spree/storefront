@@ -215,6 +215,11 @@ describe("isMissingStorefrontResource", () => {
       "/policies/terms%3Fexpand%3Dall",
       "/policies/terms%23x",
       "/products/a%5C..%5Cb",
+      "/c/..%09/..%09/..%09/..%09/customers",
+      "/c/men/..%0A",
+      "/products/..%0D",
+      "/products/a%00b",
+      "/products/..%2509",
     ]) {
       await expect(isMissingStorefrontResource(path, options)).resolves.toBe(
         false,

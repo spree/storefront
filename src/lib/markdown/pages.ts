@@ -1,11 +1,19 @@
 import type {
   Category,
+  CustomField,
   Media,
   PaginatedResponse,
   Price,
   Product,
   Variant,
 } from "@spree/sdk";
+import {
+  type ListedProduct,
+  type ListingPagination,
+  listingPageLines,
+  PRODUCT_NOUN,
+  productListLine,
+} from "@/lib/markdown/listing";
 import { markdownUrl } from "@/lib/markdown/rewrites";
 import {
   codeSpan,
@@ -85,6 +93,23 @@ function imageUrls(product: Product): Array<{ url: string; alt: string }> {
   return images.filter(({ url }) => isSafeUrl(url));
 }
 
+/**
+ * A custom field as a list item, as the page's Properties list shows it.
+ * `display_value` is already plain text (choice labels, Yes or No, rich text
+ * without markup); a backend without it falls back to a plain value.
+ */
+function propertyLine(field: CustomField): string | null {
+  const display: unknown = field.display_value;
+  const value =
+    typeof display === "string" && display.trim()
+      ? display
+      : typeof field.value === "string" || typeof field.value === "number"
+        ? String(field.value)
+        : "";
+  const text = inlineText(value);
+  return text ? `- ${inlineText(field.label)}: ${text}` : null;
+}
+
 function section(title: string, body: string | string[]): string[] {
   const text = Array.isArray(body) ? body.join("\n") : body;
   return text ? [`## ${title}`, "", text, ""] : [];
@@ -139,6 +164,13 @@ export function buildProductMarkdown(
     ...facts,
     "",
     ...section("Description", description),
+    ...section(
+      "Properties",
+      (product.custom_fields ?? []).flatMap((field) => {
+        const line = propertyLine(field);
+        return line ? [line] : [];
+      }),
+    ),
     ...section("Variants", listVariants ? variants.map(variantLine) : []),
     ...section("Categories", categories),
     ...section(
@@ -152,29 +184,23 @@ export function buildProductMarkdown(
 }
 
 /**
- * A category page as Markdown: its description, subcategories and the first
- * page of its products, each linked to its own Markdown version.
+ * A category page as Markdown: its description, subcategories and one page
+ * of its products, each linked to its own Markdown version, with links to
+ * the other pages of products (`?page=`).
  */
 export function buildCategoryMarkdown(
   category: Category,
-  products: PaginatedResponse<
-    Pick<Product, "name" | "slug" | "price" | "original_price">
-  >,
-  { pageUrl, urlFor }: MarkdownPageContext,
+  products: PaginatedResponse<ListedProduct>,
+  {
+    pageUrl,
+    urlFor,
+    pagination,
+  }: MarkdownPageContext & { pagination: ListingPagination },
 ): string {
   const subcategories = (category.children ?? []).map(
     (child) =>
       `- ${markdownLink(child.name, markdownUrl(urlFor(`/c/${child.permalink}`)))}`,
   );
-  const productLines = products.data.map((product) => {
-    const price = priceText(product.price, product.original_price);
-    const link = markdownLink(
-      product.name,
-      markdownUrl(urlFor(`/products/${product.slug}`)),
-    );
-    return `- ${link}${price ? `: ${price}` : ""}`;
-  });
-  const { count } = products.meta;
 
   const lines = [
     `# ${inlineText(category.name)}`,
@@ -187,14 +213,12 @@ export function buildCategoryMarkdown(
     ...section("Subcategories", subcategories),
     ...section(
       "Products",
-      productLines.length > 0
-        ? [
-            ...(count > productLines.length
-              ? [`The first ${productLines.length} of ${count} products.`, ""]
-              : []),
-            ...productLines,
-          ]
-        : "No products in this category.",
+      listingPageLines(products, {
+        pagination,
+        noun: PRODUCT_NOUN,
+        empty: "No products in this category.",
+        line: (product) => productListLine(product, urlFor),
+      }),
     ),
   ];
   return `${lines.join("\n").trimEnd()}\n`;

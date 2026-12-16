@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { CollectionCard } from "@/components/collections/CollectionCard";
+import { COLLECTIONS_PAGE_SIZE } from "@/lib/data/cached";
 import { getCollections } from "@/lib/data/collections";
-import { buildHreflangLanguages } from "@/lib/metadata/alternates";
-import { buildCanonicalUrl } from "@/lib/seo";
-import { getStoreUrl } from "@/lib/store";
-
-const PAGE_SIZE = 24;
+import {
+  collectionsIndexPath,
+  generateCollectionsMetadata,
+} from "@/lib/metadata/collections";
+import { PAGE_PARAM, parsePageParam } from "@/lib/utils/pagination";
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -17,14 +18,7 @@ interface CollectionsPageProps {
 }
 
 function parsePage(searchParams: SearchParams): number {
-  const raw = searchParams.page;
-  const page = Number.parseInt((Array.isArray(raw) ? raw[0] : raw) ?? "", 10);
-  return Number.isFinite(page) && page > 0 ? page : 1;
-}
-
-/** Index path for a page; page 1 has no query string. */
-function indexPath(page: number): string {
-  return page > 1 ? `/collections?page=${page}` : "/collections";
+  return parsePageParam(searchParams[PAGE_PARAM]);
 }
 
 export async function generateMetadata({
@@ -35,41 +29,11 @@ export async function generateMetadata({
     params,
     searchParams,
   ]);
-  const t = await getTranslations({
-    locale: locale as Locale,
-    namespace: "collections",
+  return generateCollectionsMetadata({
+    country,
+    locale,
+    page: parsePage(rawSearchParams),
   });
-  const title = t("title");
-  const description = t("directoryMetaDescription");
-  // Each page is its own canonical URL, so collections listed only past
-  // page 1 stay reachable for crawlers.
-  const path = indexPath(parsePage(rawSearchParams));
-  const storeUrl = getStoreUrl();
-  const canonicalUrl = storeUrl
-    ? buildCanonicalUrl(storeUrl, `/${country}/${locale}${path}`)
-    : undefined;
-  const languages = storeUrl
-    ? await buildHreflangLanguages({ storeUrl, country, locale, path })
-    : undefined;
-
-  return {
-    title,
-    description,
-    ...(canonicalUrl
-      ? {
-          alternates: {
-            canonical: canonicalUrl,
-            ...(languages ? { languages } : {}),
-          },
-        }
-      : {}),
-    openGraph: {
-      title,
-      description,
-      ...(canonicalUrl ? { url: canonicalUrl } : {}),
-      type: "website",
-    },
-  };
 }
 
 export default async function CollectionsPage({
@@ -87,7 +51,7 @@ export default async function CollectionsPage({
   const [t, response] = await Promise.all([
     getTranslations({ locale: locale as Locale, namespace: "collections" }),
     getCollections(
-      { page, limit: PAGE_SIZE, sort: "position" },
+      { page, limit: COLLECTIONS_PAGE_SIZE, sort: "position" },
       { country, locale },
     ),
   ]);
@@ -95,7 +59,7 @@ export default async function CollectionsPage({
   const collections = response.data;
   const { count, pages } = response.meta;
   const pageHref = (target: number): string =>
-    `${basePath}${indexPath(target)}`;
+    `${basePath}${collectionsIndexPath(target)}`;
 
   return (
     <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">

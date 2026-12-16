@@ -3,6 +3,7 @@ import {
   PRODUCT_PAGE_EXPAND,
 } from "@/lib/data/cached";
 import { cachedGetProduct } from "@/lib/data/products";
+import { markdownLoadFailure } from "@/lib/markdown/load-failure";
 import { buildProductMarkdown } from "@/lib/markdown/pages";
 import {
   markdownErrorResponse,
@@ -43,7 +44,9 @@ export async function GET(
       undefined,
     );
   } catch (error) {
-    return markdownErrorResponse(error, "product");
+    return market
+      ? markdownLoadFailure(error, "product", ["products", slug], market)
+      : markdownErrorResponse(error, "product");
   }
 
   const pageUrl = market.urlFor(`/products/${product.slug}`);

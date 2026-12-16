@@ -9,6 +9,7 @@ import {
   markdownViaOf,
 } from "@/lib/markdown/traffic";
 import { buildCanonicalUrl } from "@/lib/seo";
+import { isUnsafePathSegment } from "@/lib/spree/path-segment";
 import { getStoreUrl } from "@/lib/store";
 
 export const MARKDOWN_CONTENT_TYPE = "text/markdown; charset=utf-8";
@@ -77,11 +78,7 @@ export async function resolveMarkdownMarket(
 ): Promise<MarkdownMarket | null> {
   const supportedLocale = resolveSupportedLocale(locale);
   if (!supportedLocale || !/^[a-z]{2}$/i.test(country)) return null;
-  // A URL parser reads `%2e` as a dot, so `%2e%2e` (from a doubly encoded
-  // request path) is a parent-directory segment too.
-  if (segments.some((s) => /^(?:\.|%2e){1,2}$/i.test(s) || /[/\\?#]/.test(s))) {
-    return null;
-  }
+  if (segments.some(isUnsafePathSegment)) return null;
   const { data: markets } = await getStorefrontMarkets();
   const market = findMarketForCountry(markets, country);
   if (!market || !isLocaleEnabledForMarket(market, supportedLocale)) {

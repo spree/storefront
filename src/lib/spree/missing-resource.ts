@@ -1,5 +1,6 @@
 import { type Client, createClient, SpreeError } from "@spree/sdk";
 import { getConfig, isMarketplaceEnabled } from "./config";
+import { isUnsafePathSegment } from "./path-segment";
 
 /**
  * Upper bound on the existence check. A slow Store API must not hold up the
@@ -41,16 +42,13 @@ type ResourceLookup = (options: LookupOptions) => Promise<unknown>;
 
 /**
  * The SDK interpolates slugs into the Store API path unencoded, so a decoded
- * segment that could change that path (an encoded slash, a dot segment, a
- * query or fragment) skips the check rather than reach another endpoint.
+ * segment that could change that path (see `isUnsafePathSegment`) skips the
+ * check rather than reach another endpoint.
  */
 function decodeSegment(segment: string): string | null {
   try {
     const decoded = decodeURIComponent(segment);
-    if (decoded === "." || decoded === ".." || /[/\\?#]/.test(decoded)) {
-      return null;
-    }
-    return decoded;
+    return isUnsafePathSegment(decoded) ? null : decoded;
   } catch {
     return null;
   }

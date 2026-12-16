@@ -6,9 +6,13 @@ const api = vi.hoisted(() => ({
   getProduct: vi.fn(),
   listMarkets: vi.fn(),
   storeUrl: "https://shop.example" as string | undefined,
+  isMissing: vi.fn(),
 }));
 
 vi.mock("@/lib/data/products", () => ({ cachedGetProduct: api.getProduct }));
+vi.mock("@/lib/spree/missing-resource", () => ({
+  isMissingStorefrontResource: api.isMissing,
+}));
 vi.mock("@/lib/data/markets", () => ({
   getStorefrontMarkets: api.listMarkets,
 }));
@@ -112,6 +116,23 @@ describe("GET product Markdown", () => {
     expect(await response.text()).toMatch(/^# Not found\n/);
   });
 
+  it("answers 404 when the cache hands back the Store API's 404 without its status", async () => {
+    // How an error thrown inside "use cache" reaches the route.
+    const rebuilt = Object.assign(new Error("Product not found"), {
+      name: "SpreeError",
+    });
+    api.getProduct.mockRejectedValue(rebuilt);
+    api.isMissing.mockResolvedValue(true);
+
+    const response = await get("us", "en", "gone");
+
+    expect(api.isMissing).toHaveBeenCalledWith("/products/gone", {
+      country: "us",
+      locale: "en",
+    });
+    expect(response.status).toBe(404);
+  });
+
   it("answers 503 when the Markets cannot be loaded", async () => {
     api.listMarkets.mockRejectedValue(new TypeError("fetch failed"));
 
@@ -123,6 +144,7 @@ describe("GET product Markdown", () => {
 
   it("answers 503 when the Store API is down", async () => {
     api.getProduct.mockRejectedValue(new TypeError("fetch failed"));
+    api.isMissing.mockResolvedValue(false);
 
     const response = await get("us", "en", "trail-tee");
 

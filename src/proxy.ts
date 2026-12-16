@@ -94,7 +94,10 @@ function negotiateMarkdown(request: NextRequest): NextResponse | null {
   ) {
     return null;
   }
-  const response = NextResponse.rewrite(new URL(destination, request.url), {
+  // Keep the query, such as `?page=2` or `?q=`, which the listings read.
+  const target = new URL(destination, request.url);
+  target.search = request.nextUrl.search;
+  const response = NextResponse.rewrite(target, {
     request: { headers: markdownRequestHeaders(request, "accept") },
   });
   response.headers.set("Vary", "Accept");

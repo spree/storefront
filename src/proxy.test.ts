@@ -196,6 +196,22 @@ describe("proxy Accept negotiation", () => {
       "/de/de/c/herren/t-shirts",
       "https://store.example/api/markdown/de/de/c/herren/t-shirts",
     ],
+    [
+      "/us/en/products?q=tee&page=2",
+      "https://store.example/api/markdown/us/en/products?q=tee&page=2",
+    ],
+    [
+      "/us/en/collections?page=2",
+      "https://store.example/api/markdown/us/en/collections?page=2",
+    ],
+    [
+      "/us/en/collections/summer",
+      "https://store.example/api/markdown/us/en/collections/summer",
+    ],
+    [
+      "/us/en/policies/returns-policy",
+      "https://store.example/api/markdown/us/en/policies/returns-policy",
+    ],
   ])("answers %s with its Markdown for an agent", async (path, target) => {
     const response = await get(path, {
       accept: "text/markdown, text/html;q=0.9, */*;q=0.8",
@@ -204,7 +220,9 @@ describe("proxy Accept negotiation", () => {
     expect(response.headers.get(REWRITE_HEADER)).toBe(target);
     expect(response.headers.get("vary")).toBe("Accept");
     expect(requestOverride(response, MARKDOWN_VIA_HEADER)).toBe("accept");
-    expect(requestOverride(response, MARKDOWN_PATH_HEADER)).toBe(path);
+    expect(requestOverride(response, MARKDOWN_PATH_HEADER)).toBe(
+      path.split("?")[0],
+    );
     // The Markdown handler checks the record itself.
     expect(isMissingStorefrontResource).not.toHaveBeenCalled();
   });
@@ -219,7 +237,7 @@ describe("proxy Accept negotiation", () => {
   });
 
   it("negotiates only pages with a Markdown version", async () => {
-    for (const path of ["/us/en", "/us/en/cart", "/us/en/products"]) {
+    for (const path of ["/us/en", "/us/en/cart", "/us/en/account"]) {
       const response = await get(path, { accept: "text/markdown" });
       expect(response.headers.get(REWRITE_HEADER)).toBeNull();
     }
