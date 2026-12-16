@@ -222,10 +222,12 @@ const TEST_CARD = "4242424242424242";
  * Skips the calling test when the backend was bootstrapped without Stripe —
  * runs that get no secrets (forks, Dependabot) still run every other spec.
  * Same-repo CI runs fail before this point when the keys are missing.
+ * The bootstrap writes the key it gave the Stripe gateway to `.env.e2e`,
+ * empty when it configured none.
  */
 export function skipWithoutStripe(): void {
   test.skip(
-    !process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY,
+    !process.env.STRIPE_PUBLISHABLE_KEY,
     "Stripe test keys are not configured for this run",
   );
 }

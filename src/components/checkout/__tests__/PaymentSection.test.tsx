@@ -109,6 +109,7 @@ const stripeMethod = {
   name: "Stripe",
   type: "stripe",
   session_required: true,
+  public_preferences: { publishable_key: "pk_test_us" },
 } as unknown as PaymentMethod;
 const paypalMethod = {
   id: "pm_paypal",
@@ -323,6 +324,39 @@ describe("PaymentSection", () => {
       stripeMethod.id,
       expect.any(Object),
     );
+  });
+
+  it("shows a Stripe method sent without a publishable key as unavailable and takes no payment", async () => {
+    getCreditCards.mockResolvedValue({ data: [savedCard] });
+    createCheckoutPaymentSession.mockResolvedValue(stripeSession);
+    const keyless = {
+      ...stripeMethod,
+      public_preferences: {},
+    } as PaymentMethod;
+    const ref = createRef<PaymentSectionHandle>();
+    const onPaymentComplete = vi.fn().mockResolvedValue(true);
+    render(
+      section(
+        { ...cart, payment_methods: [directMethod, keyless] } as Cart,
+        vi.fn(),
+        { ref, onPaymentComplete },
+      ),
+    );
+
+    fireEvent.click(screen.getByRole("radio", { name: "Stripe" }));
+
+    expect(await screen.findByText("unsupportedGateway")).toBeInTheDocument();
+    expect(screen.queryByTestId("stripe-form")).not.toBeInTheDocument();
+    expect(screen.queryByText("savedCardLabel")).not.toBeInTheDocument();
+
+    let result: { error?: string } | undefined;
+    await act(async () => {
+      result = await ref.current?.submit();
+    });
+
+    expect(result).toEqual({ error: "failedToInitPayment" });
+    expect(confirmWithSavedCard).not.toHaveBeenCalled();
+    expect(onPaymentComplete).not.toHaveBeenCalled();
   });
 
   describe("an Adyen attempt that ends without a payment", () => {

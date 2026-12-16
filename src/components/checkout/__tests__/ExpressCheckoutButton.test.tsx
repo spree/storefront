@@ -340,6 +340,23 @@ describe("ExpressCheckoutButton", () => {
     expect(flow.expressCheckoutCreateSession).not.toHaveBeenCalled();
     expect(screen.getByText("totalChanged")).toBeTruthy();
   });
+
+  it("charges nothing when the address moves the cart to another Stripe account", async () => {
+    await openSheetAndChooseExpress();
+    flow.expressCheckoutSelectRates.mockResolvedValueOnce({
+      success: true,
+      cart: cartWith(rebuilt.fulfillments, "15.00", "0.00", [
+        stripeMethod("pk_eu"),
+      ]),
+    });
+
+    const event = confirmEvent({ id: "Express", amount: 1500 });
+    await act(() => elementProps.onConfirm(event));
+
+    expect(event.paymentFailed).toHaveBeenCalledWith({ reason: "fail" });
+    expect(flow.expressCheckoutCreateSession).not.toHaveBeenCalled();
+    expect(stripe.confirmPayment).not.toHaveBeenCalled();
+  });
 });
 
 describe("ExpressCheckoutButton's Stripe account", () => {
@@ -373,5 +390,20 @@ describe("ExpressCheckoutButton's Stripe account", () => {
       <ExpressCheckoutButton cart={cartOn("pk_us", "5.00")} {...props} />,
     );
     expect(mountedKeys).toEqual(["pk_eu", "pk_us"]);
+  });
+
+  it("is unavailable when the Stripe method has no publishable key", () => {
+    const onAvailabilityChange = vi.fn();
+    const { container } = render(
+      <ExpressCheckoutButton
+        cart={cartOn(undefined, "0.00")}
+        onAvailabilityChange={onAvailabilityChange}
+        {...props}
+      />,
+    );
+
+    expect(mountedKeys).toEqual([]);
+    expect(container.innerHTML).toBe("");
+    expect(onAvailabilityChange).toHaveBeenCalledWith(false);
   });
 });

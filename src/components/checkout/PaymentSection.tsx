@@ -57,10 +57,23 @@ import { getCardIconType, getCardLabel } from "@/lib/utils/credit-card";
 import { extractBasePath } from "@/lib/utils/path";
 import {
   adyenMinorUnits,
+  type GatewayId,
   paypalClientId,
   resolveGatewayId,
 } from "@/lib/utils/payment-gateway";
 import { stripePublishableKey } from "@/lib/utils/stripe";
+
+/**
+ * The gateway whose form a method loads. A Stripe method Spree sends without a
+ * publishable key is misconfigured: Stripe.js cannot load for it, so it shows
+ * as unavailable and takes no payment.
+ */
+function methodGatewayId(method: PaymentMethod): GatewayId {
+  const gatewayId = resolveGatewayId(method.type);
+  return gatewayId === "stripe" && !stripePublishableKey(method)
+    ? "unknown"
+    : gatewayId;
+}
 
 export type PaymentCompleteResult =
   | { type: "session"; sessionId: string; sessionResult?: string }
@@ -914,7 +927,7 @@ export function PaymentSection({
               const clientSecret = sessionExternalData.client_secret as
                 | string
                 | undefined;
-              const gatewayId = resolveGatewayId(selectedMethod.type);
+              const gatewayId = methodGatewayId(selectedMethod);
               const isStripe = gatewayId === "stripe";
               const isApprovalDriven =
                 gatewayId === "adyen" || gatewayId === "paypal";
@@ -1112,9 +1125,7 @@ export function PaymentSection({
       >
         {paymentMethods.map((pm, index) => {
           const isSelected = pm.id === effectiveSelectedMethodId;
-          const pmGatewayId = pm.session_required
-            ? resolveGatewayId(pm.type)
-            : null;
+          const pmGatewayId = pm.session_required ? methodGatewayId(pm) : null;
 
           return (
             <div key={pm.id}>

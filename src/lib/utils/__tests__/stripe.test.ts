@@ -5,9 +5,7 @@ vi.mock("@stripe/stripe-js", () => ({
 }));
 
 describe("stripe", () => {
-  it("prefers the key the payment method carries", async () => {
-    vi.stubEnv("NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY", "pk_env");
-    vi.resetModules();
+  it("reads the key the payment method carries, and nothing else", async () => {
     const { stripePublishableKey } = await import("../stripe");
 
     expect(
@@ -18,7 +16,20 @@ describe("stripe", () => {
     ).toBe("pk_eu");
     expect(
       stripePublishableKey({ type: "stripe", public_preferences: {} }),
-    ).toBe("pk_env");
+    ).toBeUndefined();
+    expect(
+      stripePublishableKey({
+        type: "stripe",
+        public_preferences: { publishable_key: "" },
+      }),
+    ).toBeUndefined();
+    expect(
+      stripePublishableKey({
+        type: "stripe",
+        public_preferences: { publishable_key: 42 },
+      }),
+    ).toBeUndefined();
+    expect(stripePublishableKey(undefined)).toBeUndefined();
   });
 
   it("finds the cart's Stripe method among others", async () => {
@@ -26,7 +37,7 @@ describe("stripe", () => {
 
     expect(
       findStripeMethod([
-        { type: "check" },
+        { type: "check", public_preferences: {} },
         { type: "stripe", public_preferences: { publishable_key: "pk_us" } },
       ])?.public_preferences,
     ).toEqual({ publishable_key: "pk_us" });
