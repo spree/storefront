@@ -18,11 +18,19 @@ export function stripePublishableKey(
   return typeof key === "string" && key !== "" ? key : undefined;
 }
 
-/** The cart's Stripe payment method, if it is offered one. */
+/**
+ * The cart's first Stripe payment method that can load Stripe.js (one that
+ * carries a publishable key), or, given a key, the one on that account.
+ */
 export function findStripeMethod<T extends StripeMethod>(
   methods?: T[] | null,
+  publishableKey?: string,
 ): T | undefined {
-  return methods?.find((method) => resolveGatewayId(method.type) === "stripe");
+  return methods?.find((method) => {
+    if (resolveGatewayId(method.type) !== "stripe") return false;
+    const key = stripePublishableKey(method);
+    return publishableKey ? key === publishableKey : key !== undefined;
+  });
 }
 
 const stripeByKey = new Map<string, Promise<Stripe | null>>();

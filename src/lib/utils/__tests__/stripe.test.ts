@@ -43,6 +43,20 @@ describe("stripe", () => {
     ).toEqual({ publishable_key: "pk_us" });
   });
 
+  it("skips a Stripe method without a key, and finds one by its key", async () => {
+    const { findStripeMethod } = await import("../stripe");
+    const methods = [
+      { type: "stripe", public_preferences: {} },
+      { type: "stripe", public_preferences: { publishable_key: "pk_eu" } },
+      { type: "stripe", public_preferences: { publishable_key: "pk_us" } },
+    ];
+
+    expect(findStripeMethod(methods)).toBe(methods[1]);
+    expect(findStripeMethod(methods, "pk_us")).toBe(methods[2]);
+    expect(findStripeMethod(methods, "pk_jp")).toBeUndefined();
+    expect(findStripeMethod([methods[0]])).toBeUndefined();
+  });
+
   it("loads Stripe once per account", async () => {
     const { getStripe } = await import("../stripe");
 

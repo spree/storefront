@@ -357,11 +357,11 @@ function ExpressCheckoutInner({
         // The address can change the methods the cart is offered. A session
         // on another Stripe account could not be confirmed with these
         // Elements, so pay only through the account that loaded them.
-        const sessionPaymentMethod = findStripeMethod(orderPaymentMethods);
-        if (
-          !sessionPaymentMethod ||
-          stripePublishableKey(sessionPaymentMethod) !== publishableKey
-        ) {
+        const sessionPaymentMethod = findStripeMethod(
+          orderPaymentMethods,
+          publishableKey,
+        );
+        if (!sessionPaymentMethod) {
           fail("fail", "No payment method available");
           return;
         }
@@ -602,7 +602,8 @@ export function ExpressCheckoutButton(props: ExpressCheckoutButtonProps) {
   // break the flow — so skip it entirely and report unavailable.
   const payable = hasPayableTotal(cart);
   // A Stripe method Spree sends without a publishable key is misconfigured;
-  // Stripe.js cannot load for it, so there is no Express Checkout.
+  // Stripe.js cannot load for it, so Express Checkout uses the first Stripe
+  // method that has one, and is unavailable when none does.
   const publishableKey = stripePublishableKey(
     findStripeMethod(cart.payment_methods),
   );
