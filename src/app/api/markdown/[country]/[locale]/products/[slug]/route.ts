@@ -11,6 +11,7 @@ import {
   markdownResponse,
   resolveMarkdownMarket,
 } from "@/lib/markdown/response";
+import { VARIANT_SEARCH_PARAM } from "@/lib/seo";
 import { DEFAULT_SURFACE, isMarketplaceEnabled } from "@/lib/spree";
 
 interface RouteContext {
@@ -21,9 +22,11 @@ interface RouteContext {
  * A product page as Markdown, served at the page's URL plus `.md` (see
  * `MARKDOWN_REWRITES`). It reads the same cached Store API response as the
  * page, at guest prices: an agent's request carries no customer session.
+ * A `?variant=` link, kept by both the `.md` rewrite and Accept negotiation,
+ * describes that variant as the page preselects it.
  */
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: RouteContext,
 ): Promise<Response> {
   const { country, locale, slug } = await params;
@@ -51,7 +54,11 @@ export async function GET(
 
   const pageUrl = market.urlFor(`/products/${product.slug}`);
   return markdownResponse(
-    buildProductMarkdown(product, { pageUrl, urlFor: market.urlFor }),
+    buildProductMarkdown(product, {
+      pageUrl,
+      urlFor: market.urlFor,
+      variantId: new URL(request.url).searchParams.get(VARIANT_SEARCH_PARAM),
+    }),
     { canonicalUrl: pageUrl },
   );
 }

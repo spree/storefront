@@ -1,6 +1,7 @@
 import type { Product } from "@spree/sdk";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { trackViewItem } from "@/lib/analytics/gtm";
 import {
   trackKlaviyoAddedToCart,
   trackKlaviyoViewedProduct,
@@ -212,5 +213,108 @@ describe("ProductDetails", () => {
     } finally {
       hiddenPricing.value = null;
     }
+  });
+
+  describe("with a variant from a ?variant= link", () => {
+    const sized = (id: string, sku: string, purchasable = true) => ({
+      ...productWithoutCustomVariants.default_variant,
+      id,
+      sku,
+      options_text: `Size: ${sku}`,
+      purchasable,
+    });
+    const small = sized("variant-s", "S");
+    const product = {
+      ...productWithoutCustomVariants,
+      default_variant: small,
+      variants: [
+        small,
+        sized("variant-m", "M"),
+        sized("variant-l", "L", false),
+      ],
+    } as Product;
+
+    it("opens on that variant and adds it to the cart", async () => {
+      cart.addItem.mockClear();
+      cart.addItem.mockResolvedValueOnce(true);
+      render(
+        <ProductDetails
+          product={product}
+          basePath="/us/en"
+          initialVariantId="variant-m"
+        />,
+      );
+
+      expect(screen.getByText("Size: M")).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: /addToCart/ }));
+      await waitFor(() =>
+        expect(cart.addItem).toHaveBeenCalledWith("variant-m", 1),
+      );
+    });
+
+    it("opens on an out-of-stock variant and shows it as out of stock", () => {
+      render(
+        <ProductDetails
+          product={product}
+          basePath="/us/en"
+          initialVariantId="variant-l"
+        />,
+      );
+
+      expect(screen.getByText("Size: L")).toBeInTheDocument();
+      expect(screen.getAllByText("outOfStock")).toHaveLength(2);
+    });
+
+    it("reports the linked variant in the view events", () => {
+      vi.mocked(trackViewItem).mockClear();
+      vi.mocked(trackKlaviyoViewedProduct).mockClear();
+      render(
+        <ProductDetails
+          product={{ ...product, default_variant_id: "variant-s" } as Product}
+          basePath="/us/en"
+          initialVariantId="variant-m"
+        />,
+      );
+
+      const linked = expect.objectContaining({ id: "variant-m" });
+      expect(trackViewItem).toHaveBeenCalledWith(
+        expect.anything(),
+        "USD",
+        linked,
+      );
+      expect(trackKlaviyoViewedProduct).toHaveBeenCalledWith(
+        expect.anything(),
+        "/us/en",
+        linked,
+      );
+    });
+
+    it("reports the product in the view events without a link", () => {
+      vi.mocked(trackViewItem).mockClear();
+      render(
+        <ProductDetails
+          product={{ ...product, default_variant_id: "variant-s" } as Product}
+          basePath="/us/en"
+        />,
+      );
+
+      expect(trackViewItem).toHaveBeenCalledWith(
+        expect.anything(),
+        "USD",
+        null,
+      );
+    });
+
+    it("opens on the default variant for an unknown id", () => {
+      render(
+        <ProductDetails
+          product={product}
+          basePath="/us/en"
+          initialVariantId="variant-gone"
+        />,
+      );
+
+      expect(screen.getByText("Size: S")).toBeInTheDocument();
+    });
   });
 });

@@ -27,12 +27,18 @@ interface ProductDetailsProps {
   basePath: string;
   /** Marketplace seller to credit under the title; omit to hide the line. */
   seller?: Pick<Seller, "name" | "slug"> | null;
+  /**
+   * The variant to show first, from a `?variant=` link. Read once on mount:
+   * the server page keys this component by it.
+   */
+  initialVariantId?: string | null;
 }
 
 export function ProductDetails({
   product,
   basePath,
   seller,
+  initialVariantId,
 }: ProductDetailsProps) {
   const { addItem } = useCart();
   const { currency } = useStore();
@@ -54,15 +60,21 @@ export function ProductDetails({
   const optionTypes = product.option_types || [];
 
   const [selectedVariant, setSelectedVariant] = useState<Variant | null>(() =>
-    initialVariant(product),
+    initialVariant(product, initialVariantId),
   );
 
   const [quantity, setQuantity] = useState(1);
   const [loading, setLoading] = useState(false);
 
   const trackView = useEffectEvent(() => {
-    trackViewItem(product, currency);
-    trackKlaviyoViewedProduct(product, basePath);
+    // A `?variant=` link to another variant reports the one on screen; a
+    // plain product view keeps reporting the product.
+    const viewed =
+      initialVariantId && selectedVariant?.id !== product.default_variant_id
+        ? selectedVariant
+        : null;
+    trackViewItem(product, currency, viewed);
+    trackKlaviyoViewedProduct(product, basePath, viewed);
   });
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a cart change hands over a new product object for the same product, which is not a new view
