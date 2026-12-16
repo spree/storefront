@@ -89,6 +89,8 @@ describe("buildProductMarkdown", () => {
     expect(buildProductMarkdown(product, context)).toBe(`# Trail Tee
 
 - Page: https://shop.example/us/en/products/trail-tee
+- Product ID: \`prod_1\`
+- Variant ID: \`variant_master\`
 - Price: 25.00 USD
 - Availability: In stock
 - SKU: \`TEE\`
@@ -125,7 +127,7 @@ Soft cotton tee.
     );
 
     expect(markdown).toContain(
-      "- Page: https://shop.example/us/en/products/trail-tee\n- Brand: Acme \\[Outdoor\\]\n",
+      "- Variant ID: `variant_master`\n- Brand: Acme \\[Outdoor\\]\n",
     );
   });
 
@@ -228,6 +230,7 @@ Soft cotton tee.
     const small = variant({
       id: "variant_s",
       sku: "TEE-S",
+      barcode: "4006381333931",
       option_values: [optionValue("Size", "S"), optionValue("Color", "Red")],
       price: price("20.00"),
       original_price: price("25.00"),
@@ -249,14 +252,16 @@ Soft cotton tee.
 
     expect(markdown).toContain(`## Variants
 
-- Size: S, Color: Red: 20.00 USD (was 25.00 USD), SKU \`TEE-S\`, in stock
-- Size: L: 25.00 USD, SKU \`TEE-L\`, out of stock
+- [Size: S, Color: Red](https://shop.example/us/en/products/trail-tee?variant=variant_s): ID \`variant_s\`, 20.00 USD (was 25.00 USD), SKU \`TEE-S\`, barcode \`4006381333931\`, in stock
+- [Size: L](https://shop.example/us/en/products/trail-tee?variant=variant_l): ID \`variant_l\`, 25.00 USD, SKU \`TEE-L\`, out of stock
 `);
     // The page opens on the default variant; each SKU is in the list instead.
     expect(markdown).toContain(
       "- Price: 20.00 USD\n- Original price: 25.00 USD",
     );
     expect(markdown).not.toContain("- SKU:");
+    expect(markdown).not.toContain("- Variant ID:");
+    expect(markdown).not.toContain("- Barcode:");
   });
 
   it("lists a free variant at zero and leaves out a price the market lacks", () => {
@@ -283,11 +288,46 @@ Soft cotton tee.
 
     expect(markdown).toContain(`## Variants
 
-- Default: 0 USD, SKU \`FREE\`, in stock
-- Default: SKU \`NONE\`, out of stock
+- [Default](https://shop.example/us/en/products/trail-tee?variant=variant_free): ID \`variant_free\`, 0 USD, SKU \`FREE\`, in stock
+- [Default](https://shop.example/us/en/products/trail-tee?variant=variant_none): ID \`variant_none\`, SKU \`NONE\`, out of stock
 `);
     expect(markdown).not.toContain("- Price:");
     expect(markdown).not.toMatch(/undefined|null/);
+  });
+
+  it("gives a single variant's id and barcode, which cart calls take", () => {
+    const single = variant({
+      id: "variant_only",
+      sku: "TEE-ONE",
+      barcode: "036000291452",
+    });
+    const markdown = buildProductMarkdown(
+      {
+        ...product,
+        default_variant: undefined,
+        variants: [single],
+      } as unknown as Product,
+      context,
+    );
+
+    expect(markdown).toContain(
+      "- Product ID: `prod_1`\n- Variant ID: `variant_only`\n",
+    );
+    expect(markdown).toContain("- SKU: `TEE-ONE`\n- Barcode: `036000291452`\n");
+  });
+
+  it("names the marketplace seller and links to its page", () => {
+    const markdown = buildProductMarkdown(
+      {
+        ...product,
+        seller: { id: "seller_1", name: "Peak [Gear]", slug: "peak-gear" },
+      } as unknown as Product,
+      context,
+    );
+
+    expect(markdown).toContain(
+      "- Variant ID: `variant_master`\n- Sold by: [Peak \\[Gear\\]](https://shop.example/us/en/sellers/peak-gear)\n",
+    );
   });
 
   it("leaves out images whose address is not a web or site URL", () => {
@@ -356,6 +396,8 @@ Soft cotton tee.
     ).toBe(`# Tee \\# Free \\[gift\\](https://evil.example) \\<img src=x\\>
 
 - Page: https://shop.example/us/en/products/trail-tee
+- Product ID: \`prod_1\`
+- Variant ID: \`variant_1\`
 - Price: 25.00 USD
 - Availability: In stock
 - SKU: \`\`A\`B\`\`

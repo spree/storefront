@@ -27,12 +27,18 @@ interface ProductDetailsProps {
   basePath: string;
   /** Marketplace seller to credit under the title; omit to hide the line. */
   seller?: Pick<Seller, "name" | "slug"> | null;
+  /**
+   * The variant to show first, from a `?variant=` link. Read once on mount:
+   * the server page keys this component by it.
+   */
+  initialVariantId?: string | null;
 }
 
 export function ProductDetails({
   product,
   basePath,
   seller,
+  initialVariantId,
 }: ProductDetailsProps) {
   const { addItem } = useCart();
   const { currency } = useStore();
@@ -54,7 +60,7 @@ export function ProductDetails({
   const optionTypes = product.option_types || [];
 
   const [selectedVariant, setSelectedVariant] = useState<Variant | null>(() =>
-    initialVariant(product),
+    initialVariant(product, initialVariantId),
   );
 
   const [quantity, setQuantity] = useState(1);

@@ -213,4 +213,57 @@ describe("ProductDetails", () => {
       hiddenPricing.value = null;
     }
   });
+
+  describe("with a variant from a ?variant= link", () => {
+    const sized = (id: string, sku: string, purchasable = true) => ({
+      ...productWithoutCustomVariants.default_variant,
+      id,
+      sku,
+      options_text: `Size: ${sku}`,
+      purchasable,
+    });
+    const small = sized("variant-s", "S");
+    const product = {
+      ...productWithoutCustomVariants,
+      default_variant: small,
+      variants: [
+        small,
+        sized("variant-m", "M"),
+        sized("variant-l", "L", false),
+      ],
+    } as Product;
+
+    it("opens on that variant and adds it to the cart", async () => {
+      cart.addItem.mockClear();
+      cart.addItem.mockResolvedValueOnce(true);
+      render(
+        <ProductDetails
+          product={product}
+          basePath="/us/en"
+          initialVariantId="variant-m"
+        />,
+      );
+
+      expect(screen.getByText("Size: M")).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: /addToCart/ }));
+      await waitFor(() =>
+        expect(cart.addItem).toHaveBeenCalledWith("variant-m", 1),
+      );
+    });
+
+    it.each(["variant-gone", "variant-l"])(
+      "opens on the default variant for %s",
+      (id) => {
+        render(
+          <ProductDetails
+            product={product}
+            basePath="/us/en"
+            initialVariantId={id}
+          />,
+        );
+
+        expect(screen.getByText("Size: S")).toBeInTheDocument();
+      },
+    );
+  });
 });

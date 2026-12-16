@@ -24,7 +24,12 @@ import {
   markdownLink,
   plainTextToMarkdown,
 } from "@/lib/markdown/text";
-import { isOnOffer, productBrand } from "@/lib/seo";
+import {
+  isOnOffer,
+  productBrand,
+  variantOptionsText,
+  variantUrl,
+} from "@/lib/seo";
 import { initialVariant, strikethroughAmount } from "@/lib/utils/price";
 
 export interface MarkdownPageContext {
@@ -67,19 +72,23 @@ function categoryTrail(category: Category): string {
     .join(" / ");
 }
 
-function variantLine(variant: Variant): string {
-  const options =
-    variant.option_values.length > 0
-      ? variant.option_values
-          .map((value) => `${value.option_type_label}: ${value.label}`)
-          .join(", ")
-      : variant.options_text;
+/**
+ * One variant: a link to the page with it preselected, then its id (what
+ * cart calls take), price, SKU, barcode and stock.
+ */
+function variantLine(variant: Variant, pageUrl: string): string {
   const details = [
+    `ID ${codeSpan(variant.id)}`,
     priceText(variant.price, variant.original_price),
     variant.sku ? `SKU ${codeSpan(variant.sku)}` : null,
+    variant.barcode ? `barcode ${codeSpan(variant.barcode)}` : null,
     availabilityText(variant).toLowerCase(),
   ].filter(Boolean);
-  return `- ${inlineText(options) || "Default"}: ${details.join(", ")}`;
+  const link = markdownLink(
+    variantOptionsText(variant) || "Default",
+    variantUrl(pageUrl, variant.id),
+  );
+  return `- ${link}: ${details.join(", ")}`;
 }
 
 function imageUrls(product: Product): Array<{ url: string; alt: string }> {
@@ -118,8 +127,10 @@ function section(title: string, body: string | string[]): string[] {
 /**
  * A product page as Markdown for AI agents. Price, SKU and stock follow what
  * the page shows on load (its first variant, see `initialVariant`). With
- * more than one variant, each is listed as the JSON-LD offers are, and the
- * product counts as in stock when any variant can be bought.
+ * more than one variant, each is listed with its id and a link that
+ * preselects it, as the JSON-LD variants are, and the product counts as in
+ * stock when any variant can be bought. Otherwise the variant id the page
+ * adds to the cart is given with the product's.
  */
 export function buildProductMarkdown(
   product: Product,
@@ -135,10 +146,20 @@ export function buildProductMarkdown(
   const sku = selected?.sku ?? product.default_variant?.sku;
   const stock = hasVariants && !listVariants && selected ? selected : product;
   const brand = productBrand(product);
+  const seller = product.seller;
 
   const facts = [
     `- Page: ${escapeLinkUrl(pageUrl)}`,
+    `- Product ID: ${codeSpan(product.id)}`,
+    ...(selected && !listVariants
+      ? [`- Variant ID: ${codeSpan(selected.id)}`]
+      : []),
     ...(brand ? [`- Brand: ${inlineText(brand)}`] : []),
+    ...(seller
+      ? [
+          `- Sold by: ${markdownLink(seller.name, urlFor(`/sellers/${seller.slug}`))}`,
+        ]
+      : []),
     ...(price?.amount && price.currency
       ? [`- Price: ${formatPrice(price.amount, price.currency)}`]
       : []),
@@ -147,6 +168,9 @@ export function buildProductMarkdown(
       : []),
     `- Availability: ${availabilityText(stock)}`,
     ...(sku && !listVariants ? [`- SKU: ${codeSpan(sku)}`] : []),
+    ...(selected?.barcode && !listVariants
+      ? [`- Barcode: ${codeSpan(selected.barcode)}`]
+      : []),
   ];
 
   const categories = (product.categories ?? []).map(
@@ -171,7 +195,12 @@ export function buildProductMarkdown(
         return line ? [line] : [];
       }),
     ),
-    ...section("Variants", listVariants ? variants.map(variantLine) : []),
+    ...section(
+      "Variants",
+      listVariants
+        ? variants.map((variant) => variantLine(variant, pageUrl))
+        : [],
+    ),
     ...section("Categories", categories),
     ...section(
       "Images",

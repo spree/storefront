@@ -1,6 +1,14 @@
-import type { Category, Media, Product, Store, Variant } from "@spree/sdk";
+import type {
+  Category,
+  Media,
+  Price,
+  Product,
+  Store,
+  Variant,
+} from "@spree/sdk";
 import { ensureProtocol, getStoreUrl } from "@/lib/store";
 import { LISTING_PARAM_KEYS } from "@/lib/utils/listing-search-params";
+import { initialVariant, strikethroughAmount } from "@/lib/utils/price";
 
 /**
  * Default social image path (stored in public/).
@@ -50,63 +58,200 @@ export function productBrand(
   );
 }
 
+/** The query parameter that preselects a variant on the product page. */
+export const VARIANT_SEARCH_PARAM = "variant";
+
 /**
- * Build JSON-LD Product schema.
- * https://schema.org/Product
+ * A link to the product page with one variant preselected. The canonical URL
+ * stays the product URL without it.
+ */
+export function variantUrl(productUrl: string, variantId: string): string {
+  return `${productUrl}?${VARIANT_SEARCH_PARAM}=${encodeURIComponent(variantId)}`;
+}
+
+/** A variant's options as the page names them, such as `Size: S, Color: Red`. */
+export function variantOptionsText(
+  variant: Pick<Variant, "option_values" | "options_text">,
+): string {
+  return variant.option_values.length > 0
+    ? variant.option_values
+        .map((value) => `${value.option_type_label}: ${value.label}`)
+        .join(", ")
+    : variant.options_text;
+}
+
+/**
+ * The barcode when it is a well-formed GTIN: 8, 12, 13 or 14 digits whose
+ * last digit is the GS1 check digit. Other barcodes (UPC-E, internal codes)
+ * are not GTINs and return null.
+ */
+export function gtinFromBarcode(
+  barcode: string | null | undefined,
+): string | null {
+  const value = barcode?.trim();
+  if (!value || !/^(?:\d{8}|\d{12,14})$/.test(value)) return null;
+  // All zeros passes the check digit but is a placeholder, not a product's GTIN.
+  if (/^0+$/.test(value)) return null;
+  const digits = [...value].map(Number);
+  const checkDigit = digits.pop();
+  // From the right, the digits before the check digit weigh 3, 1, 3, 1…
+  const sum = digits
+    .reverse()
+    .reduce((total, digit, index) => total + digit * (index % 2 ? 1 : 3), 0);
+  return (10 - (sum % 10)) % 10 === checkDigit ? value : null;
+}
+
+/** UN/CEFACT codes for Spree's weight and dimension units. */
+const UNIT_CODES: Record<string, string> = {
+  g: "GRM",
+  kg: "KGM",
+  lb: "LBR",
+  oz: "ONZ",
+  mm: "MMT",
+  cm: "CMT",
+  in: "INH",
+  ft: "FOT",
+};
+
+function quantitativeValue(
+  value: number | string | null | undefined,
+  unit: string | null | undefined,
+): Record<string, unknown> | null {
+  const number = Number(value);
+  const unitCode = unit ? UNIT_CODES[unit] : undefined;
+  // Spree stores 0 for a measurement nobody entered.
+  if (value == null || !Number.isFinite(number) || number <= 0 || !unitCode) {
+    return null;
+  }
+  return { "@type": "QuantitativeValue", value: number, unitCode };
+}
+
+/** A variant's barcode as a GTIN, and its weight and dimensions. */
+function variantProperties(variant: Variant | null): Record<string, unknown> {
+  if (!variant) return {};
+  const properties: Record<string, unknown> = {};
+  const gtin = gtinFromBarcode(variant.barcode);
+  if (gtin) properties.gtin = gtin;
+  const weight = quantitativeValue(variant.weight, variant.weight_unit);
+  if (weight) properties.weight = weight;
+  for (const dimension of ["height", "width", "depth"] as const) {
+    const value = quantitativeValue(
+      variant[dimension],
+      variant.dimensions_unit,
+    );
+    if (value) properties[dimension] = value;
+  }
+  return properties;
+}
+
+function imageUrlsOf(media: Media[]): string[] {
+  return media
+    .map((img) => img.original_url || img.large_url)
+    .filter((url): url is string => Boolean(url));
+}
+
+/**
+ * An Offer at the price the page shows. A reduced price carries the amount
+ * the page strikes through as a `StrikethroughPrice`, as Google documents
+ * for merchant listings; the active price stays on the Offer itself.
+ */
+function buildOffer(
+  url: string,
+  price: Price | null | undefined,
+  originalPrice: Price | null | undefined,
+  stock: { in_stock: boolean; purchasable: boolean },
+): Record<string, unknown> | null {
+  const amount = price?.amount;
+  const currency = price?.currency;
+  // Google rejects merchant-listing offers priced at zero.
+  if (!amount || !currency || !(Number(amount) > 0)) return null;
+  const struck = strikethroughAmount(price, originalPrice);
+  return {
+    "@type": "Offer",
+    url,
+    priceCurrency: currency,
+    price: amount,
+    ...(struck
+      ? {
+          priceSpecification: {
+            "@type": "UnitPriceSpecification",
+            priceType: "https://schema.org/StrikethroughPrice",
+            price: struck,
+            priceCurrency: currency,
+          },
+        }
+      : {}),
+    availability: offerAvailability(stock),
+  };
+}
+
+/**
+ * Build the product's JSON-LD. A product with several variants is a
+ * `ProductGroup` whose `hasVariant` lists one `Product` per priced variant,
+ * each with its own link (`?variant=<id>`), identifiers, measurements and
+ * Offer, following Google's structure for product variants. A product with
+ * one variant or none is a plain `Product`, described by the variant the
+ * page shows first.
+ * https://developers.google.com/search/docs/appearance/structured-data/product-variants
  */
 export function buildProductJsonLd(
   product: Product,
   canonicalUrl: string,
 ): Record<string, unknown> {
-  const schema: Record<string, unknown> = {
-    "@context": "https://schema.org",
-    "@type": "Product",
-    name: product.name,
-    url: canonicalUrl,
-  };
-
-  if (product.description) {
-    schema.description = stripHtml(product.description);
-  }
-
-  if (product.default_variant?.sku) {
-    schema.sku = product.default_variant.sku;
-  }
-
-  const brand = productBrand(product);
-  if (brand) {
-    schema.brand = { "@type": "Brand", name: brand };
-  }
-
-  const imageUrls = (product.media || [])
-    .map((img: Media) => img.original_url || img.large_url)
-    .filter(Boolean);
+  const variants = (product.variants ?? []).filter(Boolean);
+  const imageUrls = imageUrlsOf(product.media ?? []);
   // Fall back to thumbnail_url if no media from expand
   if (imageUrls.length === 0 && product.thumbnail_url) {
     imageUrls.push(product.thumbnail_url);
   }
-  if (imageUrls.length > 0) {
-    schema.image = imageUrls;
-  }
+  const brand = productBrand(product);
 
-  const variants = product.variants ?? [];
-  // Products with no or one variant keep the product-level Offer.
-  const variantOffers =
-    variants.length > 1 ? buildVariantOffers(variants, canonicalUrl) : [];
-  if (variantOffers.length > 0) {
-    schema.offers =
-      variantOffers.length === 1 ? variantOffers[0] : variantOffers;
-  } else if (product.price?.amount && product.price?.currency) {
-    schema.offers = {
-      "@type": "Offer",
-      url: canonicalUrl,
-      priceCurrency: product.price.currency,
-      price: product.price.amount,
-      availability: offerAvailability(product),
+  const shared: Record<string, unknown> = {
+    name: product.name,
+    url: canonicalUrl,
+    ...(product.description
+      ? { description: stripHtml(product.description) }
+      : {}),
+    ...(brand ? { brand: { "@type": "Brand", name: brand } } : {}),
+    ...(imageUrls.length > 0 ? { image: imageUrls } : {}),
+  };
+
+  const variantSchemas =
+    variants.length > 1
+      ? buildVariantProducts(product, variants, canonicalUrl, imageUrls)
+      : [];
+  if (variantSchemas.length > 0) {
+    // Only the properties the listed variants actually carry.
+    const variesBy = VARIANT_PROPERTIES.filter((property) =>
+      variantSchemas.some((schema) => property in schema),
+    ).map((property) => `https://schema.org/${property}`);
+    return {
+      "@context": "https://schema.org",
+      "@type": "ProductGroup",
+      ...shared,
+      productGroupID: product.id,
+      ...(variesBy.length > 0 ? { variesBy } : {}),
+      hasVariant: variantSchemas,
     };
   }
 
-  return schema;
+  const selected = initialVariant(product);
+  const sku = selected?.sku ?? product.default_variant?.sku;
+  const offer = buildOffer(
+    canonicalUrl,
+    selected?.price ?? product.price,
+    selected?.original_price ?? product.original_price,
+    // With variants the page reads stock from the one it shows.
+    variants.length > 0 && selected ? selected : product,
+  );
+  return {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    ...shared,
+    ...(sku ? { sku } : {}),
+    ...variantProperties(selected),
+    ...(offer ? { offers: offer } : {}),
+  };
 }
 
 /** Matches the product page: stock that cannot be bought is not on offer. */
@@ -127,26 +272,73 @@ function offerAvailability(item: {
 }
 
 /**
- * One Offer per priced variant, so each option's SKU, price and stock are
- * described. Google's merchant listings take Offers, not an AggregateOffer.
+ * The schema.org property an option type names, for `variesBy` and the
+ * variant's own value. Option types with other names have no such property
+ * and are left to the variant's name.
  */
-function buildVariantOffers(
+const VARIANT_PROPERTIES = ["color", "size", "material", "pattern"] as const;
+
+function variantProperty(optionTypeName: string): string | null {
+  const name = optionTypeName.trim().toLowerCase();
+  if (name === "color" || name === "colour") return "color";
+  if (name === "size" || name === "material" || name === "pattern") {
+    return name;
+  }
+  return null;
+}
+
+/**
+ * One `Product` per priced variant, so each option's identifiers, stock and
+ * price are described. Variants without an Offer (unpriced, or free: see
+ * `buildOffer`) are left out.
+ */
+function buildVariantProducts(
+  product: Product,
   variants: Variant[],
   canonicalUrl: string,
+  productImages: string[],
 ): Array<Record<string, unknown>> {
   return variants.flatMap((variant) => {
-    const { amount, currency } = variant.price ?? {};
-    // Google rejects merchant-listing offers priced at zero.
-    if (!amount || !currency || !(Number(amount) > 0)) return [];
+    const url = variantUrl(canonicalUrl, variant.id);
+    const offer = buildOffer(
+      url,
+      variant.price,
+      variant.original_price,
+      variant,
+    );
+    if (!offer) return [];
+
+    const options = variantOptionsText(variant);
+    const ownImages = imageUrlsOf(
+      (product.media ?? []).filter((media) =>
+        media.variant_ids?.includes(variant.id),
+      ),
+    );
+    const images =
+      ownImages.length > 0
+        ? ownImages
+        : variant.thumbnail_url
+          ? [variant.thumbnail_url]
+          : productImages;
+    // Two option types naming one property ("Color", "Colour"): the first wins.
+    const optionProperties: Record<string, string> = {};
+    for (const value of variant.option_values) {
+      const property = variantProperty(value.option_type_name);
+      if (property && !(property in optionProperties)) {
+        optionProperties[property] = value.label;
+      }
+    }
+
     return [
       {
-        "@type": "Offer",
-        url: canonicalUrl,
-        ...(variant.options_text ? { name: variant.options_text } : {}),
+        "@type": "Product",
+        name: options ? `${product.name} (${options})` : product.name,
+        url,
         ...(variant.sku ? { sku: variant.sku } : {}),
-        priceCurrency: currency,
-        price: amount,
-        availability: offerAvailability(variant),
+        ...(images.length > 0 ? { image: images } : {}),
+        ...optionProperties,
+        ...variantProperties(variant),
+        offers: offer,
       },
     ];
   });
