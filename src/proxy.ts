@@ -8,6 +8,7 @@ import {
   type MarkdownVia,
   markdownDestinationFor,
 } from "@/lib/markdown/negotiation";
+import { MARKDOWN_ROUTE_PREFIX } from "@/lib/markdown/rewrites";
 import { createSpreeMiddleware } from "@/lib/spree/middleware";
 import { isMissingStorefrontResource } from "@/lib/spree/missing-resource";
 import { getDefaultCountry, getDefaultLocale } from "@/lib/store";
@@ -104,6 +105,17 @@ function negotiateMarkdown(request: NextRequest): NextResponse | null {
 export async function proxy(request: NextRequest): Promise<NextResponse> {
   const { pathname } = request.nextUrl;
 
+  // A request straight to a Markdown handler did not come through a page or
+  // `.md` URL, so it carries no record of one, whatever the client sent.
+  // `.md` and negotiated requests reach these handlers by rewrite, which
+  // does not run the proxy again.
+  if (pathname.startsWith(`${MARKDOWN_ROUTE_PREFIX}/`)) {
+    const requestHeaders = new Headers(request.headers);
+    requestHeaders.delete(MARKDOWN_VIA_HEADER);
+    requestHeaders.delete(MARKDOWN_PATH_HEADER);
+    return NextResponse.next({ request: { headers: requestHeaders } });
+  }
+
   // A `.md` URL continues to its `MARKDOWN_REWRITES` rewrite, which runs
   // after the proxy, and skips country and locale routing: its handler
   // checks both.
@@ -170,5 +182,8 @@ export const config = {
     "/((?!api/|_next/static|_next/image|favicon.ico|.*\\..*$).*)",
     // Markdown pages, only to record how the agent reached them.
     "/((?!api/|_next/).+\\.md)",
+    // Markdown handlers, only to drop a record of the above that a client
+    // sent itself. Must match MARKDOWN_ROUTE_PREFIX.
+    "/api/markdown/:path*",
   ],
 };
