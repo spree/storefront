@@ -188,7 +188,15 @@ describe("GET category Markdown", () => {
     expect(response.status).toBe(503);
   });
 
-  it.each([[["men", ".."]], [["men", "%2e%2e"]], [["%2E", "men"]]])(
+  it.each([
+    [["men", ".."]],
+    [["men", "%2e%2e"]],
+    [["%2E", "men"]],
+    [["..\t", "..\t", "customers"]],
+    [["men", "..\n"]],
+    [["..\r"]],
+    [["men", "..%09"]],
+  ])(
     "refuses permalink %j, which would change the API path",
     async (permalink) => {
       const response = await get(permalink);
