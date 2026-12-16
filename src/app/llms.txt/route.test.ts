@@ -9,6 +9,13 @@ const api = vi.hoisted(() => ({
 }));
 
 vi.mock("next/server", () => ({ connection: vi.fn() }));
+const request = vi.hoisted(() => ({ headers: null as Headers | null }));
+vi.mock("next/headers", () => ({
+  headers: async () => {
+    if (!request.headers) throw new Error("outside a request scope");
+    return request.headers;
+  },
+}));
 vi.mock("@/lib/data/markets", () => ({ getStorefrontMarkets: api.markets }));
 vi.mock("@/lib/data/categories", () => ({ getCategories: api.categories }));
 vi.mock("@/lib/data/policies", () => ({ listPolicies: api.policies }));
@@ -83,5 +90,31 @@ describe("GET /llms.txt", () => {
     expect(text).toContain("- [Home](/us/en)");
     expect(text).not.toContain("## Categories");
     expect(text).not.toContain("## Sitemaps");
+  });
+
+  it("lets CDNs cache the file as long as the data behind it", async () => {
+    const response = await GET();
+
+    expect(response.headers.get("Cache-Control")).toBe(
+      "public, max-age=300, s-maxage=600, stale-while-revalidate=3000",
+    );
+  });
+
+  it("logs the request with the agent's family, not its User-Agent", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    request.headers = new Headers({
+      "user-agent":
+        "Mozilla/5.0 (compatible; PerplexityBot/1.0; +https://perplexity.ai/perplexitybot)",
+    });
+
+    try {
+      await GET();
+    } finally {
+      request.headers = null;
+    }
+
+    expect(info).toHaveBeenCalledExactlyOnceWith(
+      '[agent-docs] {"path":"/llms.txt","status":200,"via":"llms-txt","agent":"perplexity","bot":"PerplexityBot","kind":"search"}',
+    );
   });
 });

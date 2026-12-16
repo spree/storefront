@@ -83,8 +83,6 @@ describe("GET product Markdown", () => {
     expect(response.headers.get("Link")).toBe(
       '<https://shop.example/de/de/products/trail-tee>; rel="canonical"',
     );
-    // Left to Next.js, as for /llms.txt.
-    expect(response.headers.get("Cache-Control")).toBeNull();
     const text = await response.text();
     expect(text).toMatch(/^# Trail Tee\n/);
     expect(text).toContain("- Price: 25.00 EUR");

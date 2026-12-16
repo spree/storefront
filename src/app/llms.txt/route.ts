@@ -5,6 +5,8 @@ import { getStorefrontMarkets } from "@/lib/data/markets";
 import { listPolicies } from "@/lib/data/policies";
 import { getStore } from "@/lib/data/store";
 import { buildLlmsTxt } from "@/lib/llms-txt";
+import { AGENT_DOCUMENT_CACHE_CONTROL } from "@/lib/markdown/response";
+import { currentRequestHeaders, logAgentRequest } from "@/lib/markdown/traffic";
 import { getXDefaultTarget } from "@/lib/metadata/alternates";
 import { buildCanonicalUrl } from "@/lib/seo";
 import { isMarketplaceEnabled } from "@/lib/spree";
@@ -65,7 +67,19 @@ export async function GET(): Promise<Response> {
     ),
   });
 
+  const requestHeaders = await currentRequestHeaders();
+  if (requestHeaders) {
+    logAgentRequest({
+      path: "/llms.txt",
+      status: 200,
+      via: "llms-txt",
+      userAgent: requestHeaders.get("user-agent"),
+    });
+  }
   return new Response(body, {
-    headers: { "Content-Type": "text/plain; charset=utf-8" },
+    headers: {
+      "Content-Type": "text/plain; charset=utf-8",
+      "Cache-Control": AGENT_DOCUMENT_CACHE_CONTROL,
+    },
   });
 }
