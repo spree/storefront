@@ -428,6 +428,24 @@
     "balanceDue": "Saldo pendiente",
     "creditOwed": "Credito pendiente",
     "failed": "Fallido",
+    "paymentFailed": "Pago fallido",
+    "paymentFailedTitle": "Pago no recibido",
+    "paymentFailedDescription": "Tu pago fue rechazado, por lo que este pedido aún no está pagado. Ponte en contacto con nosotros para pagar de otra forma.",
+    "paymentDeclined": "Rechazado",
+    "paymentFailureReason": {
+      "declined": "Tu banco rechazó el pago, por lo que este pedido aún no está pagado. Ponte en contacto con nosotros para intentarlo de nuevo o pagar de otra forma.",
+      "actionRequired": "Tu banco te pidió confirmar el pago y no se confirmó, por lo que este pedido aún no está pagado. Ponte en contacto con nosotros para intentarlo de nuevo.",
+      "incorrectDetails": "Algunos datos de tu tarjeta eran incorrectos, como el código de seguridad o el código postal, por lo que este pedido aún no está pagado. Ponte en contacto con nosotros para pagar con los datos correctos.",
+      "sourceInvalid": "Tu tarjeta no se puede usar, por ejemplo porque ha caducado, por lo que este pedido aún no está pagado. Ponte en contacto con nosotros para pagar con otra tarjeta u otro método.",
+      "processingError": "No pudimos procesar tu pago por un problema de nuestra parte, no de tu tarjeta. Este pedido aún no está pagado. Ponte en contacto con nosotros y te ayudaremos a completarlo."
+    },
+    "paymentFailureLabel": {
+      "declined": "Rechazado por tu banco",
+      "actionRequired": "No confirmado",
+      "incorrectDetails": "Datos de tarjeta incorrectos",
+      "sourceInvalid": "La tarjeta no se puede usar",
+      "processingError": "No procesado"
+    },
     "void": "Anulado",
     "notAvailable": "N/D",
     "unknownShipmentStatus": "Desconocido",
