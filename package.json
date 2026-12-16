@@ -31,7 +31,7 @@
     "@sentry/nextjs": "^11.20.0",
     "@spree/sdk": "^6.1.1",
     "@stripe/react-stripe-js": "^5.6.1",
-    "@stripe/stripe-js": "^8.11.0",
+    "@stripe/stripe-js": "^10.5.0",
     "@swc/helpers": "^0.5.24",
     "@vercel/analytics": "^2.0.1",
     "@vercel/speed-insights": "^2.1.0",
