@@ -326,6 +326,35 @@ describe("PaymentSection", () => {
     );
   });
 
+  it("loads saved cards for the method shown when the chosen direct one leaves the list", async () => {
+    const cards = deferred<{ data: CreditCard[] }>();
+    getCreditCards.mockReturnValue(cards.promise);
+    createCheckoutPaymentSession.mockResolvedValue(stripeSession);
+
+    // Check, the first method, is chosen: no session yet.
+    const { rerender } = renderSection();
+    expect(createCheckoutPaymentSession).not.toHaveBeenCalled();
+
+    // A rule now excludes Check, so Stripe is shown in its place.
+    rerender(
+      section({
+        ...cart,
+        payment_methods: [stripeMethod, adyenMethod],
+      } as Cart),
+    );
+    await act(async () => {
+      cards.resolve({ data: [savedCard] });
+    });
+
+    expect(createCheckoutPaymentSession).toHaveBeenCalledTimes(1);
+    expect(createCheckoutPaymentSession).toHaveBeenCalledWith(
+      cart.id,
+      stripeMethod.id,
+      expect.objectContaining({ stripe_payment_method_id: "pm_saved_card" }),
+    );
+    expect(screen.getByText("savedCardLabel")).toBeInTheDocument();
+  });
+
   it("shows a Stripe method sent without a publishable key as unavailable and takes no payment", async () => {
     getCreditCards.mockResolvedValue({ data: [savedCard] });
     createCheckoutPaymentSession.mockResolvedValue(stripeSession);

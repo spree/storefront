@@ -282,6 +282,8 @@ export function PaymentSection({
   // Request ID of a saved-card init still loading cards (pending only while
   // it matches sessionRequestIdRef; any newer session request supersedes it).
   const pendingInitRequestIdRef = useRef<number | null>(null);
+  // The method that pending init is for.
+  const pendingInitMethodIdRef = useRef<string | null>(null);
   const sessionRequestIdRef = useRef(0);
   const completionInFlightRef = useRef(false);
 
@@ -383,6 +385,7 @@ export function PaymentSection({
     async (method: PaymentMethod) => {
       const initRequestId = ++sessionRequestIdRef.current;
       pendingInitRequestIdRef.current = initRequestId;
+      pendingInitMethodIdRef.current = method.id;
       // Record the amount due now so the total-sync effect doesn't start a
       // competing session while saved cards are still loading.
       lastTotalRef.current = rawAmountDue;
@@ -606,7 +609,22 @@ export function PaymentSection({
   // A rule can drop the chosen method from the cart's list, leaving the first
   // one shown in its place. Switch to it properly, so a Stripe form never pairs
   // one account's key with another account's session.
-  const switchToShownMethod = useEffectEvent(handleMethodSelect);
+  const switchToShownMethod = useEffectEvent((methodId: string) => {
+    const method = paymentMethods.find((pm) => pm.id === methodId);
+    const cardsLoading =
+      pendingInitRequestIdRef.current === sessionRequestIdRef.current;
+    // Saved cards are still loading (the shown method's own first session
+    // may have just started them). A session opened now would go without
+    // them and drop that load, so let it finish for the shown method.
+    if (method?.session_required && cardsLoading) {
+      setSelectedMethodId(methodId);
+      if (pendingInitMethodIdRef.current !== methodId) {
+        initSessionWithSavedCards(method);
+      }
+      return;
+    }
+    handleMethodSelect(methodId);
+  });
   useEffect(() => {
     if (!initRef.current || !effectiveSelectedMethodId) return;
     if (effectiveSelectedMethodId === selectedMethodId) return;
