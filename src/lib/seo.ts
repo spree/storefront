@@ -105,13 +105,15 @@ export function gtinFromBarcode(
 /**
  * GS1 restricted circulation numbers: in-store codes, such as variable
  * weight items, that pass the check digit but name no product outside the
- * store, so Google rejects them as GTINs. An 8-digit one starts with 0 or 2;
- * longer ones start, as a 13-digit number, with 02, 04 or 2.
+ * store, so Google rejects them as GTINs. An 8-digit one starts with 0 or 2,
+ * also when padded with zeros to 12, 13 or 14 digits; longer ones start, as
+ * a 13-digit number, with 02, 04 or 2.
  */
 function isRestrictedCirculation(value: string): boolean {
-  if (value.length === 8) return /^[02]/.test(value);
-  const gtin13 = value.length === 14 ? value.slice(1) : value.padStart(13, "0");
-  return /^(?:0[24]|2)/.test(gtin13);
+  // As 14 digits, six leading zeros mark a GTIN-8 (GS1 prefix 00000).
+  const gtin14 = value.padStart(14, "0");
+  if (gtin14.startsWith("000000")) return /^[02]/.test(gtin14.slice(6));
+  return /^(?:0[24]|2)/.test(gtin14.slice(1));
 }
 
 /** UN/CEFACT codes for Spree's weight and dimension units. */

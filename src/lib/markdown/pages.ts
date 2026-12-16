@@ -130,29 +130,41 @@ function section(title: string, body: string | string[]): string[] {
  * more than one variant, each is listed with its id and a link that
  * preselects it, as the JSON-LD variants are, and the product counts as in
  * stock when any variant can be bought. Otherwise the variant id the page
- * adds to the cart is given with the product's.
+ * adds to the cart is given with the product's. A `variantId` from a
+ * `?variant=` link makes the headline facts describe that variant, as the
+ * page preselects it.
  */
 export function buildProductMarkdown(
   product: Product,
-  { pageUrl, urlFor }: MarkdownPageContext,
+  {
+    pageUrl,
+    urlFor,
+    variantId,
+  }: MarkdownPageContext & { variantId?: string | null },
 ): string {
   const variants = (product.variants ?? []).filter(Boolean);
   const hasVariants = variants.length > 0;
+  const selected = initialVariant(product, variantId);
+  const linked = Boolean(variantId) && selected?.id === variantId;
+  // Several variants and none linked: the facts are about the product.
   const listVariants = variants.length > 1;
-  const selected = initialVariant(product);
+  const describesOne = !listVariants || linked;
   const price = selected?.price ?? product.price;
   const originalPrice = selected?.original_price ?? product.original_price;
   const struck = strikethroughAmount(price, originalPrice);
   const sku = selected?.sku ?? product.default_variant?.sku;
-  const stock = hasVariants && !listVariants && selected ? selected : product;
+  const stock = hasVariants && describesOne && selected ? selected : product;
   const brand = productBrand(product);
   const seller = product.seller;
 
   const facts = [
     `- Page: ${escapeLinkUrl(pageUrl)}`,
     `- Product ID: ${codeSpan(product.id)}`,
-    ...(selected && !listVariants
+    ...(selected && describesOne
       ? [`- Variant ID: ${codeSpan(selected.id)}`]
+      : []),
+    ...(selected && linked && listVariants
+      ? [`- Options: ${inlineText(variantOptionsText(selected) || "Default")}`]
       : []),
     ...(brand ? [`- Brand: ${inlineText(brand)}`] : []),
     ...(seller
@@ -167,8 +179,8 @@ export function buildProductMarkdown(
       ? [`- Original price: ${formatPrice(struck, price.currency)}`]
       : []),
     `- Availability: ${availabilityText(stock)}`,
-    ...(sku && !listVariants ? [`- SKU: ${codeSpan(sku)}`] : []),
-    ...(selected?.barcode && !listVariants
+    ...(sku && describesOne ? [`- SKU: ${codeSpan(sku)}`] : []),
+    ...(selected?.barcode && describesOne
       ? [`- Barcode: ${codeSpan(selected.barcode)}`]
       : []),
   ];

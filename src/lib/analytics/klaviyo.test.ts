@@ -1,4 +1,4 @@
-import type { Cart, Product } from "@spree/sdk";
+import type { Cart, Product, Variant } from "@spree/sdk";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   forgetKlaviyo,
@@ -75,6 +75,19 @@ describe("Klaviyo onsite events", () => {
         ImageURL: "https://cdn.example.com/shirt.webp",
         Categories: ["Shirts"],
       });
+    });
+
+    it("sends Viewed Product with a linked variant's SKU and price", () => {
+      trackKlaviyoViewedProduct(product, "/us/en", {
+        id: "variant_2",
+        sku: "SHIRT-L",
+        price: { amount: "54.90", currency: "EUR" },
+      } as unknown as Variant);
+
+      expect(track).toHaveBeenCalledWith(
+        "Viewed Product",
+        expect.objectContaining({ SKU: "SHIRT-L", ItemPrice: 54.9 }),
+      );
     });
 
     it("sends Added to Cart with the quantity and its value", () => {

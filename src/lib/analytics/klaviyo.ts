@@ -173,9 +173,13 @@ async function expireCookie(domain: string | undefined): Promise<void> {
 export function trackKlaviyoViewedProduct(
   product: Product,
   basePath: string,
+  variant?: Variant | null,
 ): void {
   send((onsite) =>
-    onsite.track("Viewed Product", mapProductToKlaviyoItem(product, basePath)),
+    onsite.track(
+      "Viewed Product",
+      mapProductToKlaviyoItem(product, basePath, variant),
+    ),
   );
 }
 

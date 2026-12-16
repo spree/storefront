@@ -264,6 +264,43 @@ Soft cotton tee.
     expect(markdown).not.toContain("- Barcode:");
   });
 
+  it("describes the variant a ?variant= link names, even out of stock", () => {
+    const small = variant({ id: "variant_s", sku: "TEE-S" });
+    const large = variant({
+      id: "variant_l",
+      sku: "TEE-L",
+      barcode: "4006381333931",
+      options_text: "Size: L",
+      in_stock: false,
+      price: price("27.00"),
+    });
+    const withVariants = {
+      ...product,
+      default_variant: small,
+      variants: [small, large],
+    } as Product;
+
+    const markdown = buildProductMarkdown(withVariants, {
+      ...context,
+      variantId: "variant_l",
+    });
+
+    expect(markdown).toContain(`- Product ID: \`prod_1\`
+- Variant ID: \`variant_l\`
+- Options: Size: L
+- Price: 27.00 USD
+- Availability: Out of stock
+- SKU: \`TEE-L\`
+- Barcode: \`4006381333931\`
+`);
+    // Every variant is still listed.
+    expect(markdown).toContain("?variant=variant_s): ID `variant_s`");
+    // An unknown id describes the product, as without a link.
+    expect(
+      buildProductMarkdown(withVariants, { ...context, variantId: "gone" }),
+    ).toBe(buildProductMarkdown(withVariants, context));
+  });
+
   it("lists a free variant at zero and leaves out a price the market lacks", () => {
     const free = variant({
       id: "variant_free",

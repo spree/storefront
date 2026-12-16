@@ -46,8 +46,8 @@ const product = {
   variants: [],
 };
 
-function get(country: string, locale: string, slug: string) {
-  return GET(new Request("https://shop.example/"), {
+function get(country: string, locale: string, slug: string, search = "") {
+  return GET(new Request(`https://shop.example/${search}`), {
     params: Promise.resolve({ country, locale, slug }),
   });
 }
@@ -117,6 +117,32 @@ describe("GET product Markdown", () => {
     );
     expect(await response.text()).toContain(
       "- Sold by: [Peak Gear](https://shop.example/us/en/sellers/peak-gear)\n",
+    );
+  });
+
+  it("describes the variant a ?variant= link names", async () => {
+    api.getProduct.mockResolvedValue({
+      ...product,
+      variants: ["variant_s", "variant_m"].map((id) => ({
+        id,
+        sku: id.toUpperCase(),
+        options_text: id === "variant_s" ? "Size: S" : "Size: M",
+        option_values: [],
+        purchasable: true,
+        in_stock: true,
+        price: product.price,
+        original_price: null,
+      })),
+    });
+
+    const response = await get("us", "en", "trail-tee", "?variant=variant_m");
+
+    const text = await response.text();
+    expect(text).toContain("- Variant ID: `variant_m`\n- Options: Size: M\n");
+    expect(text).toContain("- SKU: `VARIANT_M`\n");
+    // The canonical page stays the product's.
+    expect(response.headers.get("Link")).toBe(
+      '<https://shop.example/us/en/products/trail-tee>; rel="canonical"',
     );
   });
 

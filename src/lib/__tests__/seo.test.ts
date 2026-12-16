@@ -595,6 +595,7 @@ describe("gtinFromBarcode", () => {
     "4006381333931", // GTIN-13 (EAN-13)
     "00012345600012", // GTIN-14
     " 4006381333931 ",
+    "00000096385074", // a GTIN-8 padded to 14 digits
   ])("accepts %j", (barcode) => {
     expect(gtinFromBarcode(barcode)).toBe(barcode.trim());
   });
@@ -612,6 +613,8 @@ describe("gtinFromBarcode", () => {
     "SKU-123",
     "00000000", // a placeholder, though its check digit is valid
     "0000000000000",
+    "00000020000004", // an in-store GTIN-8 padded to 14 digits
+    "000020000004", // the same, padded to 12
     // Restricted circulation numbers (in-store codes), though their check digits are valid
     "2000000000008",
     "400000000008",

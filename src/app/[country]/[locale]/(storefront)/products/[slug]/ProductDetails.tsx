@@ -67,8 +67,14 @@ export function ProductDetails({
   const [loading, setLoading] = useState(false);
 
   const trackView = useEffectEvent(() => {
-    trackViewItem(product, currency);
-    trackKlaviyoViewedProduct(product, basePath);
+    // A `?variant=` link to another variant reports the one on screen; a
+    // plain product view keeps reporting the product.
+    const viewed =
+      initialVariantId && selectedVariant?.id !== product.default_variant_id
+        ? selectedVariant
+        : null;
+    trackViewItem(product, currency, viewed);
+    trackKlaviyoViewedProduct(product, basePath, viewed);
   });
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a cart change hands over a new product object for the same product, which is not a new view
