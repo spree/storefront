@@ -612,6 +612,11 @@ describe("gtinFromBarcode", () => {
     "SKU-123",
     "00000000", // a placeholder, though its check digit is valid
     "0000000000000",
+    // Restricted circulation numbers (in-store codes), though their check digits are valid
+    "2000000000008",
+    "400000000008",
+    "01234565",
+    "20000004",
   ])("rejects %j", (barcode) => {
     expect(gtinFromBarcode(barcode)).toBeNull();
   });

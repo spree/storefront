@@ -92,6 +92,7 @@ export function gtinFromBarcode(
   if (!value || !/^(?:\d{8}|\d{12,14})$/.test(value)) return null;
   // All zeros passes the check digit but is a placeholder, not a product's GTIN.
   if (/^0+$/.test(value)) return null;
+  if (isRestrictedCirculation(value)) return null;
   const digits = [...value].map(Number);
   const checkDigit = digits.pop();
   // From the right, the digits before the check digit weigh 3, 1, 3, 1…
@@ -99,6 +100,18 @@ export function gtinFromBarcode(
     .reverse()
     .reduce((total, digit, index) => total + digit * (index % 2 ? 1 : 3), 0);
   return (10 - (sum % 10)) % 10 === checkDigit ? value : null;
+}
+
+/**
+ * GS1 restricted circulation numbers: in-store codes, such as variable
+ * weight items, that pass the check digit but name no product outside the
+ * store, so Google rejects them as GTINs. An 8-digit one starts with 0 or 2;
+ * longer ones start, as a 13-digit number, with 02, 04 or 2.
+ */
+function isRestrictedCirculation(value: string): boolean {
+  if (value.length === 8) return /^[02]/.test(value);
+  const gtin13 = value.length === 14 ? value.slice(1) : value.padStart(13, "0");
+  return /^(?:0[24]|2)/.test(gtin13);
 }
 
 /** UN/CEFACT codes for Spree's weight and dimension units. */
