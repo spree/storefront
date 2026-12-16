@@ -4,17 +4,12 @@ import { useTranslations } from "next-intl";
 import { PaymentInfo } from "@/components/order/PaymentInfo";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
-/** An older Spree API sends no failure reason, so the field is optional here. */
-type FailedPaymentWithReason = Payment & {
-  failure_category?: string | null;
-};
-
 /**
  * The translation key for why a payment failed, or null when no reason was
  * recorded. `fraud_suspected` never reaches a storefront: the Store API
  * reports it as `declined`.
  */
-function failureKey(payment: FailedPaymentWithReason): string | null {
+function failureKey(payment: Payment): string | null {
   switch (payment.failure_category) {
     case "declined":
     case "fraud_suspected":
