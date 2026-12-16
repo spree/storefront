@@ -20,6 +20,22 @@ vi.mock("@/lib/data/cached", async (importOriginal) => ({
     description: "",
   }),
 }));
+vi.mock("@/lib/data/collections", () => ({
+  cachedGetCollection: async () => ({
+    id: "coll_1",
+    name: "Summer Sale",
+    permalink: "summer-sale",
+    description: "",
+    description_html: "",
+    meta_title: null,
+    meta_description: null,
+    meta_keywords: null,
+    image_url: null,
+  }),
+}));
+vi.mock("next-intl/server", () => ({
+  getTranslations: async () => (key: string) => key,
+}));
 // Without Markets the alternates fall back to the page's own URL.
 vi.mock("@/lib/data/markets", () => ({
   getStorefrontMarkets: async () => {
@@ -32,7 +48,10 @@ vi.mock("@/lib/store", async (importOriginal) => ({
 }));
 
 import { generateCategoryMetadata } from "@/lib/metadata/category";
+import { generateCollectionMetadata } from "@/lib/metadata/collection";
+import { generateCollectionsMetadata } from "@/lib/metadata/collections";
 import { generateProductMetadata } from "@/lib/metadata/product";
+import { generateProductsMetadata } from "@/lib/metadata/products";
 
 describe("Markdown alternate link", () => {
   beforeEach(() => {
@@ -60,6 +79,49 @@ describe("Markdown alternate link", () => {
 
     expect(metadata.alternates?.types).toEqual({
       "text/markdown": "https://shop.example/de/de/c/men/t-shirts.md",
+    });
+  });
+
+  it("points a collection page at its Markdown version", async () => {
+    const metadata = await generateCollectionMetadata({
+      country: "us",
+      locale: "en",
+      permalink: "summer-sale",
+    });
+
+    expect(metadata.alternates?.types).toEqual({
+      "text/markdown": "https://shop.example/us/en/collections/summer-sale.md",
+    });
+  });
+
+  it("points each page of the collections index at the same page in Markdown", async () => {
+    const first = await generateCollectionsMetadata({
+      country: "us",
+      locale: "en",
+      page: 1,
+    });
+    const third = await generateCollectionsMetadata({
+      country: "us",
+      locale: "en",
+      page: 3,
+    });
+
+    expect(first.alternates?.types).toEqual({
+      "text/markdown": "https://shop.example/us/en/collections.md",
+    });
+    expect(third.alternates?.types).toEqual({
+      "text/markdown": "https://shop.example/us/en/collections.md?page=3",
+    });
+  });
+
+  it("points the product listing at its Markdown version", async () => {
+    const metadata = await generateProductsMetadata({
+      country: "us",
+      locale: "en",
+    });
+
+    expect(metadata.alternates?.types).toEqual({
+      "text/markdown": "https://shop.example/us/en/products.md",
     });
   });
 

@@ -336,7 +336,7 @@ describe("buildCategoryMarkdown", () => {
     children: [{ name: "T-Shirts", permalink: "men/t-shirts" }],
   } as unknown as Category;
 
-  const listing = (count: number) => ({
+  const listing = (count: number, pages: number) => ({
     data: [
       {
         name: "Trail Tee",
@@ -351,15 +351,24 @@ describe("buildCategoryMarkdown", () => {
         original_price: null,
       },
     ],
-    meta: { count } as never,
+    meta: { count, pages } as never,
+  });
+
+  const categoryContext = (page: number) => ({
+    pageUrl: "https://shop.example/us/en/c/men",
+    urlFor: context.urlFor,
+    pagination: {
+      page,
+      pageUrl: (target: number) =>
+        target > 1
+          ? `https://shop.example/us/en/c/men.md?page=${target}`
+          : "https://shop.example/us/en/c/men.md",
+    },
   });
 
   it("lists the subcategories and the first page of products", () => {
     expect(
-      buildCategoryMarkdown(category, listing(30), {
-        pageUrl: "https://shop.example/us/en/c/men",
-        urlFor: context.urlFor,
-      }),
+      buildCategoryMarkdown(category, listing(30, 3), categoryContext(1)),
     ).toBe(`# Men
 
 - Page: https://shop.example/us/en/c/men
@@ -372,18 +381,56 @@ Clothes for men.
 
 ## Products
 
-The first 2 of 30 products.
+Page 1 of 3 (30 products).
 
 - [Trail Tee](https://shop.example/us/en/products/trail-tee.md): 20.00 USD (was 25.00 USD)
 - [\\[Hoodie\\]](https://shop.example/us/en/products/hoodie.md): 50.00 USD
+
+- [Next page](https://shop.example/us/en/c/men.md?page=2)
 `);
+  });
+
+  it("links a middle page to the pages before and after it", () => {
+    const markdown = buildCategoryMarkdown(
+      category,
+      listing(30, 3),
+      categoryContext(2),
+    );
+
+    expect(markdown).toContain("Page 2 of 3 (30 products).");
+    expect(markdown).toContain(
+      "- [Previous page](https://shop.example/us/en/c/men.md)\n- [Next page](https://shop.example/us/en/c/men.md?page=3)\n",
+    );
+  });
+
+  it("gives the count without page links when everything fits on one page", () => {
+    const markdown = buildCategoryMarkdown(
+      category,
+      listing(2, 1),
+      categoryContext(1),
+    );
+
+    expect(markdown).toContain("## Products\n\n2 products.\n\n- [Trail Tee]");
+    expect(markdown).not.toContain("page]");
+  });
+
+  it("says when a page is past the end, and links to the first", () => {
+    const markdown = buildCategoryMarkdown(
+      category,
+      { data: [], meta: { count: 30, pages: 3 } as never },
+      categoryContext(9),
+    );
+
+    expect(markdown).toContain(
+      "## Products\n\nPage 9 is past the end of this listing: it has 3 pages (30 products).\n\n- [First page](https://shop.example/us/en/c/men.md)\n",
+    );
   });
 
   it("says when a category has no products", () => {
     const markdown = buildCategoryMarkdown(
       { ...category, description: "", children: [] },
-      { data: [], meta: { count: 0 } as never },
-      context,
+      { data: [], meta: { count: 0, pages: 0 } as never },
+      categoryContext(1),
     );
 
     expect(markdown).toContain(

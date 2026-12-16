@@ -22,7 +22,8 @@ vi.mock("@/lib/data/store", () => ({
   }),
 }));
 
-vi.mock("@/lib/metadata/alternates", () => ({
+vi.mock("@/lib/metadata/alternates", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/metadata/alternates")>()),
   buildLocalizedAlternates: vi.fn(),
   translationFingerprint: (...fields: unknown[]) => JSON.stringify(fields),
 }));
@@ -75,6 +76,10 @@ describe("policy metadata", () => {
           en: canonicalUrl,
           de: "https://store.example/us/de/policies/datenschutz",
           "x-default": canonicalUrl,
+        },
+        types: {
+          "text/markdown":
+            "https://store.example/us/en/policies/privacy-policy.md",
         },
       },
       openGraph: {

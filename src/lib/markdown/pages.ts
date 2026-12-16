@@ -6,6 +6,13 @@ import type {
   Product,
   Variant,
 } from "@spree/sdk";
+import {
+  type ListedProduct,
+  type ListingPagination,
+  listingPageLines,
+  PRODUCT_NOUN,
+  productListLine,
+} from "@/lib/markdown/listing";
 import { markdownUrl } from "@/lib/markdown/rewrites";
 import {
   codeSpan,
@@ -152,29 +159,23 @@ export function buildProductMarkdown(
 }
 
 /**
- * A category page as Markdown: its description, subcategories and the first
- * page of its products, each linked to its own Markdown version.
+ * A category page as Markdown: its description, subcategories and one page
+ * of its products, each linked to its own Markdown version, with links to
+ * the other pages of products (`?page=`).
  */
 export function buildCategoryMarkdown(
   category: Category,
-  products: PaginatedResponse<
-    Pick<Product, "name" | "slug" | "price" | "original_price">
-  >,
-  { pageUrl, urlFor }: MarkdownPageContext,
+  products: PaginatedResponse<ListedProduct>,
+  {
+    pageUrl,
+    urlFor,
+    pagination,
+  }: MarkdownPageContext & { pagination: ListingPagination },
 ): string {
   const subcategories = (category.children ?? []).map(
     (child) =>
       `- ${markdownLink(child.name, markdownUrl(urlFor(`/c/${child.permalink}`)))}`,
   );
-  const productLines = products.data.map((product) => {
-    const price = priceText(product.price, product.original_price);
-    const link = markdownLink(
-      product.name,
-      markdownUrl(urlFor(`/products/${product.slug}`)),
-    );
-    return `- ${link}${price ? `: ${price}` : ""}`;
-  });
-  const { count } = products.meta;
 
   const lines = [
     `# ${inlineText(category.name)}`,
@@ -187,14 +188,12 @@ export function buildCategoryMarkdown(
     ...section("Subcategories", subcategories),
     ...section(
       "Products",
-      productLines.length > 0
-        ? [
-            ...(count > productLines.length
-              ? [`The first ${productLines.length} of ${count} products.`, ""]
-              : []),
-            ...productLines,
-          ]
-        : "No products in this category.",
+      listingPageLines(products, {
+        pagination,
+        noun: PRODUCT_NOUN,
+        empty: "No products in this category.",
+        line: (product) => productListLine(product, urlFor),
+      }),
     ),
   ];
   return `${lines.join("\n").trimEnd()}\n`;

@@ -37,10 +37,22 @@ import { GET } from "./route";
 
 const market = {
   id: "mkt_eu",
+  name: "Europe",
+  currency: "EUR",
   default: true,
   default_locale: "de",
   supported_locales: ["de", "en"],
   countries: [{ iso: "DE" }],
+};
+
+const usMarket = {
+  id: "mkt_us",
+  name: "North America",
+  currency: "USD",
+  default: false,
+  default_locale: "en",
+  supported_locales: ["en", "es"],
+  countries: [{ iso: "US" }, { iso: "CA" }],
 };
 
 describe("GET /llms.txt", () => {
@@ -71,9 +83,32 @@ describe("GET /llms.txt", () => {
     expect(text).toContain("# Acme\n\n> Outdoor gear.");
     expect(text).toContain("- [Damen](https://shop.example/de/de/c/damen.md)");
     expect(text).toContain(
-      "- [Rückgabe](https://shop.example/de/de/policies/returns-policy)",
+      "- [Rückgabe](https://shop.example/de/de/policies/returns-policy.md)",
     );
+    expect(text).not.toContain("## Other markets");
     expect(text).toContain("- [Sitemap](https://shop.example/sitemap/0.xml)");
+  });
+
+  it("names the other markets and links each one's home page", async () => {
+    api.markets.mockResolvedValue({
+      data: [
+        market,
+        usMarket,
+        // No countries: the storefront has no route for it.
+        { ...usMarket, id: "mkt_empty", name: "Empty", countries: [] },
+      ],
+    });
+
+    const text = await (await GET()).text();
+
+    // The configured default, us/en, is served by North America, so the
+    // file covers that market and lists the others.
+    expect(text).toContain("- [Home](https://shop.example/us/en)");
+    expect(text).toContain(
+      "- [Europe](https://shop.example/de/de): Germany (de); German (de), English (en); prices in EUR",
+    );
+    expect(text).not.toContain("[North America]");
+    expect(text).not.toContain("[Empty]");
   });
 
   it("still answers with a valid file when the Store API is down", async () => {

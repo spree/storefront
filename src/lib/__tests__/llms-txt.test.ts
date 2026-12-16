@@ -7,6 +7,7 @@ const emptyData: LlmsTxtData = {
   marketplace: false,
   categories: [],
   policies: [],
+  otherMarkets: [],
   sitemapUrls: [],
 };
 
@@ -33,14 +34,16 @@ describe("buildLlmsTxt", () => {
 
 > Outdoor gear, made to last.
 
-Product and category pages are also available as Markdown: add \`.md\` to the page's URL.
+Product, category, collection and policy pages and the product listing are also available as Markdown: add \`.md\` to the page's URL.
+
+Markdown listings show one page of products or collections at a time. Add \`?page=2\`, \`?page=3\` and so on for the next ones; each page links to the pages before and after it.
 
 ## Shop
 
 - [Home](https://shop.example/us/en)
-- [All products](https://shop.example/us/en/products)
-- [Search](https://shop.example/us/en/products?q=): add the search terms to the \`q\` parameter
-- [Collections](https://shop.example/us/en/collections)
+- [All products](https://shop.example/us/en/products.md)
+- [Search](https://shop.example/us/en/products.md?q=): add the search terms to the \`q\` parameter
+- [Collections](https://shop.example/us/en/collections.md)
 
 ## Categories
 
@@ -49,8 +52,8 @@ Product and category pages are also available as Markdown: add \`.md\` to the pa
 
 ## Policies
 
-- [Returns Policy](https://shop.example/us/en/policies/returns-policy)
-- [Shipping Policy](https://shop.example/us/en/policies/shipping-policy)
+- [Returns Policy](https://shop.example/us/en/policies/returns-policy.md)
+- [Shipping Policy](https://shop.example/us/en/policies/shipping-policy.md)
 
 ## Sitemaps
 
@@ -67,14 +70,16 @@ Product and category pages are also available as Markdown: add \`.md\` to the pa
 
     expect(text).toBe(`# Spree Store
 
-Product and category pages are also available as Markdown: add \`.md\` to the page's URL.
+Product, category, collection and policy pages and the product listing are also available as Markdown: add \`.md\` to the page's URL.
+
+Markdown listings show one page of products or collections at a time. Add \`?page=2\`, \`?page=3\` and so on for the next ones; each page links to the pages before and after it.
 
 ## Shop
 
 - [Home](/us/en)
-- [All products](/us/en/products)
-- [Search](/us/en/products?q=): add the search terms to the \`q\` parameter
-- [Collections](/us/en/collections)
+- [All products](/us/en/products.md)
+- [Search](/us/en/products.md?q=): add the search terms to the \`q\` parameter
+- [Collections](/us/en/collections.md)
 `);
   });
 
@@ -92,6 +97,42 @@ Product and category pages are also available as Markdown: add \`.md\` to the pa
     expect(text).toContain(
       "- [Sitemap, part 1](https://shop.example/sitemap/0.xml)\n- [Sitemap, part 2](https://shop.example/sitemap/1.xml)",
     );
+  });
+
+  it("names the other markets, with their countries, languages and currency", () => {
+    const text = buildLlmsTxt({
+      ...emptyData,
+      otherMarkets: [
+        {
+          name: "Europe [EU]",
+          homeUrl: "https://shop.example/de/de",
+          countries: ["DE", "AT"],
+          locales: ["de", "en"],
+          currency: "EUR",
+        },
+        {
+          name: "Japan",
+          homeUrl: "https://shop.example/jp/ja",
+          countries: ["JP"],
+          locales: ["ja"],
+          currency: null,
+        },
+      ],
+      sitemapUrls: ["https://shop.example/sitemap/0.xml"],
+    });
+
+    expect(text).toContain(`## Other markets
+
+The links above are for \`/us/en\`. The store also sells in these markets, each linked to its home page. To reach a page in one of them, put its country and language in place of \`/us/en\`; a translated page can have another address, which that market's Markdown listings link to.
+
+- [Europe \\[EU\\]](https://shop.example/de/de): Germany (de), Austria (at); German (de), English (en); prices in EUR
+- [Japan](https://shop.example/jp/ja): Japan (jp); Japanese (ja)
+
+## Sitemaps`);
+  });
+
+  it("leaves out the markets section for a single-market store", () => {
+    expect(buildLlmsTxt(emptyData)).not.toContain("## Other markets");
   });
 
   it("keeps store-provided names and paths from breaking Markdown links", () => {

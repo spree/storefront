@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { markdownUrl } from "@/lib/markdown/rewrites";
 import { buildHreflangLanguages } from "@/lib/metadata/alternates";
 import { buildCanonicalUrl } from "@/lib/seo";
 import { getStoreUrl } from "@/lib/store";
@@ -33,6 +34,7 @@ export async function generateProductsMetadata({
           alternates: {
             canonical: canonicalUrl,
             ...(languages ? { languages } : {}),
+            types: { "text/markdown": markdownUrl(canonicalUrl) },
           },
         }
       : {}),

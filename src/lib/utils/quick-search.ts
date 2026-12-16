@@ -23,6 +23,12 @@ export const EMPTY_QUICK_SEARCH_RESULTS: QuickSearchResults = {
 /** Shortest query worth sending; shorter input clears the suggestions. */
 export const QUICK_SEARCH_MIN_LENGTH = 2;
 
+/**
+ * Longest search input sent to the Store API. Longer input is not a search
+ * term, so it is answered with no results instead.
+ */
+export const MAX_SEARCH_QUERY_LENGTH = 100;
+
 /** Browser cache lifetime for one query's suggestions, in seconds. */
 export const QUICK_SEARCH_MAX_AGE = 60;
 
