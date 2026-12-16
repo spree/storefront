@@ -35,7 +35,11 @@ import {
   parseName,
   sheetAmount,
 } from "@/lib/utils/express-checkout";
-import { isStripeConfigured, stripePromise } from "@/lib/utils/stripe";
+import {
+  findStripeMethod,
+  getStripe,
+  stripePublishableKey,
+} from "@/lib/utils/stripe";
 
 export interface ExpressCheckoutButtonProps {
   cart: Cart;
@@ -47,15 +51,21 @@ export interface ExpressCheckoutButtonProps {
   showDivider?: boolean;
 }
 
+interface ExpressCheckoutInnerProps extends ExpressCheckoutButtonProps {
+  /** The key of the Stripe account that loaded these Elements. */
+  publishableKey: string;
+}
+
 function ExpressCheckoutInner({
   cart,
+  publishableKey,
   basePath,
   onComplete,
   onProcessingChange,
   onAvailabilityChange,
   maxColumns = 1,
   showDivider = true,
-}: ExpressCheckoutButtonProps) {
+}: ExpressCheckoutInnerProps) {
   const stripe = useStripe();
   const elements = useElements();
   const router = useRouter();
@@ -344,8 +354,12 @@ function ExpressCheckoutInner({
 
         const orderPaymentMethods =
           advancedOrder?.payment_methods ?? cart.payment_methods;
-        const sessionPaymentMethod = orderPaymentMethods?.find(
-          (pm) => pm.session_required,
+        // The address can change the methods the cart is offered. A session
+        // on another Stripe account could not be confirmed with these
+        // Elements, so pay only through the account that loaded them.
+        const sessionPaymentMethod = findStripeMethod(
+          orderPaymentMethods,
+          publishableKey,
         );
         if (!sessionPaymentMethod) {
           fail("fail", "No payment method available");
@@ -437,6 +451,7 @@ function ExpressCheckoutInner({
       router,
       updateProcessing,
       t,
+      publishableKey,
     ],
   );
 
@@ -532,13 +547,14 @@ function ExpressCheckoutInner({
 
 function ExpressCheckoutWithElements({
   cart,
+  publishableKey,
   basePath,
   onComplete,
   onProcessingChange,
   onAvailabilityChange,
   maxColumns,
   showDivider,
-}: ExpressCheckoutButtonProps) {
+}: ExpressCheckoutInnerProps) {
   const currency = cart.currency.toLowerCase();
 
   // Use refs for amount/currency so Elements options stays stable
@@ -563,9 +579,10 @@ function ExpressCheckoutWithElements({
   );
 
   return (
-    <Elements stripe={stripePromise} options={options}>
+    <Elements stripe={getStripe(publishableKey)} options={options}>
       <ExpressCheckoutInner
         cart={cart}
+        publishableKey={publishableKey}
         basePath={basePath}
         onComplete={onComplete}
         onProcessingChange={onProcessingChange}
@@ -584,16 +601,31 @@ export function ExpressCheckoutButton(props: ExpressCheckoutButtonProps) {
   // a null total, which would otherwise mount Elements with `amount: 0` and
   // break the flow — so skip it entirely and report unavailable.
   const payable = hasPayableTotal(cart);
+  // A Stripe method Spree sends without a publishable key is misconfigured;
+  // Stripe.js cannot load for it, so Express Checkout uses the first Stripe
+  // method that has one, and is unavailable when none does.
+  const publishableKey = stripePublishableKey(
+    findStripeMethod(cart.payment_methods),
+  );
+  const available = Boolean(publishableKey && payable);
 
   useEffect(() => {
-    if (!isStripeConfigured || !payable) {
+    if (!available) {
       onAvailabilityChange?.(false);
     }
-  }, [onAvailabilityChange, payable]);
+  }, [onAvailabilityChange, available]);
 
-  if (!isStripeConfigured || !payable) {
+  if (!publishableKey || !payable) {
     return null;
   }
 
-  return <ExpressCheckoutWithElements {...props} />;
+  // Elements keeps the first Stripe instance it is given, so a different
+  // account needs a fresh subtree; amount changes keep the mounted one.
+  return (
+    <ExpressCheckoutWithElements
+      key={publishableKey}
+      {...props}
+      publishableKey={publishableKey}
+    />
+  );
 }
