@@ -18,6 +18,9 @@ interface StoreCreditSectionProps {
   /** Balance read on the server; null for guests and when it can't be read. */
   initialBalance: StoreCreditBalance | null;
   onCartUpdate: (cart: Cart) => void;
+  /** Told while credit is being applied or removed, so checkout can hold off
+   * payment until the cart it would charge for is settled. */
+  onPendingChange?: (pending: boolean) => void;
   processing?: boolean;
 }
 
@@ -31,6 +34,7 @@ export function StoreCreditSection({
   cart,
   initialBalance,
   onCartUpdate,
+  onPendingChange,
   processing = false,
 }: StoreCreditSectionProps) {
   const t = useTranslations("storeCredit");
@@ -54,6 +58,7 @@ export function StoreCreditSection({
     fallbackMessage: string,
   ) => {
     setPending(true);
+    onPendingChange?.(true);
     setError(null);
 
     try {
@@ -70,6 +75,7 @@ export function StoreCreditSection({
       setError(fallbackMessage);
     } finally {
       setPending(false);
+      onPendingChange?.(false);
     }
   };
 

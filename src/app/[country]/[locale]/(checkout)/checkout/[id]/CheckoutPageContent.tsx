@@ -143,6 +143,10 @@ function CheckoutPageContentInner({
   const [loading, setLoading] = useState(!initialData);
   const [error, setError] = useState<string | null>(paymentError);
   const [processing, setProcessing] = useState(false);
+  // Store credit being applied or removed. Until Spree answers, the cart on
+  // screen still shows the old amount due, so every total check would pass and
+  // Pay now would charge the amount from before the credit.
+  const [storeCreditPending, setStoreCreditPending] = useState(false);
   // A step the payment form shows for the shopper, such as a 3D Secure
   // challenge, while the payment is processing.
   const [shopperAction, setShopperAction] = useState(false);
@@ -706,7 +710,7 @@ function CheckoutPageContentInner({
 
   // Validate and pay — single "Pay now" action
   const validateAndPay = async () => {
-    if (!cart) return;
+    if (!cart || storeCreditPending) return;
 
     setSectionErrors({});
     setError(null);
@@ -964,6 +968,7 @@ function CheckoutPageContentInner({
             cart={cart}
             initialBalance={storeCreditBalance}
             onCartUpdate={setCart}
+            onPendingChange={setStoreCreditPending}
             processing={processing}
           />
         </div>
@@ -1005,7 +1010,7 @@ function CheckoutPageContentInner({
         <button
           type="button"
           onClick={validateAndPay}
-          disabled={processing}
+          disabled={processing || storeCreditPending}
           className="w-full mt-8 h-[54px] bg-black text-white text-sm font-bold rounded-sm hover:bg-gray-900 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
         >
           {processing ? (
