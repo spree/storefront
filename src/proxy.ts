@@ -102,6 +102,12 @@ function negotiateMarkdown(request: NextRequest): NextResponse | null {
   return response;
 }
 
+/**
+ * A `.md` URL. The router matches the extension of a MARKDOWN_REWRITES
+ * source in any case, so `.MD` reaches a Markdown handler too.
+ */
+const MARKDOWN_URL = /\.md$/i;
+
 export async function proxy(request: NextRequest): Promise<NextResponse> {
   const { pathname } = request.nextUrl;
 
@@ -119,7 +125,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   // A `.md` URL continues to its `MARKDOWN_REWRITES` rewrite, which runs
   // after the proxy, and skips country and locale routing: its handler
   // checks both.
-  if (pathname.endsWith(".md")) {
+  if (MARKDOWN_URL.test(pathname)) {
     return NextResponse.next({
       request: { headers: markdownRequestHeaders(request, "md-url") },
     });
@@ -180,8 +186,10 @@ async function pageResponse(
 export const config = {
   matcher: [
     "/((?!api/|_next/static|_next/image|favicon.ico|.*\\..*$).*)",
-    // Markdown pages, only to record how the agent reached them.
-    "/((?!api/|_next/).+\\.md)",
+    // Every `.md` URL in any case, only to record how the agent reached it.
+    // No prefix is left out: MARKDOWN_REWRITES routes `.md` URLs under
+    // `/api/` and `/_next/` to the Markdown handlers too, which then 404.
+    "/(.*\\.[mM][dD])",
     // Markdown handlers, only to drop a record of the above that a client
     // sent itself. Must match MARKDOWN_ROUTE_PREFIX.
     "/api/markdown/:path*",

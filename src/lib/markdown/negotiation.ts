@@ -40,7 +40,8 @@ export function compileRewriteSource(source: string): RegExp | null {
       rest = rest.slice(1);
     }
   }
-  // Case-sensitive, as Next.js matches rewrite sources.
+  // Case-sensitive, like the App Router routes of the pages themselves: a
+  // page URL in another case has no HTML page, so it gets no Markdown either.
   return new RegExp(`^${pattern}$`);
 }
 
