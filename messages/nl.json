@@ -470,6 +470,7 @@
     "failedToLoad": "De bestelgegevens konden niet worden geladen.",
     "qty": "Aantal: {quantity}",
     "shippingMethod": "Verzendmethode",
+    "pickupLocation": "Afhaallocatie",
     "standardShipping": "Standaardverzending",
     "payment": "Betaling",
     "giftCard": "Cadeaukaart",

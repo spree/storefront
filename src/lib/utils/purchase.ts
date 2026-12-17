@@ -18,6 +18,7 @@ import type {
   Order,
   OrderGroup,
   Payment,
+  StockLocation,
 } from "@spree/sdk";
 import { isOrderGroup, isZeroMoney, sumMoney } from "@spree/sdk";
 
@@ -68,6 +69,11 @@ export interface Purchase {
   /** True when the checkout produced more than one order. */
   split: boolean;
   /**
+   * True when every delivery is collected by the customer, so nothing goes to
+   * the shipping address.
+   */
+  pickup_only: boolean;
+  /**
    * The money lines the summary renders. A group carries its own roll-ups of
    * its children — and the payment-side figures (gift card, store credit,
    * amount due) only exist on the group, since the payment is made against it.
@@ -96,6 +102,16 @@ function unpaidFailure(
   return failed[failed.length - 1];
 }
 
+/**
+ * Where the customer collects a pickup delivery, or null when it is shipped.
+ * The API resolves it to the counter chosen at checkout, which is not always
+ * the stock location the order ships from: a ship-to-store order leaves a
+ * warehouse the customer cannot visit.
+ */
+export function pickupLocation(fulfillment: Fulfillment): StockLocation | null {
+  return fulfillment.pickup_location ?? null;
+}
+
 function toSegment(order: Order): PurchaseSegment {
   return {
     id: order.id,
@@ -120,6 +136,7 @@ export function toPurchase(result: CompletedPurchase): Purchase {
   const counted = payments.filter(
     (payment) => !UNCOUNTED_PAYMENT_STATUSES.includes(payment.status),
   );
+  const fulfillments = segments.flatMap((segment) => segment.fulfillments);
 
   return {
     number: result.number,
@@ -133,9 +150,12 @@ export function toPurchase(result: CompletedPurchase): Purchase {
     shipping_address: result.shipping_address,
     payments: counted,
     failedPayment: unpaidFailure(result, payments, counted),
-    fulfillments: segments.flatMap((segment) => segment.fulfillments),
+    fulfillments,
     segments,
     split: segments.length > 1,
+    pickup_only:
+      fulfillments.length > 0 &&
+      fulfillments.every((fulfillment) => fulfillment.delivery_method?.pickup),
     totals: result,
   };
 }
