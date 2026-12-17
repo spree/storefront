@@ -198,7 +198,8 @@ export async function confirmPaymentAndCompleteCart(
   redirectResult?: string,
   adyenSessionId?: string,
 ): Promise<
-  { success: true; order: unknown } | { success: false; error: string }
+  | { success: true; order: Order | OrderGroup | null }
+  | { success: false; error: string }
 > {
   // Cookies may have been cleared during the offsite redirect, so verify the
   // surface against the cart's own channel rather than trusting the cookie.
@@ -227,7 +228,8 @@ export async function confirmPaymentAndCompleteCart(
     }
 
     if (cart.current_step === "complete") {
-      return { success: true, order: cart };
+      // Already complete — the thank-you page loads the result itself.
+      return { success: true, order: null };
     }
 
     if (sessionId) {

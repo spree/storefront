@@ -1,4 +1,4 @@
-import { formatMoney, type Order } from "@spree/sdk";
+import { formatMoney, type Order, type OrderGroup } from "@spree/sdk";
 import type { WebhookEvent } from "@spree/sdk/webhooks";
 import { createElement } from "react";
 import { getStore } from "@/lib/data/store";
@@ -47,26 +47,54 @@ function orderMoney(order: Order, amount: string | null | undefined): string {
 }
 
 /**
+ * False when whoever placed or canceled the order, or completed the group,
+ * asked for the customer not to be emailed: an admin placing a draft
+ * silently, or each child order of a split marketplace checkout, which
+ * `order_group.completed` announces once instead. Spree sends it in the
+ * event's metadata, not in the record.
+ */
+function notifiesCustomer(event: { metadata: Record<string, unknown> }) {
+  return event.metadata.notify_customer !== false;
+}
+
+/** The confirmation email's rows for an order's line items. */
+function confirmationItems(order: Order) {
+  return (order.items || []).map((item) => ({
+    name: item.name,
+    slug: item.slug,
+    quantity: item.quantity,
+    options_text: item.options_text,
+    display_price: formatMoney(item.price, item.currency, order.locale, {
+      unitPrice: true,
+    }),
+    display_total: orderMoney(order, item.total),
+    thumbnail_url: item.thumbnail_url,
+  }));
+}
+
+/** The delivery method's name when every fulfillment uses the same one. */
+function singleDeliveryMethodName(order: Order): string | undefined {
+  const names = [
+    ...new Set(
+      (order.fulfillments ?? [])
+        .map((f) => f.delivery_method?.name)
+        .filter((name): name is string => Boolean(name)),
+    ),
+  ];
+  return names.length === 1 ? names[0] : undefined;
+}
+
+/**
  * Handle order.placed webhook — send order confirmation email.
  */
 export async function handleOrderPlaced(event: WebhookEvent<"order.placed">) {
   if (isAlreadyProcessed(event.id)) return;
   const order = event.data;
-  if (!order.email) return;
+  if (!order.email || !notifiesCustomer(event)) return;
   const { name: storeName } = await getStore(order.locale ?? undefined);
 
   const customerName =
     order.shipping_address?.full_name || order.billing_address?.full_name || "";
-
-  const deliveryMethodNames = [
-    ...new Set(
-      (order.fulfillments ?? [])
-        .map((f) => f.delivery_method?.name)
-        .filter(Boolean),
-    ),
-  ];
-  const deliveryMethodName =
-    deliveryMethodNames.length === 1 ? deliveryMethodNames[0] : undefined;
 
   await sendEmail({
     to: order.email,
@@ -75,17 +103,7 @@ export async function handleOrderPlaced(event: WebhookEvent<"order.placed">) {
       storeName,
       orderNumber: order.number,
       customerName,
-      items: (order.items || []).map((item) => ({
-        name: item.name,
-        slug: item.slug,
-        quantity: item.quantity,
-        options_text: item.options_text,
-        display_price: formatMoney(item.price, item.currency, order.locale, {
-          unitPrice: true,
-        }),
-        display_total: orderMoney(order, item.total),
-        thumbnail_url: item.thumbnail_url,
-      })),
+      items: confirmationItems(order),
       displayItemTotal: orderMoney(order, order.item_total),
       displayDeliveryTotal: orderMoney(order, order.delivery_total),
       displayDiscountTotal: order.discount_total
@@ -95,11 +113,72 @@ export async function handleOrderPlaced(event: WebhookEvent<"order.placed">) {
       displayTotal: orderMoney(order, order.total),
       shippingAddress: order.shipping_address ?? undefined,
       billingAddress: order.billing_address ?? undefined,
-      deliveryMethodName,
+      deliveryMethodName: singleDeliveryMethodName(order),
     }),
   });
 
   markProcessed(event.id);
+}
+
+/**
+ * Handle order_group.completed webhook — send one confirmation email for a
+ * split checkout.
+ *
+ * A marketplace cart that spans several sellers is placed as an order group
+ * with one order per seller. Spree places every child order silently and
+ * announces the purchase once, with `order_group.completed`, after all of
+ * them are placed. The email lists each order with its own items and totals,
+ * under the group's number and totals.
+ *
+ * Completing the cart again (an idempotent replay) re-publishes the event
+ * under a new event id, so the group id is remembered as well.
+ */
+export async function handleOrderGroupCompleted(
+  event: WebhookEvent<"order_group.completed">,
+) {
+  const group: OrderGroup = event.data;
+  const groupKey = `order_group:${group.id}`;
+  if (isAlreadyProcessed(event.id) || isAlreadyProcessed(groupKey)) return;
+  if (!group.email || !notifiesCustomer(event)) return;
+
+  const orders = group.orders ?? [];
+  // A group has no language of its own; its orders share the checkout's.
+  const locale = orders[0]?.locale ?? undefined;
+  const groupMoney = (amount: string | null | undefined) =>
+    formatMoney(amount, group.currency, locale);
+  const { name: storeName } = await getStore(locale);
+
+  const customerName =
+    group.shipping_address?.full_name || group.billing_address?.full_name || "";
+
+  await sendEmail({
+    to: group.email,
+    subject: `${storeName} Order Confirmation #${group.number}`,
+    react: createElement(OrderConfirmationEmail, {
+      storeName,
+      orderNumber: group.number,
+      customerName,
+      items: [],
+      orders: orders.map((order) => ({
+        number: order.number,
+        items: confirmationItems(order),
+        displayTotal: orderMoney(order, order.total),
+        deliveryMethodName: singleDeliveryMethodName(order),
+      })),
+      displayItemTotal: groupMoney(group.item_total),
+      displayDeliveryTotal: groupMoney(group.delivery_total),
+      displayDiscountTotal: group.discount_total
+        ? groupMoney(group.discount_total)
+        : undefined,
+      displayTaxTotal: groupMoney(group.tax_total),
+      displayTotal: groupMoney(group.total),
+      shippingAddress: group.shipping_address ?? undefined,
+      billingAddress: group.billing_address ?? undefined,
+    }),
+  });
+
+  markProcessed(event.id);
+  markProcessed(groupKey);
 }
 
 /**
@@ -110,7 +189,7 @@ export async function handleOrderCanceled(
 ) {
   if (isAlreadyProcessed(event.id)) return;
   const order = event.data;
-  if (!order.email) return;
+  if (!order.email || !notifiesCustomer(event)) return;
   const { name: storeName } = await getStore(order.locale ?? undefined);
 
   const customerName =
