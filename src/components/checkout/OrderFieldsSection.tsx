@@ -1,7 +1,6 @@
+"use client";
+
 import type { CustomFieldDefinition } from "@spree/sdk";
-
-("use client");
-
 import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
