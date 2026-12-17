@@ -463,6 +463,8 @@ export async function login(email: string, password: string) {
 
 Never read or write these cookies directly. Use the helpers in `src/lib/spree/cookies.ts` (`getAccessToken`, `setAccessToken`, `clearAccessToken`), and wrap calls that need a signed-in customer in `withAuthRefresh` from `src/lib/spree/auth-helpers.ts`, which renews an expired JWT with the refresh token.
 
+Read-only requests whose answer depends on the buyer (product lists and pages, filters, search, category, collection and seller listings) send `getLiveAccessToken()` instead. The Store API narrows them to the customer's catalogs (company, then customer group, then the channel default) and prices them for the customer. It returns the JWT only while it is live and `undefined` otherwise, so a guest or an expired token reads as a guest. These reads render in Server Components, which can't refresh the token, and an expired one would fail the page with a 401. Pass the token to the `"use cache"` function as an argument, so each customer gets their own cache entry and all guests share one.
+
 ### Cart Token Management
 
 A guest cart is identified by its id and its token. Both live in httpOnly cookies for 30 days: `_spree_cart_token` and `_spree_cart_token_id`. The wholesale portal keeps its own pair, so a customer can hold both carts at once.
