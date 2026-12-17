@@ -267,7 +267,14 @@ export async function getCheckoutOrderFields(
 
 export type UpdateCartCustomFieldsResult =
   | { success: true; cart: Cart }
-  | { success: false; error: string; fieldErrors: Record<string, string[]> };
+  | {
+      success: false;
+      error: string;
+      fieldErrors: Record<string, string[]>;
+      /** A key sent names no field shoppers can fill in any more: the store
+       * changed its order fields since checkout read them. */
+      fieldsChanged: boolean;
+    };
 
 /**
  * Writes the shopper's order field values to the cart. A refused write names
@@ -298,24 +305,45 @@ export async function updateCartCustomFields(
       success: false,
       error:
         error instanceof Error ? error.message : "Failed to save order details",
-      fieldErrors: customFieldErrors(error),
+      ...customFieldErrors(error, entries),
     };
   }
 }
 
 const CUSTOM_FIELD_ERROR_PREFIX = "custom_fields.";
+// A refusal the server can only place by the entry's position in the request,
+// such as a key that names no field shoppers can fill in.
+const CUSTOM_FIELD_INDEX_ERROR = /^custom_fields\[(\d+)\]\.(.+)$/;
 
-function customFieldErrors(error: unknown): Record<string, string[]> {
+function customFieldErrors(
+  error: unknown,
+  entries: CustomFieldEntry[],
+): { fieldErrors: Record<string, string[]>; fieldsChanged: boolean } {
   const fieldErrors: Record<string, string[]> = {};
-  if (!(error instanceof SpreeError) || !error.details) return fieldErrors;
+  let fieldsChanged = false;
+  if (!(error instanceof SpreeError) || !error.details) {
+    return { fieldErrors, fieldsChanged };
+  }
 
   for (const [path, messages] of Object.entries(error.details)) {
-    if (!path.startsWith(CUSTOM_FIELD_ERROR_PREFIX)) continue;
-    fieldErrors[path.slice(CUSTOM_FIELD_ERROR_PREFIX.length)] = messages.map(
-      (message) => (typeof message === "string" ? message : message.message),
-    );
+    let key: string | undefined;
+    if (path.startsWith(CUSTOM_FIELD_ERROR_PREFIX)) {
+      key = path.slice(CUSTOM_FIELD_ERROR_PREFIX.length);
+    } else {
+      const match = CUSTOM_FIELD_INDEX_ERROR.exec(path);
+      if (!match) continue;
+      key = entries[Number(match[1])]?.key;
+      if (match[2] === "key") fieldsChanged = true;
+    }
+    if (!key) continue;
+    fieldErrors[key] = [
+      ...(fieldErrors[key] ?? []),
+      ...messages.map((message) =>
+        typeof message === "string" ? message : message.message,
+      ),
+    ];
   }
-  return fieldErrors;
+  return { fieldErrors, fieldsChanged };
 }
 
 export async function updateCartMarket(

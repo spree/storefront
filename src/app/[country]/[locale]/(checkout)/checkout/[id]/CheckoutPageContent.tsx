@@ -556,6 +556,10 @@ function CheckoutPageContentInner({
       try {
         const result = await updateCartCustomFields(currentOrder.id, entries);
         if (!result.success) {
+          // The store dropped a field since checkout read them, and every
+          // write naming it is refused: read the fields again, so it stops
+          // being sent and the rest can be saved.
+          if (result.fieldsChanged) void reloadOrderFields();
           // A refusal naming fields is shown next to them; anything else has
           // nowhere better to go than the banner.
           if (Object.keys(result.fieldErrors).length === 0) {
@@ -570,7 +574,7 @@ function CheckoutPageContentInner({
         return { success: false, fieldErrors: {} };
       }
     },
-    [],
+    [reloadOrderFields],
   );
 
   // Handle delivery rate selection
@@ -857,19 +861,20 @@ function CheckoutPageContentInner({
       );
 
       for (const req of prePaymentReqs) {
+        // A line's own required field shares the code but names its line;
+        // it is not an order field, so it never goes beside those inputs.
+        const isOrderFieldReq =
+          req.code === CUSTOM_FIELD_REQUIRED && !req.line_item_id;
         // With the fields unreadable, a required one is reported where they
         // would be, beside the offer to load them again.
-        if (req.code === CUSTOM_FIELD_REQUIRED && currentOrderFields.failed) {
+        if (isOrderFieldReq && currentOrderFields.failed) {
           errorsBySection["order-fields"] = [
             ...(errorsBySection["order-fields"] ?? []),
             req.message,
           ];
           continue;
         }
-        if (
-          req.code === CUSTOM_FIELD_REQUIRED &&
-          orderFieldKeys.has(req.field)
-        ) {
+        if (isOrderFieldReq && orderFieldKeys.has(req.field)) {
           errorsByOrderField[req.field] = [
             ...(errorsByOrderField[req.field] ?? []),
             req.message,

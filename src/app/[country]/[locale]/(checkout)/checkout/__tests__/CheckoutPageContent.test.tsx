@@ -224,6 +224,7 @@ describe("CheckoutPageContent Pay Now", () => {
       success: false,
       error: "Validation failed",
       fieldErrors: { "checkout.gift_message": ["Gift message is too long"] },
+      fieldsChanged: false,
     });
     renderCheckout(cartWith([paymentRequirement, giftMessageRequirement]));
 
@@ -266,6 +267,32 @@ describe("CheckoutPageContent Pay Now", () => {
     expect(getCheckoutOrderFields).toHaveBeenCalledTimes(1);
     expect(submitPayment).not.toHaveBeenCalled();
     expect(screen.getByTestId("payment-errors")).toBeEmptyDOMElement();
+  });
+
+  it("does not file a line's required field with the order fields", async () => {
+    const user = userEvent.setup();
+    const lineRequirement = {
+      step: "cart",
+      field: "checkout.gift_message",
+      code: "custom_field_required",
+      message: "Engraving is required for Ring",
+      line_item_id: "li_1",
+    };
+    const cart = cartWith([paymentRequirement, lineRequirement]);
+    vi.mocked(getCheckoutOrder).mockResolvedValue(cart);
+    vi.mocked(getCheckoutOrderFields).mockResolvedValue(failedFields);
+    renderCheckout(cart, failedFields);
+
+    await user.click(screen.getByRole("button", { name: "payNow" }));
+
+    // Not beside the offer to reload the order fields, which cannot clear it.
+    expect(
+      await screen.findByText("Engraving is required for Ring"),
+    ).toBeVisible();
+    expect(
+      screen.getByText("orderDetailsLoadFailed").parentElement,
+    ).not.toHaveTextContent("Engraving is required for Ring");
+    expect(submitPayment).not.toHaveBeenCalled();
   });
 
   it("shows the fields Pay Now manages to load and asks for the required one", async () => {

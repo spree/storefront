@@ -419,6 +419,36 @@ describe("checkout server actions", () => {
         fieldErrors: {
           "checkout.gift_message": ["Gift message is too long"],
         },
+        fieldsChanged: false,
+      });
+    });
+
+    it("names a field refused by its place in the request, and says the fields changed", async () => {
+      const error = new SpreeError(
+        {
+          error: { code: "validation_error", message: "Validation failed" },
+        } as ConstructorParameters<typeof SpreeError>[0],
+        422,
+      );
+      Object.assign(error, {
+        details: {
+          "custom_fields[1].key": ["This field can't be filled in"],
+        },
+      });
+      mockClient.carts.update.mockRejectedValue(error);
+
+      const result = await updateCartCustomFields("order-1", [
+        { key: "checkout.gift_message", value: "Love you" },
+        { key: "checkout.retired_note", value: "Hi" },
+      ]);
+
+      expect(result).toEqual({
+        success: false,
+        error: "Validation failed",
+        fieldErrors: {
+          "checkout.retired_note": ["This field can't be filled in"],
+        },
+        fieldsChanged: true,
       });
     });
   });
