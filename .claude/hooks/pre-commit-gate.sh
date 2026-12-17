@@ -12,9 +12,20 @@
 set -u
 
 # Parse the command and its working directory out of the Claude hook input JSON.
+# jq reads it; node, which this project needs anyway, stands in when jq is not
+# installed, so a missing jq never leaves the command empty and the gate open.
 input=$(cat)
-cmd=$(jq -r '.tool_input.command // empty' <<<"$input")
-hook_cwd=$(jq -r '.cwd // empty' <<<"$input")
+if command -v jq >/dev/null 2>&1; then
+  cmd=$(jq -r '.tool_input.command // empty' <<<"$input")
+  hook_cwd=$(jq -r '.cwd // empty' <<<"$input")
+elif command -v node >/dev/null 2>&1; then
+  read_json='const j = JSON.parse(require("fs").readFileSync(0, "utf8")); const v = process.argv[1] === "cwd" ? j.cwd : j.tool_input?.command; process.stdout.write(v == null ? "" : String(v));'
+  cmd=$(node -e "$read_json" command <<<"$input")
+  hook_cwd=$(node -e "$read_json" cwd <<<"$input")
+else
+  echo "The pre-commit gate needs jq or node to read the command. Install jq." >&2
+  exit 2
+fi
 
 # Split on shell separators (; && || | &) and check each segment for a real
 # git commit/push invocation. Handles env-var prefixes (FOO=bar, env FOO=bar)
@@ -31,7 +42,7 @@ GIT_SUB=""
 
 # Sets LAUNCHED to the segment without what runs in front of the real command:
 # variable assignments (quoted values included), `env` with its options and
-# assignments, `command` and `builtin`.
+# assignments, `command`, `builtin`, `exec`, `time` and `nohup`.
 LAUNCHED=""
 strip_launchers() {
   local s="$1" in_env=0 tok
@@ -42,7 +53,7 @@ strip_launchers() {
     tok="${s%%[[:space:]]*}"
     case "$tok" in
       env) in_env=1 ;;
-      command|builtin) ;;
+      command|builtin|exec|time|nohup) ;;
       -u|-C|--unset|--chdir)
         [ $in_env -eq 1 ] || break
         s="${s#"$tok"}"; s="${s#"${s%%[![:space:]]*}"}"; tok="${s%%[[:space:]]*}" ;;
@@ -88,9 +99,10 @@ match_segment() {
 # that HEAD is the one pushed, so a commit made after the reviews sends the
 # branch back through them. The check runs before the command does, so an
 # earlier step in the same command that changes directory, moves HEAD or
-# pushes is blocked rather than parsed.
+# pushes is blocked rather than parsed. `gh pr new` is gh's alias for
+# `gh pr create`, and gh may be called by its path, so both are gated too.
 pr_dir="${hook_cwd:-${CLAUDE_PROJECT_DIR:-.}}"
-gh_pr_create='^gh([[:space:]]+-[^[:space:]]+([[:space:]]+[^-[:space:]][^[:space:]]*)?)*[[:space:]]+pr[[:space:]]+create([[:space:]);}]|$)'
+gh_pr_create='^([^[:space:]]*/)?gh([[:space:]]+-[^[:space:]]+([[:space:]]+[^-[:space:]][^[:space:]]*)?)*[[:space:]]+pr[[:space:]]+(create|new)([[:space:]);}]|$)'
 
 # Sets HEAD_FLAG and REPO_FLAG to the last `--head`/`-H` and `--repo`/`-R`
 # values in a command line, reading them
@@ -161,6 +173,8 @@ while IFS= read -r segment; do
   fi
   if [[ "$LAUNCHED" =~ ^(cd|pushd|popd)([[:space:]]|$) ]]; then chained=1; continue; fi
   [[ "$LAUNCHED" =~ $gh_pr_create ]] || continue
+  # The flags are what follows `pr create` (or `pr new`) in the match.
+  pr_args="${LAUNCHED:${#BASH_REMATCH[0]}}"
   if [ $chained -eq 1 ]; then
     echo "Blocked: $seg" >&2
     echo "Run gh pr create as its own command: an earlier cd or git step in the same command changes what it would open." >&2
@@ -171,7 +185,7 @@ while IFS= read -r segment; do
   # checkout can still open it. Without `--head`, gh opens the current branch.
   # A multi-line argument hides whatever follows it, so a `--head` placed after
   # one cannot be read and the gate would check the wrong branch.
-  read_head_flag "${LAUNCHED#*create}"
+  read_head_flag "$pr_args"
   flags_read=$?
   case $flags_read in
     3)
@@ -223,9 +237,8 @@ while IFS= read -r segment; do
       rest="${rest:1}"
     fi
   done
-  # The flags are read from the first `create` in the line, which a quoted
-  # value given to a flag before `pr` can hold, so a skip needs `pr create`
-  # right after `gh`. A `--` ends the flags the gate reads but not the ones gh
+  # The gate's reading of flags given before `pr` may differ from gh's, so a
+  # skip needs `pr create` (or `pr new`) right after `gh`. A `--` ends the flags the gate reads but not the ones gh
   # does, so a command with one is never skipped either. And so that no other
   # difference between the gate's reading and gh's can change the repository,
   # a skip needs exactly one `--repo` and no `-R`.
@@ -238,7 +251,7 @@ while IFS= read -r segment; do
   fi
   if [[ "$repo_name" =~ ^[a-z0-9_.-]+/[a-z0-9_.-]+$ ]] && [ -n "$own_repo" ] && [ "$repo_name" != "$own_repo" ]; then
     if [ $flags_read -eq 0 ] && [[ "$unquoted" =~ ^[[:alnum:]\ $'\t'_./:=@,+%-]*$ ]] \
-      && [[ "$LAUNCHED" =~ ^gh[[:space:]]+pr[[:space:]]+create[[:space:]] ]] \
+      && [[ "$LAUNCHED" =~ ^gh[[:space:]]+pr[[:space:]]+(create|new)[[:space:]] ]] \
       && ! [[ " $unquoted " =~ [[:space:]]--[[:space:]] ]] \
       && [ "$repo_flags" = 1 ] && ! [[ " $unquoted" =~ [[:space:]]-[[:alnum:]]*R ]]; then
       continue
@@ -303,9 +316,21 @@ while IFS= read -r segment; do
   fi
 done < <(echo "$cmd" | tr ';&|' '\n')
 
+# A commit inside `( … )` or `{ …; }` runs all the same, so drop the opening
+# parentheses and braces as the loop above does. A `cd <dir>` before the commit
+# moves it into that directory, which the gate then checks.
 trigger=0
+cd_dir=""
 while IFS= read -r segment; do
+  segment="${segment#"${segment%%[![:space:]({]*}"}"
   if match_segment "$segment"; then trigger=1; break; fi
+  if [[ "$LAUNCHED" =~ ^(cd|pushd)[[:space:]]+([^[:space:]]+)[[:space:]]*$ ]]; then
+    dir="${BASH_REMATCH[2]//[\"\']/}"
+    case "$dir" in
+      /*) cd_dir="$dir" ;;
+      *) cd_dir="${cd_dir:-${hook_cwd:-.}}/$dir" ;;
+    esac
+  fi
 done < <(echo "$cmd" | tr ';&|' '\n')
 
 [ $trigger -eq 1 ] || exit 0
@@ -325,19 +350,29 @@ if [ -z "$own_root" ] || [ ! -d "$own_root" ]; then
   exit 2
 fi
 own_root=$(cd "$own_root" && git rev-parse --show-toplevel 2>/dev/null)
+own_common=$(git -C "$own_root" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
 
-# If `git -C <path>` targets a different working tree from this project, skip:
-# the gate's lint/typecheck pass is only meaningful for the repo it was set up
-# in. Running it against an unrelated checkout would either block a foreign
-# commit on this project's lint or pass a check that doesn't apply.
+# Check the checkout the command commits in: the `git -C <path>` target, else
+# the directory a leading `cd` moved to, else the hook's working directory. A
+# worktree of this repository, such as a sibling storefront.<name>, is checked
+# in that worktree against its own files. A checkout of another repository is
+# skipped: this project's lint and typecheck do not apply to it.
+target_dir="${cd_dir:-${hook_cwd:-$own_root}}"
 if [ -n "$GIT_C_PATH" ]; then
-  target_root=$(git -C "$GIT_C_PATH" rev-parse --show-toplevel 2>/dev/null)
-  if [ -n "$target_root" ] && [ "$target_root" != "$own_root" ]; then
-    exit 0
-  fi
+  case "$GIT_C_PATH" in
+    /*) target_dir="$GIT_C_PATH" ;;
+    *) target_dir="$target_dir/$GIT_C_PATH" ;;
+  esac
+fi
+target_root=$(git -C "$target_dir" rev-parse --show-toplevel 2>/dev/null)
+if [ -n "$target_root" ]; then
+  target_common=$(git -C "$target_dir" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
+  [ "$target_common" = "$own_common" ] || exit 0
+else
+  target_root="$own_root"
 fi
 
-cd "$own_root" || { echo "Pre-commit gate could not cd to $own_root" >&2; exit 2; }
+cd "$target_root" || { echo "Pre-commit gate could not cd to $target_root" >&2; exit 2; }
 
 # 1. Biome: formatting and lint on the files this branch changed (about 1s).
 # Compared with origin/main, which every worktree has, rather than a local main
@@ -357,8 +392,9 @@ if [ $biome_exit -ne 0 ]; then
 fi
 
 # 2. TypeScript: the whole project (a few seconds). Skipped when Biome fails,
-# since its diagnostic is enough to act on first.
-tsc_out=$(pnpm run --silent typecheck 2>&1)
+# since its diagnostic is enough to act on first. Calls tsc directly rather
+# than the `typecheck` script, which a worktree on an older branch may not have.
+tsc_out=$(pnpm exec tsc --noEmit 2>&1)
 tsc_exit=$?
 
 if [ $tsc_exit -ne 0 ]; then
