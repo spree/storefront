@@ -20,7 +20,7 @@ export async function GET(
     return new NextResponse(null, { status: 404 });
   }
 
-  const { token } = await getAuthOptions();
+  const { token, buyerIp } = await getAuthOptions();
   if (!token) return new NextResponse(null, { status: 401 });
 
   const { baseUrl, publishableKey } = getConfig();
@@ -32,6 +32,9 @@ export async function GET(
       headers: {
         "X-Spree-Api-Key": publishableKey,
         Authorization: `Bearer ${token}`,
+        // As the SDK sends it, so Spree limits each shopper on their own
+        // address rather than the storefront server's.
+        ...(buyerIp ? { "X-Spree-Buyer-Ip": buyerIp } : {}),
       },
       cache: "no-store",
     });

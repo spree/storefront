@@ -224,6 +224,59 @@ RUBY
 # The channel is immutable after creation ("Channel cannot be changed after the
 # key is created"), so an existing E2E key bound to the wrong channel is revoked
 # and replaced rather than updated.
+# A placed order can't be made through checkout without Stripe, so the
+# paperwork spec gets one written directly, built the way Spree's own
+# factories build a completed order. Each run resets what the spec adds: the
+# invoice request and the buyer's uploads (Spree allows 20 per order).
+echo "==> Creating a customer with a placed order, a receipt and a document"
+docker compose exec -T web bin/rails runner - <<'RUBY'
+store = Spree::Store.default
+email = 'e2e-paperwork@example.com'
+customer = Spree.customer_class.find_or_initialize_by(email: email)
+customer.assign_attributes(password: 'spree123!', password_confirmation: 'spree123!', first_name: 'Paula', last_name: 'Paperwork')
+customer.save!
+
+order = store.orders.find_by(number: 'R-E2E-PAPERWORK')
+if order.nil?
+  address = Spree::Address.create!(
+    first_name: 'Paula', last_name: 'Paperwork', address1: '7 Ledger Lane', city: 'New York',
+    postal_code: '10001', phone: '555-555-0199', country_code: 'US', state_code: 'NY', owner: customer
+  )
+  order = Spree::Order.create!(
+    store: store, customer: customer, email: email, currency: 'USD', locale: 'en',
+    number: 'R-E2E-PAPERWORK', bill_address: address, ship_address: address
+  )
+  variant = store.products.find_by!(slug: 'e2e-first-party-mug').default_variant
+  Spree::LineItem.create!(order: order, variant: variant, quantity: 1, price: 12, currency: 'USD')
+  order.line_items.reload
+  order.recalculate_totals!
+  order.update_columns(completed_at: Time.current, status: 'placed')
+end
+
+order.invoice_requests.destroy_all
+order.invoices.where(kind: 'invoice').find_each(&:destroy!)
+order.order_documents.where(uploaded_by_customer: true).destroy_all
+
+pdf = "%PDF-1.4\n%e2e\n%%EOF\n"
+issuer = Spree::Invoice.issuer_for(order) ||
+         Spree::BusinessEntity.find_by(store: store) ||
+         Spree::BusinessEntity.create!(store: store, name: 'E2E Trading Inc')
+unless order.invoices.exists?(kind: 'receipt')
+  receipt = Spree::Invoice.new(
+    order: order, store: store, issuer: issuer, kind: 'receipt', source: 'uploaded',
+    number: 'E2E-RCPT-1', issued_on: Date.current, currency: 'USD', total: order.total
+  )
+  receipt.file.attach(io: StringIO.new(pdf), filename: 'E2E-RCPT-1.pdf', content_type: 'application/pdf')
+  receipt.save!
+end
+unless order.order_documents.exists?(label: 'E2E Packing slip')
+  document = Spree::OrderDocument.new(order: order, store: store, label: 'E2E Packing slip', customer_visible: true)
+  document.file.attach(io: StringIO.new(pdf), filename: 'packing-slip.pdf', content_type: 'application/pdf')
+  document.save!
+end
+puts "OK: #{order.number} (#{order.invoices.count} invoices, #{order.order_documents.count} documents)"
+RUBY
+
 echo "==> Creating publishable API key bound to a public channel"
 api_key_output=$(docker compose exec -T web bin/rails runner - <<'RUBY'
 store = Spree::Store.default
