@@ -870,9 +870,8 @@ function CheckoutPageContentInner({
         )
         .flatMap(([, messages]) => messages);
       if (unplaced.length > 0) {
-        // The banner sits above every section, so bring it into view.
+        // The banner scrolls itself into view when it is set.
         setError(unplaced.join(" "));
-        window.scrollTo({ top: 0, behavior: "smooth" });
       } else {
         scrollToSection(Object.keys(errorsBySection)[0]);
       }
