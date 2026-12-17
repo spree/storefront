@@ -132,6 +132,12 @@ function deliveryFingerprint(cart: Cart | null): string {
     .join(",");
 }
 
+interface AddressSaveData {
+  email: string;
+  shipping_address?: CartAddressParams;
+  shipping_address_id?: string;
+}
+
 interface CheckoutPageContentProps {
   cartId: string;
   urlCountry: RouteCountry;
@@ -256,10 +262,17 @@ function CheckoutPageContentInner({
   // What was on screen when Place Order was pressed. Taken on pointerdown,
   // which fires before the address block's blur save can re-render the cart.
   const shownCartRef = useRef<Cart | null>(null);
-  // The latest address save, resolving to its error if it failed. Kept until
-  // the next save replaces it, so a failure that settles before the buyer
-  // releases Place Order still stops the order.
-  const lastAddressSaveRef = useRef<Promise<{ error?: string }> | null>(null);
+  // The latest address save and what it sent, resolving to its error if it
+  // failed. Kept until the next save replaces it, so a failure that settles
+  // before the buyer releases Place Order still stops the order, and Place
+  // Order can try the same address again.
+  const lastAddressSaveRef = useRef<{
+    data: AddressSaveData;
+    result: Promise<{ error?: string }>;
+  } | null>(null);
+  // Set while Place Order runs, so a second press during its waits does not
+  // start a second payment.
+  const placingOrderRef = useRef(false);
 
   // Handle code application (discount code or gift card — single input field)
   const handleApplyCode = useCallback(async (code: string) => {
@@ -483,11 +496,7 @@ function CheckoutPageContentInner({
   // Handle auto-save (address + email on blur). Resolves with the error when
   // the cart refused the address, which then still holds the one before it.
   const handleAutoSave = useCallback(
-    async (addressData: {
-      email: string;
-      shipping_address?: CartAddressParams;
-      shipping_address_id?: string;
-    }): Promise<{ error?: string }> => {
+    async (addressData: AddressSaveData): Promise<{ error?: string }> => {
       const currentOrder = cartRef.current;
       if (!currentOrder) return {};
 
@@ -535,7 +544,7 @@ function CheckoutPageContentInner({
         }
       })();
 
-      lastAddressSaveRef.current = save;
+      lastAddressSaveRef.current = { data: addressData, result: save };
       return save;
     },
     [startKlaviyoCheckout],
@@ -816,9 +825,20 @@ function CheckoutPageContentInner({
 
   // Validate and pay — single "Pay now" action
   const validateAndPay = async () => {
-    if (!cart) return;
-    const shownCart = shownCartRef.current ?? cart;
+    const shownCart = shownCartRef.current;
     shownCartRef.current = null;
+    if (placingOrderRef.current) return;
+    placingOrderRef.current = true;
+    try {
+      await placeOrder(shownCart);
+    } finally {
+      placingOrderRef.current = false;
+    }
+  };
+
+  const placeOrder = async (pressedOnCart: Cart | null) => {
+    if (!cart) return;
+    const shownCart = pressedOnCart ?? cart;
 
     setSectionErrors({});
     setOrderFieldErrors({});
@@ -836,13 +856,20 @@ function CheckoutPageContentInner({
 
     // The press may have started an address save by moving focus out of the
     // address block. Wait for it rather than count on Next.js running server
-    // actions one at a time, and stop if it failed: the cart still holds the
-    // old address. The error is shown again because it may have settled
-    // before this handler cleared the banner.
-    const addressSave = await lastAddressSaveRef.current;
-    if (addressSave?.error) {
-      setError(addressSave.error);
-      return;
+    // actions one at a time. A failed save, this one or an earlier one, is
+    // tried once more, and Place Order stops if it fails again: the cart
+    // still holds the old address. The error is set again because the first
+    // failure may have settled before this handler cleared the banner.
+    const lastSave = lastAddressSaveRef.current;
+    if (lastSave && (await lastSave.result).error) {
+      const retry =
+        lastAddressSaveRef.current === lastSave
+          ? await handleAutoSave(lastSave.data)
+          : await lastAddressSaveRef.current?.result;
+      if (retry?.error) {
+        setError(retry.error);
+        return;
+      }
     }
 
     // The typed reference may not have reached the cart yet, so write it
@@ -904,7 +931,15 @@ function CheckoutPageContentInner({
       (req) => !isPaymentRequirement(req),
     );
 
-    if (prePaymentReqs.length > 0) {
+    // Pressing Place Order moves focus out of the address block, which saves
+    // the address and has the server pick a delivery the buyer has not seen.
+    // Reported with any other unmet requirement: the cart set below becomes
+    // what the next press compares against, so this press is the only one
+    // that can tell.
+    const deliveryChanged =
+      deliveryFingerprint(freshOrder) !== deliveryFingerprint(shownCart);
+
+    if (prePaymentReqs.length > 0 || deliveryChanged) {
       const errorsBySection: Record<string, string[]> = {};
       const errorsByOrderField: Record<string, string[]> = {};
       const orderFieldKeys = new Set(
@@ -949,6 +984,13 @@ function CheckoutPageContentInner({
         errorsBySection[sectionId].push(req.message);
       }
 
+      if (deliveryChanged) {
+        errorsBySection.shipping = [
+          t("chooseDeliveryMethod"),
+          ...(errorsBySection.shipping ?? []),
+        ];
+      }
+
       setSectionErrors(errorsBySection);
       setOrderFieldErrors(errorsByOrderField);
 
@@ -964,18 +1006,14 @@ function CheckoutPageContentInner({
       if (unplaced.length > 0) {
         // The banner scrolls itself into view when it is set.
         setError(unplaced.join(" "));
-      } else {
+      }
+      if (deliveryChanged) {
+        // Focuses the selected delivery once the fresh options render.
+        setErrorSection("shipping");
+      } else if (unplaced.length === 0) {
         scrollToSection(Object.keys(errorsBySection)[0]);
       }
 
-      return;
-    }
-
-    // Pressing Place Order moves focus out of the address block, which saves
-    // the address and has the server pick a delivery the buyer has not seen.
-    if (deliveryFingerprint(freshOrder) !== deliveryFingerprint(shownCart)) {
-      setSectionErrors({ shipping: [t("chooseDeliveryMethod")] });
-      setErrorSection("shipping");
       return;
     }
 

@@ -95,7 +95,10 @@ const mockGetCheckoutOrder = vi.mocked(getCheckoutOrder);
 const mockUpdateOrderAddresses = vi.mocked(updateOrderAddresses);
 type SaveResult = Awaited<ReturnType<typeof updateOrderAddresses>>;
 
-function buildCart(fulfillments: unknown[]): Cart {
+function buildCart(
+  fulfillments: unknown[],
+  extraRequirements: unknown[] = [],
+): Cart {
   return {
     id: "cart_1",
     email: "buyer@example.com",
@@ -110,6 +113,7 @@ function buildCart(fulfillments: unknown[]): Cart {
         code: "payment_required",
         message: "Add a payment method",
       },
+      ...extraRequirements,
     ],
     fulfillments,
   } as unknown as Cart;
@@ -245,6 +249,67 @@ describe("CheckoutPageContent Place Order delivery", () => {
     expect(submitPayment).not.toHaveBeenCalled();
     expect(mockGetCheckoutOrder).not.toHaveBeenCalled();
     expect(screen.getByText("Postal code is invalid")).toBeInTheDocument();
+  });
+
+  it("tries a failed address save again on a later press and pays once it saves", async () => {
+    renderCheckout(buildCart([standard]));
+    mockUpdateOrderAddresses
+      .mockResolvedValueOnce({
+        success: false,
+        error: "Network down",
+      } as SaveResult)
+      .mockResolvedValueOnce({ success: true, cart: buildCart([standard]) });
+    mockGetCheckoutOrder.mockResolvedValue(buildCart([standard]));
+
+    await act(async () => {
+      fireEvent.blur(screen.getByLabelText("address"));
+    });
+    expect(screen.getByText("Network down")).toBeInTheDocument();
+
+    await pressPlaceOrder();
+
+    expect(mockUpdateOrderAddresses).toHaveBeenCalledTimes(2);
+    expect(submitPayment).toHaveBeenCalledOnce();
+    expect(screen.queryByText("Network down")).not.toBeInTheDocument();
+  });
+
+  it("pays once when Place Order is pressed again while the address save is still running", async () => {
+    renderCheckout(buildCart([standard]));
+    let resolveSave: (result: SaveResult) => void = () => {};
+    mockUpdateOrderAddresses.mockReturnValue(
+      new Promise<SaveResult>((resolve) => {
+        resolveSave = resolve;
+      }),
+    );
+    mockGetCheckoutOrder.mockResolvedValue(buildCart([standard]));
+
+    await pressPlaceOrder({ leavingAddress: true });
+    await pressPlaceOrder();
+    await act(async () => {
+      resolveSave({ success: true, cart: buildCart([standard]) });
+    });
+
+    expect(submitPayment).toHaveBeenCalledOnce();
+  });
+
+  it("points at a changed delivery alongside another unmet requirement", async () => {
+    renderCheckout(buildCart([]));
+    const unmet = {
+      step: "cart",
+      field: "items",
+      code: "cart_invalid",
+      message: "An item is out of stock",
+    };
+    mockGetCheckoutOrder.mockResolvedValue(buildCart([standard], [unmet]));
+
+    await pressPlaceOrder();
+
+    expect(submitPayment).not.toHaveBeenCalled();
+    expect(screen.getByText("chooseDeliveryMethod")).toBeInTheDocument();
+    expect(screen.getByText("An item is out of stock")).toBeInTheDocument();
+    expect(document.activeElement?.closest("label")).toHaveTextContent(
+      "Standard",
+    );
   });
 
   it("pays when the delivery on screen is the one the server holds", async () => {
