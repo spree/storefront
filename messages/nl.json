@@ -245,6 +245,7 @@
     "shippingMethod": "Verzendmethode",
     "loadingShippingOptions": "Verzendopties laden…",
     "enterShippingAddressForMethods": "Voer je verzendadres in om de beschikbare verzendmethoden te zien.",
+    "chooseDeliveryMethod": "Kies een verzendmethode en plaats je bestelling daarna opnieuw.",
     "shipmentOf": "Zending {current} van {total}",
     "shipsFrom": "Verzonden vanaf {location}",
     "phone": "Telefoon: {phone}",
