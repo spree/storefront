@@ -225,6 +225,21 @@ export function PaymentSection({
   // hands the parent the cart Spree answered with.
   const onCartChangeRef = useRef(onCartChange);
   onCartChangeRef.current = onCartChange;
+  // The cart on screen. A session request reads the cart back after it
+  // answers, and another change (a shipping rate, a gift card) can land in
+  // the meantime; the older read must not overwrite it.
+  const cartRef = useRef(cart);
+  useLayoutEffect(() => {
+    cartRef.current = cart;
+  }, [cart]);
+  const adoptSessionCart = useCallback(
+    (next: Cart | null | undefined, cartAtRequest: Cart): void => {
+      if (next && cartRef.current === cartAtRequest) {
+        onCartChangeRef.current?.(next);
+      }
+    },
+    [],
+  );
 
   // Notify parent when session method changes (for button text)
   const onSessionMethodChangeRef = useRef(onSessionMethodChange);
@@ -351,6 +366,7 @@ export function PaymentSection({
 
         // A new session defaults to the amount due when it is created.
         const requestedAmount = amountDueRef.current;
+        const cartAtRequest = cartRef.current;
         const result = await createCheckoutPaymentSession(
           cart.id,
           method.id,
@@ -359,9 +375,7 @@ export function PaymentSection({
 
         if (requestId !== sessionRequestIdRef.current) return;
 
-        if (result.success && result.cart) {
-          onCartChangeRef.current?.(result.cart);
-        }
+        if (result.success) adoptSessionCart(result.cart, cartAtRequest);
         if (result.success && result.session) {
           const extData = result.session.external_data;
           if (extData && Object.keys(extData).length > 0) {
@@ -393,7 +407,7 @@ export function PaymentSection({
         }
       }
     },
-    [adoptSessionId, cart.id, t],
+    [adoptSessionCart, adoptSessionId, cart.id, t],
   );
 
   // Track the cart total so we can recreate the session when it changes
@@ -483,6 +497,7 @@ export function PaymentSection({
         // reach the provider out of order, and the older one would patch a
         // PayPal order back to its amount after the newer one was checked.
         if (syncRequestId !== sessionRequestIdRef.current) return false;
+        const cartAtRequest = cartRef.current;
         try {
           // What a new session defaults to: the total less store credit.
           const result = await updateCheckoutPaymentSession(
@@ -494,7 +509,7 @@ export function PaymentSection({
           if (!result.success || !result.session) {
             throw new Error("session update rejected");
           }
-          if (result.cart) onCartChangeRef.current?.(result.cart);
+          adoptSessionCart(result.cart, cartAtRequest);
           // Providers that can't update in place hand back fresh identifiers;
           // adopting them remounts the form (the `key` changes), which is the
           // unavoidable case. Identical data keeps the mounted form untouched.
@@ -541,7 +556,7 @@ export function PaymentSection({
       });
       amountSyncRef.current = syncing;
     },
-    [adoptSessionId, cart.id, createSession],
+    [adoptSessionCart, adoptSessionId, cart.id, createSession],
   );
 
   // When the cart total changes, sync the live payment session with the
@@ -1449,6 +1464,14 @@ export function PaymentSection({
                       <p className="text-sm text-gray-500">
                         {t("manualPaymentInfo")}
                       </p>
+                      {gatewayError && (
+                        <div className="mt-3 rounded-sm border border-red-300 bg-red-50 px-4 py-3">
+                          <p className="text-sm text-red-700 flex items-center gap-2">
+                            <CircleAlert className="h-4 w-4 flex-shrink-0" />
+                            {gatewayError}
+                          </p>
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>

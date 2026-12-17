@@ -1288,4 +1288,52 @@ describe("PaymentSection with a direct payment method", () => {
     await waitFor(() => expect(onCartChange).toHaveBeenCalledWith(feeCart));
     expect(createDirectPayment).not.toHaveBeenCalled();
   });
+
+  it("keeps a newer cart when a session's read-back lands after it", async () => {
+    let resolveSession: (value: unknown) => void = () => {};
+    createCheckoutPaymentSession.mockReturnValue(
+      new Promise((resolve) => {
+        resolveSession = resolve;
+      }),
+    );
+    const startCart = {
+      ...codCart,
+      payment_methods: [stripeMethod],
+    } as unknown as Cart;
+    const onCartChange = vi.fn();
+    const props = {
+      countries: [],
+      isAuthenticated: false,
+      fetchStates: vi.fn().mockResolvedValue([]),
+      onUpdateBillingAddress: vi.fn().mockResolvedValue(startCart),
+      onPaymentComplete: vi.fn().mockResolvedValue(true),
+      onCartChange,
+      processing: false,
+      setProcessing: vi.fn(),
+    };
+    const { rerender } = render(<PaymentSection cart={startCart} {...props} />);
+    await waitFor(() =>
+      expect(createCheckoutPaymentSession).toHaveBeenCalled(),
+    );
+
+    // A shipping rate saved meanwhile hands the section a newer cart.
+    const newerCart = { ...startCart } as Cart;
+    rerender(<PaymentSection cart={newerCart} {...props} />);
+    await act(async () => {
+      resolveSession({ ...stripeSession, cart: feeCart });
+    });
+
+    expect(onCartChange).not.toHaveBeenCalled();
+  });
+
+  it("shows why a direct payment could not go through", async () => {
+    createDirectPayment.mockResolvedValue({ success: true, cart: null });
+    const { ref } = renderDirect(codCart);
+
+    await act(async () => {
+      await ref.current?.submit();
+    });
+
+    expect(screen.getByText("paymentError")).toBeInTheDocument();
+  });
 });
