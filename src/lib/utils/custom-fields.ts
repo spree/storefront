@@ -1,9 +1,5 @@
-import type { Cart } from "@spree/sdk";
-import type {
-  CustomFieldDefinition,
-  CustomFieldType,
-  CustomFieldValue,
-} from "@/types/custom-fields";
+import type { Cart, CustomFieldDefinition } from "@spree/sdk";
+import type { CustomFieldType, CustomFieldValue } from "@/types/custom-fields";
 
 /** The code of a requirement for a required custom field the cart has no value for. */
 export const CUSTOM_FIELD_REQUIRED = "custom_field_required";

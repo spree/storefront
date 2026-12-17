@@ -1,4 +1,6 @@
-"use client";
+import type { CustomFieldDefinition } from "@spree/sdk";
+
+("use client");
 
 import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -28,11 +30,7 @@ import {
   toDateTimeLocal,
   valueSignature,
 } from "@/lib/utils/custom-fields";
-import type {
-  CustomFieldDefinition,
-  CustomFieldEntry,
-  CustomFieldValue,
-} from "@/types/custom-fields";
+import type { CustomFieldEntry, CustomFieldValue } from "@/types/custom-fields";
 
 // What a field's saved value reads as after a write whose outcome is unknown:
 // it matches no value, so the next save sends that field again.

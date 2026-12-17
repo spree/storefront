@@ -4,12 +4,10 @@ import type {
   Cart,
   CartAddressParams,
   CurrencyCode,
-  CustomField,
+  CustomFieldDefinition,
   LocaleCode,
   Order,
   OrderGroup,
-  PaginatedResponse,
-  UpdateCartParams,
 } from "@spree/sdk";
 import { SpreeError } from "@spree/sdk";
 import { updateTag } from "next/cache";
@@ -26,7 +24,6 @@ import {
 import { isFillableField, toFieldValue } from "@/lib/utils/custom-fields";
 import type {
   CheckoutOrderFields,
-  CustomFieldDefinition,
   CustomFieldEntry,
 } from "@/types/custom-fields";
 import { getCart } from "./cart";
@@ -224,12 +221,10 @@ export async function getCheckoutOrderFields(
     const all: CustomFieldDefinition[] = [];
     // Every page, so a required field past the first is still asked for.
     for (let page = 1; ; page++) {
-      const response = await client.request<
-        PaginatedResponse<CustomFieldDefinition>
-      >("GET", "/custom_field_definitions", {
-        ...localeOptions,
-        params: { "q[resource_type_eq]": "order", limit: 100, page },
-      });
+      const response = await client.customFieldDefinitions.list(
+        { resource_type_eq: "order", limit: 100, page },
+        localeOptions,
+      );
       all.push(...response.data);
       if (response.data.length === 0 || page >= (response.meta?.pages ?? 1))
         break;
@@ -241,10 +236,11 @@ export async function getCheckoutOrderFields(
     }
 
     // The cart is read again only for a store that asks, since its values
-    // come with it only on request.
+    // come with it only on request. `carts.get` takes no `expand` in SDK
+    // 6.1.1, so this read goes through `client.request`.
     const options = await getCartOptions(surface);
     const id = await requireCartId(surface);
-    const cart = await client.request<{ custom_fields?: CustomField[] }>(
+    const cart = await client.request<Pick<Cart, "custom_fields">>(
       "GET",
       `/carts/${id}`,
       { ...options, params: { expand: "custom_fields" } },
@@ -289,13 +285,9 @@ export async function updateCartCustomFields(
     const surface = await resolveSurfaceForCart(cartId);
     const options = await getCartOptions(surface);
     const id = await requireCartId(surface);
-    // `custom_fields` is on UpdateCartParams from the next SDK minor.
-    const params: UpdateCartParams & { custom_fields: CustomFieldEntry[] } = {
-      custom_fields: entries,
-    };
     const cart = await getClientForSurface(surface).carts.update(
       id,
-      params,
+      { custom_fields: entries },
       options,
     );
     updateTag(checkoutTag(surface));
