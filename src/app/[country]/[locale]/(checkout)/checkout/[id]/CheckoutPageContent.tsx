@@ -264,8 +264,8 @@ function CheckoutPageContentInner({
   const shownCartRef = useRef<Cart | null>(null);
   // The latest address save and what it sent, resolving to its error if it
   // failed. Kept until the next save replaces it, so a failure that settles
-  // before the buyer releases Place Order still stops the order, and Place
-  // Order can try the same address again.
+  // before the buyer releases Place Order is still seen, and Place Order can
+  // send a refused typed address again.
   const lastAddressSaveRef = useRef<{
     data: AddressSaveData;
     result: Promise<{ error?: string }>;
@@ -855,18 +855,24 @@ function CheckoutPageContentInner({
     }
 
     // The press may have started an address save by moving focus out of the
-    // address block. Wait for it rather than count on Next.js running server
-    // actions one at a time. A failed save, this one or an earlier one, is
-    // tried once more, and Place Order stops if it fails again: the cart
-    // still holds the old address. The error is set again because the first
-    // failure may have settled before this handler cleared the banner.
-    const lastSave = lastAddressSaveRef.current;
-    if (lastSave && (await lastSave.result).error) {
-      const retry =
-        lastAddressSaveRef.current === lastSave
-          ? await handleAutoSave(lastSave.data)
-          : await lastAddressSaveRef.current?.result;
-      if (retry?.error) {
+    // address block. Wait for it, and for any save that replaced it, rather
+    // than count on Next.js running server actions one at a time.
+    let lastSave = lastAddressSaveRef.current;
+    let lastResult: { error?: string } = {};
+    while (lastSave) {
+      lastResult = await lastSave.result;
+      if (lastAddressSaveRef.current === lastSave) break;
+      lastSave = lastAddressSaveRef.current;
+    }
+    // A refused saved-address choice is put back by the address block to the
+    // address the cart holds, so the two agree and nothing is left to send. A
+    // refused typed address stays in the form, so it is sent once more, and
+    // Place Order stops if it fails again: the cart still holds the old
+    // address. The error is set again because the first failure may have
+    // settled before this handler cleared the banner.
+    if (lastSave && lastResult.error && !lastSave.data.shipping_address_id) {
+      const retry = await handleAutoSave(lastSave.data);
+      if (retry.error) {
         setError(retry.error);
         return;
       }
