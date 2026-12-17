@@ -97,6 +97,7 @@ interface PaymentSectionProps {
   }) => Promise<Cart | null>;
   /** Resolves true once the order is placed, false when completion failed. */
   onPaymentComplete: (result: PaymentCompleteResult) => Promise<boolean>;
+  /** Receives the cart re-priced by a payment change, e.g. with a method's fee. */
   onCartChange?: (cart: Cart) => void;
   processing: boolean;
   setProcessing: (processing: boolean) => void;
@@ -111,6 +112,22 @@ interface PaymentSectionProps {
 /** Whether billing starts out as "Same as shipping address" for this cart. */
 export function billingFollowsShipping(cart: Cart): boolean {
   return !cart.billing_address || !!cart.shipping_eq_billing_address;
+}
+
+/**
+ * Whether the cart already holds a payment for `methodId` that completion can
+ * still use, so Pay now doesn't create another. One for a different amount is
+ * replaced: Spree sets the amount before a fee the payment brings is added,
+ * and the total can move after (a gift card, say). Creating the replacement
+ * invalidates the old one.
+ */
+function hasOpenPayment(cart: Cart, methodId: string): boolean {
+  return (cart.payments ?? []).some(
+    (payment) =>
+      payment.payment_method_id === methodId &&
+      (payment.status === "checkout" || payment.status === "pending") &&
+      sameAmount(payment.amount, amountDueOf(cart)),
+  );
 }
 
 function amountDueOf(cart: Cart): string | null {
@@ -204,6 +221,11 @@ export function PaymentSection({
   const isSessionBased =
     !isZeroAmount && (selectedMethod?.session_required ?? false);
 
+  // Payment changes re-price the cart (a method can carry a fee), so each one
+  // hands the parent the cart Spree answered with.
+  const onCartChangeRef = useRef(onCartChange);
+  onCartChangeRef.current = onCartChange;
+
   // Notify parent when session method changes (for button text)
   const onSessionMethodChangeRef = useRef(onSessionMethodChange);
   onSessionMethodChangeRef.current = onSessionMethodChange;
@@ -248,7 +270,6 @@ export function PaymentSection({
   const allCardsRef = useRef<SpreeCreditCard[] | null>(null);
   // null = "add new payment method", string = gateway_payment_profile_id
   const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
-  const feeTotal = (cart as unknown as { fee_total?: string }).fee_total;
 
   // ── Payment gateway state (session-based) ───────────────────────────
   // Stores the raw external_data from the Spree PaymentSession.
@@ -338,10 +359,10 @@ export function PaymentSection({
 
         if (requestId !== sessionRequestIdRef.current) return;
 
+        if (result.success && result.cart) {
+          onCartChangeRef.current?.(result.cart);
+        }
         if (result.success && result.session) {
-          if (result.cart) {
-            onCartChange?.(result.cart);
-          }
           const extData = result.session.external_data;
           if (extData && Object.keys(extData).length > 0) {
             // Include external_id so gateway forms can access the
@@ -372,7 +393,7 @@ export function PaymentSection({
         }
       }
     },
-    [adoptSessionId, cart.id, onCartChange, t],
+    [adoptSessionId, cart.id, t],
   );
 
   // Track the cart total so we can recreate the session when it changes
@@ -439,35 +460,11 @@ export function PaymentSection({
     if (initRef.current) return;
     if (!selectedMethod) return;
     if (isZeroAmount) return;
-    if (!isSessionBased) {
-      initRef.current = true;
-      if (
-        selectedMethod.type === "Spree::PaymentMethod::DelhiveryCod" &&
-        parseFloat(feeTotal ?? "0") === 0
-      ) {
-        setLoading(true);
-        createDirectPayment(cart.id, selectedMethod.id)
-          .then((result) => {
-            if (result.success && result.cart) {
-              onCartChange?.(result.cart);
-            }
-          })
-          .finally(() => setLoading(false));
-      }
-      return;
-    }
+    if (!isSessionBased) return;
 
     initRef.current = true;
     initSessionWithSavedCards(selectedMethod);
-  }, [
-    selectedMethod,
-    isSessionBased,
-    initSessionWithSavedCards,
-    isZeroAmount,
-    cart.id,
-    feeTotal,
-    onCartChange,
-  ]);
+  }, [selectedMethod, isSessionBased, initSessionWithSavedCards, isZeroAmount]);
 
   // Moves the live session to `requestedAmount`, in place when the provider
   // allows it. A payment submit waits for the update through amountSyncRef.
@@ -497,9 +494,7 @@ export function PaymentSection({
           if (!result.success || !result.session) {
             throw new Error("session update rejected");
           }
-          if (result.cart) {
-            onCartChange?.(result.cart);
-          }
+          if (result.cart) onCartChangeRef.current?.(result.cart);
           // Providers that can't update in place hand back fresh identifiers;
           // adopting them remounts the form (the `key` changes), which is the
           // unavoidable case. Identical data keeps the mounted form untouched.
@@ -546,7 +541,7 @@ export function PaymentSection({
       });
       amountSyncRef.current = syncing;
     },
-    [adoptSessionId, cart.id, createSession, onCartChange],
+    [adoptSessionId, cart.id, createSession],
   );
 
   // When the cart total changes, sync the live payment session with the
@@ -636,14 +631,7 @@ export function PaymentSection({
       adoptSessionId(null);
       setGatewayError(null);
       gatewayHandleRef.current = null;
-      setLoading(true);
-      createDirectPayment(cart.id, newMethod.id)
-        .then((result) => {
-          if (result.success && result.cart) {
-            onCartChange?.(result.cart);
-          }
-        })
-        .finally(() => setLoading(false));
+      setLoading(false);
     }
   };
 
@@ -1034,19 +1022,34 @@ export function PaymentSection({
               return {};
             }
 
-            // Direct payment flow (Check, Cash on Delivery, etc.)
-            const paymentResult = await createDirectPayment(
-              cart.id,
-              selectedMethod.id,
-            );
-            if (!paymentResult.success) {
-              const msg = paymentResult.error || t("failedToCreatePayment");
-              setGatewayError(msg);
-              setProcessing(false);
-              return { error: msg };
-            }
-            if (paymentResult.cart) {
-              onCartChange?.(paymentResult.cart);
+            // Direct payment flow (Check, Cash on Delivery, etc.). The payment
+            // is created here rather than on selection: the Store API cannot
+            // remove one, so a payment made for a method the buyer then left
+            // would keep its fee on the cart. A press that stopped for that
+            // fee left its payment behind, and the next press reuses it.
+            if (!hasOpenPayment(updatedCart, selectedMethod.id)) {
+              const paymentResult = await createDirectPayment(
+                cart.id,
+                selectedMethod.id,
+              );
+              if (!paymentResult.success) {
+                const msg = paymentResult.error || t("failedToCreatePayment");
+                setGatewayError(msg);
+                setProcessing(false);
+                return { error: msg };
+              }
+              // A fee the new payment added was never on screen. Without the
+              // re-read cart that can't be ruled out, so don't place the order.
+              if (!paymentResult.cart) {
+                const msg = t("paymentError");
+                setGatewayError(msg);
+                setProcessing(false);
+                return { error: msg };
+              }
+              onCartChangeRef.current?.(paymentResult.cart);
+              if (!sameAmount(amountDueOf(paymentResult.cart), rawAmountDue)) {
+                return stopForNewTotal();
+              }
             }
 
             await onPaymentComplete({ type: "direct" });
@@ -1074,7 +1077,6 @@ export function PaymentSection({
       syncSessionAmount,
       stopForNewTotal,
       onPaymentComplete,
-      onCartChange,
       cart.id,
       setProcessing,
       t,

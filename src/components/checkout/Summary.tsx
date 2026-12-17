@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { ProductImage } from "@/components/ui/product-image";
 import { useFormatMoney } from "@/hooks/useFormatMoney";
 import { lineItemAmount } from "@/lib/utils/price";
+import { summaryLines } from "@/lib/utils/purchase";
 
 interface SummaryProps {
   cart: Cart;
@@ -16,6 +17,7 @@ export function Summary({ cart }: SummaryProps) {
   const formatMoney = useFormatMoney();
   const items = cart.items || [];
   const hasShipping = (cart.fulfillments?.length ?? 0) > 0;
+  const { fees } = summaryLines(cart);
 
   return (
     <div>
@@ -77,10 +79,15 @@ export function Summary({ cart }: SummaryProps) {
           )}
         </div>
 
-        {(cart.fees ?? []).map((fee) => (
-          <div key={fee.id} className="flex justify-between text-sm">
-            <span className="text-gray-700">{fee.label}</span>
-            <span className="text-gray-900">{fee.display_amount}</span>
+        {fees.map((line) => (
+          <div
+            key={`fee-${line.label}`}
+            className="flex justify-between text-sm"
+          >
+            <span className="text-gray-700">{line.label}</span>
+            <span className="text-gray-900">
+              {formatMoney(line.amount, cart.currency)}
+            </span>
           </div>
         ))}
 

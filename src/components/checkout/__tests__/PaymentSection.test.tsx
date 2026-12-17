@@ -72,7 +72,9 @@ vi.mock("@/lib/data/credit-cards", () => ({
 const createCheckoutPaymentSession = vi.fn();
 const updateCheckoutPaymentSession = vi.fn();
 const getCheckoutPaymentSession = vi.fn();
-const createDirectPayment = vi.fn();
+const createDirectPayment = vi.fn(
+  async (..._args: unknown[]): Promise<unknown> => ({ success: true }),
+);
 vi.mock("@/lib/data/payment", () => ({
   createCheckoutPaymentSession: (...args: unknown[]) =>
     createCheckoutPaymentSession(...args),
@@ -201,6 +203,7 @@ describe("PaymentSection", () => {
     createCheckoutPaymentSession.mockReset();
     updateCheckoutPaymentSession.mockReset();
     getCheckoutPaymentSession.mockReset();
+    createDirectPayment.mockReset();
   });
 
   it("keeps the Adyen session when a slow Stripe saved-card load resolves after switching to Adyen", async () => {
@@ -1114,5 +1117,175 @@ describe("PaymentSection billing follows shipping", () => {
         shipping_eq_billing_address: false,
       } as unknown as Cart),
     ).toBe(false);
+  });
+});
+
+describe("PaymentSection with a direct payment method", () => {
+  const codMethod = {
+    id: "pm_cod",
+    name: "Cash on delivery",
+    type: "cash_on_delivery",
+    session_required: false,
+  } as unknown as PaymentMethod;
+  const codCart = {
+    ...cart,
+    payment_methods: [codMethod, stripeMethod],
+    payments: [],
+  } as unknown as Cart;
+  // What Spree answers once the payment exists: the method's fee is in.
+  const feeCart = {
+    ...codCart,
+    total: "12.00",
+    amount_due: "12.00",
+    payments: [
+      {
+        id: "pay_1",
+        payment_method_id: "pm_cod",
+        status: "checkout",
+        amount: "12.00",
+      },
+    ],
+  } as unknown as Cart;
+
+  beforeEach(() => {
+    createDirectPayment.mockReset();
+    createCheckoutPaymentSession.mockReset();
+    getCreditCards.mockReset();
+    getCreditCards.mockResolvedValue({ data: [] });
+  });
+
+  function renderDirect(
+    currentCart: Cart,
+    handlers: {
+      onUpdateBillingAddress?: () => Promise<Cart | null>;
+      onPaymentComplete?: () => Promise<boolean>;
+    } = {},
+  ) {
+    const ref = createRef<PaymentSectionHandle>();
+    const onCartChange = vi.fn();
+    const onPaymentComplete =
+      handlers.onPaymentComplete ?? vi.fn().mockResolvedValue(true);
+    render(
+      <PaymentSection
+        ref={ref}
+        cart={currentCart}
+        countries={[]}
+        isAuthenticated
+        fetchStates={vi.fn().mockResolvedValue([])}
+        onUpdateBillingAddress={
+          handlers.onUpdateBillingAddress ??
+          vi.fn().mockResolvedValue(currentCart)
+        }
+        onPaymentComplete={onPaymentComplete}
+        onCartChange={onCartChange}
+        processing={false}
+        setProcessing={vi.fn()}
+      />,
+    );
+    return { ref, onCartChange, onPaymentComplete };
+  }
+
+  it("creates no payment until Pay now, on mount or when a direct method is picked", async () => {
+    createCheckoutPaymentSession.mockResolvedValue(stripeSession);
+    renderDirect({
+      ...codCart,
+      payment_methods: [stripeMethod, codMethod],
+    } as unknown as Cart);
+    await waitFor(() =>
+      expect(createCheckoutPaymentSession).toHaveBeenCalled(),
+    );
+
+    fireEvent.click(screen.getByRole("radio", { name: "Cash on delivery" }));
+    await act(async () => {});
+
+    expect(createDirectPayment).not.toHaveBeenCalled();
+  });
+
+  it("places the order when the payment created at Pay now leaves the total as shown", async () => {
+    createDirectPayment.mockResolvedValue({
+      success: true,
+      cart: { ...codCart, payments: feeCart.payments },
+    });
+    const { ref, onPaymentComplete } = renderDirect(codCart);
+
+    let result: { error?: string } | undefined;
+    await act(async () => {
+      result = await ref.current?.submit();
+    });
+
+    expect(result).toEqual({});
+    expect(createDirectPayment).toHaveBeenCalledWith("cart_1", "pm_cod");
+    expect(onPaymentComplete).toHaveBeenCalledWith({ type: "direct" });
+  });
+
+  it("stops to show the fee the payment created at Pay now adds", async () => {
+    createDirectPayment.mockResolvedValue({ success: true, cart: feeCart });
+    const { ref, onCartChange, onPaymentComplete } = renderDirect(codCart);
+
+    let result: { error?: string } | undefined;
+    await act(async () => {
+      result = await ref.current?.submit();
+    });
+
+    expect(result).toEqual({ error: "totalChanged" });
+    expect(onCartChange).toHaveBeenCalledWith(feeCart);
+    expect(onPaymentComplete).not.toHaveBeenCalled();
+  });
+
+  it("reuses the payment a stopped Pay now left, so the next press places the order", async () => {
+    const { ref, onPaymentComplete } = renderDirect(feeCart);
+
+    let result: { error?: string } | undefined;
+    await act(async () => {
+      result = await ref.current?.submit();
+    });
+
+    expect(result).toEqual({});
+    expect(createDirectPayment).not.toHaveBeenCalled();
+    expect(onPaymentComplete).toHaveBeenCalledWith({ type: "direct" });
+  });
+
+  it("replaces a payment whose amount no longer matches the amount due", async () => {
+    const shortCart = {
+      ...feeCart,
+      payments: [{ ...feeCart.payments[0], amount: "10.00" }],
+    } as unknown as Cart;
+    createDirectPayment.mockResolvedValue({ success: true, cart: feeCart });
+    const { ref, onPaymentComplete } = renderDirect(shortCart);
+
+    await act(async () => {
+      await ref.current?.submit();
+    });
+
+    expect(createDirectPayment).toHaveBeenCalledTimes(1);
+    expect(onPaymentComplete).toHaveBeenCalledWith({ type: "direct" });
+  });
+
+  it("does not place the order when the cart can't be read back after creating the payment", async () => {
+    createDirectPayment.mockResolvedValue({ success: true, cart: null });
+    const { ref, onPaymentComplete } = renderDirect(codCart);
+
+    let result: { error?: string } | undefined;
+    await act(async () => {
+      result = await ref.current?.submit();
+    });
+
+    expect(result).toEqual({ error: "paymentError" });
+    expect(onPaymentComplete).not.toHaveBeenCalled();
+  });
+
+  it("passes on the cart a new payment session answers with", async () => {
+    createCheckoutPaymentSession.mockResolvedValue({
+      ...stripeSession,
+      cart: feeCart,
+    });
+
+    const { onCartChange } = renderDirect({
+      ...codCart,
+      payment_methods: [stripeMethod],
+    } as unknown as Cart);
+
+    await waitFor(() => expect(onCartChange).toHaveBeenCalledWith(feeCart));
+    expect(createDirectPayment).not.toHaveBeenCalled();
   });
 });
