@@ -6,6 +6,50 @@ Instructions for coding agents working on this storefront. This is the only agen
 
 This is a headless e-commerce storefront built with Next.js 16 and React 19. It talks to a [Spree Commerce](https://spreecommerce.org) 6 backend through the Store API v3, using `@spree/sdk`.
 
+## Commands
+
+```bash
+pnpm dev                  # dev server on http://localhost:3001 (see "Working in parallel" for another port)
+pnpm build                # production build
+pnpm run check            # Biome lint and format check (CI's Lint)
+pnpm run typecheck        # tsc --noEmit (CI's Type Check)
+pnpm test                 # every unit test (Vitest)
+pnpm test:changed         # unit tests affected by this branch's changes vs origin/main
+pnpm run check:locales    # every messages/*.json has the same keys as en.json
+pnpm e2e:up               # start the Docker Spree backend and write .env.e2e
+pnpm test:e2e             # Playwright specs in e2e/ (needs e2e:up)
+pnpm e2e:down             # stop the backend and delete its data
+```
+
+## Git
+
+- Never commit to `main`. Branches start with `feat/`, `fix/` or `chore/`.
+- Titles use plain past-tense verbs (Added, Removed, Changed). Bug fixes start with `Fix: `, e.g. "Fix: Stopped reporting errors from scripts Safari injects into the page". Bodies are three or four sentences on what and why.
+- No co-author or "generated with" trailers.
+- Open every pull request with `/open-pr` (code review, security review, open, then `/autofix-pr` to watch CI and reviews). A hook blocks a bare `gh pr create` until both reviews have run on `HEAD` and it is pushed.
+- Pull request descriptions are public: no credentials, personal data or local URLs. Keep them short; bullets for larger changes.
+- Fix every real finding a reviewer reports — person or bot — in the same pull request, including bugs the change did not introduce. "It predates this change" and "it belongs in a follow-up" are not reasons to leave one. Skip a finding only when it is wrong, and say why on its thread.
+
+Checks run for you. Claude Code formats each file it edits with Biome and runs Biome and `typecheck` before every `git commit` and `git push` (`.claude/settings.json`). Lefthook formats staged files on commit, and on push runs Biome on the branch, `typecheck`, `test:changed`, and `check:locales` when `messages/` changed. When one fails, run `pnpm exec biome check --write <files>` for formatting and fix the rest by hand. Never skip a hook with `--no-verify`.
+
+## Testing
+
+- Unit tests are Vitest with jsdom (`vitest.config.ts`, setup in `src/__tests__/setup.tsx`). They live next to the code or in a `__tests__` folder beside it, named `*.test.ts` or `*.test.tsx` under `src/`. Use React Testing Library for components, and test Server Actions directly with the SDK client mocked, as `src/lib/data/__tests__/` does.
+- Before pushing, run `pnpm test:changed`; CI runs the whole suite.
+- E2E specs are Playwright, in `e2e/`. They need the Docker Spree backend: `pnpm e2e:up` starts it and writes `.env.e2e`, and Playwright then boots `next dev` on port 3001 with that file. Run one spec with `pnpm test:e2e e2e/cart.spec.ts`. Full E2E runs are mostly CI's job: push and watch `gh pr checks --watch`.
+- A change a shopper can see ships with a Playwright spec.
+- UI strings live in `messages/<locale>.json`, read through next-intl. Add every new key to all locale files; `pnpm run check:locales` fails when their keys differ from `en.json`.
+
+## Working in parallel (worktrees)
+
+Several agents can work on this repository at once, one task per git worktree.
+
+- Make the worktree a sibling directory named `storefront.<name>`, on its own branch: `git worktree add -b feat/<name> ../storefront.<name> origin/main`.
+- In the new worktree, copy `.env.local` from the main checkout (it is not committed) and run `pnpm install`. The install also sets up the lefthook git hooks.
+- `pnpm dev` is pinned to port 3001, and another checkout may already use it. In a worktree pass another port; the last `-p` wins: `pnpm dev -p 3002`.
+- Don't stop a dev server or Docker stack you didn't start. Stop your own by its process id.
+- Full E2E runs are CI's job. The Docker backend binds fixed ports, and Playwright reuses whatever server answers on port 3001, which may be another worktree's code. Run a targeted spec locally only when no other session is using them.
+
 ## Spree 6 is not the Spree you remember
 
 Most Spree code online, and in model training data, is for Spree 4 and 5. Spree 6 is fully headless, and much of that code no longer works. Don't write Spree code from memory: copy the patterns in `src/lib/data/` and check the docs below.
@@ -32,11 +76,12 @@ Where to look things up:
 
 ## Tech Stack
 
-- **Framework:** Next.js 16 (App Router)
-- **React:** 19 (with new features like `use()`, Actions, improved Suspense)
+- **Framework:** Next.js 16 (App Router), with the React Compiler on (`reactCompiler: true` in `next.config.ts`)
+- **React:** 19
 - **Styling:** Tailwind CSS
 - **API Client:** `@spree/sdk`
 - **Language:** TypeScript
+- **Tooling:** pnpm, Biome, Vitest, Playwright, lefthook
 
 ## Project Structure
 
@@ -44,6 +89,7 @@ Where to look things up:
 src/
 ├── app/                          # Next.js App Router
 │   ├── api/markdown/             # Markdown versions of product and category pages
+│   ├── api/webhooks/spree/       # Spree webhook receiver
 │   └── [country]/[locale]/       # Internationalized routes
 │       ├── (checkout)/           # Checkout route group (minimal layout)
 │       ├── (storefront)/         # Storefront route group (full layout)
@@ -53,146 +99,32 @@ src/
 ├── hooks/                        # Shared client hooks
 ├── i18n/                         # next-intl setup
 ├── lib/
+│   ├── analytics/                # Google Tag Manager and Klaviyo events
+│   ├── constants/                # Shared constants (policy links)
 │   ├── data/                     # Server Actions for data fetching
+│   ├── emails/                   # Transactional emails (React Email) and sending
 │   ├── markdown/                 # Markdown pages for agents: rewrites, builders, escaping
-│   └── spree/                    # SDK client, cookies, auth refresh, surfaces
+│   ├── metadata/                 # generateMetadata builders per page type
+│   ├── spree/                    # SDK client, cookies, auth refresh, surfaces
+│   ├── utils/                    # Small shared helpers (addresses, prices, filters, paths, …)
+│   └── webhooks/                 # Handlers for Spree webhook events
 ├── proxy.ts                      # Country and locale routing
 └── types/                        # TypeScript type definitions
+messages/                         # UI strings, one JSON file per locale
+e2e/                              # Playwright specs
 ```
 
-## React 19 Best Practices
+## React 19
 
-### Avoid Unnecessary useEffect
+Follow https://react.dev/learn/you-might-not-need-an-effect.
 
-React 19 provides better patterns for many cases where `useEffect` was previously required. Follow https://react.dev/learn/you-might-not-need-an-effect
-
-#### Don't Use useEffect For:
-
-**1. Transforming data for rendering**
-```typescript
-// ❌ Bad - useEffect for derived state
-const [fullName, setFullName] = useState("");
-useEffect(() => {
-  setFullName(`${firstName} ${lastName}`);
-}, [firstName, lastName]);
-
-// ✅ Good - compute during render
-const fullName = `${firstName} ${lastName}`;
-
-// ✅ Good - useMemo for expensive calculations (sort a copy: `sort()` mutates)
-const sortedProducts = useMemo(
-  () => [...products].sort((a, b) => a.price - b.price),
-  [products]
-);
-```
-
-**2. Resetting state when props change**
-```typescript
-// ❌ Bad - useEffect to reset state
-useEffect(() => {
-  setSelectedVariant(null);
-}, [productId]);
-
-// ✅ Good - use key to reset component state
-<ProductDetails key={productId} product={product} />
-
-// ✅ Good - compute initial state from props. The initializer runs once per
-// mount, so pair it with `key` when the state must reset for a new product
-const [selectedVariant, setSelectedVariant] = useState(() => {
-  return product.default_variant || product.variants[0];
-});
-```
-
-**3. Fetching data in response to user events**
-```typescript
-// ❌ Bad - useEffect triggered by state
-const [query, setQuery] = useState("");
-useEffect(() => {
-  fetchResults(query);
-}, [query]);
-
-// ✅ Good - fetch in event handler
-const handleSearch = async (searchQuery: string) => {
-  setQuery(searchQuery);
-  const results = await fetchResults(searchQuery);
-  setResults(results);
-};
-
-// ✅ Better - use Server Actions
-const [results, searchAction] = useActionState(searchProducts, []);
-```
-
-**4. Initializing the application**
-```typescript
-// ❌ Bad - useEffect for one-time init
-useEffect(() => {
-  loadAnalytics();
-}, []);
-
-// ✅ Good - module-level initialization
-if (typeof window !== "undefined") {
-  loadAnalytics();
-}
-
-// ✅ Good - when it must wait for the app to mount, guard the effect so it
-// runs once per page load. Never initialize during render: it also runs on the server
-let didInit = false;
-function App() {
-  useEffect(() => {
-    if (didInit) return;
-    didInit = true;
-    loadAnalytics();
-  }, []);
-  return null;
-}
-```
-
-#### When useEffect IS Appropriate:
-
-- **Synchronizing with external systems** (DOM APIs, third-party widgets, network)
-- **Setting up subscriptions** (WebSocket, event listeners)
-- **Browser-only effects** (focus management, scroll position)
-- **Intersection Observer, Resize Observer**
-
-### Use Server Components by Default
-
-```typescript
-// ✅ Good - Server Component (default, no "use client")
-// src/app/[country]/[locale]/(storefront)/products/page.tsx
-import { getProducts } from "@/lib/data/products";
-
-export default async function ProductsPage() {
-  const products = await getProducts();
-  return <ProductList products={products} />;
-}
-```
-
-Only add `"use client"` when you need:
-- Event handlers (onClick, onChange, etc.)
-- useState, useReducer, useEffect, useContext
-- Browser-only APIs
-- Custom hooks that use state/effects
-
-### Use Server Actions for Mutations
-
-```typescript
-// src/lib/data/cart.ts
-"use server";
-
-import { getAccessToken, getCartToken, getClient } from "@/lib/spree";
-
-export async function addToCart(variantId: string, quantity: number) {
-  const cart = await getOrCreateCart(); // defined in this file
-  const spreeToken = await getCartToken(); // guest cart token
-  const token = await getAccessToken(); // customer JWT, when signed in
-
-  return getClient().carts.items.create(
-    cart.id,
-    { variant_id: variantId, quantity },
-    { spreeToken, token },
-  );
-}
-```
+- **The React Compiler memoizes for you.** Don't add `useMemo`, `useCallback` or `memo` for performance. Older code still has them; leave them unless you are rewriting that code.
+- **Compute derived values during render**, not in an effect. To reset state when a prop changes, give the component a `key` (`<ProductDetails key={product.id} … />`).
+- **Fetch in event handlers or Server Actions**, not in an effect that watches state.
+- **Use `useEffect` only to sync with something outside React:** DOM APIs, subscriptions, third-party widgets, observers, focus and scroll.
+- **Server Components by default.** Add `"use client"` only for event handlers, state, context, effects or browser APIs.
+- **Mutations are Server Actions** in `src/lib/data/`, called from a client component inside `useTransition`, or through `useActionState` for forms. Wrap `useOptimistic` updates in a transition, or they revert at once.
+- **Pass promises down and read them with `use()`** inside a `Suspense` boundary, rather than awaiting everything in the page.
 
 ```typescript
 // src/components/products/AddToCartButton.tsx
@@ -204,211 +136,26 @@ import { addToCart } from "@/lib/data/cart";
 export function AddToCartButton({ variantId }: { variantId: string }) {
   const [isPending, startTransition] = useTransition();
 
-  const handleClick = () => {
-    startTransition(async () => {
-      await addToCart(variantId, 1);
-    });
-  };
-
   return (
-    <button onClick={handleClick} disabled={isPending}>
+    <button
+      onClick={() => startTransition(async () => { await addToCart(variantId, 1); })}
+      disabled={isPending}
+    >
       {isPending ? "Adding..." : "Add to Cart"}
     </button>
   );
 }
 ```
 
-### Use React 19 `use()` for Promises
+## Next.js 16
 
-```typescript
-// ✅ Good - use() with Suspense
-import { use, Suspense } from "react";
-
-interface ProductDetailsProps {
-  productPromise: Promise<Product>;
-}
-
-function ProductDetails({ productPromise }: ProductDetailsProps) {
-  const product = use(productPromise);
-  return <div>{product.name}</div>;
-}
-
-// Parent component
-function ProductPage({ id }: { id: string }) {
-  const productPromise = getProduct(id); // Don't await here
-
-  return (
-    <Suspense fallback={<ProductSkeleton />}>
-      <ProductDetails productPromise={productPromise} />
-    </Suspense>
-  );
-}
-```
-
-### Prefer useActionState for Forms
-
-```typescript
-// ✅ Good - useActionState for form handling
-"use client";
-
-import { useActionState } from "react";
-import { updateProfile } from "@/lib/data/customer";
-
-function ProfileForm({ user }: { user: User }) {
-  const [state, formAction, isPending] = useActionState(updateProfile, {
-    error: null,
-    success: false,
-  });
-
-  return (
-    <form action={formAction}>
-      <input name="firstName" defaultValue={user.first_name} />
-      <input name="lastName" defaultValue={user.last_name} />
-      <button disabled={isPending}>
-        {isPending ? "Saving..." : "Save"}
-      </button>
-      {state.error && <p className="text-red-500">{state.error}</p>}
-    </form>
-  );
-}
-```
-
-### Use useOptimistic for Instant UI Updates
-
-```typescript
-// ✅ Good - optimistic updates
-import { useOptimistic, useTransition } from "react";
-
-interface CartItemProps {
-  item: LineItem;
-  onUpdate: (id: string, quantity: number) => Promise<void>;
-}
-
-function CartItem({ item, onUpdate }: CartItemProps) {
-  const [optimisticQuantity, setOptimisticQuantity] = useOptimistic(item.quantity);
-  const [, startTransition] = useTransition();
-
-  // An optimistic update only stays visible inside a transition
-  const handleQuantityChange = (newQuantity: number) => {
-    startTransition(async () => {
-      setOptimisticQuantity(newQuantity);
-      await onUpdate(item.id, newQuantity);
-    });
-  };
-
-  return (
-    <div>
-      <span>{item.name}</span>
-      <span>Qty: {optimisticQuantity}</span>
-      <button onClick={() => handleQuantityChange(optimisticQuantity + 1)}>+</button>
-    </div>
-  );
-}
-```
-
-## Next.js 16 Best Practices
-
-### Use Route Groups for Layouts
-
-```
-app/[country]/[locale]/
-├── (checkout)/              # Minimal layout for checkout
-│   ├── layout.tsx
-│   └── checkout/[id]/page.tsx
-├── (storefront)/            # Full layout with header/footer
-│   ├── layout.tsx
-│   ├── page.tsx
-│   └── products/
-└── layout.tsx               # Shared locale/currency provider
-```
-
-### Parallel Data Fetching
-
-```typescript
-// ✅ Good - parallel fetches
-interface ProductPageProps {
-  params: Promise<{ slug: string }>;
-}
-
-export default async function ProductPage({ params }: ProductPageProps) {
-  const { slug } = await params;
-  const [product, relatedProducts, reviews] = await Promise.all([
-    getProduct(slug),
-    getRelatedProducts(slug),
-    getProductReviews(slug),
-  ]);
-
-  return (
-    <>
-      <ProductDetails product={product} />
-      <RelatedProducts products={relatedProducts} />
-      <Reviews reviews={reviews} />
-    </>
-  );
-}
-```
-
-### Use Loading UI and Streaming
-
-```typescript
-// app/products/loading.tsx
-export default function Loading() {
-  return <ProductGridSkeleton />;
-}
-
-// Or use Suspense boundaries for more granular loading
-export default async function Page() {
-  return (
-    <div>
-      <Suspense fallback={<ProductInfoSkeleton />}>
-        <ProductInfo />
-      </Suspense>
-      <Suspense fallback={<ReviewsSkeleton />}>
-        <Reviews />
-      </Suspense>
-    </div>
-  );
-}
-```
-
-### Dynamic Params and generateStaticParams
-
-```typescript
-// For static generation with dynamic routes. This runs at build time, with no
-// request, so call the client directly: `getProducts()` reads request cookies
-export async function generateStaticParams() {
-  const { data: products } = await getClient().products.list({ limit: 100 });
-  return products.map((product) => ({ slug: product.slug }));
-}
-
-// For dynamic rendering when needed
-export const dynamic = "force-dynamic";
-```
-
-### Metadata API
-
-```typescript
-import type { Metadata } from "next";
-
-interface MetadataProps {
-  params: Promise<{ slug: string }>;
-}
-
-export async function generateMetadata({ params }: MetadataProps): Promise<Metadata> {
-  const { slug } = await params;
-  const product = await getProduct(slug, { expand: ["primary_media"] });
-  const image =
-    product.primary_media?.og_image_url || product.thumbnail_url || null;
-
-  return {
-    title: product.meta_title || product.name,
-    description: product.meta_description,
-    openGraph: {
-      images: image ? [image] : [],
-    },
-  };
-}
-```
+- **Route groups carry layouts:** `(checkout)` has the minimal layout, `(storefront)` the full one, and `[country]/[locale]/layout.tsx` the shared locale and currency providers.
+- **Fetch in parallel** with `Promise.all` when calls don't depend on each other.
+- **Stream** with `loading.tsx` or `Suspense` boundaries around slow parts of a page.
+- **`generateStaticParams` runs at build time with no request**, so call `getClient()` directly there: the data functions in `src/lib/data/` read request cookies.
+- **Metadata** comes from the builders in `src/lib/metadata/`. A product's social image is `product.primary_media?.og_image_url || product.thumbnail_url`.
+- **Images:** use `next/image` with a `Media` URL (`large_url || original_url`) and `media.alt`. Spree's image host is allowed in `next.config.ts` from `SPREE_IMAGES_URL` or `SPREE_API_URL`.
+- **Lazy-load** heavy client-only components with `next/dynamic`.
 
 ### Structured Data for Search Engines and Agents
 
@@ -482,190 +229,33 @@ await getClient().carts.items.update(cartId, lineItemId, { quantity: 2 }, option
 
 ## State Management
 
-### Use Context Sparingly
+Use Context only for state many components share:
 
-Only use Context for truly global state that many components need:
 - `CartContext` - Cart state and actions
 - `AuthContext` - Authentication state
 - `StoreContext` - Current store, locale, currency
+- `CheckoutContext` - The order summary the checkout layout shows beside each step
+- `HiddenPricingContext` - Wholesale only: prices hidden from a guest, shown as a sign-in prompt
 
-For component-local state, prefer:
-1. `useState` for simple state
-2. URL search params for filter/sort state (shareable, bookmarkable)
-3. Server state via Server Components
-
-### URL State for Filters
-
-```typescript
-// ✅ Good - filters in URL
-"use client";
-
-import { useSearchParams, useRouter } from "next/navigation";
-
-function ProductFilters() {
-  const searchParams = useSearchParams();
-  const router = useRouter();
-
-  const updateFilter = (key: string, value: string) => {
-    const params = new URLSearchParams(searchParams);
-    if (value) {
-      params.set(key, value);
-    } else {
-      params.delete(key);
-    }
-    router.push(`?${params.toString()}`);
-  };
-
-  return (
-    <select
-      value={searchParams.get("sort") || ""}
-      onChange={(e) => updateFilter("sort", e.target.value)}
-    >
-      <option value="">Default</option>
-      <option value="price-asc">Price: Low to High</option>
-      <option value="price-desc">Price: High to Low</option>
-    </select>
-  );
-}
-```
+For everything else, prefer `useState`, Server Components, and URL search params for filter and sort state (shareable and bookmarkable): read them with `useSearchParams` and update them with `router.push`.
 
 ## TypeScript
 
-### Use SDK Types
-
-```typescript
-import type {
-  Cart,
-  LineItem,
-  Media,
-  Order,
-  PaginatedResponse,
-  Product,
-  Variant,
-} from "@spree/sdk";
-
-interface ProductCardProps {
-  product: Product;
-  basePath: string;
-}
-```
-
-### Strict Type Checking
-
-The project uses strict TypeScript. Always:
-- Define explicit return types for functions
-- Use `satisfies` for type checking object literals
-- Avoid `any`, use `unknown` if type is truly unknown
-
-## Performance
-
-### Image Optimization
-
-```typescript
-import Image from "next/image";
-
-import type { Media } from "@spree/sdk";
-
-interface ProductImageProps {
-  media: Media;
-}
-
-function ProductImage({ media }: ProductImageProps) {
-  const src = media.large_url || media.original_url;
-  if (!src) return null;
-
-  return (
-    <Image
-      src={src}
-      alt={media.alt || ""}
-      width={800}
-      height={800}
-      className="object-cover"
-      priority={false}
-    />
-  );
-}
-```
-
-### Lazy Loading Components
-
-```typescript
-import dynamic from "next/dynamic";
-
-const ProductReviews = dynamic(
-  () => import("./ProductReviews"),
-  { loading: () => <ReviewsSkeleton /> }
-);
-```
-
-## Testing
-
-- Use Playwright for E2E tests
-- Use React Testing Library for component tests
-- Test Server Actions independently
+- Import types from `@spree/sdk` (`Cart`, `LineItem`, `Media`, `Order`, `PaginatedResponse`, `Product`, `Variant`) instead of redefining them.
+- The project uses strict TypeScript. Avoid `any`; use `unknown` when a type is truly unknown.
+- Use `satisfies` to check object literals against a type.
+- Return types are mostly inferred. Declare one when inference would leak an SDK or internal type you don't mean to expose, or when the function is a shared contract.
 
 ## Code Style
 
-- Use functional components only
-- Prefer named exports for components
-- Use absolute imports (`@/components/...`)
-- Follow Tailwind CSS conventions for styling
-- Keep components small and focused
+- Functional components only, with named exports.
+- Absolute imports (`@/components/...`).
+- Tailwind CSS for styling.
+- Template literals, not string concatenation.
+- Remove unused variables and imports, or prefix an intentionally unused parameter with `_`.
+- Keep components small and focused.
 
-## Code Quality with Biome
-
-This project uses [Biome](https://biomejs.dev/) for linting and formatting (not ESLint).
-
-### Available Commands
-
-```bash
-# Lint the codebase
-pnpm run lint
-
-# Format all files
-pnpm run format
-
-# Run both lint and format checks
-pnpm run check
-```
-
-Always use `pnpm run check` before committing changes and fix any issues with `pnpm run format`.
-
-### Configuration
-
-Biome is configured in `biome.json` using default formatting rules:
-
-- **Formatter:** 2-space indentation, double quotes, semicolons
-- **Linter:** Recommended rules with project-specific adjustments
-
-### Template Literals
-
-```typescript
-// ✅ Good - use template literals for string interpolation
-const message = `Hello, ${name}!`;
-const path = `${basePath}/products/${slug}`;
-
-// ❌ Bad - string concatenation
-const message = "Hello, " + name + "!";
-const path = basePath + "/products/" + slug;
-```
-
-### Unused Variables
-
-Biome warns about unused variables and imports. Remove them or prefix with underscore if intentionally unused:
-
-```typescript
-// ✅ Good - remove unused imports
-import { useState } from "react";
-
-// ✅ Good - prefix intentionally unused params
-const handleClick = (_event: MouseEvent) => {
-  // event not needed but required by type
-};
-
-// ❌ Bad - unused import
-import { useState, useEffect } from "react"; // useEffect not used
-```
+Biome (not ESLint) lints and formats, configured in `biome.json`: 2-space indentation, double quotes, semicolons. `pnpm run format` formats the whole project.
 
 ## Dependency Security
 
@@ -686,3 +276,11 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

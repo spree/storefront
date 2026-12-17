@@ -48,6 +48,10 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# claude code
-.claude/
+# claude code: the shared settings, hooks and commands are committed;
+# personal settings and anything else Claude Code writes here are not
+.claude/*
+!.claude/settings.json
+!.claude/hooks/
+!.claude/commands/
 

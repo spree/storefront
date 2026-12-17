@@ -41,7 +41,7 @@ jobs:
           node-version: 26
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec tsc --noEmit
+      - run: pnpm run typecheck
 
   test:
     name: Unit Tests
