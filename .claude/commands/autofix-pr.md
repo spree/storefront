@@ -172,6 +172,11 @@ and people the same way:
   top-level reply (`gh pr comment "$pr" --body-file <file>`) listing what was
   fixed and what was rejected.
 
+**Strix's review state.** Strix may not re-review on push. When its summary
+comment says commits after its last review are unreviewed, comment
+`@strix-security` once per pushed head, after your fixes for its findings are
+pushed, and wait for its new review before treating Strix as done.
+
 **CodeRabbit's review state.** Read CodeRabbit's comments (author
 `coderabbitai[bot]`) and act on the latest one:
 
