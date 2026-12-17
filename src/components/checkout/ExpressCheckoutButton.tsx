@@ -24,6 +24,7 @@ import {
   expressCheckoutResolveShipping,
   expressCheckoutSelectRates,
 } from "@/lib/data/express-checkout-flow";
+import { awaitsShopperFields } from "@/lib/utils/custom-fields";
 import {
   buildLineItems,
   buildSheetLineItems,
@@ -607,7 +608,12 @@ export function ExpressCheckoutButton(props: ExpressCheckoutButtonProps) {
   const publishableKey = stripePublishableKey(
     findStripeMethod(cart.payment_methods),
   );
-  const available = Boolean(publishableKey && payable);
+  // A wallet charges from its own sheet, which cannot ask for the order fields
+  // the merchant requires, so it waits until the cart has them — otherwise the
+  // payment is taken and completion then refuses the order.
+  const available = Boolean(
+    publishableKey && payable && !awaitsShopperFields(cart),
+  );
 
   useEffect(() => {
     if (!available) {
@@ -615,7 +621,7 @@ export function ExpressCheckoutButton(props: ExpressCheckoutButtonProps) {
     }
   }, [onAvailabilityChange, available]);
 
-  if (!publishableKey || !payable) {
+  if (!publishableKey || !available) {
     return null;
   }
 

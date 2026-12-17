@@ -17,6 +17,9 @@ vi.mock("next/server", () => ({
 
 vi.mock("@/lib/data/checkout", () => ({
   getCheckoutOrder: vi.fn(),
+  getCheckoutOrderFields: vi
+    .fn()
+    .mockResolvedValue({ definitions: [], values: {}, failed: false }),
 }));
 
 vi.mock("@/lib/data/companies", () => ({
