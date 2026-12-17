@@ -21,7 +21,10 @@ import {
   useRef,
   useState,
 } from "react";
-import { AddressSection } from "@/components/checkout/AddressSection";
+import {
+  AddressSection,
+  type AddressSectionHandle,
+} from "@/components/checkout/AddressSection";
 import { DeliveryMethodSection } from "@/components/checkout/DeliveryMethodSection";
 import {
   type OrderFieldsSaveResult,
@@ -119,6 +122,19 @@ function cartItemsFingerprint(cart: Cart | null): string {
   return (cart.items ?? []).map((i) => `${i.id}:${i.quantity}`).join(",");
 }
 
+// The delivery the buyer is looking at: each shipment's selected option, as
+// named and priced on screen. Ids are left out because a rebuild that keeps
+// the choice (after a corrected phone number) issues new ones.
+function deliveryFingerprint(cart: Cart | null): string {
+  if (!cart) return "";
+  return (cart.fulfillments ?? [])
+    .map((f) => {
+      const rate = f.delivery_rates.find((r) => r.selected);
+      return `${rate?.name ?? ""}:${rate?.display_cost ?? ""}`;
+    })
+    .join(",");
+}
+
 interface CheckoutPageContentProps {
   cartId: string;
   urlCountry: RouteCountry;
@@ -176,8 +192,21 @@ function CheckoutPageContentInner({
   const [policyConsent, setPolicyConsent] = useState(false);
   const [policyError, setPolicyError] = useState(false);
   const [isSessionPayment, setIsSessionPayment] = useState(true);
+  const [errorSection, setErrorSection] = useState<string | null>(null);
 
   const fulfillments = cart?.fulfillments ?? [];
+
+  // Runs after the render that shows the section's errors, so delivery
+  // options that the same update brought in already exist to be focused.
+  useEffect(() => {
+    if (!errorSection) return;
+    const el = document.getElementById(`checkout-section-${errorSection}`);
+    el?.scrollIntoView({ behavior: "smooth", block: "start" });
+    el?.querySelector<HTMLElement>(
+      '[role="radio"][aria-checked="true"]',
+    )?.focus({ preventScroll: true });
+    setErrorSection(null);
+  }, [errorSection]);
 
   const cartRef = useRef(cart);
   cartRef.current = cart;
@@ -227,6 +256,13 @@ function CheckoutPageContentInner({
       block: "nearest",
     });
   }, [error]);
+  // What was on screen when Place Order was pressed. Taken on pointerdown,
+  // which fires before the address block's blur save can re-render the cart.
+  const shownCartRef = useRef<Cart | null>(null);
+  const addressRef = useRef<AddressSectionHandle>(null);
+  // Set while Place Order runs, so a second press during its waits does not
+  // start a second payment.
+  const placingOrderRef = useRef(false);
 
   // Handle code application (discount code or gift card — single input field)
   const handleApplyCode = useCallback(async (code: string) => {
@@ -778,7 +814,20 @@ function CheckoutPageContentInner({
 
   // Validate and pay — single "Pay now" action
   const validateAndPay = async () => {
+    const shownCart = shownCartRef.current;
+    shownCartRef.current = null;
+    if (placingOrderRef.current) return;
+    placingOrderRef.current = true;
+    try {
+      await placeOrder(shownCart);
+    } finally {
+      placingOrderRef.current = false;
+    }
+  };
+
+  const placeOrder = async (pressedOnCart: Cart | null) => {
     if (!cart) return;
+    const shownCart = pressedOnCart ?? cart;
 
     setSectionErrors({});
     setOrderFieldErrors({});
@@ -791,6 +840,19 @@ function CheckoutPageContentInner({
         .getElementById("policy-consent")
         ?.scrollIntoView({ behavior: "smooth", block: "center" });
       document.getElementById("policy-consent")?.focus();
+      return;
+    }
+
+    // The press may have started an address save by moving focus out of the
+    // address block, and an earlier one may have been refused. The address
+    // block waits for its saves, then sends what it shows if the cart does
+    // not hold it yet; Place Order stops when that fails, as the cart still
+    // holds another address. The error is set again because a failure may
+    // have settled before this handler cleared the banner.
+    const addressResult = await addressRef.current?.flush();
+    if (addressResult?.error) {
+      // The banner scrolls itself into view when it is set.
+      setError(addressResult.error);
       return;
     }
 
@@ -853,7 +915,15 @@ function CheckoutPageContentInner({
       (req) => !isPaymentRequirement(req),
     );
 
-    if (prePaymentReqs.length > 0) {
+    // Pressing Place Order moves focus out of the address block, which saves
+    // the address and has the server pick a delivery the buyer has not seen.
+    // Reported with any other unmet requirement: the cart set below becomes
+    // what the next press compares against, so this press is the only one
+    // that can tell.
+    const deliveryChanged =
+      deliveryFingerprint(freshOrder) !== deliveryFingerprint(shownCart);
+
+    if (prePaymentReqs.length > 0 || deliveryChanged) {
       const errorsBySection: Record<string, string[]> = {};
       const errorsByOrderField: Record<string, string[]> = {};
       const orderFieldKeys = new Set(
@@ -898,6 +968,13 @@ function CheckoutPageContentInner({
         errorsBySection[sectionId].push(req.message);
       }
 
+      if (deliveryChanged) {
+        errorsBySection.shipping = [
+          t("chooseDeliveryMethod"),
+          ...(errorsBySection.shipping ?? []),
+        ];
+      }
+
       setSectionErrors(errorsBySection);
       setOrderFieldErrors(errorsByOrderField);
 
@@ -913,7 +990,11 @@ function CheckoutPageContentInner({
       if (unplaced.length > 0) {
         // The banner scrolls itself into view when it is set.
         setError(unplaced.join(" "));
-      } else {
+      }
+      if (deliveryChanged) {
+        // Focuses the selected delivery once the fresh options render.
+        setErrorSection("shipping");
+      } else if (unplaced.length === 0) {
         scrollToSection(Object.keys(errorsBySection)[0]);
       }
 
@@ -1044,6 +1125,7 @@ function CheckoutPageContentInner({
         {/* Contact + Delivery */}
         <div id="checkout-section-address">
           <AddressSection
+            ref={addressRef}
             cart={cart}
             countries={countries}
             selectableAddresses={selectableAddresses}
@@ -1150,6 +1232,15 @@ function CheckoutPageContentInner({
         {/* Pay now button */}
         <button
           type="button"
+          onPointerDown={(e) => {
+            if (e.button === 0) shownCartRef.current = cart;
+          }}
+          onPointerLeave={() => {
+            shownCartRef.current = null;
+          }}
+          onPointerCancel={() => {
+            shownCartRef.current = null;
+          }}
           onClick={validateAndPay}
           disabled={processing}
           className="w-full mt-8 h-[54px] bg-black text-white text-sm font-bold rounded-sm hover:bg-gray-900 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"

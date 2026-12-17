@@ -1,5 +1,12 @@
 import type { Cart, Country } from "@spree/sdk";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { createRef } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next-intl", () => ({
@@ -7,7 +14,10 @@ vi.mock("next-intl", () => ({
   useTranslations: () => (key: string) => key,
 }));
 
-import { AddressSection } from "@/components/checkout/AddressSection";
+import {
+  AddressSection,
+  type AddressSectionHandle,
+} from "@/components/checkout/AddressSection";
 import type { User } from "@/contexts/AuthContext";
 
 const countries = [{ iso: "US", name: "United States" }] as Country[];
@@ -278,5 +288,144 @@ describe("AddressSection when the cart refuses a saved address", () => {
       "addressSavedButUnusable",
     );
     expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+});
+
+describe("AddressSection flush before Place Order", () => {
+  const addressA = {
+    id: "addr_a",
+    first_name: "Ada",
+    last_name: "Lovelace",
+    address1: "1 Main St",
+    city: "New York",
+    postal_code: "10001",
+    country_code: "US",
+    is_default_shipping: false,
+  };
+  const addressB = {
+    ...addressA,
+    id: "addr_b",
+    address1: "2 Side St",
+    postal_code: "10002",
+  };
+  const selectable = [addressA, addressB] as unknown as React.ComponentProps<
+    typeof AddressSection
+  >["selectableAddresses"];
+  const cartOnA = cartWith({
+    email: "buyer@example.com",
+    shipping_address: addressA,
+  } as unknown as Partial<Cart>);
+  const refused = { error: "Zip is not valid for the state." };
+
+  function radioFor(text: string) {
+    const row = screen.getByText(new RegExp(text)).closest("label");
+    return row?.querySelector('[role="radio"]') as HTMLElement;
+  }
+
+  function changeField(id: string, value: string) {
+    fireEvent.change(document.getElementById(id) as HTMLElement, {
+      target: { value },
+    });
+  }
+
+  it("sends nothing when the form shows the address the cart holds", async () => {
+    const ref = createRef<AddressSectionHandle>();
+    const { onAutoSave } = renderSection({ ref, user, cart: cartOnA });
+
+    await expect(ref.current?.flush()).resolves.toEqual({});
+    expect(onAutoSave).not.toHaveBeenCalled();
+  });
+
+  it("waits for a refused saved-address pick and does not send it again once the cart's address is back", async () => {
+    const ref = createRef<AddressSectionHandle>();
+    const onAutoSave = vi.fn().mockResolvedValue(refused);
+    renderSection({
+      ref,
+      user,
+      cart: cartOnA,
+      selectableAddresses: selectable,
+      onAutoSave,
+    });
+
+    fireEvent.click(radioFor("2 Side St"));
+    let result: { error?: string } | undefined;
+    await act(async () => {
+      result = await ref.current?.flush();
+    });
+
+    expect(result).toEqual({});
+    expect(onAutoSave).toHaveBeenCalledOnce();
+  });
+
+  it("refuses to go on when a new address was started after a refused pick", async () => {
+    const ref = createRef<AddressSectionHandle>();
+    let refuseB: (value: { error: string }) => void = () => {};
+    const onAutoSave = vi
+      .fn()
+      .mockImplementationOnce(
+        () => new Promise((resolve) => (refuseB = resolve)),
+      );
+    renderSection({
+      ref,
+      user,
+      cart: cartOnA,
+      selectableAddresses: selectable,
+      onAutoSave,
+    });
+
+    fireEvent.click(radioFor("2 Side St"));
+    await waitFor(() => expect(onAutoSave).toHaveBeenCalledOnce());
+    fireEvent.click(radioFor("useDifferentAddress"));
+    const flushed = ref.current?.flush();
+    refuseB(refused);
+
+    await expect(flushed).resolves.toEqual({
+      error: "finishShippingAddress",
+    });
+    expect(onAutoSave).toHaveBeenCalledOnce();
+  });
+
+  it("sends a refused typed address again, as the form still shows it", async () => {
+    const ref = createRef<AddressSectionHandle>();
+    const onAutoSave = vi
+      .fn()
+      .mockResolvedValueOnce(refused)
+      .mockResolvedValueOnce({});
+    renderSection({ ref, user, cart: cartOnA, onAutoSave });
+
+    changeField("ship-address1", "9 New St");
+    fireEvent.focusOut(document.getElementById("ship-address1") as HTMLElement);
+
+    await expect(ref.current?.flush()).resolves.toEqual({});
+    expect(onAutoSave).toHaveBeenCalledTimes(2);
+    expect(onAutoSave.mock.calls[1][0].shipping_address).toMatchObject({
+      address1: "9 New St",
+    });
+  });
+
+  it("settles the save that replaced the one it was waiting on, and sends what the form shows", async () => {
+    const ref = createRef<AddressSectionHandle>();
+    let refuseFirst: (value: { error: string }) => void = () => {};
+    const onAutoSave = vi
+      .fn()
+      .mockImplementationOnce(
+        () => new Promise((resolve) => (refuseFirst = resolve)),
+      )
+      .mockResolvedValueOnce(refused)
+      .mockResolvedValueOnce(refused);
+    renderSection({ ref, user, cart: cartOnA, onAutoSave });
+
+    changeField("ship-address1", "9 New St");
+    fireEvent.focusOut(document.getElementById("ship-address1") as HTMLElement);
+    const flushed = ref.current?.flush();
+    changeField("ship-address1", "10 Other St");
+    fireEvent.focusOut(document.getElementById("ship-address1") as HTMLElement);
+    refuseFirst(refused);
+
+    await expect(flushed).resolves.toEqual(refused);
+    expect(onAutoSave).toHaveBeenCalledTimes(3);
+    expect(onAutoSave.mock.calls[2][0].shipping_address).toMatchObject({
+      address1: "10 Other St",
+    });
   });
 });
