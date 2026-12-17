@@ -175,10 +175,13 @@ and people the same way:
 **CodeRabbit's review state.** Read CodeRabbit's comments (author
 `coderabbitai[bot]`) and act on the latest one:
 
-- **Rate limited:** the comment says the rate limit was exceeded and to wait,
-  e.g. "Please wait **12 minutes and 30 seconds** before requesting another
-  review." Parse the minutes and seconds, schedule a wakeup for that long plus
-  a minute, then comment `@coderabbitai review` on the pull request.
+- **Rate limited:** the comment says to wait before the next review, in one
+  of two forms: "Please wait **12 minutes and 30 seconds** before requesting
+  another review" (rate limit), or "Review limit reached … **Next included
+  review available in 34 minutes**" (free review quota). CodeRabbit edits
+  this comment in place, so measure the wait from its `updated_at`, not from
+  now. Schedule a wakeup for the remaining time plus a minute, then comment
+  `@coderabbitai review` on the pull request.
 - **Review skipped or paused**, or the CodeRabbit check finished but its
   latest review's `commit_id` is not the pull request's `headRefOid`: comment
   `@coderabbitai review`.
