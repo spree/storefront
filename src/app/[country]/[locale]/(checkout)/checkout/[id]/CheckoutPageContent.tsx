@@ -21,7 +21,10 @@ import {
   useRef,
   useState,
 } from "react";
-import { AddressSection } from "@/components/checkout/AddressSection";
+import {
+  AddressSection,
+  type AddressSectionHandle,
+} from "@/components/checkout/AddressSection";
 import { DeliveryMethodSection } from "@/components/checkout/DeliveryMethodSection";
 import {
   type OrderFieldsSaveResult,
@@ -130,12 +133,6 @@ function deliveryFingerprint(cart: Cart | null): string {
       return `${rate?.name ?? ""}:${rate?.display_cost ?? ""}`;
     })
     .join(",");
-}
-
-interface AddressSaveData {
-  email: string;
-  shipping_address?: CartAddressParams;
-  shipping_address_id?: string;
 }
 
 interface CheckoutPageContentProps {
@@ -262,14 +259,7 @@ function CheckoutPageContentInner({
   // What was on screen when Place Order was pressed. Taken on pointerdown,
   // which fires before the address block's blur save can re-render the cart.
   const shownCartRef = useRef<Cart | null>(null);
-  // The latest address save and what it sent, resolving to its error if it
-  // failed. Kept until the next save replaces it, so a failure that settles
-  // before the buyer releases Place Order is still seen, and Place Order can
-  // send a refused typed address again.
-  const lastAddressSaveRef = useRef<{
-    data: AddressSaveData;
-    result: Promise<{ error?: string }>;
-  } | null>(null);
+  const addressRef = useRef<AddressSectionHandle>(null);
   // Set while Place Order runs, so a second press during its waits does not
   // start a second payment.
   const placingOrderRef = useRef(false);
@@ -496,56 +486,55 @@ function CheckoutPageContentInner({
   // Handle auto-save (address + email on blur). Resolves with the error when
   // the cart refused the address, which then still holds the one before it.
   const handleAutoSave = useCallback(
-    async (addressData: AddressSaveData): Promise<{ error?: string }> => {
+    async (addressData: {
+      email: string;
+      shipping_address?: CartAddressParams;
+      shipping_address_id?: string;
+    }): Promise<{ error?: string }> => {
       const currentOrder = cartRef.current;
       if (!currentOrder) return {};
 
-      const save = (async (): Promise<{ error?: string }> => {
-        setSaving(true);
-        setError(null);
+      setSaving(true);
+      setError(null);
 
-        // Billing moves with shipping while "Same as shipping address" is
-        // ticked; left behind, it would be taxed on an address the customer
-        // no longer uses, and refuse every pick until Pay.
-        const followShipping =
-          billingFollowsShippingRef.current ??
-          billingFollowsShipping(currentOrder);
+      // Billing moves with shipping while "Same as shipping address" is
+      // ticked; left behind, it would be taxed on an address the customer
+      // no longer uses, and refuse every pick until Pay.
+      const followShipping =
+        billingFollowsShippingRef.current ??
+        billingFollowsShipping(currentOrder);
 
-        try {
-          const updateResult = await updateOrderAddresses(currentOrder.id, {
-            email: addressData.email,
-            ...(addressData.shipping_address && {
-              shipping_address: addressData.shipping_address,
-            }),
-            ...(addressData.shipping_address_id && {
-              shipping_address_id: addressData.shipping_address_id,
-            }),
-            ...(followShipping && { use_shipping: true }),
-          });
+      try {
+        const updateResult = await updateOrderAddresses(currentOrder.id, {
+          email: addressData.email,
+          ...(addressData.shipping_address && {
+            shipping_address: addressData.shipping_address,
+          }),
+          ...(addressData.shipping_address_id && {
+            shipping_address_id: addressData.shipping_address_id,
+          }),
+          ...(followShipping && { use_shipping: true }),
+        });
 
-          if (!updateResult.success) {
-            const message =
-              updateResult.error || tRef.current("failedToSaveAddress");
-            setError(message);
-            return { error: message };
-          }
-
-          if (updateResult.cart) {
-            setCart(updateResult.cart);
-            startKlaviyoCheckout(updateResult.cart);
-          }
-          return {};
-        } catch {
-          const message = tRef.current("generalError");
+        if (!updateResult.success) {
+          const message =
+            updateResult.error || tRef.current("failedToSaveAddress");
           setError(message);
           return { error: message };
-        } finally {
-          setSaving(false);
         }
-      })();
 
-      lastAddressSaveRef.current = { data: addressData, result: save };
-      return save;
+        if (updateResult.cart) {
+          setCart(updateResult.cart);
+          startKlaviyoCheckout(updateResult.cart);
+        }
+        return {};
+      } catch {
+        const message = tRef.current("generalError");
+        setError(message);
+        return { error: message };
+      } finally {
+        setSaving(false);
+      }
     },
     [startKlaviyoCheckout],
   );
@@ -855,27 +844,16 @@ function CheckoutPageContentInner({
     }
 
     // The press may have started an address save by moving focus out of the
-    // address block. Wait for it, and for any save that replaced it, rather
-    // than count on Next.js running server actions one at a time.
-    let lastSave = lastAddressSaveRef.current;
-    let lastResult: { error?: string } = {};
-    while (lastSave) {
-      lastResult = await lastSave.result;
-      if (lastAddressSaveRef.current === lastSave) break;
-      lastSave = lastAddressSaveRef.current;
-    }
-    // A refused saved-address choice is put back by the address block to the
-    // address the cart holds, so the two agree and nothing is left to send. A
-    // refused typed address stays in the form, so it is sent once more, and
-    // Place Order stops if it fails again: the cart still holds the old
-    // address. The error is set again because the first failure may have
-    // settled before this handler cleared the banner.
-    if (lastSave && lastResult.error && !lastSave.data.shipping_address_id) {
-      const retry = await handleAutoSave(lastSave.data);
-      if (retry.error) {
-        setError(retry.error);
-        return;
-      }
+    // address block, and an earlier one may have been refused. The address
+    // block waits for its saves, then sends what it shows if the cart does
+    // not hold it yet; Place Order stops when that fails, as the cart still
+    // holds another address. The error is set again because a failure may
+    // have settled before this handler cleared the banner.
+    const addressResult = await addressRef.current?.flush();
+    if (addressResult?.error) {
+      // The banner scrolls itself into view when it is set.
+      setError(addressResult.error);
+      return;
     }
 
     // The typed reference may not have reached the cart yet, so write it
@@ -1147,6 +1125,7 @@ function CheckoutPageContentInner({
         {/* Contact + Delivery */}
         <div id="checkout-section-address">
           <AddressSection
+            ref={addressRef}
             cart={cart}
             countries={countries}
             selectableAddresses={selectableAddresses}

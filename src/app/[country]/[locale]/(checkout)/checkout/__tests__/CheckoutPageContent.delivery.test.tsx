@@ -29,39 +29,35 @@ vi.mock("@/contexts/CheckoutContext", () => ({
   useCheckout: () => ({ setSummaryContent: vi.fn() }),
 }));
 
-// Saves on blur, as the real address block does when focus leaves it, and
-// saves a saved address as soon as it is picked.
+// Saves on blur, as the real address block does when focus leaves it. Its
+// flush waits for the last save and sends the address once more if the cart
+// refused it, as the real one does for a typed address the form still shows.
 vi.mock("@/components/checkout/AddressSection", () => ({
   AddressSection: ({
+    ref,
     onAutoSave,
   }: {
-    onAutoSave: (data: {
-      email: string;
-      shipping_address_id?: string;
-    }) => Promise<{ error?: string }>;
-  }) => (
-    <>
+    ref: Ref<{ flush: () => Promise<{ error?: string }> }>;
+    onAutoSave: (data: { email: string }) => Promise<{ error?: string }>;
+  }) => {
+    useImperativeHandle(ref, () => ({
+      flush: async () => {
+        const last = mockAutoSaves.at(-1);
+        if (!last || !(await last).error) return {};
+        const retry = onAutoSave({ email: "buyer@example.com" });
+        mockAutoSaves.push(retry);
+        return retry;
+      },
+    }));
+    return (
       <input
         aria-label="address"
         onBlur={() => {
           mockAutoSaves.push(onAutoSave({ email: "buyer@example.com" }));
         }}
       />
-      <button
-        type="button"
-        onClick={() => {
-          mockAutoSaves.push(
-            onAutoSave({
-              email: "buyer@example.com",
-              shipping_address_id: "addr_other",
-            }),
-          );
-        }}
-      >
-        pick saved address
-      </button>
-    </>
-  ),
+    );
+  },
 }));
 vi.mock("@/components/policy/PolicyConsent", () => ({
   PolicyConsent: () => null,
@@ -290,25 +286,6 @@ describe("CheckoutPageContent Place Order delivery", () => {
     expect(mockUpdateOrderAddresses).toHaveBeenCalledTimes(2);
     expect(submitPayment).toHaveBeenCalledOnce();
     expect(screen.queryByText("Network down")).not.toBeInTheDocument();
-  });
-
-  it("does not send a refused saved-address pick again, since the address block puts back the cart's address", async () => {
-    renderCheckout(buildCart([standard]));
-    mockUpdateOrderAddresses.mockResolvedValue({
-      success: false,
-      error: "Address is not deliverable",
-    } as SaveResult);
-    mockGetCheckoutOrder.mockResolvedValue(buildCart([standard]));
-
-    await act(async () => {
-      fireEvent.click(
-        screen.getByRole("button", { name: "pick saved address" }),
-      );
-    });
-    await pressPlaceOrder();
-
-    expect(mockUpdateOrderAddresses).toHaveBeenCalledOnce();
-    expect(submitPayment).toHaveBeenCalledOnce();
   });
 
   it("pays once when Place Order is pressed again while the address save is still running", async () => {

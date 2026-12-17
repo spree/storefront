@@ -13,7 +13,14 @@ import type {
 import { Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  type Ref,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from "react";
 import { AddressEditModal } from "@/components/checkout/AddressEditModal";
 import { AddressFormFields } from "@/components/checkout/AddressFormFields";
 import {
@@ -27,10 +34,22 @@ import {
   type AddressFormData,
   addressToFormData,
   formDataToAddress,
+  isSameAddress,
   updateAddressField,
 } from "@/lib/utils/address";
 
+export interface AddressSectionHandle {
+  /**
+   * Settles the address before Place Order reads the cart: waits for any save
+   * or saved-address choice still running, then saves what the form shows if
+   * the cart does not hold it yet. Resolves with an error when the cart
+   * refused it, or when the form holds an address that is not finished.
+   */
+  flush: () => Promise<{ error?: string }>;
+}
+
 interface AddressSectionProps {
+  ref?: Ref<AddressSectionHandle>;
   cart: Cart;
   countries: Country[];
   /** Everything the cart accepts, each entry naming the book it came out of.
@@ -83,6 +102,7 @@ function buildAutoSaveHash(
 }
 
 export function AddressSection({
+  ref,
   cart,
   countries,
   selectableAddresses,
@@ -173,6 +193,28 @@ export function AddressSection({
   const [selectedSavedAddressId, setSelectedSavedAddressId] = useState<
     string | undefined
   >(initialSavedAddress?.id);
+  // The form as last set, read by flush: a refused choice is put back before
+  // React renders it, and flush has to see what the buyer will see.
+  const formRef = useRef({ shipAddress, selectedSavedAddressId });
+  const setForm = (
+    nextAddress: AddressFormData,
+    nextSavedAddressId: string | undefined,
+  ) => {
+    formRef.current = {
+      shipAddress: nextAddress,
+      selectedSavedAddressId: nextSavedAddressId,
+    };
+    setShipAddress(nextAddress);
+    setSelectedSavedAddressId(nextSavedAddressId);
+  };
+  const emailRef = useRef(email);
+  emailRef.current = email;
+  // The latest save or saved-address choice, for flush to wait on.
+  const inFlightRef = useRef<Promise<unknown>>(Promise.resolve());
+  const track = <T,>(operation: Promise<T>): Promise<T> => {
+    inFlightRef.current = operation;
+    return operation;
+  };
 
   const [shipStates, isPendingShip] = useCountryStates(
     shipAddress.country_code,
@@ -246,7 +288,11 @@ export function AddressSection({
     if (!initialSavedAddress || !email.trim()) return;
 
     mountAutoSaveFiredRef.current = true;
-    tryAutoSave(email, shipAddress, selectedSavedAddressId);
+    inFlightRef.current = tryAutoSave(
+      email,
+      shipAddress,
+      selectedSavedAddressId,
+    );
   }, [
     initialSavedAddress,
     email,
@@ -257,14 +303,14 @@ export function AddressSection({
 
   const updateShipAddress = (field: keyof AddressFormData, value: string) => {
     selectionRef.current += 1;
-    setShipAddress((prev) => updateAddressField(prev, field, value));
-    if (selectedSavedAddressId) {
-      setSelectedSavedAddressId(undefined);
-    }
+    setForm(
+      updateAddressField(formRef.current.shipAddress, field, value),
+      undefined,
+    );
   };
 
   const handleFieldBlur = () => {
-    tryAutoSave(email, shipAddress, selectedSavedAddressId);
+    track(tryAutoSave(email, shipAddress, selectedSavedAddressId));
   };
 
   // Only fire auto-save when focus leaves the entire form container,
@@ -278,7 +324,7 @@ export function AddressSection({
     // If address is complete, tryAutoSave sends email + address in one call.
     // Only call onEmailBlur (email-only save) when address is incomplete.
     if (isAddressComplete(shipAddress) || selectedSavedAddressId) {
-      tryAutoSave(email, shipAddress, selectedSavedAddressId);
+      track(tryAutoSave(email, shipAddress, selectedSavedAddressId));
     } else {
       onEmailBlur(email);
     }
@@ -287,30 +333,69 @@ export function AddressSection({
   // Saved address has all fields filled, so it is saved to the cart at once.
   // A refused one goes back to the address the cart still holds: left
   // selected, the order would be placed to the old one under its name.
-  const selectSavedAddress = async (
+  const selectSavedAddress = (
     address: Address,
     options?: { force?: boolean },
-  ): Promise<{ error?: string }> => {
-    const selection = ++selectionRef.current;
-    setShipAddress(addressToFormData(address));
-    setSelectedSavedAddressId(address.id);
-    const result = await tryAutoSave(
-      email,
-      addressToFormData(address),
-      address.id,
-      options,
+  ): Promise<{ error?: string }> =>
+    track(
+      (async () => {
+        const selection = ++selectionRef.current;
+        setForm(addressToFormData(address), address.id);
+        const result = await tryAutoSave(
+          email,
+          addressToFormData(address),
+          address.id,
+          options,
+        );
+        if (result.error && selection === selectionRef.current) {
+          const cartAddressId = cartRef.current.shipping_address?.id;
+          setForm(
+            cartShipFormData(),
+            addresses.some((addr) => addr.id === cartAddressId)
+              ? cartAddressId
+              : undefined,
+          );
+        }
+        return result;
+      })(),
     );
-    if (result.error && selection === selectionRef.current) {
-      const cartAddressId = cartRef.current.shipping_address?.id;
-      setShipAddress(cartShipFormData());
-      setSelectedSavedAddressId(
-        addresses.some((addr) => addr.id === cartAddressId)
-          ? cartAddressId
-          : undefined,
+
+  useImperativeHandle(ref, () => ({
+    flush: async () => {
+      // A save may start while another is awaited, so wait until none is left.
+      let operation = inFlightRef.current;
+      await operation;
+      while (inFlightRef.current !== operation) {
+        operation = inFlightRef.current;
+        await operation;
+      }
+      const form = formRef.current;
+      if (
+        !form.selectedSavedAddressId &&
+        !isAddressComplete(form.shipAddress)
+      ) {
+        // With no address on the cart, its requirement says what is missing.
+        // With one, the buyer has started replacing it and not finished.
+        return cartRef.current.shipping_address
+          ? { error: t("finishShippingAddress") }
+          : {};
+      }
+      // Nothing to send when the cart already holds what the form shows. The
+      // check is made here, not left to the last-save marker, because a form
+      // filled from the cart's own address on load was never saved through it.
+      const cartAddress = cartRef.current.shipping_address;
+      if (cartAddress && isSameAddress(cartAddress, form.shipAddress)) {
+        return {};
+      }
+      return track(
+        tryAutoSave(
+          emailRef.current,
+          form.shipAddress,
+          form.selectedSavedAddressId,
+        ),
       );
-    }
-    return result;
-  };
+    },
+  }));
 
   const handleSelectSavedAddress = (address: Address) => {
     void selectSavedAddress(address);
