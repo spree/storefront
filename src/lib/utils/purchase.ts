@@ -109,11 +109,7 @@ function unpaidFailure(
  * warehouse the customer cannot visit.
  */
 export function pickupLocation(fulfillment: Fulfillment): StockLocation | null {
-  // Typed by @spree/sdk from the release that adds it to the Store API.
-  const { pickup_location } = fulfillment as Fulfillment & {
-    pickup_location?: StockLocation | null;
-  };
-  return pickup_location ?? null;
+  return fulfillment.pickup_location ?? null;
 }
 
 function toSegment(order: Order): PurchaseSegment {
