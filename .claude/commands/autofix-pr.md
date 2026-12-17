@@ -199,7 +199,8 @@ pushed, and wait for its new review before treating Strix as done.
 - The pull request is merged or closed.
 - Done: every check is `pass` or `skipping` (an ignored Vercel build counts),
   no unresolved review threads remain except ones you rejected with a reply,
-  and CodeRabbit has reviewed the head commit.
+  CodeRabbit has reviewed the head commit, and Strix's summary comment no
+  longer says commits after its last review are unreviewed.
 - 10 rounds have run.
 - A blocker you cannot clear: a fix that needs a product decision, a required
   human approval, a permission error, or a failure you cannot reproduce or
@@ -212,5 +213,5 @@ pushed, and wait for its new review before treating Strix as done.
 - Findings you rejected, each with a one-line reason.
 - Checks you reran as flaky.
 - Final state of every check, the review decision, and whether CodeRabbit
-  reviewed the head commit.
+  and Strix reviewed the head commit.
 - Any blocker, and what the user needs to do about it.
