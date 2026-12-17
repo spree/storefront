@@ -8,6 +8,7 @@ import {
   handleDataRequestConfirmation,
   handleOrderCanceled,
   handleOrderFulfilled,
+  handleOrderGroupCompleted,
   handleOrderPlaced,
   handlePasswordReset,
 } from "@/lib/webhooks/handlers";
@@ -30,7 +31,13 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   const handler = createWebhookHandler({
     secret: webhookSecret,
     handlers: {
+      // Spree still emits the deprecated `order.completed` / `order.shipped`
+      // aliases beside these. They are deliberately not handled here, so an
+      // endpoint subscribed to both sends one email.
       "order.placed": handleOrderPlaced,
+      // A split marketplace checkout places each child order silently and
+      // sends one confirmation for the whole purchase from the group.
+      "order_group.completed": handleOrderGroupCompleted,
       "order.canceled": handleOrderCanceled,
       "order.fulfilled": handleOrderFulfilled,
       "customer.password_reset_requested": handlePasswordReset,

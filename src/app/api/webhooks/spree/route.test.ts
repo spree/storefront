@@ -3,6 +3,10 @@ import { createHmac } from "node:crypto";
 import { revalidateTag } from "next/cache";
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  handleOrderGroupCompleted,
+  handleOrderPlaced,
+} from "@/lib/webhooks/handlers";
 import { PRODUCT_CATALOG_EVENTS } from "@/lib/webhooks/products";
 import { POST } from "./route";
 
@@ -14,6 +18,7 @@ vi.mock("@/lib/webhooks/handlers", () => ({
   handleDataRequestConfirmation: vi.fn(),
   handleOrderCanceled: vi.fn(),
   handleOrderFulfilled: vi.fn(),
+  handleOrderGroupCompleted: vi.fn(),
   handleOrderPlaced: vi.fn(),
   handlePasswordReset: vi.fn(),
 }));
@@ -124,5 +129,34 @@ describe("POST /api/webhooks/spree — store events", () => {
 
     expect(response.status).toBe(401);
     expect(mockRevalidateTag).not.toHaveBeenCalled();
+  });
+});
+
+describe("POST /api/webhooks/spree — order events", () => {
+  beforeEach(() => {
+    vi.stubEnv("SPREE_WEBHOOK_SECRET", SECRET);
+  });
+
+  afterEach(() => {
+    vi.clearAllMocks();
+    vi.unstubAllEnvs();
+  });
+
+  it("sends a split checkout's confirmation from order_group.completed", async () => {
+    const response = await POST(
+      signedRequest("order_group.completed", { id: "og_1", orders: [] }),
+    );
+
+    expect(await response.json()).toEqual({ received: true, handled: true });
+    expect(vi.mocked(handleOrderGroupCompleted)).toHaveBeenCalledTimes(1);
+  });
+
+  it("ignores the deprecated order.completed alias of order.placed", async () => {
+    const response = await POST(
+      signedRequest("order.completed", { id: "or_1" }),
+    );
+
+    expect(await response.json()).toEqual({ received: true, handled: false });
+    expect(vi.mocked(handleOrderPlaced)).not.toHaveBeenCalled();
   });
 });

@@ -37,8 +37,12 @@ vi.mock("@/lib/utils/path", () => ({
   },
 }));
 
+import type { Order } from "@spree/sdk";
 import { confirmPaymentAndCompleteCart } from "@/lib/data/payment";
 import ConfirmPaymentPage from "../[id]/page";
+
+// The page only passes the completed order on to the thank-you page's cache.
+const completedOrder = { id: "cart-1" } as Order;
 
 const mockConfirm = vi.mocked(confirmPaymentAndCompleteCart);
 
@@ -71,7 +75,7 @@ describe("ConfirmPaymentPage", () => {
     mockSearchParams.set("session", "session-1");
     mockConfirm.mockResolvedValue({
       success: true as const,
-      order: { id: "cart-1" },
+      order: completedOrder,
     });
 
     await act(async () => {
@@ -95,7 +99,7 @@ describe("ConfirmPaymentPage", () => {
     mockSearchParams.set("sessionResult", "eyJhYmMiOiJ4eXoifQ==");
     mockConfirm.mockResolvedValue({
       success: true as const,
-      order: { id: "cart-1" },
+      order: completedOrder,
     });
 
     await act(async () => {
@@ -134,7 +138,7 @@ describe("ConfirmPaymentPage", () => {
   it("passes undefined session when no query param", async () => {
     mockConfirm.mockResolvedValue({
       success: true as const,
-      order: { id: "cart-1" },
+      order: completedOrder,
     });
 
     await act(async () => {
@@ -177,7 +181,7 @@ describe("ConfirmPaymentPage", () => {
     mockSearchParams.set("session", "session-1");
     mockConfirm.mockResolvedValue({
       success: true as const,
-      order: { id: "cart-1" },
+      order: completedOrder,
     });
 
     let result: ReturnType<typeof renderPage>;
