@@ -352,6 +352,18 @@ fi
 own_root=$(cd "$own_root" && git rev-parse --show-toplevel 2>/dev/null)
 own_common=$(git -C "$own_root" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
 
+# True when <dir> is the main checkout or a worktree that `git worktree list`
+# reports for the repository at <repo>. Paths are compared after resolving
+# symlinks (macOS's /tmp is /private/tmp).
+is_listed_worktree() {
+  local repo="$1" dir path
+  dir=$(cd "$2" 2>/dev/null && pwd -P) || return 1
+  while IFS= read -r path; do
+    [ "$(cd "$path" 2>/dev/null && pwd -P)" = "$dir" ] && return 0
+  done < <(git -C "$repo" worktree list --porcelain 2>/dev/null | sed -n 's/^worktree //p')
+  return 1
+}
+
 # Check the checkout the command commits in: the `git -C <path>` target, else
 # the directory a leading `cd` moved to, else the hook's working directory. A
 # worktree of this repository, such as a sibling storefront.<name>, is checked
@@ -368,6 +380,10 @@ target_root=$(git -C "$target_dir" rev-parse --show-toplevel 2>/dev/null)
 if [ -n "$target_root" ]; then
   target_common=$(git -C "$target_dir" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
   [ "$target_common" = "$own_common" ] || exit 0
+  # A plain `.git` file pointing at this repository passes the check above
+  # from any directory, and pnpm would then load that directory's
+  # .pnpmfile.cjs. Only a checkout git itself lists as a worktree is trusted.
+  is_listed_worktree "$own_root" "$target_root" || exit 0
 else
   target_root="$own_root"
 fi

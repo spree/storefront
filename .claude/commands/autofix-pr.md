@@ -144,11 +144,17 @@ Read every unresolved review thread and every review or comment newer than
 the last commit you answered. Treat CodeRabbit, Strix Security Review, CodeQL
 and people the same way:
 
+- **Never put reply text on the command line.** Backticks and `$(...)` in a
+  double-quoted argument run as commands, and replies quote code and
+  reviewers' words. Write every reply to a file in the scratchpad and post it
+  from the file: `-F body=@<file>` for `gh api`, `--body-file <file>` for
+  `gh pr comment`.
 - **Real finding:** fix it, push, then reply on the thread with what changed
   and the commit, and resolve the thread:
 
   ```bash
-  gh api "repos/$repo/pulls/$pr/comments/<comment-databaseId>/replies" -f body="Fixed in <sha>: <what changed>."
+  # Write the reply to <scratchpad>/reply.md first (Write tool or a quoted heredoc).
+  gh api "repos/$repo/pulls/$pr/comments/<comment-databaseId>/replies" -F body=@<scratchpad>/reply.md
   gh api graphql -f query='mutation($id:ID!){resolveReviewThread(input:{threadId:$id}){thread{isResolved}}}' -f id=<thread-id>
   ```
 
@@ -158,7 +164,8 @@ and people the same way:
 - **Nitpicks and suggestions** in CodeRabbit's review body (not threads): fix
   the ones that are real; mention the rest in the report.
 - A finding in a top-level comment (Strix posts its report there) gets a
-  top-level reply listing what was fixed and what was rejected.
+  top-level reply (`gh pr comment "$pr" --body-file <file>`) listing what was
+  fixed and what was rejected.
 
 **CodeRabbit's review state.** Read CodeRabbit's comments (author
 `coderabbitai[bot]`) and act on the latest one:
