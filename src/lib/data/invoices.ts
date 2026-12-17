@@ -105,7 +105,7 @@ export async function uploadOrderDocument(orderId: string, formData: FormData) {
       throw new Error("Choose a file to upload");
     }
     if (file.size > MAX_ORDER_DOCUMENT_BYTES) {
-      throw new Error("Choose a file up to 10 MB");
+      throw new Error("Choose a file up to 4 MB");
     }
 
     // Two calls, so a token refresh before `create` doesn't store the file twice.

@@ -482,7 +482,7 @@
     "documentFile": "Bestand",
     "addDocument": "Document toevoegen",
     "documentEmpty": "Kies een bestand om te uploaden.",
-    "documentTooLarge": "Kies een bestand van maximaal 10 MB.",
+    "documentTooLarge": "Kies een bestand van maximaal 4 MB.",
     "paperworkError": "Er is iets misgegaan. Probeer het opnieuw.",
     "invoiceKinds": {
       "invoice": "Factuur",

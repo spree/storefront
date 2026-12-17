@@ -54,11 +54,9 @@ const nextConfig: NextConfig = {
     // Real 404 responses for missing products, categories and policies render
     // app/global-not-found.tsx (see src/proxy.ts).
     globalNotFound: true,
-    // Order documents go through a Server Action; Spree accepts up to 10 MB.
-    // The proxy runs on the order page and buffers the body first, so its
-    // limit has to cover the file and the form around it too.
-    serverActions: { bodySizeLimit: "11mb" },
-    proxyClientMaxBodySize: "11mb",
+    // Order documents go through a Server Action: up to 4 MB, plus the form
+    // around the file. Vercel refuses a request body over 4.5 MB.
+    serverActions: { bodySizeLimit: "4.5mb" },
     optimizePackageImports: [
       "lucide-react",
       "@radix-ui/react-dropdown-menu",

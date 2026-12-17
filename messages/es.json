@@ -482,7 +482,7 @@
     "documentFile": "Archivo",
     "addDocument": "Añadir documento",
     "documentEmpty": "Elige un archivo para subir.",
-    "documentTooLarge": "Elige un archivo de hasta 10 MB.",
+    "documentTooLarge": "Elige un archivo de hasta 4 MB.",
     "paperworkError": "Algo salió mal. Inténtalo de nuevo.",
     "invoiceKinds": {
       "invoice": "Factura",
