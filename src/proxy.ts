@@ -11,7 +11,7 @@ import {
 } from "@/lib/markdown/negotiation";
 import { MARKDOWN_ROUTE_PREFIX } from "@/lib/markdown/rewrites";
 import { getAccessTokenCookieName } from "@/lib/spree/cookies";
-import { decodeJwtSub, liveAccessToken } from "@/lib/spree/jwt";
+import { decodeJwtUserId, liveAccessToken } from "@/lib/spree/jwt";
 import { createSpreeMiddleware } from "@/lib/spree/middleware";
 import { isMissingStorefrontResource } from "@/lib/spree/missing-resource";
 import { getDefaultCountry, getDefaultLocale } from "@/lib/store";
@@ -45,13 +45,13 @@ const MISSING_PAGE_COOKIE = "spree_missing_page";
  * one session is not trusted for another. Guests keep the original "1".
  */
 function missingPageMarker(token: string | undefined): string {
-  return token ? `customer:${decodeJwtSub(token) ?? ""}` : "1";
+  return token ? `customer:${decodeJwtUserId(token) ?? ""}` : "1";
 }
 
 /**
  * Whether a marker was set for this session. A customer token without a
- * `sub` can't be told apart from another customer's, so it never matches and
- * the record is checked again instead.
+ * `user_id` can't be told apart from another customer's, so it never matches
+ * and the record is checked again instead.
  */
 function markerMatchesSession(
   marker: string,

@@ -218,7 +218,7 @@ describe("proxy", () => {
 
   it("keeps a guest's 404 marker from hiding a product from a signed-in customer", async () => {
     const exp = Math.floor(Date.now() / 1000) + 3600;
-    const token = `h.${btoa(JSON.stringify({ exp, sub: "42" }))}.s`;
+    const token = `h.${btoa(JSON.stringify({ exp, user_id: "42" }))}.s`;
 
     const response = await proxy(
       new NextRequest("https://store.example/us/en/products/catalog-only", {
@@ -246,7 +246,7 @@ describe("proxy", () => {
     const token = `h.${btoa(JSON.stringify({ exp }))}.s`;
 
     // An expired token refreshed on the 404 page: the marker was set as a
-    // guest, and this token has no sub, so it is checked again either way.
+    // guest, and this token has no user_id, so it is checked again either way.
     const response = await proxy(
       new NextRequest("https://store.example/us/en/products/gone", {
         headers: {
@@ -265,7 +265,7 @@ describe("proxy", () => {
   it("marks a customer's 404 for that customer only", async () => {
     isMissingStorefrontResource.mockResolvedValue(true);
     const exp = Math.floor(Date.now() / 1000) + 3600;
-    const token = `h.${btoa(JSON.stringify({ exp, sub: "42" }))}.s`;
+    const token = `h.${btoa(JSON.stringify({ exp, user_id: "42" }))}.s`;
 
     const response = await proxy(
       new NextRequest("https://store.example/us/en/products/elsewhere", {

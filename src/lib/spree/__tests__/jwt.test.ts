@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   decodeJwtExp,
-  decodeJwtSub,
+  decodeJwtUserId,
   isJwtExpired,
   liveAccessToken,
 } from "@/lib/spree/jwt";
@@ -54,15 +54,15 @@ describe("isJwtExpired", () => {
   });
 });
 
-describe("decodeJwtSub", () => {
-  it("extracts the sub claim as a string", () => {
-    expect(decodeJwtSub(makeToken({ sub: "cus_1" }))).toBe("cus_1");
-    expect(decodeJwtSub(makeToken({ sub: 42 }))).toBe("42");
+describe("decodeJwtUserId", () => {
+  it("extracts the user_id claim as a string", () => {
+    expect(decodeJwtUserId(makeToken({ user_id: "cus_1" }))).toBe("cus_1");
+    expect(decodeJwtUserId(makeToken({ user_id: 42 }))).toBe("42");
   });
 
-  it("returns null without a sub claim or for a malformed token", () => {
-    expect(decodeJwtSub(makeToken({ exp: 1 }))).toBeNull();
-    expect(decodeJwtSub("not-a-jwt")).toBeNull();
+  it("returns null without a user_id claim or for a malformed token", () => {
+    expect(decodeJwtUserId(makeToken({ exp: 1, sub: "cus_1" }))).toBeNull();
+    expect(decodeJwtUserId("not-a-jwt")).toBeNull();
   });
 });
 

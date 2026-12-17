@@ -8,14 +8,15 @@ export function decodeJwtExp(token: string): number | null {
 }
 
 /**
- * Decode a JWT's `sub` claim (who the token is for) without verifying the
- * signature. Returns null when the token is malformed or carries no `sub`.
- * Only for telling sessions apart, never for authorization.
+ * Decode the `user_id` claim of a Spree Store API JWT (who the token is for)
+ * without verifying the signature. Returns null when the token is malformed
+ * or carries no `user_id`. Only for telling sessions apart, never for
+ * authorization.
  */
-export function decodeJwtSub(token: string): string | null {
-  const sub = decodeJwtClaims(token)?.sub;
-  return typeof sub === "string" || typeof sub === "number"
-    ? String(sub)
+export function decodeJwtUserId(token: string): string | null {
+  const userId = decodeJwtClaims(token)?.user_id;
+  return typeof userId === "string" || typeof userId === "number"
+    ? String(userId)
     : null;
 }
 
