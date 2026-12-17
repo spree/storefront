@@ -183,6 +183,16 @@ describe("webhook handlers", () => {
       expect(mockSendEmail).toHaveBeenCalledTimes(1);
     });
 
+    it("sends once when two deliveries of the group arrive together", async () => {
+      const group = orderGroup();
+      await Promise.all([
+        handleOrderGroupCompleted(event("order_group.completed", group)),
+        handleOrderGroupCompleted(event("order_group.completed", group)),
+      ]);
+
+      expect(mockSendEmail).toHaveBeenCalledTimes(1);
+    });
+
     it("sends again after a failed send is retried", async () => {
       const retried = event("order_group.completed", orderGroup());
       mockSendEmail.mockRejectedValueOnce(new Error("provider down"));

@@ -41,6 +41,10 @@ function markProcessed(eventId: string): void {
   PROCESSED_EVENTS.add(eventId);
 }
 
+function unmarkProcessed(eventId: string): void {
+  PROCESSED_EVENTS.delete(eventId);
+}
+
 /** Formats an order amount in the order's currency and language. */
 function orderMoney(order: Order, amount: string | null | undefined): string {
   return formatMoney(amount, order.currency, order.locale);
@@ -131,7 +135,10 @@ export async function handleOrderPlaced(event: WebhookEvent<"order.placed">) {
  * under the group's number and totals.
  *
  * Completing the cart again (an idempotent replay) re-publishes the event
- * under a new event id, so the group id is remembered as well.
+ * under a new event id, often while the first delivery is still sending. So
+ * the group id is claimed before the send, which keeps a second delivery to
+ * this instance from sending too, and released if the send fails, so a retry
+ * still goes out.
  */
 export async function handleOrderGroupCompleted(
   event: WebhookEvent<"order_group.completed">,
@@ -139,11 +146,28 @@ export async function handleOrderGroupCompleted(
   const group: OrderGroup = event.data;
   const groupKey = `order_group:${group.id}`;
   if (isAlreadyProcessed(event.id) || isAlreadyProcessed(groupKey)) return;
-  if (!group.email || !notifiesCustomer(event)) return;
+  const email = group.email;
+  if (!email || !notifiesCustomer(event)) return;
 
-  const orders = group.orders ?? [];
   // A group has no language of its own; its orders share the checkout's.
-  const locale = orders[0]?.locale ?? undefined;
+  const locale = group.orders?.[0]?.locale ?? undefined;
+  markProcessed(groupKey);
+  try {
+    await sendOrderGroupConfirmation(group, email, locale);
+  } catch (error) {
+    unmarkProcessed(groupKey);
+    throw error;
+  }
+
+  markProcessed(event.id);
+}
+
+async function sendOrderGroupConfirmation(
+  group: OrderGroup,
+  email: string,
+  locale: NonNullable<Order["locale"]> | undefined,
+) {
+  const orders = group.orders ?? [];
   const groupMoney = (amount: string | null | undefined) =>
     formatMoney(amount, group.currency, locale);
   const { name: storeName } = await getStore(locale);
@@ -152,7 +176,7 @@ export async function handleOrderGroupCompleted(
     group.shipping_address?.full_name || group.billing_address?.full_name || "";
 
   await sendEmail({
-    to: group.email,
+    to: email,
     subject: `${storeName} Order Confirmation #${group.number}`,
     react: createElement(OrderConfirmationEmail, {
       storeName,
@@ -176,9 +200,6 @@ export async function handleOrderGroupCompleted(
       billingAddress: group.billing_address ?? undefined,
     }),
   });
-
-  markProcessed(event.id);
-  markProcessed(groupKey);
 }
 
 /**
