@@ -198,7 +198,18 @@
     "properties": "Eigenschappen",
     "yes": "Ja",
     "no": "Nee",
-    "optionFilterChip": "{filter}: {value}"
+    "optionFilterChip": "{filter}: {value}",
+    "giftCard": {
+      "sendToSomeoneElse": "Deze cadeaukaart naar iemand anders sturen",
+      "sentToYou": "We mailen de cadeaukaart naar je zodra je bestelling is betaald.",
+      "recipientEmail": "E-mailadres ontvanger",
+      "recipientName": "Naam ontvanger (optioneel)",
+      "message": "Bericht (optioneel)",
+      "sendOn": "Versturen op (optioneel)",
+      "sendOnHelp": "Laat leeg om hem te versturen zodra je bestelling is betaald. Tot 90 dagen vooruit.",
+      "forRecipient": "Voor {recipient}",
+      "forYou": "Naar jou verstuurd"
+    }
   },
   "navigation": {
     "home": "Home",
