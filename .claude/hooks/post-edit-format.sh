@@ -18,6 +18,20 @@ file_dir=$(dirname "$file_path")
 file_root=$(git -C "$file_dir" rev-parse --show-toplevel 2>/dev/null) || exit 0
 [ "$(git -C "$file_dir" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" \
   = "$(git -C "$project_dir" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" ] || exit 0
+
+# A plain `.git` file pointing at this repository passes the check above from
+# any directory, and pnpm would then load that directory's .pnpmfile.cjs. Only
+# a checkout git itself lists as a worktree is trusted. Directories are
+# compared by device and inode (`-ef`), so neither symlinks (macOS's /tmp is
+# /private/tmp) nor letter case on a case-insensitive disk hide a match. Stale
+# (prunable) entries and entries replaced by a symlink are never trusted. Stale (prunable) entries, whose
+# directory is gone, and entries replaced by a symlink are never trusted.
+listed=0
+while IFS= read -r path; do
+  [ -L "$path" ] && continue
+  [ "$path" -ef "$file_root" ] && { listed=1; break; }
+done < <(git -C "$project_dir" worktree list --porcelain 2>/dev/null | awk '/^worktree /{p=substr($0,10)} /^prunable/{p=""} /^$/{if(p!="")print p; p=""} END{if(p!="")print p}')
+[ $listed -eq 1 ] || exit 0
 cd "$file_root" || exit 0
 
 # Only the extensions Biome formats in this project (see biome.json).

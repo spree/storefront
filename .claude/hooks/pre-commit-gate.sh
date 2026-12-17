@@ -352,6 +352,22 @@ fi
 own_root=$(cd "$own_root" && git rev-parse --show-toplevel 2>/dev/null)
 own_common=$(git -C "$own_root" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
 
+# True when <dir> is the main checkout or a worktree that `git worktree list`
+# reports for the repository at <repo>. Directories are compared by device and
+# inode (`-ef`), so neither symlinks (macOS's /tmp is /private/tmp) nor letter
+# case on a case-insensitive disk hide a match. Stale (prunable) entries, whose
+# directory is gone, and entries replaced by a symlink are never trusted.
+is_listed_worktree() {
+  local repo="$1" dir="$2" path
+  while IFS= read -r path; do
+    # A listed path replaced by a symlink could point anywhere, so it is
+    # never a match.
+    [ -L "$path" ] && continue
+    [ "$path" -ef "$dir" ] && return 0
+  done < <(git -C "$repo" worktree list --porcelain 2>/dev/null | awk '/^worktree /{p=substr($0,10)} /^prunable/{p=""} /^$/{if(p!="")print p; p=""} END{if(p!="")print p}')
+  return 1
+}
+
 # Check the checkout the command commits in: the `git -C <path>` target, else
 # the directory a leading `cd` moved to, else the hook's working directory. A
 # worktree of this repository, such as a sibling storefront.<name>, is checked
@@ -368,6 +384,15 @@ target_root=$(git -C "$target_dir" rev-parse --show-toplevel 2>/dev/null)
 if [ -n "$target_root" ]; then
   target_common=$(git -C "$target_dir" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
   [ "$target_common" = "$own_common" ] || exit 0
+  # A plain `.git` file pointing at this repository passes the check above
+  # from any directory, and pnpm would then load that directory's
+  # .pnpmfile.cjs. Only a checkout git itself lists as a worktree is trusted.
+  # The commit would still land in this repository, so block it rather than
+  # let it through unchecked.
+  if ! is_listed_worktree "$own_root" "$target_root"; then
+    echo "Blocked: $target_root shares this repository's git directory but is not a worktree git lists, so the gate will not run pnpm there. Commit from a real checkout, or run 'git worktree repair' if it is one." >&2
+    exit 2
+  fi
 else
   target_root="$own_root"
 fi
