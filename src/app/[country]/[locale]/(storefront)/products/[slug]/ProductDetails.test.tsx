@@ -248,7 +248,7 @@ describe("ProductDetails", () => {
       expect(screen.getByText("Size: M")).toBeInTheDocument();
       fireEvent.click(screen.getByRole("button", { name: /addToCart/ }));
       await waitFor(() =>
-        expect(cart.addItem).toHaveBeenCalledWith("variant-m", 1),
+        expect(cart.addItem).toHaveBeenCalledWith("variant-m", 1, undefined),
       );
     });
 

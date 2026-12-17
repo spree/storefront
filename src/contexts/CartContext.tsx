@@ -1,6 +1,6 @@
 "use client";
 
-import type { Cart, LineItem } from "@spree/sdk";
+import type { Cart, GiftCardRecipientParams, LineItem } from "@spree/sdk";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
@@ -30,7 +30,11 @@ interface CartContextType {
   openCart: () => void;
   closeCart: () => void;
   /** Resolves whether the item was added; a failure has already shown its error. */
-  addItem: (variantId: string, quantity?: number) => Promise<boolean>;
+  addItem: (
+    variantId: string,
+    quantity?: number,
+    recipient?: GiftCardRecipientParams,
+  ) => Promise<boolean>;
   updateItem: (lineItemId: string, quantity: number) => Promise<void>;
   removeItem: (lineItemId: string) => Promise<void>;
   refreshCart: () => Promise<void>;
@@ -100,9 +104,13 @@ export function CartProvider({
   );
 
   const addItem = useCallback(
-    async (variantId: string, quantity = 1) =>
+    async (
+      variantId: string,
+      quantity = 1,
+      recipient?: GiftCardRecipientParams,
+    ) =>
       mutateCart(
-        () => addToCartAction(variantId, quantity, surface),
+        () => addToCartAction(variantId, quantity, surface, recipient),
         t("failedToAddItem"),
         () => setIsOpen(true),
       ),
