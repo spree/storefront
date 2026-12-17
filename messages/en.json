@@ -264,6 +264,8 @@
     "failedToSavePoNumber": "Failed to save purchase order number",
     "failedToSaveOrderDetails": "Failed to save order details",
     "orderDetails": "Order details",
+    "orderDetailsLoadFailed": "We couldn't load the order details.",
+    "tryAgain": "Try again",
     "optionalField": "{label} (optional)",
     "selectOption": "Select…",
     "failedToProceed": "Failed to proceed to next step",

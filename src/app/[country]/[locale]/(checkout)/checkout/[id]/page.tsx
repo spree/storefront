@@ -70,7 +70,7 @@ async function CheckoutDataLoader({ params }: CheckoutPageProps) {
         authStatus ? getCartAddresses(cartData.id) : [],
         getCheckoutOrderFields(cartData.id),
       ])
-    : [[], { definitions: [], values: {} }];
+    : [[], { definitions: [], values: {}, failed: false }];
 
   const countriesData = market
     ? await getMarketCountries(market.id).catch(() => ({

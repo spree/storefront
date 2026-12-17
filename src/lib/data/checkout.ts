@@ -210,17 +210,17 @@ export async function updateCartPoNumber(cartId: string, poNumber: string) {
 
 /**
  * The order fields shoppers fill in at checkout, with what the cart holds for
- * them. Empty when the store asks for none, or on a backend that predates
- * shopper-writable fields.
+ * them. Empty when the store asks for none; marked `failed` when either read
+ * fails, so a required field is never hidden by an error.
  */
 export async function getCheckoutOrderFields(
   cartId: string,
 ): Promise<CheckoutOrderFields> {
-  const surface = await resolveSurfaceForCart(cartId);
-  const client = getClientForSurface(surface);
-
-  const definitions = await withFallback(async () => {
+  try {
+    const surface = await resolveSurfaceForCart(cartId);
+    const client = getClientForSurface(surface);
     const localeOptions = await getLocaleOptions();
+
     const all: CustomFieldDefinition[] = [];
     // Every page, so a required field past the first is still asked for.
     for (let page = 1; ; page++) {
@@ -234,14 +234,14 @@ export async function getCheckoutOrderFields(
       if (response.data.length === 0 || page >= (response.meta?.pages ?? 1))
         break;
     }
-    return all.filter(isFillableField);
-  }, [] as CustomFieldDefinition[]);
+    const definitions = all.filter(isFillableField);
 
-  if (definitions.length === 0) return { definitions, values: {} };
+    if (definitions.length === 0) {
+      return { definitions, values: {}, failed: false };
+    }
 
-  // The cart is read again only for a store that asks, since its values come
-  // with it only on request.
-  const saved = await withFallback(async () => {
+    // The cart is read again only for a store that asks, since its values
+    // come with it only on request.
     const options = await getCartOptions(surface);
     const id = await requireCartId(surface);
     const cart = await client.request<{ custom_fields?: CustomField[] }>(
@@ -249,17 +249,20 @@ export async function getCheckoutOrderFields(
       `/carts/${id}`,
       { ...options, params: { expand: "custom_fields" } },
     );
-    return cart.custom_fields ?? [];
-  }, [] as CustomField[]);
+    const saved = cart.custom_fields ?? [];
 
-  const values: CheckoutOrderFields["values"] = {};
-  for (const definition of definitions) {
-    const field = saved.find((entry) => entry.key === definition.full_key);
-    if (field)
-      values[definition.full_key] = toFieldValue(definition, field.value);
+    const values: CheckoutOrderFields["values"] = {};
+    for (const definition of definitions) {
+      const field = saved.find((entry) => entry.key === definition.full_key);
+      if (field)
+        values[definition.full_key] = toFieldValue(definition, field.value);
+    }
+
+    return { definitions, values, failed: false };
+  } catch (error) {
+    console.error(error);
+    return { definitions: [], values: {}, failed: true };
   }
-
-  return { definitions, values };
 }
 
 export type UpdateCartCustomFieldsResult =

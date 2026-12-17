@@ -60,4 +60,10 @@ export interface CheckoutOrderFields {
   definitions: CustomFieldDefinition[];
   /** Saved values by `full_key`. */
   values: Record<string, CustomFieldValue>;
+  /**
+   * The fields or their saved values could not be read. Checkout cannot tell
+   * whether anything is required, so it says so and offers to try again
+   * rather than showing no fields.
+   */
+  failed: boolean;
 }

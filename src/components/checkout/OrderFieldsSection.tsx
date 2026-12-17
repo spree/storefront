@@ -10,7 +10,9 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
+  useTransition,
 } from "react";
+import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -426,6 +428,54 @@ function OrderField({
       </Label>
       {control}
       {errorList}
+    </div>
+  );
+}
+
+interface OrderFieldsUnavailableProps {
+  /** Unmet order-field requirements from the last Pay Now. */
+  errors?: string[];
+  onRetry: () => Promise<void>;
+}
+
+/**
+ * Stands in for the order fields when they could not be read, so a field the
+ * merchant requires is never silently left out of checkout.
+ */
+export function OrderFieldsUnavailable({
+  errors,
+  onRetry,
+}: OrderFieldsUnavailableProps): ReactNode {
+  const t = useTranslations("checkout");
+  const [retrying, startRetry] = useTransition();
+
+  return (
+    <div>
+      <h2 className="text-lg font-bold text-gray-900 mb-3">
+        {t("orderDetails")}
+      </h2>
+      <div
+        role="alert"
+        className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+      >
+        <p>{t("orderDetailsLoadFailed")}</p>
+        {errors?.map((error, index) => (
+          <p key={index} className="mt-1">
+            {error}
+          </p>
+        ))}
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="mt-3"
+          disabled={retrying}
+          onClick={() => startRetry(onRetry)}
+        >
+          {retrying && <Loader2 className="h-3 w-3 animate-spin" />}
+          {t("tryAgain")}
+        </Button>
+      </div>
     </div>
   );
 }

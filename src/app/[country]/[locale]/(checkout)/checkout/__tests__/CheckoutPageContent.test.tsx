@@ -3,7 +3,10 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { type Ref, useImperativeHandle } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { CustomFieldDefinition } from "@/types/custom-fields";
+import type {
+  CheckoutOrderFields,
+  CustomFieldDefinition,
+} from "@/types/custom-fields";
 
 const { submitPayment } = vi.hoisted(() => ({ submitPayment: vi.fn() }));
 
@@ -85,7 +88,11 @@ vi.mock("@/lib/data/checkout", () => ({
   updateOrderAddresses: vi.fn(),
 }));
 
-import { getCheckoutOrder, updateCartCustomFields } from "@/lib/data/checkout";
+import {
+  getCheckoutOrder,
+  getCheckoutOrderFields,
+  updateCartCustomFields,
+} from "@/lib/data/checkout";
 import { CheckoutPageContent } from "../[id]/CheckoutPageContent";
 
 const giftMessage: CustomFieldDefinition = {
@@ -133,7 +140,22 @@ function cartWith(requirements: Cart["requirements"]): Cart {
   } as unknown as Cart;
 }
 
-function renderCheckout(cart: Cart) {
+const loadedFields: CheckoutOrderFields = {
+  definitions: [giftMessage],
+  values: {},
+  failed: false,
+};
+
+const failedFields: CheckoutOrderFields = {
+  definitions: [],
+  values: {},
+  failed: true,
+};
+
+function renderCheckout(
+  cart: Cart,
+  orderFields: CheckoutOrderFields = loadedFields,
+) {
   return render(
     <CheckoutPageContent
       cartId="cart_1"
@@ -143,7 +165,7 @@ function renderCheckout(cart: Cart) {
         countries: [],
         isAuthenticated: true,
         selectableAddresses: [],
-        orderFields: { definitions: [giftMessage], values: {} },
+        orderFields,
       }}
     />,
   );
@@ -210,6 +232,56 @@ describe("CheckoutPageContent Pay Now", () => {
 
     expect(await screen.findByText("Gift message is too long")).toBeVisible();
     expect(getCheckoutOrder).not.toHaveBeenCalled();
+    expect(submitPayment).not.toHaveBeenCalled();
+  });
+
+  it("offers to load order fields again when they could not be read", async () => {
+    const user = userEvent.setup();
+    vi.mocked(getCheckoutOrderFields).mockResolvedValue(loadedFields);
+    renderCheckout(cartWith([paymentRequirement]), failedFields);
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "orderDetailsLoadFailed",
+    );
+    await user.click(screen.getByRole("button", { name: "tryAgain" }));
+
+    expect(await screen.findByLabelText("Gift message")).toBeVisible();
+    expect(getCheckoutOrderFields).toHaveBeenCalledWith("cart_1");
+    expect(screen.queryByText("orderDetailsLoadFailed")).toBeNull();
+  });
+
+  it("does not pay while a required field cannot be loaded", async () => {
+    const user = userEvent.setup();
+    const cart = cartWith([paymentRequirement, giftMessageRequirement]);
+    vi.mocked(getCheckoutOrder).mockResolvedValue(cart);
+    vi.mocked(getCheckoutOrderFields).mockResolvedValue(failedFields);
+    renderCheckout(cart, failedFields);
+
+    await user.click(screen.getByRole("button", { name: "payNow" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Gift message is required",
+    );
+    // Pay Now tried the fields once more before giving up.
+    expect(getCheckoutOrderFields).toHaveBeenCalledTimes(1);
+    expect(submitPayment).not.toHaveBeenCalled();
+    expect(screen.getByTestId("payment-errors")).toBeEmptyDOMElement();
+  });
+
+  it("shows the fields Pay Now manages to load and asks for the required one", async () => {
+    const user = userEvent.setup();
+    const cart = cartWith([paymentRequirement, giftMessageRequirement]);
+    vi.mocked(getCheckoutOrder).mockResolvedValue(cart);
+    vi.mocked(getCheckoutOrderFields).mockResolvedValue(loadedFields);
+    renderCheckout(cart, failedFields);
+
+    await user.click(screen.getByRole("button", { name: "payNow" }));
+
+    expect(await screen.findByText("Gift message is required")).toBeVisible();
+    expect(screen.getByLabelText("Gift message")).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
     expect(submitPayment).not.toHaveBeenCalled();
   });
 });

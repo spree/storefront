@@ -281,6 +281,7 @@ describe("checkout server actions", () => {
       expect(result).toEqual({
         definitions: [giftMessage],
         values: { "checkout.gift_message": "Love you" },
+        failed: false,
       });
     });
 
@@ -325,16 +326,50 @@ describe("checkout server actions", () => {
       const result = await getCheckoutOrderFields("order-1");
 
       expect(mockClient.request).toHaveBeenCalledTimes(1);
-      expect(result).toEqual({ definitions: [], values: {} });
+      expect(result).toEqual({ definitions: [], values: {}, failed: false });
     });
 
-    it("asks for nothing on a backend without the endpoint", async () => {
+    it("reports a failed read instead of asking for nothing", async () => {
       vi.spyOn(console, "error").mockImplementation(() => {});
-      mockClient.request.mockRejectedValue(new Error("Not found"));
+      mockClient.request.mockRejectedValue(new Error("Server error"));
 
       await expect(getCheckoutOrderFields("order-1")).resolves.toEqual({
         definitions: [],
         values: {},
+        failed: true,
+      });
+    });
+
+    it("reports a failed later page instead of the fields read before it", async () => {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      mockClient.request.mockImplementation(
+        (
+          _method: string,
+          _path: string,
+          options: { params?: { page?: number } },
+        ) =>
+          options.params?.page === 2
+            ? Promise.reject(new Error("Server error"))
+            : Promise.resolve({ data: [giftMessage], meta: { pages: 2 } }),
+      );
+
+      await expect(getCheckoutOrderFields("order-1")).resolves.toEqual({
+        definitions: [],
+        values: {},
+        failed: true,
+      });
+    });
+
+    it("reports failed saved values instead of showing the fields blank", async () => {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      mockClient.request.mockImplementation((_method: string, path: string) =>
+        path === "/custom_field_definitions"
+          ? Promise.resolve({ data: [giftMessage] })
+          : Promise.reject(new Error("Server error")),
+      );
+
+      await expect(getCheckoutOrderFields("order-1")).resolves.toMatchObject({
+        failed: true,
       });
     });
   });

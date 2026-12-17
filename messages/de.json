@@ -264,6 +264,8 @@
     "failedToSavePoNumber": "Bestellnummer konnte nicht gespeichert werden",
     "failedToSaveOrderDetails": "Bestelldetails konnten nicht gespeichert werden",
     "orderDetails": "Bestelldetails",
+    "orderDetailsLoadFailed": "Die Bestelldetails konnten nicht geladen werden.",
+    "tryAgain": "Erneut versuchen",
     "optionalField": "{label} (optional)",
     "selectOption": "Bitte auswählen…",
     "failedToProceed": "Weiter zum nächsten Schritt fehlgeschlagen",

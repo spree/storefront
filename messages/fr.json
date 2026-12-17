@@ -264,6 +264,8 @@
     "failedToSavePoNumber": "Échec de l'enregistrement du numéro de bon de commande",
     "failedToSaveOrderDetails": "Échec de l'enregistrement des détails de la commande",
     "orderDetails": "Détails de la commande",
+    "orderDetailsLoadFailed": "Impossible de charger les détails de la commande.",
+    "tryAgain": "Réessayer",
     "optionalField": "{label} (facultatif)",
     "selectOption": "Sélectionnez…",
     "failedToProceed": "Echec du passage a l'etape suivante",

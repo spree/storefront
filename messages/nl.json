@@ -264,6 +264,8 @@
     "failedToSavePoNumber": "Inkoopordernummer kon niet worden opgeslagen",
     "failedToSaveOrderDetails": "Bestelgegevens konden niet worden opgeslagen",
     "orderDetails": "Bestelgegevens",
+    "orderDetailsLoadFailed": "De bestelgegevens konden niet worden geladen.",
+    "tryAgain": "Opnieuw proberen",
     "optionalField": "{label} (optioneel)",
     "selectOption": "Selecteer…",
     "failedToProceed": "Kon niet doorgaan naar de volgende stap",

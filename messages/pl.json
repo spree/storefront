@@ -264,6 +264,8 @@
     "failedToSavePoNumber": "Nie udało się zapisać numeru zamówienia zakupu",
     "failedToSaveOrderDetails": "Nie udało się zapisać szczegółów zamówienia",
     "orderDetails": "Szczegóły zamówienia",
+    "orderDetailsLoadFailed": "Nie udało się wczytać szczegółów zamówienia.",
+    "tryAgain": "Spróbuj ponownie",
     "optionalField": "{label} (opcjonalnie)",
     "selectOption": "Wybierz…",
     "failedToProceed": "Nie udało się przejść do następnego kroku",

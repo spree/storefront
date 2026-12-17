@@ -27,6 +27,7 @@ import {
   type OrderFieldsSaveResult,
   OrderFieldsSection,
   type OrderFieldsSectionHandle,
+  OrderFieldsUnavailable,
 } from "@/components/checkout/OrderFieldsSection";
 import {
   billingFollowsShipping,
@@ -96,7 +97,11 @@ const ExpressCheckoutButton = dynamic(
   { ssr: false },
 );
 
-const NO_ORDER_FIELDS: CheckoutOrderFields = { definitions: [], values: {} };
+const NO_ORDER_FIELDS: CheckoutOrderFields = {
+  definitions: [],
+  values: {},
+  failed: false,
+};
 
 // Fingerprint of line-item state only. Used to detect when CartContext
 // has a different set of line items than our local checkout cart —
@@ -523,6 +528,22 @@ function CheckoutPageContentInner({
     [],
   );
 
+  // Read the order fields again after they failed to load. Returns what was
+  // read, for Pay Now to check requirements against.
+  const reloadOrderFields = useCallback(async (): Promise<
+    CheckoutOrderFields | undefined
+  > => {
+    const currentOrder = cartRef.current;
+    if (!currentOrder) return undefined;
+    const fields = await getCheckoutOrderFields(currentOrder.id);
+    setOrderFields(fields);
+    return fields;
+  }, []);
+
+  const retryOrderFields = useCallback(async (): Promise<void> => {
+    await reloadOrderFields();
+  }, [reloadOrderFields]);
+
   // Handle the shopper-filled order fields. Written on blur (or at once for a
   // checkbox or a choice), and once more at Pay Now for anything still unsaved.
   const handleSaveOrderFields = useCallback(
@@ -812,6 +833,12 @@ function CheckoutPageContentInner({
     }
     setCart(freshOrder);
 
+    // Fields that failed to load get one more try, so a passing blip doesn't
+    // leave a required field without an input.
+    const currentOrderFields = orderFields.failed
+      ? ((await reloadOrderFields()) ?? orderFields)
+      : orderFields;
+
     // Check requirements — skip only the payment itself, which the
     // PaymentSection imperative submit takes (the payment is created at
     // confirmation time). Everything else, including what the server files
@@ -826,10 +853,19 @@ function CheckoutPageContentInner({
       const errorsBySection: Record<string, string[]> = {};
       const errorsByOrderField: Record<string, string[]> = {};
       const orderFieldKeys = new Set(
-        orderFields.definitions.map((definition) => definition.full_key),
+        currentOrderFields.definitions.map((definition) => definition.full_key),
       );
 
       for (const req of prePaymentReqs) {
+        // With the fields unreadable, a required one is reported where they
+        // would be, beside the offer to load them again.
+        if (req.code === CUSTOM_FIELD_REQUIRED && currentOrderFields.failed) {
+          errorsBySection["order-fields"] = [
+            ...(errorsBySection["order-fields"] ?? []),
+            req.message,
+          ];
+          continue;
+        }
         if (
           req.code === CUSTOM_FIELD_REQUIRED &&
           orderFieldKeys.has(req.field)
@@ -1050,6 +1086,14 @@ function CheckoutPageContentInner({
         </div>
 
         {/* Order fields the merchant asks shoppers to fill in */}
+        {orderFields.failed && (
+          <div id="checkout-section-order-fields" className="mt-6">
+            <OrderFieldsUnavailable
+              errors={sectionErrors["order-fields"]}
+              onRetry={retryOrderFields}
+            />
+          </div>
+        )}
         {orderFields.definitions.length > 0 && (
           <div id="checkout-section-order-fields" className="mt-6">
             <OrderFieldsSection
