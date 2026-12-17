@@ -109,6 +109,7 @@ const stripeMethod = {
   name: "Stripe",
   type: "stripe",
   session_required: true,
+  public_preferences: { publishable_key: "pk_test_us" },
 } as unknown as PaymentMethod;
 const paypalMethod = {
   id: "pm_paypal",
@@ -292,6 +293,99 @@ describe("PaymentSection", () => {
     });
 
     expect(screen.getByTestId("adyen-form")).toHaveTextContent("adyen_session");
+  });
+
+  it("opens a session for the method shown when the chosen one leaves the list", async () => {
+    getCreditCards.mockResolvedValue({ data: [] });
+    createCheckoutPaymentSession.mockImplementation(
+      async (_cartId: string, methodId: string) =>
+        methodId === adyenMethod.id ? adyenSession : stripeSession,
+    );
+
+    const { rerender } = renderSection();
+    fireEvent.click(screen.getByRole("radio", { name: "Adyen" }));
+    expect(await screen.findByTestId("adyen-form")).toHaveTextContent(
+      "adyen_session",
+    );
+
+    // A rule now excludes Adyen; the total is unchanged.
+    rerender(
+      section({
+        ...cart,
+        payment_methods: [stripeMethod, directMethod],
+      } as Cart),
+    );
+
+    expect(await screen.findByTestId("stripe-form")).toHaveTextContent(
+      "stripe_secret",
+    );
+    expect(createCheckoutPaymentSession).toHaveBeenLastCalledWith(
+      cart.id,
+      stripeMethod.id,
+      expect.any(Object),
+    );
+  });
+
+  it("loads saved cards for the method shown when the chosen direct one leaves the list", async () => {
+    const cards = deferred<{ data: CreditCard[] }>();
+    getCreditCards.mockReturnValue(cards.promise);
+    createCheckoutPaymentSession.mockResolvedValue(stripeSession);
+
+    // Check, the first method, is chosen: no session yet.
+    const { rerender } = renderSection();
+    expect(createCheckoutPaymentSession).not.toHaveBeenCalled();
+
+    // A rule now excludes Check, so Stripe is shown in its place.
+    rerender(
+      section({
+        ...cart,
+        payment_methods: [stripeMethod, adyenMethod],
+      } as Cart),
+    );
+    await act(async () => {
+      cards.resolve({ data: [savedCard] });
+    });
+
+    expect(createCheckoutPaymentSession).toHaveBeenCalledTimes(1);
+    expect(createCheckoutPaymentSession).toHaveBeenCalledWith(
+      cart.id,
+      stripeMethod.id,
+      expect.objectContaining({ stripe_payment_method_id: "pm_saved_card" }),
+    );
+    expect(screen.getByText("savedCardLabel")).toBeInTheDocument();
+  });
+
+  it("shows a Stripe method sent without a publishable key as unavailable and takes no payment", async () => {
+    getCreditCards.mockResolvedValue({ data: [savedCard] });
+    createCheckoutPaymentSession.mockResolvedValue(stripeSession);
+    const keyless = {
+      ...stripeMethod,
+      public_preferences: {},
+    } as PaymentMethod;
+    const ref = createRef<PaymentSectionHandle>();
+    const onPaymentComplete = vi.fn().mockResolvedValue(true);
+    render(
+      section(
+        { ...cart, payment_methods: [directMethod, keyless] } as Cart,
+        vi.fn(),
+        { ref, onPaymentComplete },
+      ),
+    );
+
+    fireEvent.click(screen.getByRole("radio", { name: "Stripe" }));
+
+    expect(await screen.findByText("unsupportedGateway")).toBeInTheDocument();
+    expect(screen.queryByTestId("stripe-form")).not.toBeInTheDocument();
+    expect(screen.queryByText("savedCardLabel")).not.toBeInTheDocument();
+
+    let result: { error?: string } | undefined;
+    await act(async () => {
+      result = await ref.current?.submit();
+    });
+
+    expect(result).toEqual({ error: "failedToInitPayment" });
+    expect(confirmWithSavedCard).not.toHaveBeenCalled();
+    expect(onPaymentComplete).not.toHaveBeenCalled();
   });
 
   describe("an Adyen attempt that ends without a payment", () => {

@@ -89,6 +89,8 @@ describe("buildProductMarkdown", () => {
     expect(buildProductMarkdown(product, context)).toBe(`# Trail Tee
 
 - Page: https://shop.example/us/en/products/trail-tee
+- Product ID: \`prod_1\`
+- Variant ID: \`variant_master\`
 - Price: 25.00 USD
 - Availability: In stock
 - SKU: \`TEE\`
@@ -125,8 +127,54 @@ Soft cotton tee.
     );
 
     expect(markdown).toContain(
-      "- Page: https://shop.example/us/en/products/trail-tee\n- Brand: Acme \\[Outdoor\\]\n",
+      "- Variant ID: `variant_master`\n- Brand: Acme \\[Outdoor\\]\n",
     );
+  });
+
+  it("lists the custom fields as the page's properties", () => {
+    const field = (
+      label: string,
+      field_type: string,
+      value: unknown,
+      display_value?: string,
+    ) => ({
+      id: `cf_${label}`,
+      key: `custom.${label.toLowerCase()}`,
+      label,
+      field_type,
+      value,
+      display_value,
+    });
+    const markdown = buildProductMarkdown(
+      {
+        ...product,
+        custom_fields: [
+          field("Warranty", "short_text", "3 Years", "3 Years"),
+          field("Wattage", "number", 5, "5"),
+          field("Waterproof", "boolean", true, "Yes"),
+          field(
+            "Care",
+            "rich_text",
+            "<p>Rinse <b>[daily]</b></p>",
+            "Rinse [daily]",
+          ),
+          field("Voltage", "short_text", "5V USB-C"),
+          field("Empty", "short_text", "", ""),
+          field("Specs", "json", { a: 1 }),
+        ],
+      } as unknown as Product,
+      context,
+    );
+
+    expect(markdown).toContain(`## Properties
+
+- Warranty: 3 Years
+- Wattage: 5
+- Waterproof: Yes
+- Care: Rinse \\[daily\\]
+- Voltage: 5V USB-C
+
+## Categories`);
   });
 
   it("gives the original price of a reduced product", () => {
@@ -182,6 +230,7 @@ Soft cotton tee.
     const small = variant({
       id: "variant_s",
       sku: "TEE-S",
+      barcode: "4006381333931",
       option_values: [optionValue("Size", "S"), optionValue("Color", "Red")],
       price: price("20.00"),
       original_price: price("25.00"),
@@ -203,14 +252,53 @@ Soft cotton tee.
 
     expect(markdown).toContain(`## Variants
 
-- Size: S, Color: Red: 20.00 USD (was 25.00 USD), SKU \`TEE-S\`, in stock
-- Size: L: 25.00 USD, SKU \`TEE-L\`, out of stock
+- [Size: S, Color: Red](https://shop.example/us/en/products/trail-tee?variant=variant_s): ID \`variant_s\`, 20.00 USD (was 25.00 USD), SKU \`TEE-S\`, barcode \`4006381333931\`, in stock
+- [Size: L](https://shop.example/us/en/products/trail-tee?variant=variant_l): ID \`variant_l\`, 25.00 USD, SKU \`TEE-L\`, out of stock
 `);
     // The page opens on the default variant; each SKU is in the list instead.
     expect(markdown).toContain(
       "- Price: 20.00 USD\n- Original price: 25.00 USD",
     );
     expect(markdown).not.toContain("- SKU:");
+    expect(markdown).not.toContain("- Variant ID:");
+    expect(markdown).not.toContain("- Barcode:");
+  });
+
+  it("describes the variant a ?variant= link names, even out of stock", () => {
+    const small = variant({ id: "variant_s", sku: "TEE-S" });
+    const large = variant({
+      id: "variant_l",
+      sku: "TEE-L",
+      barcode: "4006381333931",
+      options_text: "Size: L",
+      in_stock: false,
+      price: price("27.00"),
+    });
+    const withVariants = {
+      ...product,
+      default_variant: small,
+      variants: [small, large],
+    } as Product;
+
+    const markdown = buildProductMarkdown(withVariants, {
+      ...context,
+      variantId: "variant_l",
+    });
+
+    expect(markdown).toContain(`- Product ID: \`prod_1\`
+- Variant ID: \`variant_l\`
+- Options: Size: L
+- Price: 27.00 USD
+- Availability: Out of stock
+- SKU: \`TEE-L\`
+- Barcode: \`4006381333931\`
+`);
+    // Every variant is still listed.
+    expect(markdown).toContain("?variant=variant_s): ID `variant_s`");
+    // An unknown id describes the product, as without a link.
+    expect(
+      buildProductMarkdown(withVariants, { ...context, variantId: "gone" }),
+    ).toBe(buildProductMarkdown(withVariants, context));
   });
 
   it("lists a free variant at zero and leaves out a price the market lacks", () => {
@@ -237,11 +325,46 @@ Soft cotton tee.
 
     expect(markdown).toContain(`## Variants
 
-- Default: 0 USD, SKU \`FREE\`, in stock
-- Default: SKU \`NONE\`, out of stock
+- [Default](https://shop.example/us/en/products/trail-tee?variant=variant_free): ID \`variant_free\`, 0 USD, SKU \`FREE\`, in stock
+- [Default](https://shop.example/us/en/products/trail-tee?variant=variant_none): ID \`variant_none\`, SKU \`NONE\`, out of stock
 `);
     expect(markdown).not.toContain("- Price:");
     expect(markdown).not.toMatch(/undefined|null/);
+  });
+
+  it("gives a single variant's id and barcode, which cart calls take", () => {
+    const single = variant({
+      id: "variant_only",
+      sku: "TEE-ONE",
+      barcode: "036000291452",
+    });
+    const markdown = buildProductMarkdown(
+      {
+        ...product,
+        default_variant: undefined,
+        variants: [single],
+      } as unknown as Product,
+      context,
+    );
+
+    expect(markdown).toContain(
+      "- Product ID: `prod_1`\n- Variant ID: `variant_only`\n",
+    );
+    expect(markdown).toContain("- SKU: `TEE-ONE`\n- Barcode: `036000291452`\n");
+  });
+
+  it("names the marketplace seller and links to its page", () => {
+    const markdown = buildProductMarkdown(
+      {
+        ...product,
+        seller: { id: "seller_1", name: "Peak [Gear]", slug: "peak-gear" },
+      } as unknown as Product,
+      context,
+    );
+
+    expect(markdown).toContain(
+      "- Variant ID: `variant_master`\n- Sold by: [Peak \\[Gear\\]](https://shop.example/us/en/sellers/peak-gear)\n",
+    );
   });
 
   it("leaves out images whose address is not a web or site URL", () => {
@@ -310,6 +433,8 @@ Soft cotton tee.
     ).toBe(`# Tee \\# Free \\[gift\\](https://evil.example) \\<img src=x\\>
 
 - Page: https://shop.example/us/en/products/trail-tee
+- Product ID: \`prod_1\`
+- Variant ID: \`variant_1\`
 - Price: 25.00 USD
 - Availability: In stock
 - SKU: \`\`A\`B\`\`
@@ -336,7 +461,7 @@ describe("buildCategoryMarkdown", () => {
     children: [{ name: "T-Shirts", permalink: "men/t-shirts" }],
   } as unknown as Category;
 
-  const listing = (count: number) => ({
+  const listing = (count: number, pages: number) => ({
     data: [
       {
         name: "Trail Tee",
@@ -351,15 +476,24 @@ describe("buildCategoryMarkdown", () => {
         original_price: null,
       },
     ],
-    meta: { count } as never,
+    meta: { count, pages } as never,
+  });
+
+  const categoryContext = (page: number) => ({
+    pageUrl: "https://shop.example/us/en/c/men",
+    urlFor: context.urlFor,
+    pagination: {
+      page,
+      pageUrl: (target: number) =>
+        target > 1
+          ? `https://shop.example/us/en/c/men.md?page=${target}`
+          : "https://shop.example/us/en/c/men.md",
+    },
   });
 
   it("lists the subcategories and the first page of products", () => {
     expect(
-      buildCategoryMarkdown(category, listing(30), {
-        pageUrl: "https://shop.example/us/en/c/men",
-        urlFor: context.urlFor,
-      }),
+      buildCategoryMarkdown(category, listing(30, 3), categoryContext(1)),
     ).toBe(`# Men
 
 - Page: https://shop.example/us/en/c/men
@@ -372,18 +506,56 @@ Clothes for men.
 
 ## Products
 
-The first 2 of 30 products.
+Page 1 of 3 (30 products).
 
 - [Trail Tee](https://shop.example/us/en/products/trail-tee.md): 20.00 USD (was 25.00 USD)
 - [\\[Hoodie\\]](https://shop.example/us/en/products/hoodie.md): 50.00 USD
+
+- [Next page](https://shop.example/us/en/c/men.md?page=2)
 `);
+  });
+
+  it("links a middle page to the pages before and after it", () => {
+    const markdown = buildCategoryMarkdown(
+      category,
+      listing(30, 3),
+      categoryContext(2),
+    );
+
+    expect(markdown).toContain("Page 2 of 3 (30 products).");
+    expect(markdown).toContain(
+      "- [Previous page](https://shop.example/us/en/c/men.md)\n- [Next page](https://shop.example/us/en/c/men.md?page=3)\n",
+    );
+  });
+
+  it("gives the count without page links when everything fits on one page", () => {
+    const markdown = buildCategoryMarkdown(
+      category,
+      listing(2, 1),
+      categoryContext(1),
+    );
+
+    expect(markdown).toContain("## Products\n\n2 products.\n\n- [Trail Tee]");
+    expect(markdown).not.toContain("page]");
+  });
+
+  it("says when a page is past the end, and links to the first", () => {
+    const markdown = buildCategoryMarkdown(
+      category,
+      { data: [], meta: { count: 30, pages: 3 } as never },
+      categoryContext(9),
+    );
+
+    expect(markdown).toContain(
+      "## Products\n\nPage 9 is past the end of this listing: it has 3 pages (30 products).\n\n- [First page](https://shop.example/us/en/c/men.md)\n",
+    );
   });
 
   it("says when a category has no products", () => {
     const markdown = buildCategoryMarkdown(
       { ...category, description: "", children: [] },
-      { data: [], meta: { count: 0 } as never },
-      context,
+      { data: [], meta: { count: 0, pages: 0 } as never },
+      categoryContext(1),
     );
 
     expect(markdown).toContain(

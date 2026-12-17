@@ -1,12 +1,20 @@
 import type {
   Category,
   CurrencyCode,
+  CustomField,
   Media,
   PaginatedResponse,
   Price,
   Product,
   Variant,
 } from "@spree/sdk";
+import {
+  type ListedProduct,
+  type ListingPagination,
+  listingPageLines,
+  PRODUCT_NOUN,
+  productListLine,
+} from "@/lib/markdown/listing";
 import { markdownUrl } from "@/lib/markdown/rewrites";
 import {
   codeSpan,
@@ -17,7 +25,12 @@ import {
   markdownLink,
   plainTextToMarkdown,
 } from "@/lib/markdown/text";
-import { isOnOffer, productBrand } from "@/lib/seo";
+import {
+  isOnOffer,
+  productBrand,
+  variantOptionsText,
+  variantUrl,
+} from "@/lib/seo";
 import { initialVariant, strikethroughAmount } from "@/lib/utils/price";
 
 export interface MarkdownPageContext {
@@ -60,19 +73,23 @@ function categoryTrail(category: Category): string {
     .join(" / ");
 }
 
-function variantLine(variant: Variant): string {
-  const options =
-    variant.option_values.length > 0
-      ? variant.option_values
-          .map((value) => `${value.option_type_label}: ${value.label}`)
-          .join(", ")
-      : variant.options_text;
+/**
+ * One variant: a link to the page with it preselected, then its id (what
+ * cart calls take), price, SKU, barcode and stock.
+ */
+function variantLine(variant: Variant, pageUrl: string): string {
   const details = [
+    `ID ${codeSpan(variant.id)}`,
     priceText(variant.price, variant.original_price),
     variant.sku ? `SKU ${codeSpan(variant.sku)}` : null,
+    variant.barcode ? `barcode ${codeSpan(variant.barcode)}` : null,
     availabilityText(variant).toLowerCase(),
   ].filter(Boolean);
-  return `- ${inlineText(options) || "Default"}: ${details.join(", ")}`;
+  const link = markdownLink(
+    variantOptionsText(variant) || "Default",
+    variantUrl(pageUrl, variant.id),
+  );
+  return `- ${link}: ${details.join(", ")}`;
 }
 
 function imageUrls(product: Product): Array<{ url: string; alt: string }> {
@@ -86,6 +103,23 @@ function imageUrls(product: Product): Array<{ url: string; alt: string }> {
   return images.filter(({ url }) => isSafeUrl(url));
 }
 
+/**
+ * A custom field as a list item, as the page's Properties list shows it.
+ * `display_value` is already plain text (choice labels, Yes or No, rich text
+ * without markup); a backend without it falls back to a plain value.
+ */
+function propertyLine(field: CustomField): string | null {
+  const display: unknown = field.display_value;
+  const value =
+    typeof display === "string" && display.trim()
+      ? display
+      : typeof field.value === "string" || typeof field.value === "number"
+        ? String(field.value)
+        : "";
+  const text = inlineText(value);
+  return text ? `- ${inlineText(field.label)}: ${text}` : null;
+}
+
 function section(title: string, body: string | string[]): string[] {
   const text = Array.isArray(body) ? body.join("\n") : body;
   return text ? [`## ${title}`, "", text, ""] : [];
@@ -94,27 +128,51 @@ function section(title: string, body: string | string[]): string[] {
 /**
  * A product page as Markdown for AI agents. Price, SKU and stock follow what
  * the page shows on load (its first variant, see `initialVariant`). With
- * more than one variant, each is listed as the JSON-LD offers are, and the
- * product counts as in stock when any variant can be bought.
+ * more than one variant, each is listed with its id and a link that
+ * preselects it, as the JSON-LD variants are, and the product counts as in
+ * stock when any variant can be bought. Otherwise the variant id the page
+ * adds to the cart is given with the product's. A `variantId` from a
+ * `?variant=` link makes the headline facts describe that variant, as the
+ * page preselects it.
  */
 export function buildProductMarkdown(
   product: Product,
-  { pageUrl, urlFor }: MarkdownPageContext,
+  {
+    pageUrl,
+    urlFor,
+    variantId,
+  }: MarkdownPageContext & { variantId?: string | null },
 ): string {
   const variants = (product.variants ?? []).filter(Boolean);
   const hasVariants = variants.length > 0;
+  const selected = initialVariant(product, variantId);
+  const linked = Boolean(variantId) && selected?.id === variantId;
+  // Several variants and none linked: the facts are about the product.
   const listVariants = variants.length > 1;
-  const selected = initialVariant(product);
+  const describesOne = !listVariants || linked;
   const price = selected?.price ?? product.price;
   const originalPrice = selected?.original_price ?? product.original_price;
   const struck = strikethroughAmount(price, originalPrice);
   const sku = selected?.sku ?? product.default_variant?.sku;
-  const stock = hasVariants && !listVariants && selected ? selected : product;
+  const stock = hasVariants && describesOne && selected ? selected : product;
   const brand = productBrand(product);
+  const seller = product.seller;
 
   const facts = [
     `- Page: ${escapeLinkUrl(pageUrl)}`,
+    `- Product ID: ${codeSpan(product.id)}`,
+    ...(selected && describesOne
+      ? [`- Variant ID: ${codeSpan(selected.id)}`]
+      : []),
+    ...(selected && linked && listVariants
+      ? [`- Options: ${inlineText(variantOptionsText(selected) || "Default")}`]
+      : []),
     ...(brand ? [`- Brand: ${inlineText(brand)}`] : []),
+    ...(seller
+      ? [
+          `- Sold by: ${markdownLink(seller.name, urlFor(`/sellers/${seller.slug}`))}`,
+        ]
+      : []),
     ...(price?.amount && price.currency
       ? [`- Price: ${formatPrice(price.amount, price.currency)}`]
       : []),
@@ -122,7 +180,10 @@ export function buildProductMarkdown(
       ? [`- Original price: ${formatPrice(struck, price.currency)}`]
       : []),
     `- Availability: ${availabilityText(stock)}`,
-    ...(sku && !listVariants ? [`- SKU: ${codeSpan(sku)}`] : []),
+    ...(sku && describesOne ? [`- SKU: ${codeSpan(sku)}`] : []),
+    ...(selected?.barcode && describesOne
+      ? [`- Barcode: ${codeSpan(selected.barcode)}`]
+      : []),
   ];
 
   const categories = (product.categories ?? []).map(
@@ -140,7 +201,19 @@ export function buildProductMarkdown(
     ...facts,
     "",
     ...section("Description", description),
-    ...section("Variants", listVariants ? variants.map(variantLine) : []),
+    ...section(
+      "Properties",
+      (product.custom_fields ?? []).flatMap((field) => {
+        const line = propertyLine(field);
+        return line ? [line] : [];
+      }),
+    ),
+    ...section(
+      "Variants",
+      listVariants
+        ? variants.map((variant) => variantLine(variant, pageUrl))
+        : [],
+    ),
     ...section("Categories", categories),
     ...section(
       "Images",
@@ -153,29 +226,23 @@ export function buildProductMarkdown(
 }
 
 /**
- * A category page as Markdown: its description, subcategories and the first
- * page of its products, each linked to its own Markdown version.
+ * A category page as Markdown: its description, subcategories and one page
+ * of its products, each linked to its own Markdown version, with links to
+ * the other pages of products (`?page=`).
  */
 export function buildCategoryMarkdown(
   category: Category,
-  products: PaginatedResponse<
-    Pick<Product, "name" | "slug" | "price" | "original_price">
-  >,
-  { pageUrl, urlFor }: MarkdownPageContext,
+  products: PaginatedResponse<ListedProduct>,
+  {
+    pageUrl,
+    urlFor,
+    pagination,
+  }: MarkdownPageContext & { pagination: ListingPagination },
 ): string {
   const subcategories = (category.children ?? []).map(
     (child) =>
       `- ${markdownLink(child.name, markdownUrl(urlFor(`/c/${child.permalink}`)))}`,
   );
-  const productLines = products.data.map((product) => {
-    const price = priceText(product.price, product.original_price);
-    const link = markdownLink(
-      product.name,
-      markdownUrl(urlFor(`/products/${product.slug}`)),
-    );
-    return `- ${link}${price ? `: ${price}` : ""}`;
-  });
-  const { count } = products.meta;
 
   const lines = [
     `# ${inlineText(category.name)}`,
@@ -188,14 +255,12 @@ export function buildCategoryMarkdown(
     ...section("Subcategories", subcategories),
     ...section(
       "Products",
-      productLines.length > 0
-        ? [
-            ...(count > productLines.length
-              ? [`The first ${productLines.length} of ${count} products.`, ""]
-              : []),
-            ...productLines,
-          ]
-        : "No products in this category.",
+      listingPageLines(products, {
+        pagination,
+        noun: PRODUCT_NOUN,
+        empty: "No products in this category.",
+        line: (product) => productListLine(product, urlFor),
+      }),
     ),
   ];
   return `${lines.join("\n").trimEnd()}\n`;

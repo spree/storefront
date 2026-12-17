@@ -5,8 +5,10 @@ import { routeParams } from "@/i18n/route-params";
 import { storeApiOptions } from "@/lib/codes";
 import { cachedGetPolicy, getPolicy } from "@/lib/data/policies";
 import { getStore } from "@/lib/data/store";
+import { markdownUrl } from "@/lib/markdown/rewrites";
 import {
   buildLocalizedAlternates,
+  localizedPageUrl,
   translationFingerprint,
 } from "@/lib/metadata/alternates";
 import { getStoreUrl } from "@/lib/store";
@@ -66,11 +68,21 @@ export async function generateMetadata({
   return {
     title: policy.name,
     description,
-    ...(localizedAlternates
+    ...(localizedAlternates && storeUrl
       ? {
           alternates: {
             canonical: localizedAlternates.canonical,
             languages: localizedAlternates.languages,
+            types: {
+              "text/markdown": markdownUrl(
+                localizedPageUrl(
+                  storeUrl,
+                  country,
+                  locale,
+                  `/policies/${policy.slug}`,
+                ),
+              ),
+            },
           },
         }
       : {}),

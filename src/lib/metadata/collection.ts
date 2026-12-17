@@ -3,8 +3,10 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { countryCodeOf, type RouteCountry } from "@/lib/codes";
 import { cachedGetCollection } from "@/lib/data/collections";
+import { markdownUrl } from "@/lib/markdown/rewrites";
 import {
   buildLocalizedAlternates,
+  localizedPageUrl,
   translationFingerprint,
 } from "@/lib/metadata/alternates";
 import { getStoreUrl } from "@/lib/store";
@@ -66,11 +68,21 @@ export async function generateCollectionMetadata({
     title,
     description,
     ...(collection.meta_keywords ? { keywords: collection.meta_keywords } : {}),
-    ...(localizedAlternates
+    ...(localizedAlternates && storeUrl
       ? {
           alternates: {
             canonical: localizedAlternates.canonical,
             languages: localizedAlternates.languages,
+            types: {
+              "text/markdown": markdownUrl(
+                localizedPageUrl(
+                  storeUrl,
+                  country,
+                  locale,
+                  `/collections/${collection.permalink}`,
+                ),
+              ),
+            },
           },
         }
       : {}),

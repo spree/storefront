@@ -6,6 +6,11 @@ const api = vi.hoisted(() => ({
   getCategory: vi.fn(),
   listProducts: vi.fn(),
   listMarkets: vi.fn(),
+  isMissing: vi.fn(),
+}));
+
+vi.mock("@/lib/spree/missing-resource", () => ({
+  isMissingStorefrontResource: api.isMissing,
 }));
 
 vi.mock("@/lib/data/categories", () => ({
@@ -23,8 +28,8 @@ vi.mock("@/lib/store", async (importOriginal) => ({
 import { CATEGORY_PAGE_EXPAND, PRODUCT_CARD_FIELDS } from "@/lib/data/cached";
 import { GET } from "./route";
 
-function get(permalink: string[]) {
-  return GET(new Request("https://shop.example/"), {
+function get(permalink: string[], search = "") {
+  return GET(new Request(`https://shop.example/${search}`), {
     params: Promise.resolve({ country: "us", locale: "en", permalink }),
   });
 }
@@ -58,7 +63,7 @@ describe("GET category Markdown", () => {
           original_price: null,
         },
       ],
-      meta: { count: 1 },
+      meta: { count: 1, pages: 1 },
     });
   });
 
@@ -96,6 +101,56 @@ describe("GET category Markdown", () => {
     );
   });
 
+  it("answers with the page of products that ?page= names", async () => {
+    api.listProducts.mockResolvedValue({
+      data: [
+        {
+          name: "Trail Tee",
+          slug: "trail-tee",
+          price: { amount: "25.00", currency: "USD" },
+          original_price: null,
+        },
+      ],
+      meta: { count: 30, pages: 3 },
+    });
+
+    const response = await get(["men", "t-shirts"], "?page=2");
+    const text = await response.text();
+
+    expect(api.listProducts.mock.calls[0][1]).toMatchObject({ page: 2 });
+    // The canonical stays the HTML page, which has no numbered pages.
+    expect(response.headers.get("Link")).toBe(
+      '<https://shop.example/us/en/c/men/t-shirts>; rel="canonical"',
+    );
+    expect(text).toContain("Page 2 of 3 (30 products).");
+    expect(text).toContain(
+      "- [Previous page](https://shop.example/us/en/c/men/t-shirts.md)\n- [Next page](https://shop.example/us/en/c/men/t-shirts.md?page=3)",
+    );
+  });
+
+  it.each(["?page=0", "?page=abc", "?page=-1"])(
+    "reads %s as the first page",
+    async (search) => {
+      await get(["men"], search);
+
+      expect(api.listProducts.mock.calls[0][1]).toMatchObject({ page: 1 });
+    },
+  );
+
+  it("answers a page past the end as the HTML listings do, with a link back", async () => {
+    api.listProducts.mockResolvedValue({
+      data: [],
+      meta: { count: 30, pages: 3 },
+    });
+
+    const response = await get(["men", "t-shirts"], "?page=9");
+
+    expect(response.status).toBe(200);
+    expect(await response.text()).toContain(
+      "Page 9 is past the end of this listing: it has 3 pages (30 products).\n\n- [First page](https://shop.example/us/en/c/men/t-shirts.md)",
+    );
+  });
+
   it("answers 404 for an unknown category", async () => {
     api.getCategory.mockRejectedValue(
       new SpreeError({ error: { code: "record_not_found", message: "" } }, 404),
@@ -107,15 +162,41 @@ describe("GET category Markdown", () => {
     expect(api.listProducts).not.toHaveBeenCalled();
   });
 
+  it("answers 404 when the cache hands back the Store API's 404 without its status", async () => {
+    // How an error thrown inside "use cache" reaches the route.
+    const rebuilt = Object.assign(new Error("Category not found"), {
+      name: "SpreeError",
+    });
+    api.getCategory.mockRejectedValue(rebuilt);
+    api.isMissing.mockResolvedValue(true);
+
+    const response = await get(["men", "gone"]);
+
+    expect(api.isMissing).toHaveBeenCalledWith("/c/men/gone", {
+      country: "US",
+      locale: "en",
+    });
+    expect(response.status).toBe(404);
+  });
+
   it("answers 503 when the products cannot be loaded", async () => {
     api.listProducts.mockRejectedValue(new Error("down"));
+    api.isMissing.mockResolvedValue(false);
 
     const response = await get(["men"]);
 
     expect(response.status).toBe(503);
   });
 
-  it.each([[["men", ".."]], [["men", "%2e%2e"]], [["%2E", "men"]]])(
+  it.each([
+    [["men", ".."]],
+    [["men", "%2e%2e"]],
+    [["%2E", "men"]],
+    [["..\t", "..\t", "customers"]],
+    [["men", "..\n"]],
+    [["..\r"]],
+    [["men", "..%09"]],
+  ])(
     "refuses permalink %j, which would change the API path",
     async (permalink) => {
       const response = await get(permalink);

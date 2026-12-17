@@ -16,3 +16,6 @@ allowBuilds:
   '@swc/core': true
   esbuild: true
   lefthook: true
+
+minimumReleaseAgeExclude:
+  - '@spree/*'

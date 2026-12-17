@@ -1,8 +1,16 @@
-import type { Category, Policy, Store } from "@spree/sdk";
+import type {
+  Category,
+  CountryCode,
+  CurrencyCode,
+  LocaleCode,
+  Policy,
+  Store,
+} from "@spree/sdk";
 import { markdownUrl } from "@/lib/markdown/rewrites";
-import { escapeLinkUrl } from "@/lib/markdown/text";
+import { escapeLinkUrl, inlineText } from "@/lib/markdown/text";
 import { stripHtml } from "@/lib/seo";
 import { LISTING_PARAM_KEYS } from "@/lib/utils/listing-search-params";
+import { PAGE_PARAM } from "@/lib/utils/pagination";
 
 export interface LlmsTxtData {
   store: Pick<Store, "name" | "meta_description">;
@@ -16,7 +24,20 @@ export interface LlmsTxtData {
   marketplace: boolean;
   categories: Array<Pick<Category, "name" | "permalink">>;
   policies: Array<Pick<Policy, "name" | "slug">>;
+  /** The store's markets other than the default one this file covers. */
+  otherMarkets: LlmsTxtMarket[];
   sitemapUrls: string[];
+}
+
+export interface LlmsTxtMarket {
+  name: string;
+  /** The market's home page, in its first country and default language. */
+  homeUrl: string;
+  /** ISO 3166 country codes, such as `DE`. */
+  countries: CountryCode[];
+  /** The storefront languages the market is served in, such as `de`. */
+  locales: LocaleCode[];
+  currency?: CurrencyCode | null;
 }
 
 interface Link {
@@ -33,17 +54,42 @@ function escapeLinkText(text: string): string {
     .trim();
 }
 
-function section(title: string, links: Link[]): string[] {
+function section(title: string, links: Link[], intro?: string): string[] {
   if (links.length === 0) return [];
   return [
     `## ${title}`,
     "",
+    ...(intro ? [intro, ""] : []),
     ...links.map(
       ({ name, url, notes }) =>
         `- [${escapeLinkText(name)}](${escapeLinkUrl(url)})${notes ? `: ${notes}` : ""}`,
     ),
     "",
   ];
+}
+
+/** An ISO code with its English name, such as `Germany (de)`. */
+function namedCode(code: string, type: "region" | "language"): string {
+  let name: string | undefined;
+  try {
+    name = new Intl.DisplayNames(["en"], { type }).of(code);
+  } catch {
+    // Not a code Intl knows: the code alone.
+  }
+  const shown = code.toLowerCase();
+  return name && name !== code ? `${name} (${shown})` : shown;
+}
+
+function marketNotes(market: LlmsTxtMarket): string {
+  return inlineText(
+    [
+      market.countries.map((iso) => namedCode(iso, "region")).join(", "),
+      market.locales.map((locale) => namedCode(locale, "language")).join(", "),
+      market.currency ? `prices in ${market.currency}` : "",
+    ]
+      .filter(Boolean)
+      .join("; "),
+  );
 }
 
 /**
@@ -54,6 +100,8 @@ function section(title: string, links: Link[]): string[] {
  */
 export function buildLlmsTxt(data: LlmsTxtData): string {
   const { store, homeUrl } = data;
+  // `/us/en` from `https://shop.example/us/en` or from `/us/en` itself.
+  const homePath = new URL(homeUrl, "https://localhost").pathname;
   const summary = stripHtml(store.meta_description ?? "")
     .replace(/\s+/g, " ")
     .trim();
@@ -62,17 +110,19 @@ export function buildLlmsTxt(data: LlmsTxtData): string {
     `# ${store.name.replace(/\s+/g, " ").trim()}`,
     "",
     ...(summary ? [`> ${summary}`, ""] : []),
-    "Product and category pages are also available as Markdown: add `.md` to the page's URL.",
+    "Product, category, collection and policy pages and the product listing are also available as Markdown: add `.md` to the page's URL.",
+    "",
+    `Markdown listings show one page of products or collections at a time. Add \`?${PAGE_PARAM}=2\`, \`?${PAGE_PARAM}=3\` and so on for the next ones; each page links to the pages before and after it.`,
     "",
     ...section("Shop", [
       { name: "Home", url: homeUrl },
-      { name: "All products", url: `${homeUrl}/products` },
+      { name: "All products", url: markdownUrl(`${homeUrl}/products`) },
       {
         name: "Search",
-        url: `${homeUrl}/products?${LISTING_PARAM_KEYS.query}=`,
+        url: `${markdownUrl(`${homeUrl}/products`)}?${LISTING_PARAM_KEYS.query}=`,
         notes: `add the search terms to the \`${LISTING_PARAM_KEYS.query}\` parameter`,
       },
-      { name: "Collections", url: `${homeUrl}/collections` },
+      { name: "Collections", url: markdownUrl(`${homeUrl}/collections`) },
       ...(data.marketplace
         ? [{ name: "Sellers", url: `${homeUrl}/sellers` }]
         : []),
@@ -88,8 +138,17 @@ export function buildLlmsTxt(data: LlmsTxtData): string {
       "Policies",
       data.policies.map((policy) => ({
         name: policy.name,
-        url: `${homeUrl}/policies/${policy.slug}`,
+        url: markdownUrl(`${homeUrl}/policies/${policy.slug}`),
       })),
+    ),
+    ...section(
+      "Other markets",
+      data.otherMarkets.map((market) => ({
+        name: market.name,
+        url: market.homeUrl,
+        notes: marketNotes(market),
+      })),
+      `The links above are for \`${homePath}\`. The store also sells in these markets, each linked to its home page. To reach a page in one of them, put its country and language in place of \`${homePath}\`; a translated page can have another address, which that market's Markdown listings link to.`,
     ),
     ...section(
       "Sitemaps",

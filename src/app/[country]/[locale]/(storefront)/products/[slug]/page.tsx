@@ -17,6 +17,7 @@ import {
 } from "@/lib/seo";
 import { isMarketplaceEnabled } from "@/lib/spree";
 import { getStoreUrl } from "@/lib/store";
+import { initialVariant } from "@/lib/utils/price";
 import { ProductDetails } from "./ProductDetails";
 
 interface ProductPageProps {
@@ -27,6 +28,8 @@ interface ProductPageProps {
   }>;
   searchParams: Promise<{
     category_id?: string;
+    /** A variant id to preselect, from a variant link (`variantUrl`). */
+    variant?: string | string[];
   }>;
 }
 
@@ -54,7 +57,7 @@ export default async function ProductPage({
   searchParams,
 }: ProductPageProps) {
   const { country, locale, slug } = routeParams(await params);
-  const { category_id } = await searchParams;
+  const { category_id, variant } = await searchParams;
   const basePath = `/${country}/${locale}`;
   const marketplaceEnabled = isMarketplaceEnabled();
 
@@ -82,6 +85,12 @@ export default async function ProductPage({
     product.categories || [],
     category_id,
   );
+
+  // A `?variant=` link preselects that variant, even out of stock, so the
+  // page matches the variant's JSON-LD; an unknown id falls back to the
+  // variant the page shows by default.
+  const requestedVariantId = typeof variant === "string" ? variant : null;
+  const preselected = initialVariant(product, requestedVariantId);
 
   // The client component needs only the seller's name and slug; leaving the
   // expanded record on the product would serialize all of it to the browser.
@@ -111,7 +120,12 @@ export default async function ProductPage({
         )}
       </div>
       <ProductDetails
+        // A link to another variant starts afresh. Keyed on the link, not the
+        // resolved variant, so a refresh after a stock change keeps the
+        // shopper's selection and does not count a second view.
+        key={requestedVariantId ?? undefined}
         product={clientProduct}
+        initialVariantId={preselected?.id}
         basePath={basePath}
         seller={seller ? { name: seller.name, slug: seller.slug } : null}
       />

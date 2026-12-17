@@ -92,7 +92,7 @@ Project structure, the `src/lib/data/` server actions, and the JWT-in-httpOnly-c
 ### Prerequisites
 
 - Node.js 20+ (required for Next.js 16)
-- A running Spree Commerce 6.0.6+
+- A running Spree Commerce 6.1+
 
 ### Installation
 
@@ -196,6 +196,10 @@ Shoppers increasingly send an AI agent to look at a shop for them. The storefron
 Agents see what a guest sees: prices and stock for the country and language in the URL, never a signed-in customer's prices or the wholesale portal. Store-provided text is escaped in the Markdown pages and in JSON-LD, so a product name or description cannot inject markup. Markdown responses name the HTML page as canonical in a `Link` header, which tells search engines to prefer the HTML page over the Markdown copy.
 
 Working on the storefront with a coding agent? [AGENTS.md](AGENTS.md) holds the project's conventions and the Spree 6 patterns to follow.
+
+## Rate Limits per Shopper
+
+Every Store API call leaves from the storefront's server, so Spree would count all shoppers as one visitor. The storefront sends each shopper's IP address with their requests (sign-in, sign-up, password reset, cart, checkout and account), taken from the `x-forwarded-for` header the host's proxy sets. Spree uses it only when `SPREE_PUBLISHABLE_KEY` is a key marked as **Server-side key** in Spree Admin → Settings → API keys. New publishable keys are server-side by default; tick the setting on a key created before Spree 6.1. Run the storefront behind a proxy that sets `x-forwarded-for`, as Vercel and most hosts do. See [Rate Limiting](https://spreecommerce.org/docs/api-reference/store-api/rate-limitting#server-side-storefronts).
 
 ## Deployment
 

@@ -15,6 +15,7 @@ import {
   type Ref,
   useCallback,
   useEffect,
+  useEffectEvent,
   useImperativeHandle,
   useLayoutEffect,
   useMemo,
@@ -57,9 +58,23 @@ import { getCardIconType, getCardLabel } from "@/lib/utils/credit-card";
 import { extractBasePath } from "@/lib/utils/path";
 import {
   adyenMinorUnits,
+  type GatewayId,
   paypalClientId,
   resolveGatewayId,
 } from "@/lib/utils/payment-gateway";
+import { stripePublishableKey } from "@/lib/utils/stripe";
+
+/**
+ * The gateway whose form a method loads. A Stripe method Spree sends without a
+ * publishable key is misconfigured: Stripe.js cannot load for it, so it shows
+ * as unavailable and takes no payment.
+ */
+function methodGatewayId(method: PaymentMethod): GatewayId {
+  const gatewayId = resolveGatewayId(method.type);
+  return gatewayId === "stripe" && !stripePublishableKey(method)
+    ? "unknown"
+    : gatewayId;
+}
 
 export type PaymentCompleteResult =
   | { type: "session"; sessionId: string; sessionResult?: string }
@@ -268,6 +283,8 @@ export function PaymentSection({
   // Request ID of a saved-card init still loading cards (pending only while
   // it matches sessionRequestIdRef; any newer session request supersedes it).
   const pendingInitRequestIdRef = useRef<number | null>(null);
+  // The method that pending init is for.
+  const pendingInitMethodIdRef = useRef<string | null>(null);
   const sessionRequestIdRef = useRef(0);
   const completionInFlightRef = useRef(false);
 
@@ -369,6 +386,7 @@ export function PaymentSection({
     async (method: PaymentMethod) => {
       const initRequestId = ++sessionRequestIdRef.current;
       pendingInitRequestIdRef.current = initRequestId;
+      pendingInitMethodIdRef.current = method.id;
       // Record the amount due now so the total-sync effect doesn't start a
       // competing session while saved cards are still loading.
       lastTotalRef.current = rawAmountDue;
@@ -588,6 +606,31 @@ export function PaymentSection({
       setLoading(false);
     }
   };
+
+  // A rule can drop the chosen method from the cart's list, leaving the first
+  // one shown in its place. Switch to it properly, so a Stripe form never pairs
+  // one account's key with another account's session.
+  const switchToShownMethod = useEffectEvent((methodId: string) => {
+    const method = paymentMethods.find((pm) => pm.id === methodId);
+    const cardsLoading =
+      pendingInitRequestIdRef.current === sessionRequestIdRef.current;
+    // Saved cards are still loading (the shown method's own first session
+    // may have just started them). A session opened now would go without
+    // them and drop that load, so let it finish for the shown method.
+    if (method?.session_required && cardsLoading) {
+      setSelectedMethodId(methodId);
+      if (pendingInitMethodIdRef.current !== methodId) {
+        initSessionWithSavedCards(method);
+      }
+      return;
+    }
+    handleMethodSelect(methodId);
+  });
+  useEffect(() => {
+    if (!initRef.current || !effectiveSelectedMethodId) return;
+    if (effectiveSelectedMethodId === selectedMethodId) return;
+    switchToShownMethod(effectiveSelectedMethodId);
+  }, [effectiveSelectedMethodId, selectedMethodId]);
 
   const updateBillAddress = (field: keyof AddressFormData, value: string) => {
     setBillAddress((prev) => updateAddressField(prev, field, value));
@@ -903,7 +946,7 @@ export function PaymentSection({
               const clientSecret = sessionExternalData.client_secret as
                 | string
                 | undefined;
-              const gatewayId = resolveGatewayId(selectedMethod.type);
+              const gatewayId = methodGatewayId(selectedMethod);
               const isStripe = gatewayId === "stripe";
               const isApprovalDriven =
                 gatewayId === "adyen" || gatewayId === "paypal";
@@ -918,6 +961,7 @@ export function PaymentSection({
               if (canUseSavedCard) {
                 // Stripe saved card flow
                 const result = await confirmWithSavedCard(
+                  stripePublishableKey(selectedMethod),
                   clientSecret!,
                   selectedCardId!,
                   returnUrl,
@@ -1100,9 +1144,7 @@ export function PaymentSection({
       >
         {paymentMethods.map((pm, index) => {
           const isSelected = pm.id === effectiveSelectedMethodId;
-          const pmGatewayId = pm.session_required
-            ? resolveGatewayId(pm.type)
-            : null;
+          const pmGatewayId = pm.session_required ? methodGatewayId(pm) : null;
 
           return (
             <div key={pm.id}>
@@ -1264,6 +1306,7 @@ export function PaymentSection({
                                     <StripePaymentForm
                                       key={secret}
                                       clientSecret={secret}
+                                      publishableKey={stripePublishableKey(pm)}
                                       onReady={handleGatewayReady}
                                     />
                                   </div>

@@ -4,12 +4,10 @@ import { toCountryCode } from "@/lib/codes";
 import { quickSearch } from "@/lib/data/search";
 import {
   EMPTY_QUICK_SEARCH_RESULTS,
+  MAX_SEARCH_QUERY_LENGTH,
   QUICK_SEARCH_MAX_AGE,
   type QuickSearchResults,
 } from "@/lib/utils/quick-search";
-
-/** Longer input is not a search term; refuse it before it reaches the API. */
-const MAX_QUERY_LENGTH = 100;
 
 /**
  * Header search-as-you-type. A GET Route Handler rather than a Server Action,
@@ -35,7 +33,7 @@ export async function GET(
     );
   }
 
-  if (query.length > MAX_QUERY_LENGTH) {
+  if (query.length > MAX_SEARCH_QUERY_LENGTH) {
     return NextResponse.json(EMPTY_QUICK_SEARCH_RESULTS);
   }
 

@@ -225,3 +225,74 @@ describe("summaryLines", () => {
     ).toEqual({ manualDiscounts: [], fees: [] });
   });
 });
+
+describe("toPurchase failed payments", () => {
+  function payment(id: string, status: string, sourceType = "credit_card") {
+    return { id, status, source_type: sourceType, amount: "12.0" };
+  }
+
+  function withPayments(
+    payments: ReturnType<typeof payment>[],
+    amountDue: string | null = "12.0",
+  ) {
+    return toPurchase(
+      order({
+        payments: payments as unknown as Order["payments"],
+        amount_due: amountDue,
+      }),
+    );
+  }
+
+  it("names the latest declined payment of an unpaid order", () => {
+    const purchase = withPayments([
+      payment("py_1", "failed"),
+      payment("py_2", "failed"),
+    ]);
+
+    expect(purchase.failedPayment?.id).toBe("py_2");
+    expect(purchase.payments).toEqual([]);
+  });
+
+  it("leaves out a declined attempt the customer then paid past", () => {
+    const purchase = withPayments(
+      [payment("py_1", "failed"), payment("py_2", "completed")],
+      "0.0",
+    );
+
+    expect(purchase.failedPayment).toBeNull();
+    expect(purchase.payments.map((p) => p.id)).toEqual(["py_2"]);
+  });
+
+  it("does not report a failure while another card is authorized", () => {
+    const purchase = withPayments([
+      payment("py_1", "failed"),
+      payment("py_2", "pending"),
+    ]);
+
+    expect(purchase.failedPayment).toBeNull();
+  });
+
+  it("reports a declined card next to store credit that paid part", () => {
+    const purchase = withPayments([
+      payment("py_1", "completed", "store_credit"),
+      payment("py_2", "failed"),
+    ]);
+
+    expect(purchase.failedPayment?.id).toBe("py_2");
+    expect(purchase.payments.map((p) => p.id)).toEqual(["py_1"]);
+  });
+
+  it("leaves void and invalid payments out of the list", () => {
+    const purchase = withPayments(
+      [
+        payment("py_1", "void"),
+        payment("py_2", "invalid"),
+        payment("py_3", "completed"),
+      ],
+      "0.0",
+    );
+
+    expect(purchase.payments.map((p) => p.id)).toEqual(["py_3"]);
+    expect(purchase.failedPayment).toBeNull();
+  });
+});

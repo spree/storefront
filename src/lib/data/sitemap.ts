@@ -6,10 +6,12 @@ import type {
   CountryCode,
   LocaleCode,
   Media,
+  Policy,
   Product,
   Seller,
 } from "@spree/sdk";
 import { cacheLife, cacheTag } from "next/cache";
+import { listPolicies } from "@/lib/data/policies";
 import { getClient } from "@/lib/spree";
 
 interface LocaleOptions {
@@ -30,11 +32,14 @@ export type SitemapCollection = Pick<Collection, "id" | "permalink">;
 
 export type SitemapSeller = Pick<Seller, "id" | "slug">;
 
+export type SitemapPolicy = Pick<Policy, "id" | "slug" | "updated_at">;
+
 export type SitemapResource =
   | "products"
   | "categories"
   | "collections"
-  | "sellers";
+  | "sellers"
+  | "policies";
 
 export async function getSitemapMarkets(options: LocaleOptions) {
   "use cache: remote";
@@ -79,6 +84,11 @@ export async function getSitemapResourceCount(
       count = (
         await client.sellers.list({ ...query, fields: ["slug"] }, options)
       ).meta.count;
+      break;
+    case "policies":
+      // The Store API lists every policy in one unpaginated response with no
+      // count, so the count is the length of that (cached) list.
+      count = (await listPolicies(options)).length;
       break;
   }
   return Math.max(0, count);
@@ -146,4 +156,19 @@ export async function getSitemapCollectionPage(
     options,
   );
   return response.data;
+}
+
+/**
+ * One page of the store's policies. The Store API returns them all at once,
+ * so a page is a slice of the same cached list `getSitemapResourceCount`
+ * counted, in the order the API returns them.
+ */
+export async function getSitemapPolicyPage(
+  _marketId: string,
+  page: number,
+  limit: number,
+  options: LocaleOptions,
+): Promise<SitemapPolicy[]> {
+  const start = (page - 1) * limit;
+  return (await listPolicies(options)).slice(start, start + limit);
 }

@@ -2,6 +2,14 @@ import { type NextRequest, NextResponse } from "next/server";
 import { SUPPORTED_LOCALES } from "@/i18n/locales";
 import { REQUEST_PATHNAME_HEADER } from "@/i18n/routing";
 import { isLocaleCode, toCountryCode } from "@/lib/codes";
+import {
+  acceptsMarkdown,
+  MARKDOWN_PATH_HEADER,
+  MARKDOWN_VIA_HEADER,
+  type MarkdownVia,
+  markdownDestinationFor,
+} from "@/lib/markdown/negotiation";
+import { MARKDOWN_ROUTE_PREFIX } from "@/lib/markdown/rewrites";
 import { createSpreeMiddleware } from "@/lib/spree/middleware";
 import { isMissingStorefrontResource } from "@/lib/spree/missing-resource";
 import { getDefaultCountry, getDefaultLocale } from "@/lib/store";
@@ -53,13 +61,94 @@ function rewriteToNotFound(request: NextRequest): NextResponse {
   });
 }
 
+/**
+ * The request headers a Markdown handler reads to log how it was reached.
+ * Always set here, so a value the client sent cannot pass through.
+ */
+function markdownRequestHeaders(
+  request: NextRequest,
+  via: MarkdownVia,
+): Headers {
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set(MARKDOWN_VIA_HEADER, via);
+  requestHeaders.set(MARKDOWN_PATH_HEADER, request.nextUrl.pathname);
+  return requestHeaders;
+}
+
+/**
+ * Markdown for a page URL whose Accept header asks for it: the handler that
+ * `MARKDOWN_REWRITES` routes the page's `.md` URL to. Null when the page has
+ * no Markdown version or the request wants HTML.
+ *
+ * The Markdown says `Vary: Accept`; Next.js keeps it and appends its own
+ * values. The HTML answer at the same URL cannot say so: the App Router page
+ * renderer replaces `Vary` after the proxy and `next.config` headers have
+ * run. That HTML is rendered per request (`private, no-store`) and the
+ * Markdown is `private` (see `markdownResponse`), so no shared cache stores
+ * either at this URL.
+ */
+function negotiateMarkdown(request: NextRequest): NextResponse | null {
+  const destination = markdownDestinationFor(request.nextUrl.pathname);
+  if (
+    !destination ||
+    (request.method !== "GET" && request.method !== "HEAD") ||
+    !acceptsMarkdown(request.headers.get("accept"))
+  ) {
+    return null;
+  }
+  // Keep the query, such as `?page=2` or `?q=`, which the listings read.
+  const target = new URL(destination, request.url);
+  target.search = request.nextUrl.search;
+  const response = NextResponse.rewrite(target, {
+    request: { headers: markdownRequestHeaders(request, "accept") },
+  });
+  response.headers.set("Vary", "Accept");
+  return response;
+}
+
+/**
+ * A `.md` URL. The router matches the extension of a MARKDOWN_REWRITES
+ * source in any case, so `.MD` reaches a Markdown handler too.
+ */
+const MARKDOWN_URL = /\.md$/i;
+
 export async function proxy(request: NextRequest): Promise<NextResponse> {
+  const { pathname } = request.nextUrl;
+
+  // A request straight to a Markdown handler did not come through a page or
+  // `.md` URL, so it carries no record of one, whatever the client sent.
+  // `.md` and negotiated requests reach these handlers by rewrite, which
+  // does not run the proxy again.
+  if (pathname.startsWith(`${MARKDOWN_ROUTE_PREFIX}/`)) {
+    const requestHeaders = new Headers(request.headers);
+    requestHeaders.delete(MARKDOWN_VIA_HEADER);
+    requestHeaders.delete(MARKDOWN_PATH_HEADER);
+    return NextResponse.next({ request: { headers: requestHeaders } });
+  }
+
+  // A `.md` URL continues to its `MARKDOWN_REWRITES` rewrite, which runs
+  // after the proxy, and skips country and locale routing: its handler
+  // checks both.
+  if (MARKDOWN_URL.test(pathname)) {
+    return NextResponse.next({
+      request: { headers: markdownRequestHeaders(request, "md-url") },
+    });
+  }
+
   const response = spreeMiddleware(request);
 
   // Redirects already decided the response; only a pass-through path is
   // canonical /{country}/{locale}/... at this point.
   if (response.status !== 200) return response;
 
+  return negotiateMarkdown(request) ?? pageResponse(request, response);
+}
+
+/** Country, language and missing-record routing for a storefront page. */
+async function pageResponse(
+  request: NextRequest,
+  response: NextResponse,
+): Promise<NextResponse> {
   const { pathname } = request.nextUrl;
   const match = pathname.match(STOREFRONT_PATH);
   if (!match) return response;
@@ -101,5 +190,14 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
 }
 
 export const config = {
-  matcher: ["/((?!api/|_next/static|_next/image|favicon.ico|.*\\..*$).*)"],
+  matcher: [
+    "/((?!api/|_next/static|_next/image|favicon.ico|.*\\..*$).*)",
+    // Every `.md` URL in any case, only to record how the agent reached it.
+    // No prefix is left out: MARKDOWN_REWRITES routes `.md` URLs under
+    // `/api/` and `/_next/` to the Markdown handlers too, which then 404.
+    "/(.*\\.[mM][dD])",
+    // Markdown handlers, only to drop a record of the above that a client
+    // sent itself. Must match MARKDOWN_ROUTE_PREFIX.
+    "/api/markdown/:path*",
+  ],
 };

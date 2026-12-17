@@ -8,6 +8,7 @@ import {
   cachedGetCategory,
   cachedListCategoryProducts,
 } from "@/lib/data/categories";
+import { markdownLoadFailure } from "@/lib/markdown/load-failure";
 import { buildCategoryMarkdown } from "@/lib/markdown/pages";
 import {
   markdownErrorResponse,
@@ -15,6 +16,8 @@ import {
   markdownResponse,
   resolveMarkdownMarket,
 } from "@/lib/markdown/response";
+import { markdownUrl } from "@/lib/markdown/rewrites";
+import { PAGE_PARAM, pagedUrl, parsePageParam } from "@/lib/utils/pagination";
 
 interface RouteContext {
   params: Promise<{ country: string; locale: string; permalink: string[] }>;
@@ -22,13 +25,17 @@ interface RouteContext {
 
 /**
  * A category page as Markdown, served at the page's URL plus `.md` (see
- * `MARKDOWN_REWRITES`), with the first page of its products at guest prices.
+ * `MARKDOWN_REWRITES`), with one page of its products at guest prices:
+ * the first, or the one `?page=` names.
  */
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: RouteContext,
 ): Promise<Response> {
   const { country, locale, permalink } = await params;
+  const page = parsePageParam(
+    new URL(request.url).searchParams.get(PAGE_PARAM),
+  );
 
   let market;
   let category;
@@ -42,21 +49,25 @@ export async function GET(
       { expand: CATEGORY_PAGE_EXPAND },
       options,
     );
-    // The same request the page makes for its first, unfiltered page.
+    // The same request the page makes for an unfiltered page, so page 1
+    // shares the page's cache entry and later pages those of its infinite
+    // scroll.
     products = await cachedListCategoryProducts(
       category.id,
       {
         limit: LISTING_PAGE_SIZE,
         in_category: category.id,
         fields: PRODUCT_CARD_FIELDS,
-        page: 1,
+        page,
       },
       options,
       // A guest's token, as the page passes it, so both use one cache entry.
       undefined,
     );
   } catch (error) {
-    return markdownErrorResponse(error, "category");
+    return market
+      ? markdownLoadFailure(error, "category", ["c", ...permalink], market)
+      : markdownErrorResponse(error, "category");
   }
 
   const pageUrl = market.urlFor(`/c/${category.permalink}`);
@@ -64,6 +75,10 @@ export async function GET(
     buildCategoryMarkdown(category, products, {
       pageUrl,
       urlFor: market.urlFor,
+      pagination: {
+        page,
+        pageUrl: (target) => pagedUrl(markdownUrl(pageUrl), target),
+      },
     }),
     { canonicalUrl: pageUrl },
   );

@@ -5,9 +5,11 @@ import {
   buildOrganizationJsonLd,
   buildProductJsonLd,
   buildWebSiteJsonLd,
+  gtinFromBarcode,
   productBrand,
   socialProfileUrl,
   twitterHandle,
+  variantUrl,
 } from "@/lib/seo";
 
 const baseStore: Store = {
@@ -230,68 +232,308 @@ describe("buildProductJsonLd", () => {
         "@type": "Offer",
         url: productUrl,
         priceCurrency: "USD",
-        price: "25.00",
+        price: "10.00",
         availability: "https://schema.org/InStock",
       },
     });
   });
 
-  it("keeps the single Offer for a product with one variant", () => {
-    const schema = buildProductJsonLd(
-      { ...baseProduct, variants: [variant({ sku: "TEE-S" })] },
-      productUrl,
-    );
-
-    expect(schema.offers).toMatchObject({ "@type": "Offer", price: "25.00" });
-  });
-
-  it("lists one Offer per priced variant with its own SKU and stock", () => {
+  it("prices the Offer from the variant the page shows first", () => {
     const schema = buildProductJsonLd(
       {
         ...baseProduct,
+        default_variant: undefined,
+        variants: [variant({ sku: "TEE-S", price: price("12.00") })],
+      },
+      productUrl,
+    );
+
+    expect(schema["@type"]).toBe("Product");
+    expect(schema.sku).toBe("TEE-S");
+    expect(schema.offers).toMatchObject({ "@type": "Offer", price: "12.00" });
+  });
+
+  it("reads a single variant's stock, not the product's", () => {
+    const schema = buildProductJsonLd(
+      {
+        ...baseProduct,
+        default_variant: undefined,
+        variants: [variant({ in_stock: false })],
+      },
+      productUrl,
+    );
+
+    expect(schema.offers).toMatchObject({
+      availability: "https://schema.org/OutOfStock",
+    });
+  });
+
+  it("gives a reduced price the amount the page strikes through", () => {
+    const reduced = (overrides: Partial<Variant>) =>
+      buildProductJsonLd(
+        { ...baseProduct, default_variant: variant(overrides) },
+        productUrl,
+      ).offers;
+
+    expect(
+      reduced({ price: price("8.00"), original_price: price("10.00") }),
+    ).toEqual({
+      "@type": "Offer",
+      url: productUrl,
+      priceCurrency: "USD",
+      price: "8.00",
+      priceSpecification: {
+        "@type": "UnitPriceSpecification",
+        priceType: "https://schema.org/StrikethroughPrice",
+        price: "10.00",
+        priceCurrency: "USD",
+      },
+      availability: "https://schema.org/InStock",
+    });
+    expect(
+      reduced({ price: { ...price("8.00"), compare_at_amount: "12.00" } }),
+    ).toMatchObject({ priceSpecification: { price: "12.00" } });
+    // Not reduced: an original price at or below the price is not struck.
+    expect(
+      reduced({ price: price("8.00"), original_price: price("8.00") }),
+    ).not.toHaveProperty("priceSpecification");
+  });
+
+  it("adds a GTIN, weight and dimensions from the variant", () => {
+    const schema = buildProductJsonLd(
+      {
+        ...baseProduct,
+        default_variant: variant({
+          sku: "TEE",
+          barcode: "4006381333931",
+          weight: 0.25,
+          weight_unit: "kg",
+          height: 2,
+          width: 30,
+          depth: 0,
+          dimensions_unit: "cm",
+        }),
+      },
+      productUrl,
+    );
+
+    expect(schema).toMatchObject({
+      gtin: "4006381333931",
+      weight: { "@type": "QuantitativeValue", value: 0.25, unitCode: "KGM" },
+      height: { "@type": "QuantitativeValue", value: 2, unitCode: "CMT" },
+      width: { "@type": "QuantitativeValue", value: 30, unitCode: "CMT" },
+    });
+    // Spree stores 0 for a measurement nobody entered.
+    expect(schema).not.toHaveProperty("depth");
+  });
+
+  it("leaves out a barcode that is not a valid GTIN", () => {
+    const schema = buildProductJsonLd(
+      {
+        ...baseProduct,
+        default_variant: variant({ barcode: "4006381333932" }),
+      },
+      productUrl,
+    );
+
+    expect(schema).not.toHaveProperty("gtin");
+  });
+
+  it("describes a product with variants as a ProductGroup", () => {
+    const red = {
+      option_type_name: "color",
+      option_type_label: "Color",
+      label: "Red",
+    };
+    const schema = buildProductJsonLd(
+      {
+        ...baseProduct,
+        custom_fields: [customField({})],
+        media: [
+          {
+            original_url: "https://cdn.example/tee.jpg",
+            variant_ids: [],
+          },
+          {
+            original_url: "https://cdn.example/tee-s.jpg",
+            variant_ids: ["variant_s"],
+          },
+        ] as unknown as Product["media"],
         variants: [
-          variant({ sku: "TEE-S", options_text: "Size: S" }),
           variant({
+            id: "variant_s",
+            sku: "TEE-S",
+            barcode: "036000291452",
+            weight: 0.4,
+            weight_unit: "lb",
+            option_values: [
+              {
+                option_type_name: "size",
+                option_type_label: "Size",
+                label: "S",
+              },
+              red,
+            ] as Variant["option_values"],
+            price: price("8.00"),
+            original_price: price("10.00"),
+          }),
+          variant({
+            id: "variant_l",
             sku: "TEE-L",
+            barcode: "INTERNAL-7",
             options_text: "Size: L",
+            option_values: [
+              {
+                option_type_name: "fit",
+                option_type_label: "Fit",
+                label: "Loose",
+              },
+            ] as Variant["option_values"],
+            thumbnail_url: "https://cdn.example/tee-l-thumb.jpg",
             price: price("27.00"),
             in_stock: false,
             purchasable: false,
           }),
-          variant({ sku: "TEE-XL", price: price(null) }),
-          variant({ sku: "TEE-SAMPLE", price: price("0.00") }),
+          variant({ id: "variant_xl", sku: "TEE-XL", price: price(null) }),
+          variant({ id: "variant_free", sku: "FREE", price: price("0.00") }),
         ],
       },
       productUrl,
     );
 
-    expect(schema.offers).toEqual([
+    expect(schema).toEqual({
+      "@context": "https://schema.org",
+      "@type": "ProductGroup",
+      name: "Trail Tee",
+      url: productUrl,
+      description: "Soft cotton tee.",
+      brand: { "@type": "Brand", name: "Acme" },
+      image: ["https://cdn.example/tee.jpg", "https://cdn.example/tee-s.jpg"],
+      productGroupID: "prod_1",
+      variesBy: ["https://schema.org/color", "https://schema.org/size"],
+      hasVariant: [
+        {
+          "@type": "Product",
+          name: "Trail Tee (Size: S, Color: Red)",
+          url: `${productUrl}?variant=variant_s`,
+          sku: "TEE-S",
+          image: ["https://cdn.example/tee-s.jpg"],
+          size: "S",
+          color: "Red",
+          gtin: "036000291452",
+          weight: { "@type": "QuantitativeValue", value: 0.4, unitCode: "LBR" },
+          offers: {
+            "@type": "Offer",
+            url: `${productUrl}?variant=variant_s`,
+            priceCurrency: "USD",
+            price: "8.00",
+            priceSpecification: {
+              "@type": "UnitPriceSpecification",
+              priceType: "https://schema.org/StrikethroughPrice",
+              price: "10.00",
+              priceCurrency: "USD",
+            },
+            availability: "https://schema.org/InStock",
+          },
+        },
+        {
+          "@type": "Product",
+          name: "Trail Tee (Fit: Loose)",
+          url: `${productUrl}?variant=variant_l`,
+          sku: "TEE-L",
+          image: ["https://cdn.example/tee-l-thumb.jpg"],
+          offers: {
+            "@type": "Offer",
+            url: `${productUrl}?variant=variant_l`,
+            priceCurrency: "USD",
+            price: "27.00",
+            availability: "https://schema.org/OutOfStock",
+          },
+        },
+      ],
+    });
+  });
+
+  it("gives a variant the product's images when it has none of its own", () => {
+    const schema = buildProductJsonLd(
       {
-        "@type": "Offer",
-        url: productUrl,
-        name: "Size: S",
-        sku: "TEE-S",
-        priceCurrency: "USD",
-        price: "10.00",
-        availability: "https://schema.org/InStock",
+        ...baseProduct,
+        thumbnail_url: "https://cdn.example/thumb.jpg",
+        variants: [variant({ id: "variant_s" }), variant({ id: "variant_m" })],
       },
-      {
-        "@type": "Offer",
-        url: productUrl,
-        name: "Size: L",
-        sku: "TEE-L",
-        priceCurrency: "USD",
-        price: "27.00",
-        availability: "https://schema.org/OutOfStock",
-      },
+      productUrl,
+    );
+
+    expect(schema).not.toHaveProperty("variesBy");
+    expect(schema.hasVariant).toEqual([
+      expect.objectContaining({
+        name: "Trail Tee",
+        image: ["https://cdn.example/thumb.jpg"],
+      }),
+      expect.objectContaining({ url: `${productUrl}?variant=variant_m` }),
     ]);
   });
 
-  it("emits no offer when nothing has a price", () => {
+  it("names in variesBy only what the listed variants carry", () => {
+    const option = (name: string, label: string) => ({
+      option_type_name: name,
+      option_type_label: name,
+      label,
+    });
+    const schema = buildProductJsonLd(
+      {
+        ...baseProduct,
+        variants: [
+          variant({
+            id: "variant_red",
+            option_values: [
+              option("Colour", "Red"),
+              option("Color", "Crimson"),
+            ] as Variant["option_values"],
+          }),
+          // Free, so left out: its material is not a listed variant's.
+          variant({
+            id: "variant_sample",
+            price: price("0.00"),
+            option_values: [
+              option("Material", "Wool"),
+            ] as Variant["option_values"],
+          }),
+        ],
+      },
+      productUrl,
+    );
+
+    expect(schema.variesBy).toEqual(["https://schema.org/color"]);
+    expect(schema.hasVariant).toEqual([
+      expect.objectContaining({ color: "Red" }),
+    ]);
+  });
+
+  it("emits no Offer for a free product", () => {
+    const free = variant({ price: price("0.00") });
+    for (const product of [
+      { ...baseProduct, default_variant: free },
+      { ...baseProduct, default_variant: free, variants: [free, free] },
+    ]) {
+      const schema = buildProductJsonLd(product, productUrl);
+      expect(schema["@type"]).toBe("Product");
+      expect(schema).not.toHaveProperty("offers");
+    }
+  });
+
+  it("encodes the variant id in its link", () => {
+    expect(variantUrl(productUrl, "variant a&b")).toBe(
+      `${productUrl}?variant=variant%20a%26b`,
+    );
+  });
+
+  it("emits a plain Product without an Offer when nothing has a price", () => {
     const schema = buildProductJsonLd(
       {
         ...baseProduct,
         price: price(null),
+        default_variant: variant({ price: price(null) }),
         variants: [
           variant({ price: price(null) }),
           variant({ price: price(null) }),
@@ -300,32 +542,28 @@ describe("buildProductJsonLd", () => {
       productUrl,
     );
 
+    expect(schema["@type"]).toBe("Product");
     expect(schema).not.toHaveProperty("offers");
   });
 
-  it("keeps the only priced variant's Offer when the others have no price", () => {
+  it("keeps a ProductGroup with the only priced variant", () => {
     const schema = buildProductJsonLd(
       {
         ...baseProduct,
         price: price(null),
         variants: [
-          variant({ sku: "TEE-S", price: price(null) }),
-          variant({ sku: "TEE-M", options_text: "Size: M" }),
-          variant({ sku: "TEE-L", price: price("0.00") }),
+          variant({ id: "variant_s", price: price(null) }),
+          variant({ id: "variant_m", sku: "TEE-M", options_text: "Size: M" }),
+          variant({ id: "variant_l", price: price("0.00") }),
         ],
       },
       productUrl,
     );
 
-    expect(schema.offers).toEqual({
-      "@type": "Offer",
-      url: productUrl,
-      name: "Size: M",
-      sku: "TEE-M",
-      priceCurrency: "USD",
-      price: "10.00",
-      availability: "https://schema.org/InStock",
-    });
+    expect(schema["@type"]).toBe("ProductGroup");
+    expect(schema.hasVariant).toEqual([
+      expect.objectContaining({ name: "Trail Tee (Size: M)", sku: "TEE-M" }),
+    ]);
   });
 
   it("emits no brand without a brand field, and never gtin or rating", () => {
@@ -350,6 +588,43 @@ describe("buildProductJsonLd", () => {
   });
 });
 
+describe("gtinFromBarcode", () => {
+  it.each([
+    "96385074", // GTIN-8
+    "036000291452", // GTIN-12 (UPC-A)
+    "4006381333931", // GTIN-13 (EAN-13)
+    "00012345600012", // GTIN-14
+    " 4006381333931 ",
+    "00000096385074", // a GTIN-8 padded to 14 digits
+  ])("accepts %j", (barcode) => {
+    expect(gtinFromBarcode(barcode)).toBe(barcode.trim());
+  });
+
+  it.each([
+    null,
+    undefined,
+    "",
+    "4006381333932", // wrong check digit
+    "400638133393", // 12 digits, wrong check digit
+    "1234567", // too short
+    "12345678901", // 11 digits
+    "123456789012345", // 15 digits
+    "40063813-3393",
+    "SKU-123",
+    "00000000", // a placeholder, though its check digit is valid
+    "0000000000000",
+    "00000020000004", // an in-store GTIN-8 padded to 14 digits
+    "000020000004", // the same, padded to 12
+    // Restricted circulation numbers (in-store codes), though their check digits are valid
+    "2000000000008",
+    "400000000008",
+    "01234565",
+    "20000004",
+  ])("rejects %j", (barcode) => {
+    expect(gtinFromBarcode(barcode)).toBeNull();
+  });
+});
+
 function customField(overrides: Partial<CustomField>): CustomField {
   return {
     id: "cf_1",
@@ -357,6 +632,7 @@ function customField(overrides: Partial<CustomField>): CustomField {
     field_type: "short_text",
     key: "custom.brand",
     value: "Acme",
+    display_value: "Acme",
     ...overrides,
   };
 }

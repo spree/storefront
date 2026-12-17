@@ -4,7 +4,7 @@ import type { Media, Product, Seller, Variant } from "@spree/sdk";
 import { CircleCheckBig, CircleX, Loader2, ShoppingBag } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useState } from "react";
 import { QuantityPickerField } from "@/components/cart/QuantityPickerField";
 import { HiddenPricePrompt } from "@/components/products/HiddenPricePrompt";
 import { MediaGallery } from "@/components/products/MediaGallery";
@@ -16,6 +16,10 @@ import { useHiddenPricing } from "@/contexts/HiddenPricingContext";
 import { useStore } from "@/contexts/StoreContext";
 import { useFormatMoney } from "@/hooks/useFormatMoney";
 import { trackAddToCart, trackViewItem } from "@/lib/analytics/gtm";
+import {
+  trackKlaviyoAddedToCart,
+  trackKlaviyoViewedProduct,
+} from "@/lib/analytics/klaviyo";
 import { initialVariant, strikethroughAmount } from "@/lib/utils/price";
 
 interface ProductDetailsProps {
@@ -23,12 +27,18 @@ interface ProductDetailsProps {
   basePath: string;
   /** Marketplace seller to credit under the title; omit to hide the line. */
   seller?: Pick<Seller, "name" | "slug"> | null;
+  /**
+   * The variant to show first, from a `?variant=` link. Read once on mount:
+   * the server page keys this component by it.
+   */
+  initialVariantId?: string | null;
 }
 
 export function ProductDetails({
   product,
   basePath,
   seller,
+  initialVariantId,
 }: ProductDetailsProps) {
   const { addItem } = useCart();
   const { currency } = useStore();
@@ -50,16 +60,27 @@ export function ProductDetails({
   const optionTypes = product.option_types || [];
 
   const [selectedVariant, setSelectedVariant] = useState<Variant | null>(() =>
-    initialVariant(product),
+    initialVariant(product, initialVariantId),
   );
 
   const [quantity, setQuantity] = useState(1);
   const [loading, setLoading] = useState(false);
 
-  // Track product view (analytics - client-only side effect)
+  const trackView = useEffectEvent(() => {
+    // A `?variant=` link to another variant reports the one on screen; a
+    // plain product view keeps reporting the product.
+    const viewed =
+      initialVariantId && selectedVariant?.id !== product.default_variant_id
+        ? selectedVariant
+        : null;
+    trackViewItem(product, currency, viewed);
+    trackKlaviyoViewedProduct(product, basePath, viewed);
+  });
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a cart change hands over a new product object for the same product, which is not a new view
   useEffect(() => {
-    trackViewItem(product, currency);
-  }, [product, currency]);
+    trackView();
+  }, [product.id]);
 
   const galleryImages = useMemo((): Media[] => {
     return product.media || [];
@@ -107,9 +128,12 @@ export function ProductDetails({
     }
 
     setLoading(true);
-    await addItem(variantId, quantity);
+    const added = await addItem(variantId, quantity);
     setLoading(false);
     trackAddToCart(product, selectedVariant, quantity, currency);
+    // Klaviyo flows act on this event, so a failed add sends nothing.
+    if (added)
+      trackKlaviyoAddedToCart(product, selectedVariant, quantity, basePath);
   };
 
   return (
