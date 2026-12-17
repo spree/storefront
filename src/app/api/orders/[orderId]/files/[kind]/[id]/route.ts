@@ -42,12 +42,19 @@ export async function GET(
     return new NextResponse(null, { status: upstream.status || 502 });
   }
 
+  // Spree sends every file as an attachment. Keep it that way even if it
+  // didn't, so a document a seller or buyer uploaded never renders on the
+  // storefront's origin.
+  const disposition = upstream.headers.get("Content-Disposition");
   return new NextResponse(upstream.body, {
     headers: {
       "Content-Type":
         upstream.headers.get("Content-Type") ?? "application/octet-stream",
-      "Content-Disposition":
-        upstream.headers.get("Content-Disposition") ?? "attachment",
+      "Content-Disposition": disposition?.toLowerCase().startsWith("attachment")
+        ? disposition
+        : "attachment",
+      "X-Content-Type-Options": "nosniff",
+      "Content-Security-Policy": "sandbox",
       "Cache-Control": "private, no-store",
     },
   });

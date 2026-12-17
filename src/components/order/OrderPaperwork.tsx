@@ -1,6 +1,7 @@
 import { formatMoney } from "@spree/sdk";
 import { FileText } from "lucide-react";
 import { getTranslations } from "next-intl/server";
+import type { ReactNode } from "react";
 import { getOrderPaperwork } from "@/lib/data/invoices";
 import { formatDate } from "@/lib/utils/format";
 import { DocumentUploadForm, InvoiceRequestForm } from "./OrderPaperworkForms";
@@ -27,7 +28,7 @@ export async function OrderPaperwork({
   const paperwork = await getOrderPaperwork(orderId);
   if (!paperwork) return null;
 
-  const { invoices, documents, openRequest } = paperwork;
+  const { invoices, documents, openRequest, canRequestInvoice } = paperwork;
   const hasInvoice = invoices.some((invoice) => invoice.kind === "invoice");
   const fileUrl = (kind: "invoices" | "documents", id: string) =>
     `/api/orders/${orderId}/files/${kind}/${id}`;
@@ -49,16 +50,16 @@ export async function OrderPaperwork({
               key={invoice.id}
               className="flex items-center justify-between py-2 text-sm"
             >
-              <a
-                href={fileUrl("invoices", invoice.id)}
-                className="inline-flex items-center gap-2 text-primary hover:underline"
+              <FileLink
+                href={
+                  invoice.download_url ? fileUrl("invoices", invoice.id) : null
+                }
               >
-                <FileText className="w-4 h-4" />
                 {t.has(`invoiceKinds.${invoice.kind}`)
                   ? t(`invoiceKinds.${invoice.kind}`)
                   : invoice.kind}{" "}
                 {invoice.number}
-              </a>
+              </FileLink>
               <span className="text-gray-500">
                 {formatDate(invoice.issued_on, "-", locale, "UTC")} ·{" "}
                 {formatMoney(invoice.total, invoice.currency, locale)}
@@ -67,13 +68,15 @@ export async function OrderPaperwork({
           ))}
           {documents.map((document) => (
             <li key={document.id} className="py-2 text-sm">
-              <a
-                href={fileUrl("documents", document.id)}
-                className="inline-flex items-center gap-2 text-primary hover:underline"
+              <FileLink
+                href={
+                  document.download_url
+                    ? fileUrl("documents", document.id)
+                    : null
+                }
               >
-                <FileText className="w-4 h-4" />
                 {document.label}
-              </a>
+              </FileLink>
             </li>
           ))}
         </ul>
@@ -84,6 +87,7 @@ export async function OrderPaperwork({
           {t("invoiceRequested")}
         </p>
       ) : (
+        canRequestInvoice &&
         !hasInvoice && (
           <div className="mt-3">
             <InvoiceRequestForm orderId={orderId} />
@@ -93,5 +97,32 @@ export async function OrderPaperwork({
 
       <DocumentUploadForm orderId={orderId} />
     </div>
+  );
+}
+
+/** A link to the file, or plain text while the API has no file to download. */
+function FileLink({
+  href,
+  children,
+}: {
+  href: string | null;
+  children: ReactNode;
+}) {
+  if (!href) {
+    return (
+      <span className="inline-flex items-center gap-2 text-gray-700">
+        <FileText className="w-4 h-4" />
+        {children}
+      </span>
+    );
+  }
+  return (
+    <a
+      href={href}
+      className="inline-flex items-center gap-2 text-primary hover:underline"
+    >
+      <FileText className="w-4 h-4" />
+      {children}
+    </a>
   );
 }

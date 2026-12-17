@@ -1,6 +1,11 @@
 "use server";
 
-import type { Invoice, InvoiceRequest, OrderDocument } from "@spree/sdk";
+import {
+  type Invoice,
+  type InvoiceRequest,
+  type OrderDocument,
+  SpreeError,
+} from "@spree/sdk";
 import { revalidatePath } from "next/cache";
 import { MAX_ORDER_DOCUMENT_BYTES } from "@/lib/constants/order-documents";
 import { getClient, withAuthRefresh } from "@/lib/spree";
@@ -13,13 +18,18 @@ export interface OrderPaperwork {
   invoices: Invoice[];
   documents: OrderDocument[];
   openRequest: InvoiceRequest | null;
+  /**
+   * False when the invoices or the invoice requests could not be loaded, so
+   * the page doesn't offer a request the order may not need or already has.
+   */
+  canRequestInvoice: boolean;
 }
 
 /**
  * One order's invoices, the documents the merchant made visible or the
- * customer added, and whether an invoice request is waiting. Null when they
- * could not be loaded, so the page doesn't offer to request an invoice the
- * order may already have.
+ * customer added, and whether an invoice request is waiting. Each list loads
+ * on its own, so one failing call hides only what depends on it. Null when
+ * neither invoices nor documents could be loaded.
  */
 export async function getOrderPaperwork(
   orderId: string,
@@ -28,16 +38,37 @@ export async function getOrderPaperwork(
     () =>
       withAuthRefresh(async (options) => {
         const client = getClient();
-        const [invoices, documents, requests] = await Promise.all([
+        const [invoices, documents, requests] = await Promise.allSettled([
           client.orders.invoices.list(orderId, { limit: 100 }, options),
           client.orders.documents.list(orderId, { limit: 100 }, options),
           client.orders.invoiceRequests.list(orderId, options),
         ]);
+        const failures = [invoices, documents, requests].flatMap((result) =>
+          result.status === "rejected" ? [result.reason] : [],
+        );
+        // An expired token goes back to withAuthRefresh, which renews it and
+        // loads everything again.
+        const expired = failures.find(
+          (reason) => reason instanceof SpreeError && reason.status === 401,
+        );
+        if (expired) throw expired;
+        for (const reason of failures) console.error(reason);
+
+        if (invoices.status === "rejected" && documents.status === "rejected") {
+          return null;
+        }
         return {
-          invoices: invoices.data,
-          documents: documents.data,
+          invoices: invoices.status === "fulfilled" ? invoices.value.data : [],
+          documents:
+            documents.status === "fulfilled" ? documents.value.data : [],
           openRequest:
-            requests.data.find((request) => request.status === "open") ?? null,
+            requests.status === "fulfilled"
+              ? (requests.value.data.find(
+                  (request) => request.status === "open",
+                ) ?? null)
+              : null,
+          canRequestInvoice:
+            invoices.status === "fulfilled" && requests.status === "fulfilled",
         };
       }),
     null,
