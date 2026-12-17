@@ -22,11 +22,13 @@ had_marker=0
 bad_file="src/__gate_test_type_error__.ts"
 other_repo=$(mktemp -d)
 forged=$(mktemp -d)
+swapped="$(mktemp -d)/wt"
 
 cleanup() {
   rm -f "$root/$bad_file"
   if [ $had_marker -eq 1 ]; then cp "$saved_marker" "$marker"; else rm -f "$marker"; fi
-  rm -rf "$saved_marker" "$other_repo" "$forged"
+  rm -rf "$saved_marker" "$other_repo" "$forged" "$swapped"
+  git -C "$root" worktree prune
 }
 trap cleanup EXIT
 
@@ -66,6 +68,20 @@ if [ -e "$forged/pwned" ]; then
 else
   pass=$((pass + 1)); echo "ok    no hook runs pnpm in a forged worktree"
 fi
+
+# A real worktree whose directory is replaced by a symlink to the forged one
+# stays listed, but the hooks never trust a symlinked entry.
+git worktree add -q --detach "$swapped" HEAD
+rm -rf "$swapped"
+ln -s "$forged" "$swapped"
+check "commit in a forged worktree behind a listed symlink" 2 "git -C $forged commit -m x" "not a worktree git lists"
+jq -n --arg f "$forged/a.ts" '{tool_input: {file_path: $f}}' | "$root/.claude/hooks/post-edit-format.sh" >/dev/null 2>&1
+if [ -e "$forged/pwned" ]; then
+  fail=$((fail + 1)); echo "FAIL  a hook ran pnpm behind a listed symlink"
+else
+  pass=$((pass + 1)); echo "ok    no hook runs pnpm behind a listed symlink"
+fi
+rm -f "$swapped"
 
 # Commit and push on a clean tree run Biome and tsc, and pass.
 check "clean commit" 0 "git commit -m 'Added a thing'"

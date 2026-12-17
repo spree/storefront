@@ -355,12 +355,16 @@ own_common=$(git -C "$own_root" rev-parse --path-format=absolute --git-common-di
 # True when <dir> is the main checkout or a worktree that `git worktree list`
 # reports for the repository at <repo>. Directories are compared by device and
 # inode (`-ef`), so neither symlinks (macOS's /tmp is /private/tmp) nor letter
-# case on a case-insensitive disk hide a match.
+# case on a case-insensitive disk hide a match. Stale (prunable) entries, whose
+# directory is gone, and entries replaced by a symlink are never trusted.
 is_listed_worktree() {
   local repo="$1" dir="$2" path
   while IFS= read -r path; do
+    # A listed path replaced by a symlink could point anywhere, so it is
+    # never a match.
+    [ -L "$path" ] && continue
     [ "$path" -ef "$dir" ] && return 0
-  done < <(git -C "$repo" worktree list --porcelain 2>/dev/null | sed -n 's/^worktree //p')
+  done < <(git -C "$repo" worktree list --porcelain 2>/dev/null | awk '/^worktree /{p=substr($0,10)} /^prunable/{p=""} /^$/{if(p!="")print p; p=""} END{if(p!="")print p}')
   return 1
 }
 
