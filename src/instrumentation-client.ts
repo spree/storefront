@@ -19,6 +19,11 @@ if (dsn) {
       // promise of its own. It is no shopper, and nothing on the page threw.
       /^Non-Error promise rejection captured with value: Object Not Found Matching Id:\d+, MethodName:\w+, ParamCount:\d+$/,
     ],
+    // Scripts the browser itself injects into the page, not the storefront's
+    // code: Safari's `web-inspector://` (Web Inspector, and the page scans
+    // some iOS apps run through it). An error they throw is wrapped by the SDK
+    // like one of ours, so it is filtered by where it was thrown.
+    denyUrls: [/^web-inspector:\/\//],
   });
 }
 
