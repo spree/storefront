@@ -85,9 +85,28 @@ test.describe("order paperwork", () => {
       await page
         .getByRole("textbox", { name: "Company name" })
         .fill("Acme Trading GmbH");
+      const taxId = page.getByRole("textbox", { name: "VAT or tax number" });
+      // A digit short of a German VAT number: caught before anything is sent.
+      await taxId.fill("DE12345678");
+      await page.getByRole("button", { name: "Send request" }).click();
+      await expect(
+        page.getByText("This doesn't look like a valid EU VAT number."),
+      ).toBeVisible();
+      await expect(requested).toBeHidden();
+      await taxId.fill("DE123456789");
+
+      // Addressed to the company's office, starting from the order's own address.
       await page
-        .getByRole("textbox", { name: "VAT or tax number" })
-        .fill("DE123456789");
+        .getByRole("checkbox", {
+          name: "Send the invoice to a different address",
+        })
+        .click();
+      const street = page.getByRole("textbox", {
+        name: "Address",
+        exact: true,
+      });
+      await expect(street).toHaveValue("7 Ledger Lane");
+      await street.fill("200 Commerce Street");
       await page.getByRole("button", { name: "Send request" }).click();
     }
 

@@ -1,6 +1,7 @@
 "use server";
 
 import {
+  type AddressCreateParams,
   type Invoice,
   type InvoiceRequest,
   type OrderDocument,
@@ -9,6 +10,7 @@ import {
 import { revalidatePath } from "next/cache";
 import { MAX_ORDER_DOCUMENT_BYTES } from "@/lib/constants/order-documents";
 import { getClient, withAuthRefresh } from "@/lib/spree";
+import { isPlausibleTaxId, normalizeTaxId } from "@/lib/utils/vat";
 import { actionResult, withFallback } from "./utils";
 
 const ORDER_PAGE =
@@ -75,18 +77,34 @@ export async function getOrderPaperwork(
   );
 }
 
-/** Asks for an invoice on the order, with the company details to put on it. */
+/**
+ * Asks for an invoice on the order, with the company details to put on it.
+ * Without a billing address the invoice goes to the order's own.
+ */
 export async function requestInvoice(
   orderId: string,
-  params: { company_name?: string; tax_id?: string },
+  params: {
+    company_name?: string;
+    tax_id?: string;
+    billing_address?: AddressCreateParams;
+  },
 ) {
   return actionResult(async () => {
+    const taxId = normalizeTaxId(params.tax_id ?? "");
+    // The form checks this too; this keeps a mistyped number off the invoice
+    // when the request comes from elsewhere.
+    if (!isPlausibleTaxId(taxId)) {
+      throw new Error("Check the VAT number");
+    }
     await withAuthRefresh((options) =>
       getClient().orders.invoiceRequests.create(
         orderId,
         {
           company_name: params.company_name?.trim() || null,
-          tax_id: params.tax_id?.trim() || null,
+          tax_id: taxId || null,
+          ...(params.billing_address
+            ? { billing_address: params.billing_address }
+            : {}),
         },
         options,
       ),

@@ -1,4 +1,4 @@
-import { formatMoney } from "@spree/sdk";
+import { type Address, formatMoney } from "@spree/sdk";
 import { Clock, Download, FileText } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -10,7 +10,9 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { getCountries } from "@/lib/data/countries";
 import { getOrderPaperwork } from "@/lib/data/invoices";
+import { withFallback } from "@/lib/data/utils";
 import { formatDate } from "@/lib/utils/format";
 import { DocumentUploadForm, InvoiceRequestForm } from "./OrderPaperworkForms";
 
@@ -23,6 +25,7 @@ export async function OrderPaperwork({
   orderId,
   orderNumber,
   companyName,
+  billingAddress,
   forCompany,
   locale,
 }: {
@@ -31,6 +34,8 @@ export async function OrderPaperwork({
   orderNumber?: string;
   /** The company the order was bought for, to put on a requested invoice. */
   companyName: string | null;
+  /** The order's billing address, where a requested invoice goes by default. */
+  billingAddress: Address | null;
   /**
    * True when a business bought the order. Only a business has paperwork of
    * its own to add, such as a purchase order, so only it is offered the upload.
@@ -47,6 +52,12 @@ export async function OrderPaperwork({
 
   const { invoices, documents, openRequest, canRequestInvoice } = paperwork;
   const hasInvoice = invoices.some((invoice) => invoice.kind === "invoice");
+  const offerInvoiceRequest = !openRequest && canRequestInvoice && !hasInvoice;
+  // Only the request form needs them, to address an invoice elsewhere. Without
+  // them the form still works, for the order's own billing address.
+  const countries = offerInvoiceRequest
+    ? await withFallback(async () => (await getCountries()).data, [])
+    : [];
   const fileUrl = (kind: "invoices" | "documents", id: string) =>
     `/api/orders/${orderId}/files/${kind}/${id}`;
 
@@ -139,8 +150,13 @@ export async function OrderPaperwork({
         )}
 
         <div className="flex flex-wrap gap-2 empty:hidden">
-          {!openRequest && canRequestInvoice && !hasInvoice && (
-            <InvoiceRequestForm orderId={orderId} companyName={companyName} />
+          {offerInvoiceRequest && (
+            <InvoiceRequestForm
+              orderId={orderId}
+              companyName={companyName}
+              billingAddress={billingAddress}
+              countries={countries}
+            />
           )}
           {forCompany && <DocumentUploadForm orderId={orderId} />}
         </div>

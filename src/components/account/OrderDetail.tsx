@@ -121,6 +121,7 @@ export async function OrderDetail({
             orderId={segment.id}
             orderNumber={purchase.split ? segment.number : undefined}
             companyName={segment.company_name}
+            billingAddress={purchase.billing_address}
             forCompany={segment.company_id !== null}
             locale={locale}
           />

@@ -476,6 +476,8 @@
     "requestInvoice": "Factuur aanvragen",
     "invoiceCompanyName": "Bedrijfsnaam",
     "invoiceTaxId": "Btw- of belastingnummer",
+    "invoiceTaxIdHint": "Begin een EU-btw-nummer met de landcode, bijvoorbeeld NL123456789B01.",
+    "invoiceTaxIdInvalid": "Dit lijkt geen geldig EU-btw-nummer. Controleer de landcode en de cijfers.",
     "sendInvoiceRequest": "Aanvraag versturen",
     "invoiceRequested": "Je hebt een factuur aangevraagd. Deze verschijnt hier zodra hij is uitgereikt.",
     "documentName": "Naam van het document",
@@ -496,6 +498,8 @@
     "documentAddedByYou": "Door jou toegevoegd",
     "invoiceRequestedTitle": "Factuur aangevraagd",
     "invoiceRequestHint": "Vul de gegevens in die op de factuur moeten staan. Laat ze leeg om het factuuradres van de bestelling te gebruiken.",
+    "invoiceOtherAddress": "Factuur naar een ander adres sturen",
+    "invoiceAddress": "Factuuradres",
     "addADocument": "Document toevoegen",
     "documentHint": "PDF, afbeelding, Word, Excel of CSV, maximaal 4 MB."
   },

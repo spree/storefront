@@ -476,6 +476,8 @@
     "requestInvoice": "Rechnung anfordern",
     "invoiceCompanyName": "Firmenname",
     "invoiceTaxId": "USt-IdNr. oder Steuernummer",
+    "invoiceTaxIdHint": "Bei einer EU-USt-IdNr. mit dem Ländercode beginnen, z. B. DE123456789.",
+    "invoiceTaxIdInvalid": "Das sieht nicht nach einer gültigen EU-USt-IdNr. aus. Prüfen Sie Ländercode und Ziffern.",
     "sendInvoiceRequest": "Anfrage senden",
     "invoiceRequested": "Sie haben eine Rechnung angefordert. Sie erscheint hier, sobald sie ausgestellt ist.",
     "documentName": "Name des Dokuments",
@@ -496,6 +498,8 @@
     "documentAddedByYou": "Von Ihnen hinzugefügt",
     "invoiceRequestedTitle": "Rechnung angefordert",
     "invoiceRequestHint": "Geben Sie die Angaben für die Rechnung an. Ohne Angaben wird die Rechnungsadresse der Bestellung verwendet.",
+    "invoiceOtherAddress": "Rechnung an eine andere Adresse senden",
+    "invoiceAddress": "Rechnungsadresse",
     "addADocument": "Dokument hinzufügen",
     "documentHint": "PDF, Bild, Word, Excel oder CSV, bis 4 MB."
   },

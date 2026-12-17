@@ -476,6 +476,8 @@
     "requestInvoice": "Poproś o fakturę",
     "invoiceCompanyName": "Nazwa firmy",
     "invoiceTaxId": "NIP lub numer VAT",
+    "invoiceTaxIdHint": "Numer VAT UE zacznij od kodu kraju, np. PL1234567890.",
+    "invoiceTaxIdInvalid": "To nie wygląda na prawidłowy numer VAT UE. Sprawdź kod kraju i cyfry.",
     "sendInvoiceRequest": "Wyślij prośbę",
     "invoiceRequested": "Poprosiłeś o fakturę. Pojawi się tutaj po wystawieniu.",
     "documentName": "Nazwa dokumentu",
@@ -496,6 +498,8 @@
     "documentAddedByYou": "Dodane przez Ciebie",
     "invoiceRequestedTitle": "Poproszono o fakturę",
     "invoiceRequestHint": "Podaj dane do faktury. Zostaw puste, aby użyć adresu rozliczeniowego zamówienia.",
+    "invoiceOtherAddress": "Wyślij fakturę na inny adres",
+    "invoiceAddress": "Adres na fakturze",
     "addADocument": "Dodaj dokument",
     "documentHint": "PDF, obraz, Word, Excel lub CSV, do 4 MB."
   },

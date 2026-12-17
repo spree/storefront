@@ -5,7 +5,7 @@ const mockClient = {
   orders: {
     invoices: { list: vi.fn() },
     documents: { list: vi.fn() },
-    invoiceRequests: { list: vi.fn() },
+    invoiceRequests: { list: vi.fn(), create: vi.fn() },
   },
 };
 
@@ -20,7 +20,7 @@ vi.mock("@/lib/spree", () => ({
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
-import { getOrderPaperwork } from "../invoices";
+import { getOrderPaperwork, requestInvoice } from "../invoices";
 
 const INVOICE = { id: "invc_1", kind: "invoice" };
 const DOCUMENT = { id: "odoc_1", label: "PO 4471" };
@@ -95,5 +95,56 @@ describe("getOrderPaperwork", () => {
 
     expect(await getOrderPaperwork("or_1")).toBeNull();
     expect(thrown).toBe(expired);
+  });
+});
+
+describe("requestInvoice", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockClient.orders.invoiceRequests.create.mockResolvedValue({
+      id: "invr_1",
+      status: "open",
+    });
+  });
+
+  it("sends the company, the cleaned-up VAT number and the address", async () => {
+    const billing_address = {
+      first_name: "Anna",
+      last_name: "Schmidt",
+      address1: "Friedrichstraße 12",
+      city: "Berlin",
+      postal_code: "10117",
+      country_code: "DE" as const,
+    };
+
+    const result = await requestInvoice("or_1", {
+      company_name: " Acme GmbH ",
+      tax_id: "de 123 456 789",
+      billing_address,
+    });
+
+    expect(result).toEqual({ success: true });
+    expect(mockClient.orders.invoiceRequests.create).toHaveBeenCalledWith(
+      "or_1",
+      { company_name: "Acme GmbH", tax_id: "DE123456789", billing_address },
+      {},
+    );
+  });
+
+  it("leaves the address out when the buyer keeps the order's own", async () => {
+    await requestInvoice("or_1", { company_name: "", tax_id: "" });
+
+    expect(mockClient.orders.invoiceRequests.create).toHaveBeenCalledWith(
+      "or_1",
+      { company_name: null, tax_id: null },
+      {},
+    );
+  });
+
+  it("refuses an EU VAT number in the wrong format without calling Spree", async () => {
+    const result = await requestInvoice("or_1", { tax_id: "DE12345" });
+
+    expect(result).toEqual({ success: false, error: "Check the VAT number" });
+    expect(mockClient.orders.invoiceRequests.create).not.toHaveBeenCalled();
   });
 });

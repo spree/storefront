@@ -476,6 +476,8 @@
     "requestInvoice": "Solicitar factura",
     "invoiceCompanyName": "Nombre de la empresa",
     "invoiceTaxId": "NIF o número fiscal",
+    "invoiceTaxIdHint": "Para un NIF-IVA de la UE, empieza por el código de país, por ejemplo ES12345678Z.",
+    "invoiceTaxIdInvalid": "No parece un NIF-IVA de la UE válido. Revisa el código de país y los dígitos.",
     "sendInvoiceRequest": "Enviar solicitud",
     "invoiceRequested": "Has solicitado una factura. Aparecerá aquí cuando se emita.",
     "documentName": "Nombre del documento",
@@ -496,6 +498,8 @@
     "documentAddedByYou": "Añadido por ti",
     "invoiceRequestedTitle": "Factura solicitada",
     "invoiceRequestHint": "Indica los datos que deben figurar en la factura. Si los dejas en blanco, se usará la dirección de facturación del pedido.",
+    "invoiceOtherAddress": "Enviar la factura a otra dirección",
+    "invoiceAddress": "Dirección de facturación",
     "addADocument": "Añadir un documento",
     "documentHint": "PDF, imagen, Word, Excel o CSV, de hasta 4 MB."
   },

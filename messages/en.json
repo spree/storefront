@@ -476,6 +476,8 @@
     "requestInvoice": "Request an invoice",
     "invoiceCompanyName": "Company name",
     "invoiceTaxId": "VAT or tax number",
+    "invoiceTaxIdHint": "For an EU VAT number, start with the country code, such as DE123456789.",
+    "invoiceTaxIdInvalid": "This doesn't look like a valid EU VAT number. Check the country code and the digits.",
     "sendInvoiceRequest": "Send request",
     "invoiceRequested": "You asked for an invoice. It will appear here once it is issued.",
     "documentName": "Document name",
@@ -496,6 +498,8 @@
     "documentAddedByYou": "Added by you",
     "invoiceRequestedTitle": "Invoice requested",
     "invoiceRequestHint": "Add the details to print on the invoice. Leave them blank to use the order's billing address.",
+    "invoiceOtherAddress": "Send the invoice to a different address",
+    "invoiceAddress": "Invoice address",
     "addADocument": "Add a document",
     "documentHint": "PDF, image, Word, Excel or CSV, up to 4 MB."
   },
