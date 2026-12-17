@@ -49,13 +49,33 @@ export function recipientFromDraft(
 }
 
 /** Whether the draft can be added to the cart as it stands. */
-export function isRecipientDraftComplete(draft: GiftCardRecipientDraft) {
-  return !draft.sendToSomeoneElse || draft.email.trim().includes("@");
+export function isRecipientDraftComplete(
+  draft: GiftCardRecipientDraft,
+  now: Date = new Date(),
+): boolean {
+  if (!draft.sendToSomeoneElse) return true;
+  if (!draft.email.trim().includes("@")) return false;
+  if (!draft.sendOn) return true;
+
+  // A date input takes a typed date outside its min and max, and a year past
+  // 9999 that `Date` cannot parse, so the day is checked here too.
+  const { min, max } = sendOnBounds(now);
+  return (
+    /^\d{4}-\d{2}-\d{2}$/.test(draft.sendOn) &&
+    draft.sendOn >= min &&
+    draft.sendOn <= max
+  );
 }
 
-function dateInputValue(date: Date) {
+function dateInputValue(date: Date): string {
   const offset = date.getTimezoneOffset() * 60_000;
   return new Date(date.getTime() - offset).toISOString().slice(0, 10);
+}
+
+/** The first and last day a send date may fall on, as yyyy-mm-dd. */
+function sendOnBounds(now: Date): { min: string; max: string } {
+  const latest = new Date(now.getTime() + MAX_SEND_AHEAD_DAYS * 86_400_000);
+  return { min: dateInputValue(now), max: dateInputValue(latest) };
 }
 
 interface GiftCardRecipientFieldsProps {
@@ -71,8 +91,7 @@ export function GiftCardRecipientFields({
   const update = (changes: Partial<GiftCardRecipientDraft>) =>
     onChange({ ...draft, ...changes });
 
-  const today = new Date();
-  const latest = new Date(today.getTime() + MAX_SEND_AHEAD_DAYS * 86_400_000);
+  const sendOn = sendOnBounds(new Date());
 
   return (
     <div className="space-y-4 rounded-lg border border-gray-200 p-4">
@@ -129,8 +148,8 @@ export function GiftCardRecipientFields({
             <Input
               id="gift-card-send-on"
               type="date"
-              min={dateInputValue(today)}
-              max={dateInputValue(latest)}
+              min={sendOn.min}
+              max={sendOn.max}
               value={draft.sendOn}
               onChange={(event) => update({ sendOn: event.target.value })}
             />

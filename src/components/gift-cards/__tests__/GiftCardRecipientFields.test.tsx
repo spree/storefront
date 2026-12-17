@@ -58,6 +58,24 @@ describe("isRecipientDraftComplete", () => {
       }),
     ).toBe(false);
   });
+
+  it("refuses a send date outside the next 90 days, or one it cannot read", () => {
+    const now = new Date("2026-12-17T12:00:00");
+    const withSendOn = (sendOn: string) => ({
+      ...EMPTY_RECIPIENT_DRAFT,
+      sendToSomeoneElse: true,
+      email: "friend@example.com",
+      sendOn,
+    });
+
+    expect(isRecipientDraftComplete(withSendOn("2026-12-17"), now)).toBe(true);
+    expect(isRecipientDraftComplete(withSendOn("2027-03-17"), now)).toBe(true);
+    expect(isRecipientDraftComplete(withSendOn("2026-12-16"), now)).toBe(false);
+    expect(isRecipientDraftComplete(withSendOn("2027-03-18"), now)).toBe(false);
+    expect(isRecipientDraftComplete(withSendOn("20260-01-01"), now)).toBe(
+      false,
+    );
+  });
 });
 
 describe("GiftCardRecipientFields", () => {
