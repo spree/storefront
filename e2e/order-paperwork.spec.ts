@@ -5,9 +5,9 @@ import { BASE_PATH, PASSWORD, signIn, waitForHydration } from "./support";
  * Invoices and documents on a customer's order page.
  *
  * The order is seeded by scripts/e2e/bootstrap-spree.sh — a placed order
- * can't be made through checkout without Stripe — with a receipt and a
- * document the store made visible. The bootstrap clears the invoice request
- * and uploads these tests add.
+ * can't be made through checkout without Stripe — bought for a company, with
+ * a receipt and a document the store made visible. The bootstrap clears the
+ * invoice request and uploads these tests add.
  */
 
 const EMAIL = "e2e-paperwork@example.com";
@@ -42,7 +42,7 @@ test.describe("order paperwork", () => {
   test("a customer downloads the receipt and a document", async ({ page }) => {
     for (const name of ["Receipt E2E-RCPT-1", "E2E Packing slip"]) {
       const downloaded = page.waitForEvent("download");
-      await page.getByRole("link", { name }).click();
+      await page.getByRole("link", { name: `Download ${name}` }).click();
       const download = await downloaded;
       expect(download.suggestedFilename()).toMatch(/\.pdf$/);
       expect(await download.failure()).toBeNull();
@@ -51,9 +51,11 @@ test.describe("order paperwork", () => {
 
   test("a customer adds their purchase order", async ({ page }) => {
     const label = `PO ${Date.now()}`;
-    const add = page.getByRole("button", { name: "Add document" });
-    await waitForHydration(add);
+    const open = page.getByRole("button", { name: "Add a document" });
+    await waitForHydration(open);
+    await open.click();
 
+    const add = page.getByRole("button", { name: "Add document" });
     await page.getByRole("textbox", { name: "Document name" }).fill(label);
     await page.getByLabel("File", { exact: true }).setInputFiles({
       name: "purchase-order.pdf",
@@ -62,7 +64,9 @@ test.describe("order paperwork", () => {
     });
     await add.click();
 
-    await expect(page.getByRole("link", { name: label })).toBeVisible({
+    await expect(
+      page.getByRole("link", { name: `Download ${label}` }),
+    ).toBeVisible({
       timeout: 30_000,
     });
   });

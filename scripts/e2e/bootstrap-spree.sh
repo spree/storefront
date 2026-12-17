@@ -224,8 +224,8 @@ RUBY
 # The channel is immutable after creation ("Channel cannot be changed after the
 # key is created"), so an existing E2E key bound to the wrong channel is revoked
 # and replaced rather than updated.
-# A placed order can't be made through checkout without Stripe, so the
-# paperwork spec gets one written directly, built the way Spree's own
+# A placed company order can't be made through checkout without Stripe, so
+# the paperwork spec gets one written directly, built the way Spree's own
 # factories build a completed order. Each run resets what the spec adds: the
 # invoice request and the buyer's uploads (Spree allows 20 per order).
 echo "==> Creating a customer with a placed order, a receipt and a document"
@@ -252,6 +252,10 @@ if order.nil?
   order.recalculate_totals!
   order.update_columns(completed_at: Time.current, status: 'placed')
 end
+
+# Bought for a company: only a business is offered the document upload.
+company = Spree::Company.find_or_create_by!(store: store, name: 'E2E Paperwork Co') { |c| c.kind = 'company' }
+order.update_columns(company_id: company.id) unless order.company_id == company.id
 
 order.invoice_requests.destroy_all
 order.invoices.where(kind: 'invoice').find_each(&:destroy!)

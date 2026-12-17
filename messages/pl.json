@@ -488,7 +488,16 @@
       "invoice": "Faktura",
       "receipt": "Paragon",
       "credit_note": "Faktura korygująca"
-    }
+    },
+    "documentsDescription": "Faktury, paragony i pliki do tego zamówienia.",
+    "download": "Pobierz",
+    "downloadFile": "Pobierz {name}",
+    "fileNotReady": "W przygotowaniu",
+    "documentAddedByYou": "Dodane przez Ciebie",
+    "invoiceRequestedTitle": "Poproszono o fakturę",
+    "invoiceRequestHint": "Podaj dane do faktury. Zostaw puste, aby użyć adresu rozliczeniowego zamówienia.",
+    "addADocument": "Dodaj dokument",
+    "documentHint": "PDF, obraz, Word, Excel lub CSV, do 4 MB."
   },
   "orderPlaced": {
     "thanksForOrder": "Dziękujemy za zamówienie, {name}!",

@@ -120,6 +120,8 @@ export async function OrderDetail({
           <OrderPaperwork
             orderId={segment.id}
             orderNumber={purchase.split ? segment.number : undefined}
+            companyName={segment.company_name}
+            forCompany={segment.company_id !== null}
             locale={locale}
           />
         </Suspense>

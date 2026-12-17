@@ -1,7 +1,15 @@
 import { formatMoney } from "@spree/sdk";
-import { FileText } from "lucide-react";
+import { Clock, Download, FileText } from "lucide-react";
 import { getTranslations } from "next-intl/server";
-import type { ReactNode } from "react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { getOrderPaperwork } from "@/lib/data/invoices";
 import { formatDate } from "@/lib/utils/format";
 import { DocumentUploadForm, InvoiceRequestForm } from "./OrderPaperworkForms";
@@ -14,11 +22,20 @@ import { DocumentUploadForm, InvoiceRequestForm } from "./OrderPaperworkForms";
 export async function OrderPaperwork({
   orderId,
   orderNumber,
+  companyName,
+  forCompany,
   locale,
 }: {
   orderId: string;
   /** Set when the checkout split, to tell the sellers' orders apart. */
   orderNumber?: string;
+  /** The company the order was bought for, to put on a requested invoice. */
+  companyName: string | null;
+  /**
+   * True when a business bought the order. Only a business has paperwork of
+   * its own to add, such as a purchase order, so only it is offered the upload.
+   */
+  forCompany: boolean;
   locale: string;
 }) {
   const t = await getTranslations({
@@ -33,96 +50,101 @@ export async function OrderPaperwork({
   const fileUrl = (kind: "invoices" | "documents", id: string) =>
     `/api/orders/${orderId}/files/${kind}/${id}`;
 
+  const files = [
+    ...invoices.map((invoice) => ({
+      id: invoice.id,
+      name: `${
+        t.has(`invoiceKinds.${invoice.kind}`)
+          ? t(`invoiceKinds.${invoice.kind}`)
+          : invoice.kind
+      } ${invoice.number}`,
+      detail: `${formatDate(invoice.issued_on, "-", locale, "UTC")} · ${formatMoney(
+        invoice.total,
+        invoice.currency,
+        locale,
+      )}`,
+      href: invoice.download_url ? fileUrl("invoices", invoice.id) : null,
+    })),
+    ...documents.map((document) => ({
+      id: document.id,
+      name: document.label,
+      detail: document.uploaded_by_customer ? t("documentAddedByYou") : null,
+      href: document.download_url ? fileUrl("documents", document.id) : null,
+    })),
+  ];
+
   return (
-    <div className="bg-white rounded-xl border border-gray-200 p-6 mb-4">
-      <h3 className="text-sm font-semibold text-gray-900 mb-3">
-        {orderNumber
-          ? t("documentsFor", { number: orderNumber })
-          : t("documents")}
-      </h3>
+    <Card className="mb-4 gap-4 shadow-none">
+      <CardHeader>
+        <CardTitle className="text-base font-semibold">
+          {/* CardTitle is a div: the heading keeps the section in the outline. */}
+          <h3>
+            {orderNumber
+              ? t("documentsFor", { number: orderNumber })
+              : t("documents")}
+          </h3>
+        </CardTitle>
+        <CardDescription>{t("documentsDescription")}</CardDescription>
+      </CardHeader>
 
-      {invoices.length === 0 && documents.length === 0 ? (
-        <p className="text-sm text-gray-500">{t("noDocuments")}</p>
-      ) : (
-        <ul className="divide-y divide-gray-100">
-          {invoices.map((invoice) => (
-            <li
-              key={invoice.id}
-              className="flex items-center justify-between py-2 text-sm"
-            >
-              <FileLink
-                href={
-                  invoice.download_url ? fileUrl("invoices", invoice.id) : null
-                }
-              >
-                {t.has(`invoiceKinds.${invoice.kind}`)
-                  ? t(`invoiceKinds.${invoice.kind}`)
-                  : invoice.kind}{" "}
-                {invoice.number}
-              </FileLink>
-              <span className="text-gray-500">
-                {formatDate(invoice.issued_on, "-", locale, "UTC")} ·{" "}
-                {formatMoney(invoice.total, invoice.currency, locale)}
-              </span>
-            </li>
-          ))}
-          {documents.map((document) => (
-            <li key={document.id} className="py-2 text-sm">
-              <FileLink
-                href={
-                  document.download_url
-                    ? fileUrl("documents", document.id)
-                    : null
-                }
-              >
-                {document.label}
-              </FileLink>
-            </li>
-          ))}
-        </ul>
-      )}
+      <CardContent className="flex flex-col gap-4">
+        {files.length === 0 ? (
+          <p className="rounded-lg border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
+            {t("noDocuments")}
+          </p>
+        ) : (
+          <ul className="divide-y rounded-lg border">
+            {files.map((file) => (
+              <li key={file.id} className="flex items-center gap-3 px-3 py-2.5">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted">
+                  <FileText
+                    className="size-4 text-muted-foreground"
+                    aria-hidden
+                  />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium">{file.name}</p>
+                  {file.detail && (
+                    <p className="text-xs text-muted-foreground">
+                      {file.detail}
+                    </p>
+                  )}
+                </div>
+                {file.href ? (
+                  <Button asChild variant="outline" size="sm">
+                    <a
+                      href={file.href}
+                      aria-label={t("downloadFile", { name: file.name })}
+                    >
+                      <Download aria-hidden />
+                      <span className="hidden sm:inline">{t("download")}</span>
+                    </a>
+                  </Button>
+                ) : (
+                  <span className="text-xs text-muted-foreground">
+                    {t("fileNotReady")}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
 
-      {openRequest ? (
-        <p className="text-sm text-gray-500 mt-3" role="status">
-          {t("invoiceRequested")}
-        </p>
-      ) : (
-        canRequestInvoice &&
-        !hasInvoice && (
-          <div className="mt-3">
-            <InvoiceRequestForm orderId={orderId} />
-          </div>
-        )
-      )}
+        {openRequest && (
+          <Alert role="status">
+            <Clock aria-hidden />
+            <AlertTitle>{t("invoiceRequestedTitle")}</AlertTitle>
+            <AlertDescription>{t("invoiceRequested")}</AlertDescription>
+          </Alert>
+        )}
 
-      <DocumentUploadForm orderId={orderId} />
-    </div>
-  );
-}
-
-/** A link to the file, or plain text while the API has no file to download. */
-function FileLink({
-  href,
-  children,
-}: {
-  href: string | null;
-  children: ReactNode;
-}) {
-  if (!href) {
-    return (
-      <span className="inline-flex items-center gap-2 text-gray-700">
-        <FileText className="w-4 h-4" />
-        {children}
-      </span>
-    );
-  }
-  return (
-    <a
-      href={href}
-      className="inline-flex items-center gap-2 text-primary hover:underline"
-    >
-      <FileText className="w-4 h-4" />
-      {children}
-    </a>
+        <div className="flex flex-wrap gap-2 empty:hidden">
+          {!openRequest && canRequestInvoice && !hasInvoice && (
+            <InvoiceRequestForm orderId={orderId} companyName={companyName} />
+          )}
+          {forCompany && <DocumentUploadForm orderId={orderId} />}
+        </div>
+      </CardContent>
+    </Card>
   );
 }

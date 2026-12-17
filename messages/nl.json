@@ -488,7 +488,16 @@
       "invoice": "Factuur",
       "receipt": "Kassabon",
       "credit_note": "Creditnota"
-    }
+    },
+    "documentsDescription": "Facturen, bonnen en bestanden bij deze bestelling.",
+    "download": "Downloaden",
+    "downloadFile": "{name} downloaden",
+    "fileNotReady": "Wordt voorbereid",
+    "documentAddedByYou": "Door jou toegevoegd",
+    "invoiceRequestedTitle": "Factuur aangevraagd",
+    "invoiceRequestHint": "Vul de gegevens in die op de factuur moeten staan. Laat ze leeg om het factuuradres van de bestelling te gebruiken.",
+    "addADocument": "Document toevoegen",
+    "documentHint": "PDF, afbeelding, Word, Excel of CSV, maximaal 4 MB."
   },
   "orderPlaced": {
     "thanksForOrder": "Bedankt voor je bestelling, {name}!",

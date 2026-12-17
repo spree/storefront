@@ -1,133 +1,263 @@
 "use client";
 
+import { FilePlus, Loader2, ReceiptText } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState, useTransition } from "react";
+import { type ReactNode, useId, useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { MAX_ORDER_DOCUMENT_BYTES } from "@/lib/constants/order-documents";
 import { requestInvoice, uploadOrderDocument } from "@/lib/data/invoices";
 
-/** Asks the seller for an invoice, with the company details to print on it. */
-export function InvoiceRequestForm({ orderId }: { orderId: string }) {
-  const t = useTranslations("orders");
-  const tCommon = useTranslations("common");
+/**
+ * A secondary action that stays a single button until the customer needs it,
+ * then opens its form in a panel below. Closing it drops what was typed.
+ */
+function Disclosure({
+  trigger,
+  icon,
+  children,
+}: {
+  trigger: string;
+  icon: ReactNode;
+  children: (close: () => void) => ReactNode;
+}) {
   const [open, setOpen] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const panelId = useId();
+  // Set on close, so the trigger takes focus back when it remounts and a
+  // keyboard user is not dropped to the top of the page.
+  const returnFocus = useRef(false);
 
   if (!open) {
     return (
-      <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
-        {t("requestInvoice")}
+      <Button
+        ref={(button) => {
+          if (button && returnFocus.current) {
+            returnFocus.current = false;
+            button.focus();
+          }
+        }}
+        variant="outline"
+        size="sm"
+        aria-expanded={false}
+        aria-controls={panelId}
+        onClick={() => setOpen(true)}
+      >
+        {icon}
+        {trigger}
       </Button>
     );
   }
 
   return (
-    <form
-      className="flex flex-col gap-3 mt-3"
-      // onSubmit rather than action: React clears an action form, losing the
-      // customer's input when the request fails.
-      onSubmit={(event) => {
-        event.preventDefault();
-        const formData = new FormData(event.currentTarget);
-        startTransition(async () => {
-          setError(null);
-          try {
-            const result = await requestInvoice(orderId, {
-              company_name: String(formData.get("company_name") ?? ""),
-              tax_id: String(formData.get("tax_id") ?? ""),
-            });
-            if (!result.success) setError(result.error);
-          } catch {
-            setError(t("paperworkError"));
-          }
-        });
-      }}
+    // basis-full: an open panel takes its own row among the triggers.
+    <div id={panelId} className="basis-full rounded-lg border bg-muted/40 p-4">
+      {children(() => {
+        returnFocus.current = true;
+        setOpen(false);
+      })}
+    </div>
+  );
+}
+
+function SubmitButton({
+  pending,
+  children,
+}: {
+  pending: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <Button type="submit" size="sm" disabled={pending} aria-busy={pending}>
+      {pending && <Loader2 className="animate-spin" aria-hidden />}
+      {children}
+    </Button>
+  );
+}
+
+/** Asks the seller for an invoice, with the company details to print on it. */
+export function InvoiceRequestForm({
+  orderId,
+  companyName,
+}: {
+  orderId: string;
+  /** The order's company, offered as the name to invoice. */
+  companyName: string | null;
+}) {
+  const t = useTranslations("orders");
+  const tCommon = useTranslations("common");
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+  const id = useId();
+
+  return (
+    <Disclosure
+      trigger={t("requestInvoice")}
+      icon={<ReceiptText aria-hidden />}
     >
-      <div className="grid gap-1.5">
-        <Label htmlFor={`company-${orderId}`}>{t("invoiceCompanyName")}</Label>
-        <Input id={`company-${orderId}`} name="company_name" />
-      </div>
-      <div className="grid gap-1.5">
-        <Label htmlFor={`tax-id-${orderId}`}>{t("invoiceTaxId")}</Label>
-        <Input id={`tax-id-${orderId}`} name="tax_id" />
-      </div>
-      {error && (
-        <p className="text-sm text-red-600" role="alert">
-          {error}
-        </p>
-      )}
-      <div className="flex gap-2">
-        <Button type="submit" size="sm" disabled={pending}>
-          {t("sendInvoiceRequest")}
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={() => setOpen(false)}
+      {(close) => (
+        <form
+          // onSubmit rather than action: React clears an action form, losing
+          // the customer's input when the request fails.
+          onSubmit={(event) => {
+            event.preventDefault();
+            const formData = new FormData(event.currentTarget);
+            startTransition(async () => {
+              setError(null);
+              try {
+                const result = await requestInvoice(orderId, {
+                  company_name: String(formData.get("company_name") ?? ""),
+                  tax_id: String(formData.get("tax_id") ?? ""),
+                });
+                if (!result.success) setError(result.error);
+              } catch {
+                setError(t("paperworkError"));
+              }
+            });
+          }}
         >
-          {tCommon("cancel")}
-        </Button>
-      </div>
-    </form>
+          <FieldGroup className="gap-4">
+            <FieldDescription>{t("invoiceRequestHint")}</FieldDescription>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field>
+                <FieldLabel htmlFor={`${id}-company`}>
+                  {t("invoiceCompanyName")}
+                </FieldLabel>
+                <Input
+                  id={`${id}-company`}
+                  name="company_name"
+                  autoComplete="organization"
+                  defaultValue={companyName ?? ""}
+                  maxLength={255}
+                  autoFocus
+                />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor={`${id}-tax-id`}>
+                  {t("invoiceTaxId")}
+                </FieldLabel>
+                <Input
+                  id={`${id}-tax-id`}
+                  name="tax_id"
+                  maxLength={32}
+                  spellCheck={false}
+                />
+              </Field>
+            </div>
+            <FieldError>{error}</FieldError>
+            <div className="flex flex-wrap gap-2">
+              <SubmitButton pending={pending}>
+                {t("sendInvoiceRequest")}
+              </SubmitButton>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                disabled={pending}
+                onClick={close}
+              >
+                {tCommon("cancel")}
+              </Button>
+            </div>
+          </FieldGroup>
+        </form>
+      )}
+    </Disclosure>
   );
 }
 
 /** Adds the customer's own paperwork, such as their purchase order. */
 export function DocumentUploadForm({ orderId }: { orderId: string }) {
   const t = useTranslations("orders");
+  const tCommon = useTranslations("common");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const id = useId();
 
   return (
-    <form
-      className="flex flex-col gap-3 sm:flex-row sm:items-end mt-3"
-      onSubmit={(event) => {
-        event.preventDefault();
-        const form = event.currentTarget;
-        const formData = new FormData(form);
-        const file = formData.get("file");
-        // An empty file passes `required`.
-        if (!(file instanceof File) || file.size === 0) {
-          setError(t("documentEmpty"));
-          return;
-        }
-        // Checked here because a larger file fails Next's body limit before the action runs.
-        if (file.size > MAX_ORDER_DOCUMENT_BYTES) {
-          setError(t("documentTooLarge"));
-          return;
-        }
-        startTransition(async () => {
-          setError(null);
-          try {
-            const result = await uploadOrderDocument(orderId, formData);
-            if (result.success) form.reset();
-            else setError(result.error);
-          } catch {
-            setError(t("paperworkError"));
-          }
-        });
-      }}
-    >
-      <div className="grid gap-1.5 flex-1">
-        <Label htmlFor={`doc-label-${orderId}`}>{t("documentName")}</Label>
-        <Input id={`doc-label-${orderId}`} name="label" />
-      </div>
-      <div className="grid gap-1.5 flex-1">
-        <Label htmlFor={`doc-file-${orderId}`}>{t("documentFile")}</Label>
-        <Input id={`doc-file-${orderId}`} name="file" type="file" required />
-      </div>
-      <Button type="submit" size="sm" disabled={pending}>
-        {t("addDocument")}
-      </Button>
-      {error && (
-        <p className="text-sm text-red-600" role="alert">
-          {error}
-        </p>
+    <Disclosure trigger={t("addADocument")} icon={<FilePlus aria-hidden />}>
+      {(close) => (
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            const formData = new FormData(event.currentTarget);
+            const file = formData.get("file");
+            // An empty file passes `required`.
+            if (!(file instanceof File) || file.size === 0) {
+              setError(t("documentEmpty"));
+              return;
+            }
+            // Checked here because a larger file fails Next's body limit before the action runs.
+            if (file.size > MAX_ORDER_DOCUMENT_BYTES) {
+              setError(t("documentTooLarge"));
+              return;
+            }
+            startTransition(async () => {
+              setError(null);
+              try {
+                const result = await uploadOrderDocument(orderId, formData);
+                if (result.success) close();
+                else setError(result.error);
+              } catch {
+                setError(t("paperworkError"));
+              }
+            });
+          }}
+        >
+          <FieldGroup className="gap-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field>
+                <FieldLabel htmlFor={`${id}-label`}>
+                  {t("documentName")}
+                </FieldLabel>
+                <Input
+                  id={`${id}-label`}
+                  name="label"
+                  maxLength={255}
+                  autoFocus
+                />
+              </Field>
+              <Field data-invalid={error ? true : undefined}>
+                <FieldLabel htmlFor={`${id}-file`}>
+                  {t("documentFile")}
+                </FieldLabel>
+                <Input
+                  id={`${id}-file`}
+                  name="file"
+                  type="file"
+                  required
+                  accept=".pdf,.jpg,.jpeg,.png,.heic,.webp,.doc,.docx,.xls,.xlsx,.ods,.csv"
+                  aria-describedby={`${id}-file-hint`}
+                  aria-invalid={error ? true : undefined}
+                  className="cursor-pointer file:mr-3 file:cursor-pointer"
+                />
+                <FieldDescription id={`${id}-file-hint`}>
+                  {t("documentHint")}
+                </FieldDescription>
+              </Field>
+            </div>
+            <FieldError>{error}</FieldError>
+            <div className="flex flex-wrap gap-2">
+              <SubmitButton pending={pending}>{t("addDocument")}</SubmitButton>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                disabled={pending}
+                onClick={close}
+              >
+                {tCommon("cancel")}
+              </Button>
+            </div>
+          </FieldGroup>
+        </form>
       )}
-    </form>
+    </Disclosure>
   );
 }

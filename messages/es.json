@@ -488,7 +488,16 @@
       "invoice": "Factura",
       "receipt": "Recibo",
       "credit_note": "Nota de crédito"
-    }
+    },
+    "documentsDescription": "Facturas, recibos y archivos de este pedido.",
+    "download": "Descargar",
+    "downloadFile": "Descargar {name}",
+    "fileNotReady": "En preparación",
+    "documentAddedByYou": "Añadido por ti",
+    "invoiceRequestedTitle": "Factura solicitada",
+    "invoiceRequestHint": "Indica los datos que deben figurar en la factura. Si los dejas en blanco, se usará la dirección de facturación del pedido.",
+    "addADocument": "Añadir un documento",
+    "documentHint": "PDF, imagen, Word, Excel o CSV, de hasta 4 MB."
   },
   "orderPlaced": {
     "thanksForOrder": "¡Gracias por tu pedido, {name}!",

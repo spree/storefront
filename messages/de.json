@@ -488,7 +488,16 @@
       "invoice": "Rechnung",
       "receipt": "Quittung",
       "credit_note": "Gutschrift"
-    }
+    },
+    "documentsDescription": "Rechnungen, Belege und Dateien zu dieser Bestellung.",
+    "download": "Herunterladen",
+    "downloadFile": "{name} herunterladen",
+    "fileNotReady": "Wird vorbereitet",
+    "documentAddedByYou": "Von Ihnen hinzugefügt",
+    "invoiceRequestedTitle": "Rechnung angefordert",
+    "invoiceRequestHint": "Geben Sie die Angaben für die Rechnung an. Ohne Angaben wird die Rechnungsadresse der Bestellung verwendet.",
+    "addADocument": "Dokument hinzufügen",
+    "documentHint": "PDF, Bild, Word, Excel oder CSV, bis 4 MB."
   },
   "orderPlaced": {
     "thanksForOrder": "Vielen Dank für Ihre Bestellung, {name}!",

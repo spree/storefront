@@ -39,6 +39,9 @@ export interface PurchaseSegment {
    * corrected after checkout without touching the group's.
    */
   shipping_address: Address | null;
+  /** The company this order was bought for, when a business bought it. */
+  company_id: string | null;
+  company_name: string | null;
 }
 
 export interface Purchase {
@@ -119,6 +122,8 @@ function toSegment(order: Order): PurchaseSegment {
     items: order.items ?? [],
     fulfillments: order.fulfillments ?? [],
     shipping_address: order.shipping_address,
+    company_id: order.company_id ?? null,
+    company_name: order.company_name ?? null,
   };
 }
 
