@@ -1,5 +1,26 @@
 pre-commit:
   commands:
     biome:
-      glob: "*.{js,ts,jsx,tsx,json,css}"
-      run: pnpm exec biome check --write {staged_files} && git add {staged_files}
+      glob: "*.{js,ts,jsx,tsx,mjs,cjs,mts,cts,json,jsonc}"
+      # stage_fixed re-stages only the files Biome fixed, and only when they
+      # had no unstaged changes, so a partial `git add -p` stays partial.
+      stage_fixed: true
+      run: pnpm exec biome check --write --no-errors-on-unmatched --files-ignore-unknown=true {staged_files}
+
+# Fast checks only (well under a minute). E2E stays CI's job.
+pre-push:
+  parallel: true
+  commands:
+    biome-ci:
+      # No glob filter: biome ci scopes itself with --changed --since to the
+      # whole branch diff. A glob would skip the check whenever a push touched
+      # no matching files, missing problems from earlier commits on the branch.
+      run: pnpm exec biome ci --changed --since=origin/main --no-errors-on-unmatched --files-ignore-unknown=true
+    typecheck:
+      run: pnpm run typecheck
+    test-changed:
+      run: pnpm run test:changed
+    locales:
+      # Only when the branch touched the translations, measured against
+      # origin/main for the same reason as biome-ci.
+      run: git diff --quiet origin/main...HEAD -- messages || pnpm run check:locales
