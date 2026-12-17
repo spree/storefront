@@ -1,6 +1,6 @@
 "use client";
 
-import type { GiftCard } from "@spree/sdk";
+import type { GiftCard, GiftCardStatus } from "@spree/sdk";
 import { Check, ClipboardCopy } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { useFormatMoney } from "@/hooks/useFormatMoney";
 import { formatDate } from "@/lib/utils/format";
 
-function getStateColor(state: string, expired: boolean): string {
+function getStateColor(state: GiftCardStatus, expired: boolean): string {
   if (expired) return "bg-gray-100 text-gray-800";
   switch (state) {
     case "active":
@@ -25,7 +25,7 @@ function getStateColor(state: string, expired: boolean): string {
 }
 
 function getStateLabel(
-  state: string,
+  state: GiftCardStatus,
   t: ReturnType<typeof useTranslations<"giftCards">>,
 ): string {
   switch (state) {

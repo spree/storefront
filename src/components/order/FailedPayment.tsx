@@ -1,4 +1,4 @@
-import type { Payment } from "@spree/sdk";
+import type { CurrencyCode, Payment } from "@spree/sdk";
 import { CircleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { PaymentInfo } from "@/components/order/PaymentInfo";
@@ -55,7 +55,7 @@ export function DeclinedPayment({
   currency,
 }: {
   payment: Payment;
-  currency: string;
+  currency: CurrencyCode;
 }) {
   const t = useTranslations("orders");
   const key = failureKey(payment);

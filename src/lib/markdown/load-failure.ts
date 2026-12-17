@@ -1,4 +1,6 @@
+import type { LocaleCode } from "@spree/sdk";
 import { SpreeError } from "@spree/sdk";
+import { type RouteCountry, storeApiOptions } from "@/lib/codes";
 import {
   markdownErrorResponse,
   markdownNotFound,
@@ -21,15 +23,15 @@ export async function markdownLoadFailure(
   error: unknown,
   what: string,
   segments: string[],
-  market: { country: string; locale: string },
+  market: { country: RouteCountry; locale: LocaleCode },
 ): Promise<Response> {
   if (!(error instanceof SpreeError)) {
     // The lookup decodes each segment, so encode them as they came in a URL.
     const path = `/${segments.map(encodeURIComponent).join("/")}`;
-    const missing = await isMissingStorefrontResource(path, {
-      country: market.country,
-      locale: market.locale,
-    }).catch(() => false);
+    const missing = await isMissingStorefrontResource(
+      path,
+      storeApiOptions(market),
+    ).catch(() => false);
     if (missing) return markdownNotFound(what);
   }
   return markdownErrorResponse(error, what);

@@ -53,7 +53,7 @@ describe("GET collections index Markdown", () => {
 
     expect(api.listCollections.mock.calls[0]).toStrictEqual([
       { page: 2, limit: 24, sort: "position" },
-      { country: "us", locale: "en" },
+      { country: "US", locale: "en" },
     ]);
     // Each page of the HTML index is its own canonical URL.
     expect(response.headers.get("Link")).toBe(

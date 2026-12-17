@@ -1,3 +1,4 @@
+import { routeParams } from "@/i18n/route-params";
 import { WholesaleGate } from "../_components/WholesaleGate";
 import { WholesaleCartView } from "./WholesaleCartView";
 
@@ -8,7 +9,7 @@ interface WholesaleCartPageProps {
 export default async function WholesaleCartPage({
   params,
 }: WholesaleCartPageProps) {
-  const { country, locale } = await params;
+  const { country, locale } = routeParams(await params);
   return (
     <WholesaleGate basePath={`/${country}/${locale}`}>
       {() => <WholesaleCartView />}

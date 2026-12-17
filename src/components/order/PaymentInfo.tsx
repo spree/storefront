@@ -1,3 +1,4 @@
+import type { CurrencyCode } from "@spree/sdk";
 import {
   type CreditCard,
   compareMoney,
@@ -12,7 +13,7 @@ import { getCardIconType, getCardLabel } from "@/lib/utils/credit-card";
 interface PaymentInfoProps {
   payment: Payment;
   /** The order's currency; payments carry none of their own. */
-  currency: string;
+  currency: CurrencyCode;
   /**
    * What gift cards paid on the order. A gift card is redeemed as store
    * credit, so a store credit payment of exactly this amount is the gift card.

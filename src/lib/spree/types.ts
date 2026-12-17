@@ -1,3 +1,4 @@
+import type { CountryCode, CurrencyCode, LocaleCode } from "@spree/sdk";
 export interface SpreeNextConfig {
   /** Base URL of the Spree API (e.g., 'https://api.mystore.com') */
   baseUrl: string;
@@ -12,18 +13,18 @@ export interface SpreeNextConfig {
   /** Cookie name for locale (default: 'spree_locale') */
   localeCookieName?: string;
   /** Default locale for API requests */
-  defaultLocale?: string;
+  defaultLocale?: LocaleCode;
   /** Default currency for API requests */
-  defaultCurrency?: string;
+  defaultCurrency?: CurrencyCode;
   /** Default country ISO code for market resolution */
-  defaultCountry?: string;
+  defaultCountry?: CountryCode;
 }
 
 export interface SpreeNextOptions {
   /** Locale for translated content (e.g., 'en', 'fr') */
-  locale?: string;
+  locale?: LocaleCode;
   /** Currency for prices (e.g., 'USD', 'EUR') */
-  currency?: string;
+  currency?: CurrencyCode;
   /** Country ISO code for market resolution (e.g., 'US', 'DE') */
-  country?: string;
+  country?: CountryCode;
 }

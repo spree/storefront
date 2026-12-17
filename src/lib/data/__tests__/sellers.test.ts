@@ -10,7 +10,7 @@ vi.mock("@/lib/spree", () => ({
     sellers: { list: listSellers, get: getSellerFromApi },
     products: { list: listProducts },
   }),
-  getLocaleOptions: vi.fn().mockResolvedValue({ country: "us", locale: "en" }),
+  getLocaleOptions: vi.fn().mockResolvedValue({ country: "US", locale: "en" }),
   getAccessToken: vi.fn().mockResolvedValue(undefined),
 }));
 
@@ -25,7 +25,7 @@ import {
   getSellerProducts,
 } from "@/lib/data/sellers";
 
-const options = { country: "us", locale: "en" };
+const options = { country: "US", locale: "en" } as const;
 
 describe("cachedListSellers", () => {
   beforeEach(() => {

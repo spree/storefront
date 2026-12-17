@@ -56,14 +56,14 @@ describe("sitemap data cache", () => {
 
     await expect(
       getSitemapResourceCount("categories", "market-1", {
-        country: "us",
+        country: "US",
         locale: "en",
       }),
     ).resolves.toBe(19);
 
     expect(api.categoriesList).toHaveBeenCalledWith(
       { page: 1, limit: 1, parent_id_not_null: true },
-      { country: "us", locale: "en" },
+      { country: "US", locale: "en" },
     );
     expect(cache.life).toHaveBeenCalledWith("tenMinutes");
     expect(cache.tag).toHaveBeenCalledWith(
@@ -77,13 +77,13 @@ describe("sitemap data cache", () => {
     api.categoriesList.mockResolvedValue({ data: [], meta: { count: 0 } });
 
     await getSitemapCategoryPage("market-1", 2, 100, {
-      country: "us",
+      country: "US",
       locale: "de",
     });
 
     expect(api.categoriesList).toHaveBeenCalledWith(
       { page: 2, limit: 100, parent_id_not_null: true },
-      { country: "us", locale: "de" },
+      { country: "US", locale: "de" },
     );
   });
 
@@ -94,13 +94,13 @@ describe("sitemap data cache", () => {
 
     await expect(
       getSitemapResourceCount("policies", "market-1", {
-        country: "us",
+        country: "US",
         locale: "de",
       }),
     ).resolves.toBe(3);
 
     expect(api.policiesList).toHaveBeenCalledWith({
-      country: "us",
+      country: "US",
       locale: "de",
     });
     expect(cache.tag).toHaveBeenCalledWith(
@@ -114,7 +114,7 @@ describe("sitemap data cache", () => {
     api.policiesList.mockResolvedValue({
       data: Array.from({ length: 5 }, (_, index) => policy(index)),
     });
-    const options = { country: "us", locale: "en" };
+    const options = { country: "US", locale: "en" } as const;
 
     await expect(
       getSitemapPolicyPage("market-1", 1, 2, options),
@@ -132,7 +132,7 @@ describe("sitemap data cache", () => {
 
     await expect(
       getSitemapResourceCount("policies", "market-1", {
-        country: "us",
+        country: "US",
         locale: "en",
       }),
     ).rejects.toThrow("policies down");

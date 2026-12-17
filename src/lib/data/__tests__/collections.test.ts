@@ -21,7 +21,7 @@ vi.mock("@/lib/spree", () => ({
       products: { list: listCollectionProducts },
     },
   }),
-  getLocaleOptions: vi.fn().mockResolvedValue({ country: "us", locale: "en" }),
+  getLocaleOptions: vi.fn().mockResolvedValue({ country: "US", locale: "en" }),
   getAccessToken: vi.fn().mockResolvedValue(undefined),
 }));
 
@@ -40,7 +40,7 @@ import {
   getCollectionProducts,
 } from "@/lib/data/collections";
 
-const options = { country: "us", locale: "en" };
+const options = { country: "US", locale: "en" } as const;
 
 function apiError(status: number): SpreeError {
   return new SpreeError(

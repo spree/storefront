@@ -1,4 +1,4 @@
-import type { Category } from "@spree/sdk";
+import type { Category, LocaleCode } from "@spree/sdk";
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
@@ -7,7 +7,7 @@ interface BreadcrumbsProps {
   category: Category;
   basePath: string;
   productName?: string;
-  locale: string;
+  locale: LocaleCode;
 }
 
 export async function Breadcrumbs({

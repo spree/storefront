@@ -144,6 +144,7 @@ export default function ConfirmDataRequestPage() {
   }
 
   const { dataRequest } = state;
+  // A kind this page has no copy for reads as an access request.
   const kind = dataRequest.kind === "erasure" ? "erasure" : "access";
 
   if (dataRequest.status === "failed") {

@@ -89,7 +89,7 @@ describe("policy metadata", () => {
       },
     });
     expect(getPolicy).toHaveBeenCalledWith("privacy-policy", {
-      country: "us",
+      country: "US",
       locale: "en",
     });
   });

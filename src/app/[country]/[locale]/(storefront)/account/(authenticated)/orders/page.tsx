@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { OrderList } from "@/components/account/OrderList";
 import { Button } from "@/components/ui/button";
+import { routeParams } from "@/i18n/route-params";
 import { getOrders } from "@/lib/data/orders";
 
 interface OrdersPageProps {
@@ -12,7 +13,7 @@ interface OrdersPageProps {
 
 export default async function OrdersPage({ params }: OrdersPageProps) {
   await connection();
-  const { country, locale } = await params;
+  const { country, locale } = routeParams(await params);
   const t = await getTranslations({
     locale: locale as Locale,
     namespace: "orders",

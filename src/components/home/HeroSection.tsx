@@ -1,3 +1,4 @@
+import type { LocaleCode } from "@spree/sdk";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Button } from "@/components/ui/button";
@@ -5,7 +6,7 @@ import { getStore } from "@/lib/data/store";
 
 interface HeroSectionProps {
   basePath: string;
-  locale: string;
+  locale: LocaleCode;
 }
 
 export async function HeroSection({ basePath, locale }: HeroSectionProps) {

@@ -4,6 +4,7 @@ import type {
   AvailabilityFilter,
   OptionFilter,
   ProductFiltersResponse,
+  StockAvailability,
 } from "@spree/sdk";
 import { Check, X } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -16,11 +17,7 @@ import {
 } from "@/lib/utils/filters";
 import type { PriceBucket } from "@/lib/utils/price-buckets";
 import { findMatchingBucket } from "@/lib/utils/price-buckets";
-import {
-  type ActiveFilters,
-  type AvailabilityStatus,
-  isAvailabilityStatus,
-} from "@/types/filters";
+import { type ActiveFilters, isAvailabilityStatus } from "@/types/filters";
 
 interface MobileFilterDrawerProps {
   isOpen: boolean;
@@ -63,7 +60,7 @@ export function MobileFilterDrawer({
     setStagedFilters((prev) => ({ ...prev, priceMin: min, priceMax: max }));
   }, []);
 
-  const handleAvailabilityChange = useCallback((value?: AvailabilityStatus) => {
+  const handleAvailabilityChange = useCallback((value?: StockAvailability) => {
     setStagedFilters((prev) => ({ ...prev, availability: value }));
   }, []);
 
@@ -312,8 +309,8 @@ function MobileAvailabilitySection({
   onChange,
 }: {
   filter: AvailabilityFilter;
-  selected?: AvailabilityStatus;
-  onChange: (value?: AvailabilityStatus) => void;
+  selected?: StockAvailability;
+  onChange: (value?: StockAvailability) => void;
 }) {
   const t = useTranslations("products");
 

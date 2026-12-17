@@ -1,3 +1,4 @@
+import type { CurrencyCode } from "@spree/sdk";
 /**
  * Gateway type registry for conditional SDK loading.
  *
@@ -95,7 +96,10 @@ const ADYEN_DECIMALS: Record<string, number> = {
  * An amount in the minor units Adyen counts for the currency, for Drop-in's
  * displayed total.
  */
-export function adyenMinorUnits(amount: string, currency: string): number {
+export function adyenMinorUnits(
+  amount: string,
+  currency: CurrencyCode,
+): number {
   const code = currency.toUpperCase();
   const decimals =
     ADYEN_DECIMALS[code] ??

@@ -3,6 +3,8 @@
 import type {
   Category,
   Collection,
+  CountryCode,
+  LocaleCode,
   Media,
   Policy,
   Product,
@@ -13,8 +15,8 @@ import { listPolicies } from "@/lib/data/policies";
 import { getClient } from "@/lib/spree";
 
 interface LocaleOptions {
-  locale: string;
-  country: string;
+  locale: LocaleCode;
+  country: CountryCode;
 }
 
 export type SitemapProduct = Product & {

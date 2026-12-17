@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { ProductListing } from "@/components/products/ProductListing";
 import { SellerHeader } from "@/components/sellers/SellerHeader";
+import { routeParams } from "@/i18n/route-params";
+import { storeApiOptions } from "@/lib/codes";
 import { resolveCurrency } from "@/lib/data/markets";
 import { getProductFilters } from "@/lib/data/products";
 import { getSeller, getSellerProducts } from "@/lib/data/sellers";
@@ -24,7 +26,7 @@ export async function generateMetadata({
   params,
 }: SellerPageProps): Promise<Metadata> {
   if (!isMarketplaceEnabled()) return {};
-  const { country, locale, slug } = await params;
+  const { country, locale, slug } = routeParams(await params);
   const t = await getTranslations({
     locale: locale as Locale,
     namespace: "sellers",
@@ -33,7 +35,7 @@ export async function generateMetadata({
   const seller = await getSeller(
     slug,
     { expand: SELLER_PAGE_EXPAND },
-    { country, locale },
+    storeApiOptions({ country, locale }),
   );
   if (!seller) return { title: t("sellerNotFound") };
 
@@ -83,10 +85,14 @@ export default async function SellerPage({
 }: SellerPageProps): Promise<React.JSX.Element> {
   // The layout gates this too, but layout and page render in parallel.
   if (!isMarketplaceEnabled()) notFound();
-  const { country, locale, slug } = await params;
+  const { country, locale, slug } = routeParams(await params);
   const [rawSearchParams, seller, currency, t] = await Promise.all([
     searchParams,
-    getSeller(slug, { expand: SELLER_PAGE_EXPAND }, { country, locale }),
+    getSeller(
+      slug,
+      { expand: SELLER_PAGE_EXPAND },
+      storeApiOptions({ country, locale }),
+    ),
     resolveCurrency(country),
     getTranslations({ locale: locale as Locale, namespace: "sellers" }),
   ]);

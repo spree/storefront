@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { SellerCard } from "@/components/sellers/SellerCard";
+import { routeParams } from "@/i18n/route-params";
+import { storeApiOptions } from "@/lib/codes";
 import { getSellers } from "@/lib/data/sellers";
 import { buildHreflangLanguages } from "@/lib/metadata/alternates";
 import { buildCanonicalUrl } from "@/lib/seo";
@@ -37,7 +39,7 @@ export async function generateMetadata({
   searchParams,
 }: SellersPageProps): Promise<Metadata> {
   const [{ country, locale }, rawSearchParams] = await Promise.all([
-    params,
+    params.then(routeParams),
     searchParams,
   ]);
   const t = await getTranslations({
@@ -84,7 +86,7 @@ export default async function SellersPage({
   // The layout gates this too, but layout and page render in parallel.
   if (!isMarketplaceEnabled()) notFound();
   const [{ country, locale }, rawSearchParams] = await Promise.all([
-    params,
+    params.then(routeParams),
     searchParams,
   ]);
   const basePath = `/${country}/${locale}`;
@@ -92,7 +94,10 @@ export default async function SellersPage({
 
   const [t, response] = await Promise.all([
     getTranslations({ locale: locale as Locale, namespace: "sellers" }),
-    getSellers({ page, limit: PAGE_SIZE, sort: "name" }, { country, locale }),
+    getSellers(
+      { page, limit: PAGE_SIZE, sort: "name" },
+      storeApiOptions({ country, locale }),
+    ),
   ]);
 
   const sellers = response.data;

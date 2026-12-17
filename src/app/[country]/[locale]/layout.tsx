@@ -1,4 +1,4 @@
-import type { Market, Store } from "@spree/sdk";
+import type { LocaleCode, Market, Store } from "@spree/sdk";
 import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
@@ -24,11 +24,13 @@ import {
   isLocaleEnabledForMarket,
   withRoutableLocales,
 } from "@/i18n/markets";
+import { routeParams } from "@/i18n/route-params";
 import {
   buildLocalizedRedirectPath,
   REQUEST_PATHNAME_HEADER,
   REQUEST_SEARCH_HEADER,
 } from "@/i18n/routing";
+import { type RouteCountry, toRouteCountry } from "@/lib/codes";
 import { getStorefrontMarkets } from "@/lib/data/markets";
 import { getStore } from "@/lib/data/store";
 import { generateStoreMetadata } from "@/lib/metadata/store";
@@ -45,8 +47,8 @@ interface CountryLocaleLayoutProps {
 }
 
 async function redirectToLocalizedRoute(
-  country: string,
-  locale: string,
+  country: RouteCountry,
+  locale: LocaleCode,
 ): Promise<never> {
   const requestHeaders = await headers();
   redirect(
@@ -78,7 +80,7 @@ export const viewport: Viewport = storeViewport;
 export async function generateMetadata({
   params,
 }: CountryLocaleLayoutProps): Promise<Metadata> {
-  const { locale } = await params;
+  const { locale } = routeParams(await params);
   return generateStoreMetadata({ locale });
 }
 
@@ -100,10 +102,14 @@ export async function CountryLocaleLayoutContent({
   children,
   params,
 }: CountryLocaleLayoutProps) {
-  const { country, locale } = await params;
+  const { country: rawCountry, locale } = await params;
 
   const requestedLocale = resolveSupportedLocale(locale);
   if (!requestedLocale) notFound();
+  // The middleware redirects a segment that is no country code; one that
+  // reaches the layout anyway is treated like a country no Market serves.
+  const requestedCountry = toRouteCountry(rawCountry);
+  const country = requestedCountry ?? getDefaultCountry();
 
   // Fetch Market configuration through a known-valid storefront context. The
   // requested country/locale pair has not been validated yet; forwarding it to
@@ -144,13 +150,12 @@ export async function CountryLocaleLayoutContent({
 
   // Validate that the URL country belongs to an available market.
   // If not, redirect server-side to avoid SSR with wrong prices.
-  const currentMarket = findMarketForCountry(markets, country);
+  const currentMarket =
+    requestedCountry && findMarketForCountry(markets, requestedCountry);
 
   if (!currentMarket) {
     const defaultTarget = getDefaultMarketLocaleTarget(markets);
-    const fallbackCountry = (
-      defaultTarget?.country ?? getDefaultCountry()
-    ).toLowerCase();
+    const fallbackCountry = defaultTarget?.country ?? getDefaultCountry();
     const fallbackLocale =
       defaultTarget?.locale ??
       resolveSupportedLocale(getDefaultLocale()) ??
@@ -160,7 +165,7 @@ export async function CountryLocaleLayoutContent({
     // already being handled. Render through the outage-safe path instead of
     // creating an infinite redirect loop.
     if (
-      fallbackCountry === country.toLowerCase() &&
+      fallbackCountry === requestedCountry &&
       fallbackLocale === requestedLocale
     ) {
       return renderStorefront([]);
@@ -183,7 +188,7 @@ export async function CountryLocaleLayoutContent({
 
 interface CountryLocaleProvidersProps {
   children: React.ReactNode;
-  country: string;
+  country: RouteCountry;
   locale: Locale;
   markets: Market[];
   messages: IntlMessages;

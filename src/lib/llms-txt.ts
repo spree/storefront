@@ -1,4 +1,11 @@
-import type { Category, Policy, Store } from "@spree/sdk";
+import type {
+  Category,
+  CountryCode,
+  CurrencyCode,
+  LocaleCode,
+  Policy,
+  Store,
+} from "@spree/sdk";
 import { markdownUrl } from "@/lib/markdown/rewrites";
 import { escapeLinkUrl, inlineText } from "@/lib/markdown/text";
 import { stripHtml } from "@/lib/seo";
@@ -27,10 +34,10 @@ export interface LlmsTxtMarket {
   /** The market's home page, in its first country and default language. */
   homeUrl: string;
   /** ISO 3166 country codes, such as `DE`. */
-  countries: string[];
+  countries: CountryCode[];
   /** The storefront languages the market is served in, such as `de`. */
-  locales: string[];
-  currency?: string | null;
+  locales: LocaleCode[];
+  currency?: CurrencyCode | null;
 }
 
 interface Link {

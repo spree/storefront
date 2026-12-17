@@ -1,4 +1,5 @@
 import type {
+  CurrencyCode,
   PaginatedResponse,
   Product,
   ProductFiltersResponse,
@@ -27,7 +28,7 @@ import {
 interface ProductListingProps {
   state: ListingSearchParams;
   basePath: string;
-  currency?: string;
+  currency?: CurrencyCode;
   locale: Locale;
   listId: string;
   listName: string;

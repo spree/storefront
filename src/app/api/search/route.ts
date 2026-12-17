@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { resolveSupportedLocale } from "@/i18n/locales";
+import { toCountryCode } from "@/lib/codes";
 import { quickSearch } from "@/lib/data/search";
 import {
   EMPTY_QUICK_SEARCH_RESULTS,
@@ -7,8 +8,6 @@ import {
   QUICK_SEARCH_MAX_AGE,
   type QuickSearchResults,
 } from "@/lib/utils/quick-search";
-
-const COUNTRY_PATTERN = /^[a-z]{2}$/;
 
 /**
  * Header search-as-you-type. A GET Route Handler rather than a Server Action,
@@ -24,10 +23,10 @@ export async function GET(
 ): Promise<NextResponse<QuickSearchResults | { error: string }>> {
   const { searchParams } = new URL(request.url);
   const query = searchParams.get("q") ?? "";
-  const country = searchParams.get("country")?.toLowerCase() ?? "";
+  const country = toCountryCode(searchParams.get("country"));
   const locale = resolveSupportedLocale(searchParams.get("locale") ?? "");
 
-  if (!COUNTRY_PATTERN.test(country) || !locale) {
+  if (!country || !locale) {
     return NextResponse.json(
       { error: "country and locale are required" },
       { status: 400 },

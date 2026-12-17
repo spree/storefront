@@ -1,3 +1,4 @@
+import { storeApiOptions } from "@/lib/codes";
 import { COLLECTIONS_PAGE_SIZE } from "@/lib/data/cached";
 import { cachedListCollections } from "@/lib/data/collections";
 import { buildCollectionsIndexMarkdown } from "@/lib/markdown/collections";
@@ -36,7 +37,7 @@ export async function GET(
     // The same request the page makes, so both use one cache entry.
     collections = await cachedListCollections(
       { page, limit: COLLECTIONS_PAGE_SIZE, sort: "position" },
-      { country: market.country, locale: market.locale },
+      storeApiOptions(market),
     );
   } catch (error) {
     return markdownErrorResponse(error, "collections");

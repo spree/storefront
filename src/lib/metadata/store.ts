@@ -1,4 +1,4 @@
-import type { Store } from "@spree/sdk";
+import type { LocaleCode, Store } from "@spree/sdk";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { getStore, storeSeoTitle } from "@/lib/data/store";
@@ -11,7 +11,7 @@ import { getStoreUrl } from "@/lib/store";
  */
 export async function storeMetaDescription(
   store: Store,
-  locale: string,
+  locale: LocaleCode,
 ): Promise<string> {
   if (store.meta_description) return store.meta_description;
   const t = await getTranslations({
@@ -21,14 +21,14 @@ export async function storeMetaDescription(
   return t("description");
 }
 
-function normalizeOpenGraphLocale(locale: string): string {
+function normalizeOpenGraphLocale(locale: LocaleCode): string {
   const parts = locale.split(/[-_]/);
   if (parts.length < 2) return locale;
   return `${parts[0].toLowerCase()}_${parts[1].toUpperCase()}`;
 }
 
 interface StoreMetadataParams {
-  locale: string;
+  locale: LocaleCode;
 }
 
 export async function generateStoreMetadata({

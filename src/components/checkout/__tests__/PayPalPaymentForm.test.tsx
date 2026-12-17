@@ -34,7 +34,7 @@ describe("PayPalPaymentForm", () => {
         paypalOrderId="5O190127TN364715T"
         clientId="client-id"
         intent="AUTHORIZE"
-        currency="usd"
+        currency="USD"
         onReady={vi.fn()}
         onApproved={vi.fn()}
       />,

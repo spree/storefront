@@ -1,12 +1,17 @@
 "use server";
 
-import type { CategoryListParams, ProductListParams } from "@spree/sdk";
+import type {
+  CategoryListParams,
+  CountryCode,
+  LocaleCode,
+  ProductListParams,
+} from "@spree/sdk";
 import { cacheLife, cacheTag } from "next/cache";
 import { getAccessToken, getClient, getLocaleOptions } from "@/lib/spree";
 
 async function cachedListCategories(
   params: CategoryListParams | undefined,
-  options: { locale?: string; country?: string },
+  options: { locale?: LocaleCode; country?: CountryCode },
 ) {
   "use cache: remote";
   cacheLife("hours");
@@ -16,7 +21,7 @@ async function cachedListCategories(
 
 export async function getCategories(
   params?: CategoryListParams,
-  options?: { locale?: string; country?: string },
+  options?: { locale?: LocaleCode; country?: CountryCode },
 ) {
   const localeOptions = options ?? (await getLocaleOptions());
   return cachedListCategories(params, localeOptions);
@@ -25,7 +30,7 @@ export async function getCategories(
 export async function cachedGetCategory(
   idOrPermalink: string,
   params: { expand?: string[] } | undefined,
-  options: { locale?: string; country?: string },
+  options: { locale?: LocaleCode; country?: CountryCode },
 ) {
   "use cache: remote";
   cacheLife("tenMinutes");
@@ -49,7 +54,7 @@ export async function getCategory(
 export async function cachedListCategoryProducts(
   categoryId: string,
   params: ProductListParams | undefined,
-  options: { locale?: string; country?: string },
+  options: { locale?: LocaleCode; country?: CountryCode },
   _userToken?: string,
 ) {
   "use cache: remote";

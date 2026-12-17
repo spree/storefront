@@ -1,6 +1,7 @@
-import type { Collection } from "@spree/sdk";
+import type { Collection, LocaleCode } from "@spree/sdk";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import { countryCodeOf, type RouteCountry } from "@/lib/codes";
 import { cachedGetCollection } from "@/lib/data/collections";
 import { markdownUrl } from "@/lib/markdown/rewrites";
 import {
@@ -11,8 +12,8 @@ import {
 import { getStoreUrl } from "@/lib/store";
 
 export interface CollectionMetadataParams {
-  country: string;
-  locale: string;
+  country: RouteCountry;
+  locale: LocaleCode;
   permalink: string;
 }
 
@@ -25,7 +26,10 @@ export async function generateCollectionMetadata({
     locale: locale as Locale,
     namespace: "collections",
   });
-  const collection = await cachedGetCollection(permalink, { country, locale });
+  const collection = await cachedGetCollection(permalink, {
+    locale,
+    country: countryCodeOf(country),
+  });
   if (!collection) return { title: t("collectionNotFound") };
 
   const title = collection.meta_title || collection.name;
@@ -48,8 +52,8 @@ export async function generateCollectionMetadata({
           collectionTranslationFingerprint(collection),
         resolvePath: async (target) => {
           const localized = await cachedGetCollection(collection.id, {
-            country: target.country,
             locale: target.locale,
+            country: countryCodeOf(target.country),
           });
           if (!localized) return null;
           return {

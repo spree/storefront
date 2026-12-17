@@ -1,5 +1,6 @@
 import type {
   Category,
+  CurrencyCode,
   CustomField,
   Media,
   PaginatedResponse,
@@ -39,7 +40,7 @@ export interface MarkdownPageContext {
   urlFor: (path: string) => string;
 }
 
-function formatPrice(amount: string, currency: string): string {
+function formatPrice(amount: string, currency: CurrencyCode): string {
   return `${amount} ${currency}`;
 }
 

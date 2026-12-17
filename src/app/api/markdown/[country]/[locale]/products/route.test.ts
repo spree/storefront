@@ -62,7 +62,7 @@ describe("GET product listing Markdown", () => {
     // token, so both share a cache entry.
     expect(api.listProducts.mock.calls[0]).toStrictEqual([
       { limit: 12, fields: PRODUCT_CARD_FIELDS, page: 1 },
-      { locale: "en", country: "us" },
+      { locale: "en", country: "US" },
       DEFAULT_SURFACE,
       undefined,
     ]);

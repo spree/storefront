@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { routeParams } from "@/i18n/route-params";
 import { isWholesaleEnabled } from "@/lib/spree";
 
 interface WholesaleLayoutProps {
@@ -27,7 +28,7 @@ export async function generateMetadata({
 }: {
   params: Promise<{ locale: string }>;
 }) {
-  const { locale } = await params;
+  const { locale } = routeParams(await params);
   const t = await getTranslations({
     locale: locale as Locale,
     namespace: "wholesale",

@@ -52,7 +52,7 @@ describe("GET policy Markdown", () => {
     const response = await get("returns-policy");
 
     expect(api.getPolicy).toHaveBeenCalledWith("returns-policy", {
-      country: "us",
+      country: "US",
       locale: "en",
     });
     expect(response.status).toBe(200);

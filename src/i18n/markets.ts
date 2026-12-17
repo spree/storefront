@@ -5,16 +5,17 @@ import {
   resolveSupportedLocale,
   type SupportedLocale,
 } from "@/i18n/locales";
+import { type RouteCountry, routeCountryOf } from "@/lib/codes";
 
 export interface MarketLocaleTarget {
   marketId: string;
-  country: string;
+  country: RouteCountry;
   locale: SupportedLocale;
 }
 
 export function findMarketForCountry(
   markets: Market[],
-  country: string,
+  country: RouteCountry,
 ): Market | undefined {
   const normalizedCountry = country.toLowerCase();
   return markets.find((market) =>
@@ -87,7 +88,7 @@ export function getMarketLocaleTargets(
   for (const market of markets) {
     const locales = getMarketLocales(market);
     for (const country of market.countries ?? []) {
-      const countryIso = country.iso.toLowerCase();
+      const countryIso = routeCountryOf(country.iso);
       for (const locale of locales) {
         const key = `${countryIso}/${locale.toLowerCase()}`;
         if (seen.has(key)) continue;
@@ -105,7 +106,8 @@ export function getDefaultMarketLocaleTarget(
   markets: Market[],
 ): MarketLocaleTarget | undefined {
   const defaultMarket = markets.find((market) => market.default) ?? markets[0];
-  const country = defaultMarket?.countries?.[0]?.iso.toLowerCase();
+  const iso = defaultMarket?.countries?.[0]?.iso;
+  const country = iso && routeCountryOf(iso);
   if (!defaultMarket || !country) return undefined;
 
   const defaultLocale = getMarketDefaultLocale(defaultMarket) ?? DEFAULT_LOCALE;

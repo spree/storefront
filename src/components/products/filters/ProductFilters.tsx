@@ -5,6 +5,7 @@ import type {
   OptionFilter,
   PriceRangeFilter,
   ProductFiltersResponse,
+  StockAvailability,
 } from "@spree/sdk";
 import { SlidersHorizontal } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -20,7 +21,7 @@ import { PriceDropdownContent } from "@/components/products/filters/PriceDropdow
 import { SortDropdownContent } from "@/components/products/filters/SortDropdownContent";
 import { getActiveFilterCount } from "@/lib/utils/filters";
 import { generatePriceBuckets } from "@/lib/utils/price-buckets";
-import type { ActiveFilters, AvailabilityStatus } from "@/types/filters";
+import type { ActiveFilters } from "@/types/filters";
 
 interface FilterBarProps {
   filtersData: ProductFiltersResponse | null;
@@ -68,7 +69,7 @@ export const FilterBar = memo(function FilterBar({
   );
 
   const handleAvailabilityChange = useCallback(
-    (availability?: AvailabilityStatus) => {
+    (availability?: StockAvailability) => {
       onFilterChange({ ...activeFilters, availability });
     },
     [activeFilters, onFilterChange],

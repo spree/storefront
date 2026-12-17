@@ -57,7 +57,7 @@ describe("buildHreflangLanguages", () => {
 
     const languages = await buildHreflangLanguages({
       storeUrl: "https://store.example/",
-      country: "US",
+      country: "us",
       locale: "en",
       path: "",
     });

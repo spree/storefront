@@ -70,7 +70,7 @@ describe("GET category Markdown", () => {
   it("answers with the category and its first page of products", async () => {
     const response = await get(["men", "t-shirts"]);
 
-    const options = { locale: "en", country: "us" };
+    const options = { locale: "en", country: "US" };
     expect(api.getCategory).toHaveBeenCalledWith(
       "men/t-shirts",
       { expand: CATEGORY_PAGE_EXPAND },
@@ -173,7 +173,7 @@ describe("GET category Markdown", () => {
     const response = await get(["men", "gone"]);
 
     expect(api.isMissing).toHaveBeenCalledWith("/c/men/gone", {
-      country: "us",
+      country: "US",
       locale: "en",
     });
     expect(response.status).toBe(404);

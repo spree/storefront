@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { ProductListing } from "@/components/products/ProductListing";
+import { routeParams } from "@/i18n/route-params";
 import { resolveCurrency } from "@/lib/data/markets";
 import { getProductFilters, getProducts } from "@/lib/data/products";
 import { generateProductsMetadata } from "@/lib/metadata/products";
@@ -17,7 +18,7 @@ interface ProductsPageProps {
 export async function generateMetadata({
   params,
 }: ProductsPageProps): Promise<Metadata> {
-  const { country, locale } = await params;
+  const { country, locale } = routeParams(await params);
   return generateProductsMetadata({ country, locale });
 }
 
@@ -25,7 +26,7 @@ export default async function ProductsPage({
   params,
   searchParams,
 }: ProductsPageProps) {
-  const { country, locale } = await params;
+  const { country, locale } = routeParams(await params);
   const rawSearchParams = await searchParams;
   const basePath = `/${country}/${locale}`;
   const currency = await resolveCurrency(country);

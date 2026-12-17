@@ -2,6 +2,7 @@ import { Gift, Info } from "lucide-react";
 import { connection } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { GiftCardList } from "@/components/account/GiftCardList";
+import { routeParams } from "@/i18n/route-params";
 import { getGiftCards } from "@/lib/data/gift-cards";
 
 interface GiftCardsPageProps {
@@ -10,7 +11,7 @@ interface GiftCardsPageProps {
 
 export default async function GiftCardsPage({ params }: GiftCardsPageProps) {
   await connection();
-  const { locale } = await params;
+  const { locale } = routeParams(await params);
   const t = await getTranslations({
     locale: locale as Locale,
     namespace: "giftCards",

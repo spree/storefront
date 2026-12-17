@@ -1,5 +1,6 @@
 "use server";
 
+import type { CountryCode, LocaleCode } from "@spree/sdk";
 import {
   type PaginatedResponse,
   type Product,
@@ -12,7 +13,7 @@ import {
 import { cacheLife, cacheTag } from "next/cache";
 import { getAccessToken, getClient, getLocaleOptions } from "@/lib/spree";
 
-type LocaleOptions = { locale?: string; country?: string };
+type LocaleOptions = { locale?: LocaleCode; country?: CountryCode };
 
 export interface SellerListParams {
   page?: number;

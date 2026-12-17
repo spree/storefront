@@ -6,6 +6,7 @@ import {
   getMarketLocales,
   type MarketLocaleTarget,
 } from "@/i18n/markets";
+import { storeApiOptions } from "@/lib/codes";
 import { getCategories } from "@/lib/data/categories";
 import { getStorefrontMarkets } from "@/lib/data/markets";
 import { listPolicies } from "@/lib/data/policies";
@@ -71,7 +72,7 @@ export async function GET(): Promise<Response> {
     country: getDefaultCountry(),
     locale: resolveSupportedLocale(getDefaultLocale()) ?? DEFAULT_LOCALE,
   };
-  const options = { country: target.country, locale: target.locale };
+  const options = storeApiOptions(target);
   const storeUrl = getStoreUrl();
   const homePath = `/${target.country}/${target.locale}`;
   const linkFor = (path: string) =>

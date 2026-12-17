@@ -1,16 +1,18 @@
+import type { CountryCode, LocaleCode } from "@spree/sdk";
 import { cookies } from "next/headers";
+import { isLocaleCode, toCountryCode } from "@/lib/codes";
 import { getConfig } from "./config";
 
 const DEFAULT_COUNTRY_COOKIE = "spree_country";
 const DEFAULT_LOCALE_COOKIE = "spree_locale";
 
 /**
- * Read locale/country from cookies (set by middleware).
+ * Read locale/country from cookies (set by middleware) as Store API codes.
  * Falls back to config defaults.
  */
 export async function getLocaleOptions(): Promise<{
-  locale?: string;
-  country?: string;
+  locale?: LocaleCode;
+  country?: CountryCode;
 }> {
   const config = getConfig();
 
@@ -24,9 +26,11 @@ export async function getLocaleOptions(): Promise<{
       config.localeCookieName ?? DEFAULT_LOCALE_COOKIE,
     )?.value;
 
+    // The cookies hold the URL's segments: a lower-case country (`us`) and
+    // a locale. Send the Store API the codes it lists.
     return {
-      locale: locale || config.defaultLocale,
-      country: country || config.defaultCountry,
+      locale: isLocaleCode(locale) ? locale : config.defaultLocale,
+      country: toCountryCode(country) ?? config.defaultCountry,
     };
   } catch {
     // During prerendering, cookies() rejects — fall back to config defaults

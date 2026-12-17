@@ -1,3 +1,4 @@
+import { storeApiOptions } from "@/lib/codes";
 import { LISTING_PAGE_SIZE, PRODUCT_CARD_FIELDS } from "@/lib/data/cached";
 import { cachedListProducts } from "@/lib/data/products";
 import {
@@ -58,7 +59,7 @@ export async function GET(
           fields: PRODUCT_CARD_FIELDS,
           page,
         },
-        { locale: market.locale, country: market.country },
+        storeApiOptions(market),
         DEFAULT_SURFACE,
         // A guest's token, as the page passes it.
         undefined,

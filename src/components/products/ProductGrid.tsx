@@ -1,4 +1,4 @@
-import type { Product } from "@spree/sdk";
+import type { CurrencyCode, Product } from "@spree/sdk";
 import { ProductCard } from "./ProductCard";
 
 interface ProductGridProps {
@@ -10,7 +10,7 @@ interface ProductGridProps {
   emptyMessage?: string;
   priorityCount?: number;
   /** Optional currency used for analytics in each ProductCard. */
-  currency?: string;
+  currency?: CurrencyCode;
 }
 
 export function ProductGrid({

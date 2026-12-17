@@ -5,7 +5,7 @@ describe("localized route fallback", () => {
   it("replaces the locale while preserving the page and query", () => {
     expect(
       buildLocalizedRedirectPath({
-        country: "AR",
+        country: "ar",
         locale: "es",
         pathname: "/ar/en/products/coffee",
         search: "?sort=price",

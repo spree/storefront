@@ -67,13 +67,13 @@ describe("GET collection Markdown", () => {
     const response = await get("summer-sale", "?page=2");
 
     expect(api.getCollection).toHaveBeenCalledWith("summer-sale", {
-      country: "us",
+      country: "US",
       locale: "en",
     });
     expect(api.listProducts.mock.calls[0]).toStrictEqual([
       "coll_1",
       { limit: 12, fields: PRODUCT_CARD_FIELDS, page: 2 },
-      { locale: "en", country: "us" },
+      { locale: "en", country: "US" },
       undefined,
     ]);
     expect(response.headers.get("Link")).toBe(

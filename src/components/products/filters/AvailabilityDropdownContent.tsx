@@ -1,18 +1,18 @@
 "use client";
 
-import type { AvailabilityFilter } from "@spree/sdk";
+import type { AvailabilityFilter, StockAvailability } from "@spree/sdk";
 import { useTranslations } from "next-intl";
 import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
 } from "@/components/ui/dropdown-menu";
 import { getAvailabilityLabel } from "@/lib/utils/filters";
-import { type AvailabilityStatus, isAvailabilityStatus } from "@/types/filters";
+import { isAvailabilityStatus } from "@/types/filters";
 
 interface AvailabilityDropdownContentProps {
   filter: AvailabilityFilter;
-  selected?: AvailabilityStatus;
-  onChange: (value?: AvailabilityStatus) => void;
+  selected?: StockAvailability;
+  onChange: (value?: StockAvailability) => void;
 }
 
 export function AvailabilityDropdownContent({

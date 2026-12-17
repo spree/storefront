@@ -1,12 +1,14 @@
+import type { LocaleCode } from "@spree/sdk";
 import type { Metadata } from "next";
+import type { RouteCountry } from "@/lib/codes";
 import { markdownUrl } from "@/lib/markdown/rewrites";
 import { buildHreflangLanguages } from "@/lib/metadata/alternates";
 import { buildCanonicalUrl } from "@/lib/seo";
 import { getStoreUrl } from "@/lib/store";
 
 interface ProductsMetadataParams {
-  country: string;
-  locale: string;
+  country: RouteCountry;
+  locale: LocaleCode;
 }
 
 export async function generateProductsMetadata({

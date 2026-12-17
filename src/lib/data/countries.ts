@@ -1,5 +1,6 @@
 "use server";
 
+import type { CountryCode, LocaleCode } from "@spree/sdk";
 import { cacheLife, cacheTag } from "next/cache";
 import { getClient, getLocaleOptions } from "@/lib/spree";
 
@@ -9,8 +10,8 @@ export async function getCountries() {
 }
 
 async function cachedGetCountry(
-  iso: string,
-  options: { locale?: string; country?: string },
+  iso: CountryCode,
+  options: { locale?: LocaleCode; country?: CountryCode },
 ) {
   "use cache: remote";
   cacheLife("hours");
@@ -18,7 +19,7 @@ async function cachedGetCountry(
   return getClient().countries.get(iso, { expand: ["states"] }, options);
 }
 
-export async function getCountry(iso: string) {
+export async function getCountry(iso: CountryCode) {
   const options = await getLocaleOptions();
   return cachedGetCountry(iso, options);
 }

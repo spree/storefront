@@ -1,4 +1,4 @@
-import type { Market } from "@spree/sdk";
+import type { LocaleCode, Market } from "@spree/sdk";
 import {
   resolveRenderableLocale,
   resolveSupportedLocale,
@@ -11,6 +11,7 @@ import {
   type MarketLocaleTarget,
 } from "@/i18n/markets";
 import { canonicalizeLocale } from "@/i18n/normalize";
+import type { RouteCountry } from "@/lib/codes";
 import { getStorefrontMarkets } from "@/lib/data/markets";
 import { buildCanonicalUrl } from "@/lib/seo";
 import { getDefaultCountry, getDefaultLocale } from "@/lib/store";
@@ -26,8 +27,8 @@ type LocalizedPathResolver = (
 
 interface BuildHreflangLanguagesParams {
   storeUrl: string;
-  country: string;
-  locale: string;
+  country: RouteCountry;
+  locale: LocaleCode;
   path: string;
   currentResourceFingerprint?: string;
   resolvePath?: LocalizedPathResolver;
@@ -89,7 +90,7 @@ export function getXDefaultTarget(
 
 function getStoreHreflangCluster(
   markets: Market[],
-  country: string,
+  country: RouteCountry,
   locale: SupportedLocale,
 ): StoreHreflangCluster | undefined {
   const targets = getMarketLocaleTargets(markets);
@@ -145,16 +146,16 @@ function normalizeHrefLang(
 /** A page's own URL in one country and language, whatever its canonical. */
 export function localizedPageUrl(
   storeUrl: string,
-  country: string,
-  locale: string,
+  country: RouteCountry,
+  locale: LocaleCode,
   path: string,
 ): string {
   return buildCanonicalUrl(storeUrl, withLocalePrefix(country, locale, path));
 }
 
 function withLocalePrefix(
-  country: string,
-  locale: string,
+  country: RouteCountry,
+  locale: LocaleCode,
   path: string,
 ): string {
   const normalizedPath = path ? (path.startsWith("/") ? path : `/${path}`) : "";

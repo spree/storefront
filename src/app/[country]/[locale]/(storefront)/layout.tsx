@@ -1,10 +1,12 @@
-import type { Category, Collection } from "@spree/sdk";
+import type { Category, Collection, LocaleCode } from "@spree/sdk";
 import Link from "next/link";
 import { connection } from "next/server";
 import { cache, Suspense } from "react";
 import { Footer, FooterCategoryLinks } from "@/components/layout/Footer";
 import { Header, HeaderMobileMenu } from "@/components/layout/Header";
 import { MainContent, SkipLink } from "@/components/layout/SkipLink";
+import { routeParams } from "@/i18n/route-params";
+import { type RouteCountry, storeApiOptions } from "@/lib/codes";
 import { getCategories } from "@/lib/data/categories";
 import { getCollections } from "@/lib/data/collections";
 import { withTimeout } from "@/lib/utils/with-timeout";
@@ -16,8 +18,8 @@ interface StorefrontLayoutProps {
 
 interface StorefrontNavigationProps {
   basePath: string;
-  country: string;
-  locale: string;
+  country: RouteCountry;
+  locale: LocaleCode;
 }
 
 const EMPTY_CATEGORIES: Category[] = [];
@@ -52,51 +54,55 @@ function FooterCategoryLinksFallback() {
  * consumers within the request; successful responses keep using the persistent
  * cache in getCategories.
  */
-const getRootCategories = cache(async (country: string, locale: string) => {
-  await connection();
+const getRootCategories = cache(
+  async (country: RouteCountry, locale: LocaleCode) => {
+    await connection();
 
-  return getCategories(
-    {
-      depth_eq: 0,
-      expand: ["children.children"],
-    },
-    { country, locale },
-  )
-    .then((res) => res.data)
-    .catch((error) => {
-      console.error("StorefrontLayout: failed to load categories", error);
-      return EMPTY_CATEGORIES;
-    });
-});
+    return getCategories(
+      {
+        depth_eq: 0,
+        expand: ["children.children"],
+      },
+      storeApiOptions({ country, locale }),
+    )
+      .then((res) => res.data)
+      .catch((error) => {
+        console.error("StorefrontLayout: failed to load categories", error);
+        return EMPTY_CATEGORIES;
+      });
+  },
+);
 
 /**
  * Collections for the menu, in the merchant's order. Optional chrome like the
  * categories: a failure, or a response slower than the deadline, leaves a
  * plain "Collections" link rather than holding up the menu.
  */
-const getNavCollections = cache(async (country: string, locale: string) => {
-  await connection();
+const getNavCollections = cache(
+  async (country: RouteCountry, locale: LocaleCode) => {
+    await connection();
 
-  const collections = getCollections(
-    {
-      limit: NAV_COLLECTION_LIMIT,
-      sort: "position",
-      fields: ["id", "name", "permalink"],
-    },
-    { country, locale },
-  )
-    .then((res) => res.data)
-    .catch((error) => {
-      console.error("StorefrontLayout: failed to load collections", error);
-      return EMPTY_COLLECTIONS;
-    });
+    const collections = getCollections(
+      {
+        limit: NAV_COLLECTION_LIMIT,
+        sort: "position",
+        fields: ["id", "name", "permalink"],
+      },
+      storeApiOptions({ country, locale }),
+    )
+      .then((res) => res.data)
+      .catch((error) => {
+        console.error("StorefrontLayout: failed to load collections", error);
+        return EMPTY_COLLECTIONS;
+      });
 
-  return withTimeout(
-    collections,
-    NAV_COLLECTION_DEADLINE_MS,
-    EMPTY_COLLECTIONS,
-  );
-});
+    return withTimeout(
+      collections,
+      NAV_COLLECTION_DEADLINE_MS,
+      EMPTY_COLLECTIONS,
+    );
+  },
+);
 
 function CategoryLinks({
   categories,
@@ -172,7 +178,7 @@ export default async function StorefrontLayout({
   children,
   params,
 }: StorefrontLayoutProps) {
-  const { country, locale } = await params;
+  const { country, locale } = routeParams(await params);
   const basePath = `/${country}/${locale}`;
 
   return (

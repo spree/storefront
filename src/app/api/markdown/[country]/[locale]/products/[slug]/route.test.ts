@@ -83,7 +83,7 @@ describe("GET product Markdown", () => {
     expect(api.getProduct.mock.calls[0]).toStrictEqual([
       "trail-tee",
       PRODUCT_PAGE_EXPAND,
-      { locale: "de", country: "de" },
+      { locale: "de", country: "DE" },
       "dtc",
       undefined,
     ]);
@@ -215,7 +215,7 @@ describe("GET product Markdown", () => {
     const response = await get("us", "en", "gone");
 
     expect(api.isMissing).toHaveBeenCalledWith("/products/gone", {
-      country: "us",
+      country: "US",
       locale: "en",
     });
     expect(response.status).toBe(404);

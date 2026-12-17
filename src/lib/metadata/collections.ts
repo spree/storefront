@@ -1,5 +1,7 @@
+import type { LocaleCode } from "@spree/sdk";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import type { RouteCountry } from "@/lib/codes";
 import { markdownUrl } from "@/lib/markdown/rewrites";
 import {
   buildHreflangLanguages,
@@ -10,8 +12,8 @@ import { getStoreUrl } from "@/lib/store";
 import { pagedUrl } from "@/lib/utils/pagination";
 
 interface CollectionsMetadataParams {
-  country: string;
-  locale: string;
+  country: RouteCountry;
+  locale: LocaleCode;
   page: number;
 }
 

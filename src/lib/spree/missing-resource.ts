@@ -1,3 +1,4 @@
+import type { CountryCode, LocaleCode } from "@spree/sdk";
 import { type Client, createClient, SpreeError } from "@spree/sdk";
 import { getConfig, isMarketplaceEnabled } from "./config";
 import { isUnsafePathSegment } from "./path-segment";
@@ -34,8 +35,8 @@ function getLookupClient(): Client {
 }
 
 interface LookupOptions {
-  country: string;
-  locale: string;
+  country: CountryCode;
+  locale: LocaleCode;
 }
 
 type ResourceLookup = (options: LookupOptions) => Promise<unknown>;

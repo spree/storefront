@@ -1,3 +1,4 @@
+import { storeApiOptions } from "@/lib/codes";
 import { cachedGetPolicy } from "@/lib/data/policies";
 import { buildPolicyMarkdown } from "@/lib/markdown/policies";
 import {
@@ -27,10 +28,7 @@ export async function GET(
     market = await resolveMarkdownMarket(country, locale, [slug]);
     if (!market) return markdownNotFound("policy");
     // The page's own arguments, so both use one cache entry.
-    policy = await cachedGetPolicy(slug, {
-      country: market.country,
-      locale: market.locale,
-    });
+    policy = await cachedGetPolicy(slug, storeApiOptions(market));
     if (!policy) return markdownNotFound("policy");
   } catch (error) {
     return markdownErrorResponse(error, "policy");

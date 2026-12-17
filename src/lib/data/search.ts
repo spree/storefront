@@ -1,4 +1,11 @@
-import type { Category, Collection, Product, Seller } from "@spree/sdk";
+import type {
+  Category,
+  Collection,
+  CountryCode,
+  LocaleCode,
+  Product,
+  Seller,
+} from "@spree/sdk";
 import { getCategories } from "@/lib/data/categories";
 import { getCollections } from "@/lib/data/collections";
 import { cachedListProducts } from "@/lib/data/products";
@@ -43,7 +50,7 @@ function valueOrEmpty<T>(
  */
 export async function quickSearch(
   query: string,
-  options: { locale: string; country: string },
+  options: { locale: LocaleCode; country: CountryCode },
 ): Promise<QuickSearchResults> {
   const search = query.trim();
   if (search.length < QUICK_SEARCH_MIN_LENGTH)

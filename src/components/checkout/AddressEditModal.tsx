@@ -1,6 +1,6 @@
 "use client";
 
-import type { Country, State } from "@spree/sdk";
+import type { Country, CountryCode, State } from "@spree/sdk";
 import { CircleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
@@ -34,7 +34,7 @@ interface AddressEditModalProps {
     state_name: string | null;
   } | null;
   countries: Country[];
-  fetchStates: (countryIso: string) => Promise<State[]>;
+  fetchStates: (countryIso: CountryCode) => Promise<State[]>;
   onSave: (
     data: ReturnType<typeof formDataToAddress>,
     id?: string,

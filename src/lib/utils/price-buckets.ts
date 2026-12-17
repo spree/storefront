@@ -1,3 +1,4 @@
+import type { CurrencyCode, LocaleCode } from "@spree/sdk";
 import { compareMoney, isDecimalString } from "@spree/sdk";
 
 export interface PriceBucket {
@@ -11,8 +12,8 @@ const THRESHOLDS = [50, 100, 200];
 
 function formatCurrency(
   amount: number,
-  currency: string,
-  locale?: string,
+  currency: CurrencyCode,
+  locale?: LocaleCode,
 ): string {
   try {
     return new Intl.NumberFormat(locale || "en", {
@@ -33,7 +34,7 @@ function formatCurrency(
  */
 interface BucketLabelOptions {
   t?: (key: string, values?: Record<string, string>) => string;
-  locale?: string;
+  locale?: LocaleCode;
 }
 
 /**
@@ -43,7 +44,7 @@ interface BucketLabelOptions {
 export function generatePriceBuckets(
   filterMin: string,
   filterMax: string,
-  currency: string,
+  currency: CurrencyCode,
   options?: BucketLabelOptions,
 ): PriceBucket[] {
   const { t, locale } = options || {};

@@ -1,6 +1,7 @@
 import { sendGTMEvent } from "@next/third-parties/google";
 import type {
   Cart,
+  CurrencyCode,
   LineItem,
   Order,
   OrderGroup,
@@ -139,7 +140,7 @@ export function trackViewItemList(
   products: Product[],
   listId: string,
   listName: string,
-  currency: string,
+  currency: CurrencyCode,
 ): void {
   if (products.length === 0) return;
 
@@ -162,7 +163,7 @@ export function trackSelectItem(
   listId: string,
   listName: string,
   index: number,
-  currency: string,
+  currency: CurrencyCode,
 ): void {
   pushEcommerceEvent("select_item", {
     item_list_id: listId,
@@ -174,7 +175,7 @@ export function trackSelectItem(
 
 export function trackViewItem(
   product: Product,
-  currency: string,
+  currency: CurrencyCode,
   variant?: Variant | null,
 ): void {
   const item = mapProductToGA4Item(product, { variant });
@@ -189,7 +190,7 @@ export function trackAddToCart(
   product: Product,
   variant: Variant | null,
   quantity: number,
-  currency: string,
+  currency: CurrencyCode,
 ): void {
   const item = mapProductToGA4Item(product, { variant });
   item.quantity = quantity;
@@ -202,7 +203,7 @@ export function trackAddToCart(
 
 export function trackRemoveFromCart(
   lineItem: LineItem,
-  currency: string,
+  currency: CurrencyCode,
 ): void {
   pushEcommerceEvent("remove_from_cart", {
     currency,
@@ -302,7 +303,7 @@ export function trackPurchase(order: Order | OrderGroup): void {
 export function trackQuickSearch(
   products: Product[],
   searchTerm: string,
-  currency: string,
+  currency: CurrencyCode,
 ): void {
   pushEcommerceEvent("view_search_results", {
     search_term: searchTerm,
@@ -322,7 +323,7 @@ let lastViewSearchResultsKey: string | null = null;
 export function trackViewSearchResults(
   products: Product[],
   searchTerm: string,
-  currency: string,
+  currency: CurrencyCode,
 ): void {
   if (products.length === 0) return;
 

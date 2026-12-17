@@ -1,6 +1,11 @@
 "use client";
 
-import type { PaginatedResponse, Product, ProductListParams } from "@spree/sdk";
+import type {
+  CurrencyCode,
+  PaginatedResponse,
+  Product,
+  ProductListParams,
+} from "@spree/sdk";
 import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
@@ -24,7 +29,7 @@ interface InfiniteProductListProps {
   categoryId?: string;
   listId?: string;
   listName?: string;
-  currency?: string;
+  currency?: CurrencyCode;
 }
 
 /**

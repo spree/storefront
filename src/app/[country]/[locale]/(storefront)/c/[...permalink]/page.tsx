@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ProductListing } from "@/components/products/ProductListing";
 import { JsonLd } from "@/components/seo/JsonLd";
+import { routeParams } from "@/i18n/route-params";
 import { CATEGORY_PAGE_EXPAND } from "@/lib/data/cached";
 import { getCategory, getCategoryProducts } from "@/lib/data/categories";
 import { resolveCurrency } from "@/lib/data/markets";
@@ -24,7 +25,7 @@ interface CategoryPageProps {
 export async function generateMetadata({
   params,
 }: CategoryPageProps): Promise<Metadata> {
-  const { country, locale, permalink } = await params;
+  const { country, locale, permalink } = routeParams(await params);
   return generateCategoryMetadata({ country, locale, permalink });
 }
 
@@ -32,7 +33,7 @@ export default async function CategoryPage({
   params,
   searchParams,
 }: CategoryPageProps) {
-  const { country, locale, permalink } = await params;
+  const { country, locale, permalink } = routeParams(await params);
   const rawSearchParams = await searchParams;
   const fullPermalink = permalink.join("/");
   const basePath = `/${country}/${locale}`;

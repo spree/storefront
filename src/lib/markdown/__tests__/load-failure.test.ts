@@ -12,7 +12,7 @@ vi.mock("@/lib/data/markets", () => ({ getStorefrontMarkets: vi.fn() }));
 
 import { markdownLoadFailure } from "@/lib/markdown/load-failure";
 
-const market = { country: "us", locale: "en" };
+const market = { country: "us", locale: "en" } as const;
 
 /** How an error thrown inside "use cache" reaches the caller. */
 function rebuiltError(): Error {
@@ -35,7 +35,10 @@ describe("markdownLoadFailure", () => {
       market,
     );
 
-    expect(api.isMissing).toHaveBeenCalledWith("/c/men/a%20b", market);
+    expect(api.isMissing).toHaveBeenCalledWith("/c/men/a%20b", {
+      country: "US",
+      locale: "en",
+    });
     expect(response.status).toBe(404);
   });
 

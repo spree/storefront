@@ -1,3 +1,4 @@
+import { storeApiOptions } from "@/lib/codes";
 import { LISTING_PAGE_SIZE, PRODUCT_CARD_FIELDS } from "@/lib/data/cached";
 import {
   cachedGetCollection,
@@ -37,17 +38,14 @@ export async function GET(
   try {
     market = await resolveMarkdownMarket(country, locale, [permalink]);
     if (!market) return markdownNotFound("collection");
-    collection = await cachedGetCollection(permalink, {
-      country: market.country,
-      locale: market.locale,
-    });
+    collection = await cachedGetCollection(permalink, storeApiOptions(market));
     if (!collection) return markdownNotFound("collection");
     // The same request the page makes for an unfiltered page, so page 1
     // shares the page's cache entry.
     products = await cachedListCollectionProducts(
       collection.id,
       { limit: LISTING_PAGE_SIZE, fields: PRODUCT_CARD_FIELDS, page },
-      { locale: market.locale, country: market.country },
+      storeApiOptions(market),
       // A guest's token, as the page passes it.
       undefined,
     );

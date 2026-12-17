@@ -5,6 +5,7 @@ import { HeroSection } from "@/components/home/HeroSection";
 import { WholesaleSection } from "@/components/home/WholesaleSection";
 import { ProductCarouselSkeleton } from "@/components/products/LazyProductCarousel";
 import { JsonLd } from "@/components/seo/JsonLd";
+import { routeParams } from "@/i18n/route-params";
 import { resolveCurrency } from "@/lib/data/markets";
 import { getStore } from "@/lib/data/store";
 import { generateHomeMetadata } from "@/lib/metadata/home";
@@ -21,12 +22,12 @@ interface HomePageProps {
 export async function generateMetadata({
   params,
 }: HomePageProps): Promise<Metadata> {
-  const { country, locale } = await params;
+  const { country, locale } = routeParams(await params);
   return generateHomeMetadata({ country, locale });
 }
 
 export default async function HomePage({ params }: HomePageProps) {
-  const { country, locale } = await params;
+  const { country, locale } = routeParams(await params);
   const basePath = `/${country}/${locale}`;
   const storeUrl = getStoreUrl();
   const [currency, store] = await Promise.all([

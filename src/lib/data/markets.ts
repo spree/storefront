@@ -1,14 +1,15 @@
 "use server";
 
-import type { Market } from "@spree/sdk";
+import type { CountryCode, CurrencyCode, LocaleCode, Market } from "@spree/sdk";
 import { cacheLife, cacheTag } from "next/cache";
 import { DEFAULT_LOCALE, resolveSupportedLocale } from "@/i18n/locales";
+import { countryCodeOf, type RouteCountry } from "@/lib/codes";
 import { getClient, getLocaleOptions } from "@/lib/spree";
 import { getDefaultCountry, getDefaultLocale } from "@/lib/store";
 
 async function cachedListMarkets(options: {
-  locale?: string;
-  country?: string;
+  locale?: LocaleCode;
+  country?: CountryCode;
 }) {
   "use cache: remote";
   cacheLife("hours");
@@ -17,8 +18,8 @@ async function cachedListMarkets(options: {
 }
 
 async function cachedResolveMarket(
-  country: string,
-  options: { locale?: string; country?: string },
+  country: CountryCode,
+  options: { locale?: LocaleCode; country?: CountryCode },
 ) {
   "use cache: remote";
   cacheLife("hours");
@@ -28,7 +29,7 @@ async function cachedResolveMarket(
 
 async function cachedListMarketCountries(
   marketId: string,
-  options: { locale?: string; country?: string },
+  options: { locale?: LocaleCode; country?: CountryCode },
 ) {
   "use cache: remote";
   cacheLife("hours");
@@ -44,14 +45,14 @@ async function cachedListMarketCountries(
  */
 export async function getStorefrontMarkets(): Promise<{ data: Market[] }> {
   return cachedListMarkets({
-    country: getDefaultCountry(),
+    country: countryCodeOf(getDefaultCountry()),
     locale: resolveSupportedLocale(getDefaultLocale()) ?? DEFAULT_LOCALE,
   });
 }
 
-export async function resolveMarket(country: string) {
+export async function resolveMarket(country: RouteCountry) {
   const options = await getLocaleOptions();
-  return cachedResolveMarket(country, options);
+  return cachedResolveMarket(countryCodeOf(country), options);
 }
 
 export async function getMarketCountries(marketId: string) {
@@ -65,12 +66,12 @@ export async function getMarketCountries(marketId: string) {
  * any market.
  */
 export async function resolveCurrency(
-  country: string,
-): Promise<string | undefined> {
+  country: RouteCountry,
+): Promise<CurrencyCode | undefined> {
   const { data: markets } = await getStorefrontMarkets();
-  const iso = country.toLowerCase();
+  const iso = countryCodeOf(country);
   for (const market of markets) {
-    const match = market.countries?.some((c) => c.iso.toLowerCase() === iso);
+    const match = market.countries?.some((c) => c.iso === iso);
     if (match) return market.currency;
   }
   return undefined;

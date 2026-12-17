@@ -1,3 +1,4 @@
+import type { LocaleCode } from "@spree/sdk";
 import { type Client, createClient, type Store } from "@spree/sdk";
 import { cacheLife, cacheTag } from "next/cache";
 import { cache } from "react";
@@ -36,7 +37,7 @@ function getStoreClient(): Client {
   return storeClient;
 }
 
-async function cachedGetStore(locale: string): Promise<Store> {
+async function cachedGetStore(locale: LocaleCode): Promise<Store> {
   "use cache: remote";
   cacheLife("hours");
   cacheTag("store");
@@ -49,7 +50,7 @@ async function cachedGetStore(locale: string): Promise<Store> {
  * missing translations). Never throws: an API outage degrades to the
  * fallback name rather than taking down every page's chrome and metadata.
  */
-export const getStore = cache(async (locale?: string): Promise<Store> => {
+export const getStore = cache(async (locale?: LocaleCode): Promise<Store> => {
   const resolvedLocale =
     resolveSupportedLocale(locale ?? getDefaultLocale()) ?? DEFAULT_LOCALE;
   try {

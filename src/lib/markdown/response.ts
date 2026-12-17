@@ -1,6 +1,8 @@
+import type { LocaleCode } from "@spree/sdk";
 import { SpreeError } from "@spree/sdk";
 import { resolveSupportedLocale } from "@/i18n/locales";
 import { findMarketForCountry, isLocaleEnabledForMarket } from "@/i18n/markets";
+import { type RouteCountry, toRouteCountry } from "@/lib/codes";
 import { getStorefrontMarkets } from "@/lib/data/markets";
 import {
   currentRequestHeaders,
@@ -58,8 +60,8 @@ function markdownCacheControl(status: number, negotiated: boolean): string {
 }
 
 export interface MarkdownMarket {
-  country: string;
-  locale: string;
+  country: RouteCountry;
+  locale: LocaleCode;
   /** Turns a storefront path such as `/products/tee` into a URL in this market. */
   urlFor: (path: string) => string;
 }
@@ -72,12 +74,13 @@ export interface MarkdownMarket {
  * Reads the same cached Markets list as the layout; throws when it fails.
  */
 export async function resolveMarkdownMarket(
-  country: string,
+  rawCountry: string,
   locale: string,
   segments: string[],
 ): Promise<MarkdownMarket | null> {
   const supportedLocale = resolveSupportedLocale(locale);
-  if (!supportedLocale || !/^[a-z]{2}$/i.test(country)) return null;
+  const country = toRouteCountry(rawCountry);
+  if (!supportedLocale || !country) return null;
   if (segments.some(isUnsafePathSegment)) return null;
   const { data: markets } = await getStorefrontMarkets();
   const market = findMarketForCountry(markets, country);
@@ -85,10 +88,10 @@ export async function resolveMarkdownMarket(
     return null;
   }
 
-  const basePath = `/${country.toLowerCase()}/${supportedLocale}`;
+  const basePath = `/${country}/${supportedLocale}`;
   const storeUrl = getStoreUrl();
   return {
-    country: country.toLowerCase(),
+    country,
     locale: supportedLocale,
     // Without a configured store URL, links stay relative, as in llms.txt.
     urlFor: (path) =>

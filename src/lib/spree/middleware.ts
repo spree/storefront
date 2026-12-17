@@ -6,6 +6,7 @@ import {
   negotiateLocale,
 } from "@/i18n/normalize";
 import { REQUEST_PATHNAME_HEADER, REQUEST_SEARCH_HEADER } from "@/i18n/routing";
+import { type RouteCountry, toRouteCountry } from "@/lib/codes";
 import { buildAccountLoginHref } from "@/lib/utils/account-redirect";
 
 const COUNTRY_COOKIE = "spree_country";
@@ -19,7 +20,7 @@ const HAS_COUNTRY_LOCALE =
 
 export interface SpreeMiddlewareConfig {
   /** Default country ISO code (default: 'us') */
-  defaultCountry?: string;
+  defaultCountry?: RouteCountry;
   /** Default locale code (default: 'en') */
   defaultLocale?: string;
   /** Locale codes for which the storefront has message bundles. */
@@ -56,7 +57,7 @@ function isProtectedAccountPath(pathname: string, localizedPrefix: string) {
  */
 function setLocaleCookies(
   response: NextResponse,
-  country: string,
+  country: RouteCountry,
   locale: string,
 ): void {
   response.cookies.set(COUNTRY_COOKIE, country, {
@@ -71,7 +72,7 @@ function setLocaleCookies(
 
 function nextWithLocaleContext(
   request: NextRequest,
-  country: string,
+  country: RouteCountry,
   locale: string,
 ): NextResponse {
   const requestHeaders = new Headers(request.headers);
@@ -140,7 +141,7 @@ export function createSpreeMiddleware(
     // Already has /{country}/{locale} prefix — sync cookies with URL segments
     const match = pathname.match(HAS_COUNTRY_LOCALE);
     if (match) {
-      const country = match[1].toLowerCase();
+      const country = toRouteCountry(match[1]);
       const originalPrefix = `/${match[1]}/${match[2]}`;
       const locale =
         supportedLocales.length > 0
@@ -149,8 +150,9 @@ export function createSpreeMiddleware(
 
       // An unknown locale cannot safely retain the requested country: the
       // global default locale may not be enabled by that country's Market.
+      // A segment that is no country code (`/xx/en`) has no Market at all.
       // Use the configured default route while preserving the remaining path.
-      if (!locale) {
+      if (!country || !locale) {
         const url = request.nextUrl.clone();
         url.pathname = `/${defaultCountry}/${defaultLocale}${pathname.slice(originalPrefix.length)}`;
         const response = NextResponse.redirect(url);
@@ -188,10 +190,12 @@ export function createSpreeMiddleware(
     }
 
     // Detect country: cookie → geo headers → default
+    // Geo headers can carry non-country values (Cloudflare's `T1` for Tor,
+    // `XX` for unknown), so each source counts only when it is a country code.
     const country =
-      request.cookies.get(COUNTRY_COOKIE)?.value ??
-      request.headers.get("x-vercel-ip-country")?.toLowerCase() ??
-      request.headers.get("cf-ipcountry")?.toLowerCase() ??
+      toRouteCountry(request.cookies.get(COUNTRY_COOKIE)?.value) ??
+      toRouteCountry(request.headers.get("x-vercel-ip-country")) ??
+      toRouteCountry(request.headers.get("cf-ipcountry")) ??
       defaultCountry;
 
     // Detect locale: cookie → accept-language → default

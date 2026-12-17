@@ -12,7 +12,8 @@
  * filters/sort/query change.
  */
 
-import type { ActiveFilters, AvailabilityStatus } from "@/types/filters";
+import type { StockAvailability } from "@spree/sdk";
+import type { ActiveFilters } from "@/types/filters";
 import { isAvailabilityStatus } from "@/types/filters";
 
 export const LISTING_PARAM_KEYS = {
@@ -70,7 +71,7 @@ export function parseListingSearchParams(
     readFirst(params, LISTING_PARAM_KEYS.query)?.trim() || undefined;
 
   const availabilityRaw = readFirst(params, LISTING_PARAM_KEYS.availability);
-  const availability: AvailabilityStatus | undefined =
+  const availability: StockAvailability | undefined =
     availabilityRaw && isAvailabilityStatus(availabilityRaw)
       ? availabilityRaw
       : undefined;
