@@ -21,15 +21,15 @@ file_root=$(git -C "$file_dir" rev-parse --show-toplevel 2>/dev/null) || exit 0
 
 # A plain `.git` file pointing at this repository passes the check above from
 # any directory, and pnpm would then load that directory's .pnpmfile.cjs. Only
-# a checkout git itself lists as a worktree is trusted. Paths are compared
-# after resolving symlinks (macOS's /tmp is /private/tmp).
-real_root=$(cd "$file_root" 2>/dev/null && pwd -P) || exit 0
+# a checkout git itself lists as a worktree is trusted. Directories are
+# compared by device and inode (`-ef`), so neither symlinks (macOS's /tmp is
+# /private/tmp) nor letter case on a case-insensitive disk hide a match.
 listed=0
 while IFS= read -r path; do
-  [ "$(cd "$path" 2>/dev/null && pwd -P)" = "$real_root" ] && { listed=1; break; }
+  [ "$path" -ef "$file_root" ] && { listed=1; break; }
 done < <(git -C "$project_dir" worktree list --porcelain 2>/dev/null | sed -n 's/^worktree //p')
 [ $listed -eq 1 ] || exit 0
-cd "$real_root" || exit 0
+cd "$file_root" || exit 0
 
 # Only the extensions Biome formats in this project (see biome.json).
 case "$file_path" in

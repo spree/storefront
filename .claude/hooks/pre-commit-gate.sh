@@ -353,13 +353,13 @@ own_root=$(cd "$own_root" && git rev-parse --show-toplevel 2>/dev/null)
 own_common=$(git -C "$own_root" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
 
 # True when <dir> is the main checkout or a worktree that `git worktree list`
-# reports for the repository at <repo>. Paths are compared after resolving
-# symlinks (macOS's /tmp is /private/tmp).
+# reports for the repository at <repo>. Directories are compared by device and
+# inode (`-ef`), so neither symlinks (macOS's /tmp is /private/tmp) nor letter
+# case on a case-insensitive disk hide a match.
 is_listed_worktree() {
-  local repo="$1" dir path
-  dir=$(cd "$2" 2>/dev/null && pwd -P) || return 1
+  local repo="$1" dir="$2" path
   while IFS= read -r path; do
-    [ "$(cd "$path" 2>/dev/null && pwd -P)" = "$dir" ] && return 0
+    [ "$path" -ef "$dir" ] && return 0
   done < <(git -C "$repo" worktree list --porcelain 2>/dev/null | sed -n 's/^worktree //p')
   return 1
 }
@@ -383,7 +383,12 @@ if [ -n "$target_root" ]; then
   # A plain `.git` file pointing at this repository passes the check above
   # from any directory, and pnpm would then load that directory's
   # .pnpmfile.cjs. Only a checkout git itself lists as a worktree is trusted.
-  is_listed_worktree "$own_root" "$target_root" || exit 0
+  # The commit would still land in this repository, so block it rather than
+  # let it through unchecked.
+  if ! is_listed_worktree "$own_root" "$target_root"; then
+    echo "Blocked: $target_root shares this repository's git directory but is not a worktree git lists, so the gate will not run pnpm there. Commit from a real checkout, or run 'git worktree repair' if it is one." >&2
+    exit 2
+  fi
 else
   target_root="$own_root"
 fi

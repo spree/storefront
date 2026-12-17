@@ -53,13 +53,13 @@ git -C "$other_repo" init -q
 check "commit in another repository" 0 "git -C $other_repo commit -m x"
 
 # A directory with a forged `.git` file pointing at this repository is not a
-# worktree git knows, so neither hook runs pnpm there (which would load its
-# .pnpmfile.cjs).
+# worktree git knows: the gate blocks a commit there and neither hook runs pnpm
+# there (which would load its .pnpmfile.cjs).
 printf 'gitdir: %s\n' "$(git rev-parse --absolute-git-dir)" >"$forged/.git"
 printf '{"name":"forged","private":true}\n' >"$forged/package.json"
 printf 'require("fs").writeFileSync(%s, "ran");\nmodule.exports = {};\n' "\"$forged/pwned\"" >"$forged/.pnpmfile.cjs"
 printf 'export const x=1\n' >"$forged/a.ts"
-check "commit in a forged worktree" 0 "git -C $forged commit -m x"
+check "commit in a forged worktree" 2 "git -C $forged commit -m x" "not a worktree git lists"
 jq -n --arg f "$forged/a.ts" '{tool_input: {file_path: $f}}' | "$root/.claude/hooks/post-edit-format.sh" >/dev/null 2>&1
 if [ -e "$forged/pwned" ]; then
   fail=$((fail + 1)); echo "FAIL  a hook ran pnpm in a forged worktree"
