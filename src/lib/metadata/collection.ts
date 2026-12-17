@@ -27,8 +27,8 @@ export async function generateCollectionMetadata({
     namespace: "collections",
   });
   const collection = await cachedGetCollection(permalink, {
-    country: countryCodeOf(country),
     locale,
+    country: countryCodeOf(country),
   });
   if (!collection) return { title: t("collectionNotFound") };
 
@@ -52,8 +52,8 @@ export async function generateCollectionMetadata({
           collectionTranslationFingerprint(collection),
         resolvePath: async (target) => {
           const localized = await cachedGetCollection(collection.id, {
-            country: countryCodeOf(target.country),
             locale: target.locale,
+            country: countryCodeOf(target.country),
           });
           if (!localized) return null;
           return {

@@ -273,7 +273,8 @@ export async function handleDataRequestConfirmation(
     react: createElement(DataRequestConfirmationEmail, {
       storeName,
       confirmUrl: url.toString(),
-      kind,
+      // The email has copy for these two kinds only.
+      kind: erasure ? "erasure" : "access",
     }),
   });
 

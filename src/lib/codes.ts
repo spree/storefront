@@ -46,13 +46,18 @@ export function routeCountryOf(code: CountryCode): RouteCountry {
   return code.toLowerCase() as RouteCountry;
 }
 
-/** The Store API's locale options for a page's country and language. */
+/**
+ * The Store API's locale options for a page's country and language. The keys
+ * are in `getLocaleOptions()`'s order: `"use cache"` keys on the serialized
+ * arguments, so a Markdown route only shares a page's cache entry when its
+ * options match key for key.
+ */
 export function storeApiOptions({
   country,
   locale,
 }: {
   country: RouteCountry;
   locale: LocaleCode;
-}): { country: CountryCode; locale: LocaleCode } {
-  return { country: countryCodeOf(country), locale };
+}): { locale: LocaleCode; country: CountryCode } {
+  return { locale, country: countryCodeOf(country) };
 }

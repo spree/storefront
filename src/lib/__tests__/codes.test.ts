@@ -33,6 +33,13 @@ describe("code helpers", () => {
     });
   });
 
+  it("orders the Store API options as getLocaleOptions does", () => {
+    // "use cache" keys on the serialized arguments, key order included.
+    expect(
+      Object.keys(storeApiOptions({ country: "de", locale: "de" })),
+    ).toEqual(["locale", "country"]);
+  });
+
   it("reads a currency code in any case", () => {
     expect(toCurrencyCode("eur")).toBe("EUR");
     expect(toCurrencyCode("XYZ")).toBeUndefined();

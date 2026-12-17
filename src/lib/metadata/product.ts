@@ -50,7 +50,7 @@ export async function generateProductMetadata({
           const localizedProduct = await cachedGetProduct(
             product.id,
             [],
-            { country: countryCodeOf(target.country), locale: target.locale },
+            { locale: target.locale, country: countryCodeOf(target.country) },
             DEFAULT_SURFACE,
           );
           return {

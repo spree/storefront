@@ -49,7 +49,7 @@ export async function generateCategoryMetadata({
           const localizedCategory = await cachedGetCategory(
             category.id,
             undefined,
-            { country: countryCodeOf(target.country), locale: target.locale },
+            { locale: target.locale, country: countryCodeOf(target.country) },
           );
           return {
             path: `/c/${localizedCategory.permalink}`,
