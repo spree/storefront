@@ -1326,6 +1326,47 @@ describe("PaymentSection with a direct payment method", () => {
     expect(onCartChange).not.toHaveBeenCalled();
   });
 
+  it("keeps a cart that moved while Pay now created the payment, and does not pay", async () => {
+    const creating = deferred<{ success: boolean; cart: Cart }>();
+    createDirectPayment.mockReturnValue(creating.promise);
+    const onCartChange = vi.fn();
+    const onPaymentComplete = vi.fn().mockResolvedValue(true);
+    const ref = createRef<PaymentSectionHandle>();
+    const props = {
+      ref,
+      countries: [],
+      isAuthenticated: false,
+      fetchStates: vi.fn().mockResolvedValue([]),
+      onUpdateBillingAddress: vi.fn().mockResolvedValue(codCart),
+      onPaymentComplete,
+      onCartChange,
+      processing: false,
+      setProcessing: vi.fn(),
+    };
+    const { rerender } = render(<PaymentSection cart={codCart} {...props} />);
+
+    let submitting: Promise<{ error?: string } | undefined> | undefined;
+    act(() => {
+      submitting = ref.current?.submit();
+    });
+    await waitFor(() => expect(createDirectPayment).toHaveBeenCalled());
+
+    // A gift card removed in the summary meanwhile raises the amount due.
+    const movedCart = {
+      ...codCart,
+      total: "15.00",
+      amount_due: "15.00",
+    } as unknown as Cart;
+    rerender(<PaymentSection cart={movedCart} {...props} />);
+    await act(async () => {
+      creating.resolve({ success: true, cart: feeCart });
+    });
+
+    expect(await submitting).toEqual({ error: "totalChanged" });
+    expect(onCartChange).not.toHaveBeenCalled();
+    expect(onPaymentComplete).not.toHaveBeenCalled();
+  });
+
   it("shows why a direct payment could not go through", async () => {
     createDirectPayment.mockResolvedValue({ success: true, cart: null });
     const { ref } = renderDirect(codCart);

@@ -1061,6 +1061,11 @@ export function PaymentSection({
                 setProcessing(false);
                 return { error: msg };
               }
+              // The cart can also have moved during the request (a gift card
+              // removed in the summary, say); that newer cart stays on screen.
+              if (!sameAmount(amountDueRef.current, rawAmountDue)) {
+                return stopForNewTotal();
+              }
               onCartChangeRef.current?.(paymentResult.cart);
               if (!sameAmount(amountDueOf(paymentResult.cart), rawAmountDue)) {
                 return stopForNewTotal();
