@@ -1123,6 +1123,7 @@ function CheckoutPageContentInner({
             fetchStates={fetchStates}
             onUpdateBillingAddress={handleUpdateBillingAddress}
             onPaymentComplete={handlePaymentComplete}
+            onCartChange={setCart}
             processing={processing}
             setProcessing={setProcessing}
             onSessionMethodChange={setIsSessionPayment}

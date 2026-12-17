@@ -5,6 +5,9 @@ const mockClient = {
     get: vi.fn(),
     list: vi.fn(),
     complete: vi.fn(),
+    payments: {
+      create: vi.fn(),
+    },
     paymentSessions: {
       create: vi.fn(),
       update: vi.fn(),
@@ -44,6 +47,7 @@ import {
   completeCheckoutPaymentSession,
   confirmPaymentAndCompleteCart,
   createCheckoutPaymentSession,
+  createDirectPayment,
   getCheckoutPaymentSession,
   updateCheckoutPaymentSession,
 } from "@/lib/data/payment";
@@ -170,6 +174,28 @@ describe("payment server actions", () => {
       });
 
       expect(result).toMatchObject({ success: false });
+    });
+  });
+
+  describe("createDirectPayment", () => {
+    it("returns the cart the payment was written to, not the one the client named", async () => {
+      const payment = { id: "pay-1" };
+      const cart = { id: "cart-1", total: "12.00" };
+      mockClient.carts.payments.create.mockResolvedValue(payment);
+      mockClient.carts.get.mockResolvedValue(cart);
+
+      const result = await createDirectPayment("cart-stale", "pm-1");
+
+      expect(mockClient.carts.payments.create).toHaveBeenCalledWith(
+        "cart-1",
+        { payment_method_id: "pm-1" },
+        { spreeToken: "order-token-123", token: undefined },
+      );
+      expect(mockClient.carts.get).toHaveBeenCalledWith(
+        "cart-1",
+        expect.anything(),
+      );
+      expect(result).toEqual({ success: true, payment, cart });
     });
   });
 

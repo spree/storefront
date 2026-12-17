@@ -44,8 +44,10 @@ export async function createCheckoutPaymentSession(
       },
       options,
     );
+    // Read back the cart the write went to, not the one the client named.
+    const cart = await getCart(id, surface);
     updateTag(checkoutTag(surface));
-    return { session };
+    return { session, cart };
   }, "Failed to create payment session");
 }
 
@@ -66,8 +68,10 @@ export async function updateCheckoutPaymentSession(
     const session = await getClientForSurface(
       surface,
     ).carts.paymentSessions.update(id, sessionId, params, options);
+    // Read back the cart the write went to, not the one the client named.
+    const cart = await getCart(id, surface);
     updateTag(checkoutTag(surface));
-    return { session };
+    return { session, cart };
   }, "Failed to update payment session");
 }
 
@@ -88,8 +92,10 @@ export async function createDirectPayment(
       { payment_method_id: paymentMethodId },
       options,
     );
+    // Read back the cart the write went to, not the one the client named.
+    const cart = await getCart(id, surface);
     updateTag(checkoutTag(surface));
-    return { payment };
+    return { payment, cart };
   }, "Failed to create payment");
 }
 
