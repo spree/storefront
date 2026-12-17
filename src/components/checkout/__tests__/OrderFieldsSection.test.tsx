@@ -1,3 +1,4 @@
+import type { CustomFieldDefinition } from "@spree/sdk";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createRef } from "react";
@@ -12,7 +13,6 @@ import {
   OrderFieldsSection,
   type OrderFieldsSectionHandle,
 } from "@/components/checkout/OrderFieldsSection";
-import type { CustomFieldDefinition } from "@/types/custom-fields";
 
 const giftMessage: CustomFieldDefinition = {
   id: "cfdef_gift",

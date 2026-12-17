@@ -10,6 +10,7 @@ const mockClient = {
     discountCodes: { apply: vi.fn(), remove: vi.fn() },
     giftCards: { apply: vi.fn(), remove: vi.fn() },
   },
+  customFieldDefinitions: { list: vi.fn() },
   orders: { get: vi.fn() },
   request: vi.fn(),
 };
@@ -241,34 +242,24 @@ describe("checkout server actions", () => {
       field_type: "short_text",
       validations: { required: true, multiple: false, choices: [] },
     };
+    const listDefinitions = mockClient.customFieldDefinitions.list;
 
     it("lists the order fields shoppers fill in, with the cart's values", async () => {
-      mockClient.request.mockImplementation((_method: string, path: string) =>
-        Promise.resolve(
-          path === "/custom_field_definitions"
-            ? {
-                data: [
-                  giftMessage,
-                  { ...giftMessage, id: "cfdef_2", field_type: "json" },
-                ],
-              }
-            : {
-                custom_fields: [
-                  { key: "checkout.gift_message", value: "Love you" },
-                ],
-              },
-        ),
-      );
+      listDefinitions.mockResolvedValue({
+        data: [
+          giftMessage,
+          { ...giftMessage, id: "cfdef_2", field_type: "json" },
+        ],
+      });
+      mockClient.request.mockResolvedValue({
+        custom_fields: [{ key: "checkout.gift_message", value: "Love you" }],
+      });
 
       const result = await getCheckoutOrderFields("order-1");
 
-      expect(mockClient.request).toHaveBeenCalledWith(
-        "GET",
-        "/custom_field_definitions",
-        expect.objectContaining({
-          locale: "en",
-          params: { "q[resource_type_eq]": "order", limit: 100, page: 1 },
-        }),
+      expect(listDefinitions).toHaveBeenCalledWith(
+        { resource_type_eq: "order", limit: 100, page: 1 },
+        expect.objectContaining({ locale: "en" }),
       );
       expect(mockClient.request).toHaveBeenCalledWith(
         "GET",
@@ -291,47 +282,35 @@ describe("checkout server actions", () => {
         id: "cfdef_3",
         full_key: "checkout.delivery_note",
       };
-      mockClient.request.mockImplementation(
-        (
-          _method: string,
-          path: string,
-          options: { params?: { page?: number } },
-        ) =>
-          Promise.resolve(
-            path === "/custom_field_definitions"
-              ? {
-                  data:
-                    options.params?.page === 2 ? [deliveryNote] : [giftMessage],
-                  meta: { pages: 2 },
-                }
-              : { custom_fields: [] },
-          ),
+      listDefinitions.mockImplementation((params: { page: number }) =>
+        Promise.resolve({
+          data: params.page === 2 ? [deliveryNote] : [giftMessage],
+          meta: { pages: 2 },
+        }),
       );
+      mockClient.request.mockResolvedValue({ custom_fields: [] });
 
       const result = await getCheckoutOrderFields("order-1");
 
-      expect(mockClient.request).toHaveBeenCalledWith(
-        "GET",
-        "/custom_field_definitions",
-        expect.objectContaining({
-          params: { "q[resource_type_eq]": "order", limit: 100, page: 2 },
-        }),
+      expect(listDefinitions).toHaveBeenCalledWith(
+        { resource_type_eq: "order", limit: 100, page: 2 },
+        expect.anything(),
       );
       expect(result.definitions).toEqual([giftMessage, deliveryNote]);
     });
 
     it("reads no cart for a store that asks for nothing", async () => {
-      mockClient.request.mockResolvedValue({ data: [] });
+      listDefinitions.mockResolvedValue({ data: [] });
 
       const result = await getCheckoutOrderFields("order-1");
 
-      expect(mockClient.request).toHaveBeenCalledTimes(1);
+      expect(mockClient.request).not.toHaveBeenCalled();
       expect(result).toEqual({ definitions: [], values: {}, failed: false });
     });
 
     it("reports a failed read instead of asking for nothing", async () => {
       vi.spyOn(console, "error").mockImplementation(() => {});
-      mockClient.request.mockRejectedValue(new Error("Server error"));
+      listDefinitions.mockRejectedValue(new Error("Server error"));
 
       await expect(getCheckoutOrderFields("order-1")).resolves.toEqual({
         definitions: [],
@@ -342,15 +321,10 @@ describe("checkout server actions", () => {
 
     it("reports a failed later page instead of the fields read before it", async () => {
       vi.spyOn(console, "error").mockImplementation(() => {});
-      mockClient.request.mockImplementation(
-        (
-          _method: string,
-          _path: string,
-          options: { params?: { page?: number } },
-        ) =>
-          options.params?.page === 2
-            ? Promise.reject(new Error("Server error"))
-            : Promise.resolve({ data: [giftMessage], meta: { pages: 2 } }),
+      listDefinitions.mockImplementation((params: { page: number }) =>
+        params.page === 2
+          ? Promise.reject(new Error("Server error"))
+          : Promise.resolve({ data: [giftMessage], meta: { pages: 2 } }),
       );
 
       await expect(getCheckoutOrderFields("order-1")).resolves.toEqual({
@@ -362,11 +336,8 @@ describe("checkout server actions", () => {
 
     it("reports failed saved values instead of showing the fields blank", async () => {
       vi.spyOn(console, "error").mockImplementation(() => {});
-      mockClient.request.mockImplementation((_method: string, path: string) =>
-        path === "/custom_field_definitions"
-          ? Promise.resolve({ data: [giftMessage] })
-          : Promise.reject(new Error("Server error")),
-      );
+      listDefinitions.mockResolvedValue({ data: [giftMessage] });
+      mockClient.request.mockRejectedValue(new Error("Server error"));
 
       await expect(getCheckoutOrderFields("order-1")).resolves.toMatchObject({
         failed: true,

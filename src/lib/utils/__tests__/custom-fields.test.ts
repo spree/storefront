@@ -1,4 +1,4 @@
-import type { Cart } from "@spree/sdk";
+import type { Cart, CustomFieldDefinition } from "@spree/sdk";
 import { describe, expect, it } from "vitest";
 import {
   awaitsShopperFields,
@@ -11,10 +11,7 @@ import {
   toFieldValue,
   valueSignature,
 } from "@/lib/utils/custom-fields";
-import type {
-  CustomFieldDefinition,
-  CustomFieldType,
-} from "@/types/custom-fields";
+import type { CustomFieldType } from "@/types/custom-fields";
 
 function definition(
   field_type: CustomFieldType,
