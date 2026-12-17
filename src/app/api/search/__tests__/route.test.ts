@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { quickSearch, getCatalogAccessToken } = vi.hoisted(() => ({
+const { quickSearch, getLiveAccessToken } = vi.hoisted(() => ({
   quickSearch: vi.fn(),
-  getCatalogAccessToken: vi.fn<() => Promise<string | undefined>>(),
+  getLiveAccessToken: vi.fn<() => Promise<string | undefined>>(),
 }));
 
 vi.mock("@/lib/data/search", () => ({ quickSearch }));
-vi.mock("@/lib/spree", () => ({ getCatalogAccessToken }));
+vi.mock("@/lib/spree", () => ({ getLiveAccessToken }));
 
 import { GET } from "@/app/api/search/route";
 import {
@@ -27,7 +27,7 @@ describe("GET /api/search", () => {
   });
 
   it("never stores a signed-in customer's catalog-narrowed results", async () => {
-    getCatalogAccessToken.mockResolvedValue("customer-jwt");
+    getLiveAccessToken.mockResolvedValue("customer-jwt");
 
     const response = await search();
 
@@ -36,7 +36,7 @@ describe("GET /api/search", () => {
   });
 
   it("caches guest results privately, varying on the session cookie", async () => {
-    getCatalogAccessToken.mockResolvedValue(undefined);
+    getLiveAccessToken.mockResolvedValue(undefined);
 
     const response = await search();
 

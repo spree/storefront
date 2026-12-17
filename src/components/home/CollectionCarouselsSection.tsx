@@ -10,7 +10,7 @@ import {
   cachedListCollectionProducts,
   getCollections,
 } from "@/lib/data/collections";
-import { getCatalogAccessToken } from "@/lib/spree";
+import { getLiveAccessToken } from "@/lib/spree";
 
 /** Collections promoted on the home page, in the merchant's order. */
 const HOME_COLLECTION_LIMIT = 3;
@@ -112,7 +112,7 @@ async function loadShelves(
         },
         options,
       ),
-      getCatalogAccessToken(),
+      getLiveAccessToken(),
     ]);
     const shelves = await Promise.all(
       collections

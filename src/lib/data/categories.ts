@@ -7,11 +7,7 @@ import type {
   ProductListParams,
 } from "@spree/sdk";
 import { cacheLife, cacheTag } from "next/cache";
-import {
-  getCatalogAccessToken,
-  getClient,
-  getLocaleOptions,
-} from "@/lib/spree";
+import { getClient, getLiveAccessToken, getLocaleOptions } from "@/lib/spree";
 
 async function cachedListCategories(
   params: CategoryListParams | undefined,
@@ -76,6 +72,6 @@ export async function getCategoryProducts(
   params?: ProductListParams,
 ) {
   const options = await getLocaleOptions();
-  const userToken = await getCatalogAccessToken();
+  const userToken = await getLiveAccessToken();
   return cachedListCategoryProducts(categoryId, params, options, userToken);
 }

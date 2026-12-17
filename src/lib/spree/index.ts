@@ -32,7 +32,7 @@ export {
   getCartId,
   getCartOptions,
   getCartToken,
-  getCatalogAccessToken,
+  getLiveAccessToken,
   getRefreshToken,
   isPoisonedDtcCartId,
   requireCartId,

@@ -11,11 +11,7 @@ import {
   SpreeError,
 } from "@spree/sdk";
 import { cacheLife, cacheTag } from "next/cache";
-import {
-  getCatalogAccessToken,
-  getClient,
-  getLocaleOptions,
-} from "@/lib/spree";
+import { getClient, getLiveAccessToken, getLocaleOptions } from "@/lib/spree";
 
 type LocaleOptions = { locale?: LocaleCode; country?: CountryCode };
 
@@ -125,6 +121,6 @@ export async function getSellerProducts(
   params?: ProductListParams,
 ): Promise<PaginatedResponse<Product>> {
   const options = await getLocaleOptions();
-  const userToken = await getCatalogAccessToken();
+  const userToken = await getLiveAccessToken();
   return cachedListSellerProducts(sellerId, params, options, userToken);
 }

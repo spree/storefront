@@ -12,11 +12,7 @@ import {
 } from "@spree/sdk";
 import { cacheLife, cacheTag } from "next/cache";
 import { getProductFilters } from "@/lib/data/products";
-import {
-  getCatalogAccessToken,
-  getClient,
-  getLocaleOptions,
-} from "@/lib/spree";
+import { getClient, getLiveAccessToken, getLocaleOptions } from "@/lib/spree";
 
 type LocaleOptions = { locale?: LocaleCode; country?: CountryCode };
 
@@ -124,7 +120,7 @@ export async function getCollectionProducts(
   params?: ProductListParams,
 ): Promise<PaginatedResponse<Product>> {
   const options = await getLocaleOptions();
-  const userToken = await getCatalogAccessToken();
+  const userToken = await getLiveAccessToken();
   return cachedListCollectionProducts(collectionId, params, options, userToken);
 }
 

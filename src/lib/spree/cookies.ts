@@ -119,16 +119,20 @@ export async function getAccessToken(): Promise<string | undefined> {
 }
 
 /**
- * The customer JWT to send on catalog reads (products, filters, search), or
- * undefined for a guest. The Store API narrows those reads to the customer's
- * catalogs and prices them for the customer, on every channel.
+ * The customer JWT while it is still live, or undefined for a guest or an
+ * expired token. Send it on read-only requests whose answer depends on who
+ * the buyer is (products, filters, search, listings): the Store API narrows
+ * them to the customer's catalogs and prices them for the customer.
  *
- * The cookie outlives the JWT (7-day cookie vs 1-hour JWT) and catalog reads
+ * The cookie outlives the JWT (7-day cookie vs 1-hour JWT), and these reads
  * render in Server Components, where the token can't be refreshed. An expired
  * token reads as a guest rather than failing the whole page with a 401; the
  * client refreshes the session on mount and re-renders with the live token.
+ *
+ * Not for requests that must act as the customer (cart, checkout, account):
+ * use `getAccessToken` with `withAuthRefresh`, which renews the token.
  */
-export async function getCatalogAccessToken(): Promise<string | undefined> {
+export async function getLiveAccessToken(): Promise<string | undefined> {
   return liveAccessToken(await getAccessToken());
 }
 

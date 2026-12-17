@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { list, get, filters, getCatalogAccessToken } = vi.hoisted(() => ({
+const { list, get, filters, getLiveAccessToken } = vi.hoisted(() => ({
   list: vi.fn(),
   get: vi.fn(),
   filters: vi.fn(),
-  getCatalogAccessToken: vi.fn<() => Promise<string | undefined>>(),
+  getLiveAccessToken: vi.fn<() => Promise<string | undefined>>(),
 }));
 
 vi.mock("@/lib/spree", () => ({
@@ -13,7 +13,7 @@ vi.mock("@/lib/spree", () => ({
     surface === "wholesale" ? "-wholesale" : "",
   getClientForSurface: () => ({ products: { list, get, filters } }),
   getLocaleOptions: vi.fn().mockResolvedValue({ country: "us", locale: "en" }),
-  getCatalogAccessToken,
+  getLiveAccessToken,
 }));
 
 vi.mock("next/cache", () => ({
@@ -41,7 +41,7 @@ describe("products data", () => {
     "on the %s surface",
     (surface) => {
       it("sends a signed-in customer's token so their catalog applies", async () => {
-        getCatalogAccessToken.mockResolvedValue("customer-jwt");
+        getLiveAccessToken.mockResolvedValue("customer-jwt");
 
         await getProducts({ page: 1 }, surface);
         await getProduct("polo", { expand: ["variants"] }, surface);
@@ -58,7 +58,7 @@ describe("products data", () => {
       });
 
       it("sends no token for a guest", async () => {
-        getCatalogAccessToken.mockResolvedValue(undefined);
+        getLiveAccessToken.mockResolvedValue(undefined);
 
         await getProducts(undefined, surface);
         await getProduct("polo", undefined, surface);

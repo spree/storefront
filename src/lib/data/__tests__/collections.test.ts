@@ -22,7 +22,7 @@ vi.mock("@/lib/spree", () => ({
     },
   }),
   getLocaleOptions: vi.fn().mockResolvedValue({ country: "US", locale: "en" }),
-  getCatalogAccessToken: vi.fn().mockResolvedValue(undefined),
+  getLiveAccessToken: vi.fn().mockResolvedValue(undefined),
 }));
 
 vi.mock("@/lib/data/products", () => ({ getProductFilters }));
@@ -100,8 +100,8 @@ describe("collections data", () => {
   });
 
   it("sends a signed-in customer's token so their catalog applies", async () => {
-    const { getCatalogAccessToken } = await import("@/lib/spree");
-    vi.mocked(getCatalogAccessToken).mockResolvedValueOnce("customer-jwt");
+    const { getLiveAccessToken } = await import("@/lib/spree");
+    vi.mocked(getLiveAccessToken).mockResolvedValueOnce("customer-jwt");
     listCollectionProducts.mockResolvedValue({ data: [], meta: { count: 0 } });
 
     await getCollectionProducts("coll_1", { page: 1 });

@@ -15,7 +15,7 @@ vi.mock("../config", () => ({
   getConfig: () => ({}),
 }));
 
-import { getCatalogAccessToken } from "../cookies";
+import { getLiveAccessToken } from "../cookies";
 
 function jwtExpiringIn(seconds: number): string {
   const exp = Math.floor(Date.now() / 1000) + seconds;
@@ -26,7 +26,7 @@ function jwtExpiringIn(seconds: number): string {
   return `header.${payload}.signature`;
 }
 
-describe("getCatalogAccessToken", () => {
+describe("getLiveAccessToken", () => {
   beforeEach(() => {
     mockCookieValues.clear();
   });
@@ -35,16 +35,16 @@ describe("getCatalogAccessToken", () => {
     const token = jwtExpiringIn(3600);
     mockCookieValues.set("_spree_jwt", token);
 
-    await expect(getCatalogAccessToken()).resolves.toBe(token);
+    await expect(getLiveAccessToken()).resolves.toBe(token);
   });
 
   it("reads an expired JWT as a guest instead of sending it", async () => {
     mockCookieValues.set("_spree_jwt", jwtExpiringIn(-60));
 
-    await expect(getCatalogAccessToken()).resolves.toBeUndefined();
+    await expect(getLiveAccessToken()).resolves.toBeUndefined();
   });
 
   it("returns undefined for a guest", async () => {
-    await expect(getCatalogAccessToken()).resolves.toBeUndefined();
+    await expect(getLiveAccessToken()).resolves.toBeUndefined();
   });
 });

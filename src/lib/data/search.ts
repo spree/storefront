@@ -12,7 +12,7 @@ import { cachedListProducts } from "@/lib/data/products";
 import { getSellers } from "@/lib/data/sellers";
 import {
   DEFAULT_SURFACE,
-  getCatalogAccessToken,
+  getLiveAccessToken,
   isMarketplaceEnabled,
 } from "@/lib/spree";
 import {
@@ -56,7 +56,7 @@ export async function quickSearch(
   if (search.length < QUICK_SEARCH_MIN_LENGTH)
     return EMPTY_QUICK_SEARCH_RESULTS;
 
-  const userToken = await getCatalogAccessToken();
+  const userToken = await getLiveAccessToken();
 
   const [products, categories, collections, sellers] = await Promise.allSettled(
     [

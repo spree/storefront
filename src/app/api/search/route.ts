@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { resolveSupportedLocale } from "@/i18n/locales";
 import { toCountryCode } from "@/lib/codes";
 import { quickSearch } from "@/lib/data/search";
-import { getCatalogAccessToken } from "@/lib/spree";
+import { getLiveAccessToken } from "@/lib/spree";
 import {
   EMPTY_QUICK_SEARCH_RESULTS,
   MAX_SEARCH_QUERY_LENGTH,
@@ -43,7 +43,7 @@ export async function GET(
 
   const [results, customerToken] = await Promise.all([
     quickSearch(query, { country, locale }),
-    getCatalogAccessToken(),
+    getLiveAccessToken(),
   ]);
 
   return NextResponse.json(results, {

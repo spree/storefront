@@ -5,8 +5,8 @@ import { cacheLife, cacheTag } from "next/cache";
 import {
   cacheTagSuffix,
   DEFAULT_SURFACE,
-  getCatalogAccessToken,
   getClientForSurface,
+  getLiveAccessToken,
   getLocaleOptions,
   type Surface,
 } from "@/lib/spree";
@@ -45,7 +45,7 @@ export async function getProducts(
   surface: Surface = DEFAULT_SURFACE,
 ) {
   const options = await getLocaleOptions();
-  const userToken = await getCatalogAccessToken();
+  const userToken = await getLiveAccessToken();
   return cachedListProducts(params, options, surface, userToken);
 }
 
@@ -87,7 +87,7 @@ export async function getProduct(
   surface: Surface = DEFAULT_SURFACE,
 ) {
   const options = await getLocaleOptions();
-  const userToken = await getCatalogAccessToken();
+  const userToken = await getLiveAccessToken();
   return cachedGetProduct(
     slugOrId,
     params?.expand ?? [],
@@ -117,6 +117,6 @@ export async function getProductFilters(
   surface: Surface = DEFAULT_SURFACE,
 ) {
   const options = await getLocaleOptions();
-  const userToken = await getCatalogAccessToken();
+  const userToken = await getLiveAccessToken();
   return cachedGetProductFilters(params, options, surface, userToken);
 }
