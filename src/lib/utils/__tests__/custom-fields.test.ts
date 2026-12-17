@@ -134,6 +134,11 @@ describe("toFieldValue", () => {
     expect(toApiValue(definition("date_time"), stored)).toBe(stored);
     expect(toDateTimeLocal(stored)).toBe(local);
   });
+
+  it("keeps a year still being typed four digits long", () => {
+    const local = "0002-12-24T18:30";
+    expect(toDateTimeLocal(fromDateTimeLocal(local))).toBe(local);
+  });
 });
 
 describe("toApiValue", () => {
