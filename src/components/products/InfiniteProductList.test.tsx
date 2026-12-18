@@ -103,4 +103,37 @@ describe("InfiniteProductList", () => {
     });
     expect(fetchPage).toHaveBeenCalledTimes(1);
   });
+
+  it("holds the next page's place with placeholders until it loads", async () => {
+    const fetchPage = vi.fn().mockResolvedValue({
+      data: [product("two"), product("three")],
+      meta: { pages: 2 },
+    });
+
+    const { container } = render(
+      <InfiniteProductList
+        initialProducts={[product("one")]}
+        initialPage={1}
+        totalPages={2}
+        totalCount={3}
+        listParams={{ limit: 12 }}
+        fetchPage={fetchPage}
+        basePath="/us/en"
+      />,
+    );
+
+    // Only as many as remain, not a whole page.
+    const placeholders = () =>
+      container.querySelectorAll('[aria-hidden="true"].min-w-0');
+    expect(placeholders()).toHaveLength(2);
+
+    await act(async () => {
+      intersect?.();
+    });
+
+    await waitFor(() => {
+      expect(visibleIds()).toEqual(["one", "two", "three"]);
+    });
+    expect(placeholders()).toHaveLength(0);
+  });
 });
