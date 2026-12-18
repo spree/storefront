@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("next/server", () => ({ connection: vi.fn() }));
+vi.mock("next/cache", () => ({ cacheLife: vi.fn() }));
 vi.mock("./sitemap", () => ({ generateSitemaps: async () => [{ id: 0 }] }));
 vi.mock("@/lib/store", () => ({ getStoreUrl: () => "https://shop.example" }));
 

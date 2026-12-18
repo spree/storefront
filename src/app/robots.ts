@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { connection } from "next/server";
+import { cacheLife } from "next/cache";
 import { getStoreUrl } from "@/lib/store";
 import { generateSitemaps } from "./sitemap";
 
@@ -7,9 +7,11 @@ import { generateSitemaps } from "./sitemap";
 const MARKDOWN_PAGINATION_RULE = "/*.md?*page=*";
 
 export default async function robots(): Promise<MetadataRoute.Robots> {
-  // Render per request so the sitemap index keeps in sync with catalog growth
-  // instead of freezing the chunk list at deployment time.
-  await connection();
+  "use cache";
+  // Regenerated in the background every hour, so the sitemap index follows
+  // catalog growth without freezing the chunk list at deployment time, and
+  // crawlers get robots.txt from the CDN instead of a function each time.
+  cacheLife("hours");
   const baseUrl = (getStoreUrl() || "").replace(/\/$/, "") || undefined;
   const sitemaps = await generateSitemaps();
 
