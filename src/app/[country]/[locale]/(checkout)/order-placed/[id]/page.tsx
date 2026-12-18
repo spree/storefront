@@ -1,8 +1,9 @@
+import { SpreeError } from "@spree/sdk";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { routeParams } from "@/i18n/route-params";
 import { resolveSurfaceForCart } from "@/lib/data/checkout";
-import { getOrder } from "@/lib/data/orders";
+import { getCartOptions, getClientForSurface } from "@/lib/spree";
 import {
   OrderPlacedContent,
   OrderPlacedFrame,
@@ -22,17 +23,22 @@ interface OrderPlacedPageProps {
  * Reads the order the checkout became. Only reads: the replay of an
  * already-completed checkout that `getCompletedOrder` can fall back to stays a
  * browser action, so rendering this page never calls the completion endpoint.
+ * Asks the API directly rather than through `getOrder`, which answers null for
+ * any error: here a 404 is "not found" and anything else "failed to load".
  */
 async function lookUpOrder(cartId: string): Promise<ServerOrderLookup> {
   try {
-    const order = await getOrder(
+    const surface = await resolveSurfaceForCart(cartId);
+    const order = await getClientForSurface(surface).orders.get(
       cartId,
       undefined,
-      await resolveSurfaceForCart(cartId),
+      await getCartOptions(surface),
     );
-    return order ? { status: "found", order } : { status: "orderNotFound" };
-  } catch {
-    return { status: "failedToLoad" };
+    return { status: "found", order };
+  } catch (error) {
+    return error instanceof SpreeError && error.status === 404
+      ? { status: "orderNotFound" }
+      : { status: "failedToLoad" };
   }
 }
 

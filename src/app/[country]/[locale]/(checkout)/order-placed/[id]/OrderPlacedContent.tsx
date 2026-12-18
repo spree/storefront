@@ -3,7 +3,14 @@
 import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import {
+  createContext,
+  type ReactNode,
+  use,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { AddressBlock } from "@/components/order/AddressBlock";
 import {
   DeclinedPayment,
@@ -38,9 +45,17 @@ export type ServerOrderLookup =
 // even where trackPurchase cannot persist its own guard.
 const trackedOrders = new Set<string>();
 
+/** What `OrderPlacedFrame` read from the tab, and how the server hands over. */
+const TabReceipt = createContext<{
+  cached: CompletedPurchase | null;
+  settle: () => void;
+} | null>(null);
+
 interface OrderPlacedContentProps {
   cartId: string;
   lookup: ServerOrderLookup;
+  /** Rendered by `OrderPlacedFrame` from the tab's copy, not by the server. */
+  fromTab?: boolean;
 }
 
 /**
@@ -58,7 +73,9 @@ interface OrderPlacedContentProps {
 export function OrderPlacedContent({
   cartId,
   lookup,
+  fromTab = false,
 }: OrderPlacedContentProps) {
+  const tab = use(TabReceipt);
   const pathname = usePathname();
   const basePath = extractBasePath(pathname);
   const { setSummaryContent, setSummaryTotal } = useCheckout();
@@ -71,7 +88,11 @@ export function OrderPlacedContent({
     null,
   );
   const settled: ServerOrderLookup | null =
-    lookup.status === "found" ? lookup : browserLookup;
+    lookup.status === "found"
+      ? lookup
+      : tab?.cached
+        ? { status: "found", order: tab.cached }
+        : browserLookup;
   const result = settled?.status === "found" ? settled.order : null;
 
   // The checkout layout hides its summary on this page; clear what checkout
@@ -81,13 +102,23 @@ export function OrderPlacedContent({
     setSummaryTotal(null);
   }, [setSummaryContent, setSummaryTotal]);
 
+  // The server's answer has arrived: it replaces the tab's copy on screen.
+  const settle = tab?.settle;
+  useEffect(() => {
+    if (!fromTab) settle?.();
+  }, [fromTab, settle]);
+
   const usedCache = useRef(false);
+  const hasTabCopy = Boolean(tab?.cached);
   useEffect(() => {
     if (lookup.status === "found") {
       // The server's answer stands; drop the completion's copy.
       getCachedCompletedOrder(cartId);
       return;
     }
+
+    // The frame already read the copy, and shows it.
+    if (hasTabCopy) return;
 
     // Reading the copy also removes it, so a second run of this effect finds
     // nothing and must keep what the first one found.
@@ -113,7 +144,7 @@ export function OrderPlacedContent({
     return () => {
       cancelled = true;
     };
-  }, [cartId, lookup.status]);
+  }, [cartId, lookup.status, hasTabCopy]);
 
   useEffect(() => {
     if (!result || trackedOrders.has(result.number)) return;
@@ -427,11 +458,15 @@ function DetailGroup({
  * Wraps the server's lookup, outside its Suspense boundary: a boundary still
  * waiting on the server is not hydrated, so nothing inside it could read the
  * tab. When completion left its answer in this tab, that receipt shows at
- * once, and the copy is removed as it is read.
+ * once, and the copy is removed as it is read. The server's confirmation
+ * replaces it when it arrives; if the server found nothing, it shows the
+ * tab's receipt instead.
  */
 export function OrderPlacedFrame({ children }: { children: ReactNode }) {
   const { id } = useParams<{ id: string }>();
   const [cached, setCached] = useState<CompletedPurchase | null>(null);
+  const [settled, setSettled] = useState(false);
+  const [settle] = useState(() => () => setSettled(true));
 
   useEffect(() => {
     // A second run finds the copy gone and keeps what the first one read.
@@ -439,12 +474,19 @@ export function OrderPlacedFrame({ children }: { children: ReactNode }) {
     if (entry) setCached(entry);
   }, [id]);
 
-  if (!cached) return children;
+  const showTabCopy = cached !== null && !settled;
+
   return (
-    <OrderPlacedContent
-      cartId={id}
-      lookup={{ status: "found", order: cached }}
-    />
+    <TabReceipt value={{ cached, settle }}>
+      {showTabCopy && (
+        <OrderPlacedContent
+          cartId={id}
+          lookup={{ status: "found", order: cached }}
+          fromTab
+        />
+      )}
+      <div className={showTabCopy ? "hidden" : "contents"}>{children}</div>
+    </TabReceipt>
   );
 }
 
