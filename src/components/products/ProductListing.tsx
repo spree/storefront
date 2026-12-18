@@ -346,13 +346,25 @@ export function ListingHeader({
 
       <div
         className={cn(
-          "flex flex-wrap justify-between gap-x-8 gap-y-2",
-          logo ? "items-center" : "items-baseline",
+          "flex justify-between gap-x-8 gap-y-2",
+          // With a logo the name, logo and count share one line on phones,
+          // so a long name is cut off rather than pushing the count down.
+          logo
+            ? "items-center gap-x-4 md:flex-wrap"
+            : "flex-wrap items-baseline",
         )}
       >
         <div className="flex min-w-0 items-center gap-4 md:gap-6">
           {logo}
-          <h1 className="min-w-0 text-display break-words text-balance text-foreground">
+          <h1
+            title={logo ? title : undefined}
+            className={cn(
+              "min-w-0 text-display text-foreground",
+              logo
+                ? "truncate md:overflow-visible md:break-words md:text-balance md:whitespace-normal"
+                : "break-words text-balance",
+            )}
+          >
             {title}
           </h1>
         </div>

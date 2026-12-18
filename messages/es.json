@@ -872,6 +872,7 @@
     "about": "Acerca de",
     "products": "Productos",
     "policies": "Políticas de la tienda",
+    "closePolicy": "Cerrar política",
     "noProducts": "Este vendedor no tiene productos disponibles en este momento.",
     "soldBy": "Vendido por <link>{name}</link>",
     "sellerNotFound": "Vendedor no encontrado",
