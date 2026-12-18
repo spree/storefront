@@ -872,6 +872,7 @@
     "about": "Over",
     "products": "Producten",
     "policies": "Winkelbeleid",
+    "closePolicy": "Beleid sluiten",
     "noProducts": "Deze verkoper heeft momenteel geen producten beschikbaar.",
     "soldBy": "Verkocht door <link>{name}</link>",
     "sellerNotFound": "Verkoper niet gevonden",

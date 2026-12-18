@@ -872,6 +872,7 @@
     "about": "About",
     "products": "Products",
     "policies": "Store policies",
+    "closePolicy": "Close policy",
     "noProducts": "This seller has no products available right now.",
     "soldBy": "Sold by <link>{name}</link>",
     "sellerNotFound": "Seller Not Found",

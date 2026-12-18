@@ -872,6 +872,7 @@
     "about": "O sklepie",
     "products": "Produkty",
     "policies": "Zasady sklepu",
+    "closePolicy": "Zamknij zasady",
     "noProducts": "Ten sprzedawca nie ma obecnie dostępnych produktów.",
     "soldBy": "Sprzedawca: <link>{name}</link>",
     "sellerNotFound": "Nie znaleziono sprzedawcy",

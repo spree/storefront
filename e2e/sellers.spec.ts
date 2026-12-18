@@ -40,11 +40,16 @@ test("a seller's profile shows its breadcrumb, policies and products", async ({
   // The count beside the name reads "1 product" to screen readers.
   await expect(page.getByText("1 product").first()).toBeAttached();
 
-  // Policies start closed and open in place.
-  const policyBody = page.getByText("Return unused mugs within 30 days.");
-  await expect(policyBody).toBeHidden();
-  await page.getByText("E2E Seller Returns").click();
-  await expect(policyBody).toBeVisible();
+  // A policy opens in a side sheet.
+  const trigger = page.getByRole("button", { name: "E2E Seller Returns" });
+  await waitForHydration(trigger);
+  await trigger.click();
+  const sheet = page.getByRole("dialog", { name: "E2E Seller Returns" });
+  await expect(
+    sheet.getByText("Return unused mugs within 30 days."),
+  ).toBeVisible();
+  await sheet.getByRole("button", { name: "Close policy" }).click();
+  await expect(sheet).toBeHidden();
 
   await expect(
     page.getByRole("link", { name: /E2E Seller Mug/ }).first(),
