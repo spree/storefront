@@ -1,4 +1,8 @@
 import { expect, type Page, test } from "@playwright/test";
+
+/** A product scripts/e2e/bootstrap-spree.sh gives two images. */
+const TWO_IMAGE_PRODUCT = "E2E Two-Option Tee";
+
 import {
   BASE_PATH,
   openCategoryFromMenu,
@@ -153,11 +157,15 @@ test.describe("category page", () => {
 
   test("hovering a product card shows its next image", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto(`${BASE_PATH}/products`);
+    // The bootstrap gives this product two images; the sample catalog's
+    // products may have none.
+    await page.goto(
+      `${BASE_PATH}/products?q=${encodeURIComponent(TWO_IMAGE_PRODUCT)}`,
+    );
     const card = page
       .getByRole("main")
       .locator("article")
-      .filter({ has: page.locator("[aria-hidden='true'] img") })
+      .filter({ hasText: TWO_IMAGE_PRODUCT })
       .first();
     const hoverImage = card.locator("[aria-hidden='true']:has(img)");
     await expect(hoverImage).toHaveCSS("opacity", "0");

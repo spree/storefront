@@ -24,7 +24,8 @@ test.describe("product page", () => {
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await openFirstProduct(page, `${BASE_PATH}/products`);
+    // scripts/e2e/bootstrap-spree.sh gives this product two images.
+    await page.goto(`${BASE_PATH}/products/e2e-two-option-tee`);
 
     // The mobile carousel's image buttons are in the page too, hidden.
     await page
@@ -39,17 +40,15 @@ test.describe("product page", () => {
     await expect(close).toBeInViewport({ ratio: 1 });
 
     const next = zoom.getByRole("button", { name: "Next image" });
-    if (await next.isVisible()) {
-      await expect(next).toBeInViewport({ ratio: 1 });
-      const image = zoom.locator("img:visible").last();
-      const before = await image.boundingBox();
-      await next.click();
-      await expect(
-        zoom.getByRole("button", { name: "Previous image" }),
-      ).toBeInViewport({ ratio: 1 });
-      // The image fills a fixed box, so a smaller file can't shrink it.
-      expect(await image.boundingBox()).toEqual(before);
-    }
+    await expect(next).toBeInViewport({ ratio: 1 });
+    const image = zoom.locator("img:visible").last();
+    const before = await image.boundingBox();
+    await next.click();
+    await expect(
+      zoom.getByRole("button", { name: "Previous image" }),
+    ).toBeInViewport({ ratio: 1 });
+    // The image fills a fixed box, so a smaller file can't shrink it.
+    expect(await image.boundingBox()).toEqual(before);
 
     await close.click();
     await expect(zoom).toBeHidden();
