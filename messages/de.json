@@ -825,8 +825,6 @@
     "title": "Ihr Warenkorb ist bereit",
     "startedBy": "{agent} hat diesen Warenkorb für Sie zusammengestellt.",
     "startedByAnAgent": "Ein Einkaufsassistent hat diesen Warenkorb für Sie zusammengestellt.",
-    "quantity": "Menge: {count}",
-    "total": "Gesamt",
     "continue": "Weiter zur Kasse",
     "continuing": "Kasse wird geöffnet…",
     "continueHelp": "Wenn Sie fortfahren, wechselt der Warenkorb in diesen Browser und der Link funktioniert nicht mehr, sodass der Assistent ihn nicht mehr ändern kann.",

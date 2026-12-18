@@ -825,8 +825,6 @@
     "title": "Tu carrito está listo",
     "startedBy": "{agent} preparó este carrito para ti.",
     "startedByAnAgent": "Un asistente de compras preparó este carrito para ti.",
-    "quantity": "Cantidad: {count}",
-    "total": "Total",
     "continue": "Continuar al pago",
     "continuing": "Abriendo el pago…",
     "continueHelp": "Al continuar, el carrito pasa a este navegador y el enlace deja de funcionar, así que el asistente ya no podrá cambiarlo.",

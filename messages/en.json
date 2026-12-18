@@ -825,8 +825,6 @@
     "title": "Your cart is ready",
     "startedBy": "{agent} put this cart together for you.",
     "startedByAnAgent": "A shopping assistant put this cart together for you.",
-    "quantity": "Quantity: {count}",
-    "total": "Total",
     "continue": "Continue to checkout",
     "continuing": "Opening checkout…",
     "continueHelp": "When you continue, this cart moves to this browser and the link stops working, so the assistant can no longer change it.",

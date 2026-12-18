@@ -14,12 +14,7 @@ export async function GET(): Promise<NextResponse> {
       headers: { "X-Spree-API-Key": publishableKey },
       next: { revalidate: 3600 },
     });
-    if (!response.ok) {
-      return NextResponse.json(
-        { error: "UCP profile unavailable" },
-        { status: 503 },
-      );
-    }
+    if (!response.ok) throw new Error(`UCP profile: ${response.status}`);
 
     return NextResponse.json(await response.json());
   } catch {

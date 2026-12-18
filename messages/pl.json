@@ -825,8 +825,6 @@
     "title": "Twój koszyk jest gotowy",
     "startedBy": "{agent} przygotował dla Ciebie ten koszyk.",
     "startedByAnAgent": "Asystent zakupowy przygotował dla Ciebie ten koszyk.",
-    "quantity": "Ilość: {count}",
-    "total": "Razem",
     "continue": "Przejdź do kasy",
     "continuing": "Otwieranie kasy…",
     "continueHelp": "Gdy przejdziesz dalej, koszyk trafi do tej przeglądarki, a link przestanie działać, więc asystent nie będzie mógł go już zmienić.",
