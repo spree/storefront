@@ -819,5 +819,23 @@
     "logoAlt": "{name} logo",
     "pageOutOfRange": "There is no page {page} of sellers.",
     "backToFirstPage": "Back to the first page"
+  },
+  "agentCheckout": {
+    "loading": "Opening your cart…",
+    "title": "Your cart is ready",
+    "startedBy": "{agent} put this cart together for you.",
+    "startedByAnAgent": "A shopping assistant put this cart together for you.",
+    "quantity": "Quantity: {count}",
+    "total": "Total",
+    "continue": "Continue to checkout",
+    "continuing": "Opening checkout…",
+    "continueHelp": "When you continue, this cart moves to this browser and the link stops working, so the assistant can no longer change it.",
+    "invalidLink": "This link no longer works",
+    "invalidLinkDescription": "The cart was already opened from this link, or the order was placed. Ask the assistant for a new link, or start a new cart.",
+    "loadError": "We could not open your cart",
+    "loadErrorDescription": "Something went wrong on our side. Please try again in a moment.",
+    "retry": "Try again",
+    "genericError": "Something went wrong. Please try again.",
+    "backToStore": "Back to the store"
   }
 }

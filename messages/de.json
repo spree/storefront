@@ -819,5 +819,23 @@
     "logoAlt": "Logo von {name}",
     "pageOutOfRange": "Es gibt keine Seite {page} mit Verkäufern.",
     "backToFirstPage": "Zurück zur ersten Seite"
+  },
+  "agentCheckout": {
+    "loading": "Warenkorb wird geöffnet…",
+    "title": "Ihr Warenkorb ist bereit",
+    "startedBy": "{agent} hat diesen Warenkorb für Sie zusammengestellt.",
+    "startedByAnAgent": "Ein Einkaufsassistent hat diesen Warenkorb für Sie zusammengestellt.",
+    "quantity": "Menge: {count}",
+    "total": "Gesamt",
+    "continue": "Weiter zur Kasse",
+    "continuing": "Kasse wird geöffnet…",
+    "continueHelp": "Wenn Sie fortfahren, wechselt der Warenkorb in diesen Browser und der Link funktioniert nicht mehr, sodass der Assistent ihn nicht mehr ändern kann.",
+    "invalidLink": "Dieser Link funktioniert nicht mehr",
+    "invalidLinkDescription": "Der Warenkorb wurde über diesen Link bereits geöffnet oder die Bestellung wurde aufgegeben. Bitten Sie den Assistenten um einen neuen Link oder beginnen Sie einen neuen Warenkorb.",
+    "loadError": "Ihr Warenkorb konnte nicht geöffnet werden",
+    "loadErrorDescription": "Bei uns ist etwas schiefgelaufen. Bitte versuchen Sie es gleich noch einmal.",
+    "retry": "Erneut versuchen",
+    "genericError": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
+    "backToStore": "Zurück zum Shop"
   }
 }
