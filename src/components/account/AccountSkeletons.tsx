@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { accountShellClassName } from "./AccountUi";
 
 /**
  * Placeholders shaped like the account pages they stand in for: the same
@@ -46,12 +47,7 @@ export function AccountContentSkeleton({ label }: { label: string }) {
 /** The whole account page: the customer header, the menu and a section. */
 export function AccountShellSkeleton({ label }: { label: string }) {
   return (
-    <section
-      className={cn(
-        "mx-auto w-full max-w-7xl space-y-8 px-5 py-8 sm:py-12 md:px-8 lg:py-16",
-        PULSE,
-      )}
-    >
+    <section className={cn(accountShellClassName, PULSE)}>
       <div role="status">
         <span className="sr-only">{label}</span>
       </div>

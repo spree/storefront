@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { AccountShellLoading } from "@/components/account/AccountSectionLoading";
 import { AuthenticatedAccountShell } from "@/components/account/AuthenticatedAccountShell";
 import { REQUEST_PATHNAME_HEADER, REQUEST_SEARCH_HEADER } from "@/i18n/routing";
 import { getAccessToken, getRefreshToken } from "@/lib/spree";
@@ -17,8 +18,11 @@ interface AuthenticatedAccountLayoutProps {
 export default function AuthenticatedAccountLayout(
   props: AuthenticatedAccountLayoutProps,
 ) {
+  // The fallback is the account page's shape, not nothing: an empty main
+  // would pull the footer up into view until the session is read, and the
+  // page would then push it back down.
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<AccountShellLoading />}>
       <AuthenticatedAccountLayoutContent {...props} />
     </Suspense>
   );

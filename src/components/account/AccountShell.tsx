@@ -9,7 +9,7 @@ import { ChevronRight, LogOut } from "@/components/ui/icons";
 import { useAuth } from "@/contexts/AuthContext";
 import { cn } from "@/lib/utils";
 import { extractBasePath } from "@/lib/utils/path";
-import { AccountPageHeader } from "./AccountUi";
+import { AccountPageHeader, accountShellClassName } from "./AccountUi";
 
 function getNavItems(t: ReturnType<typeof useTranslations<"account">>): {
   href: string;
@@ -50,7 +50,7 @@ export function AccountShell({ children }: { children: React.ReactNode }) {
     : t("myAccount");
 
   return (
-    <section className="mx-auto w-full max-w-7xl space-y-8 px-5 py-8 sm:py-12 md:px-8 lg:py-16">
+    <section className={accountShellClassName}>
       <AccountPageHeader
         label={t("myAccount")}
         title={displayName}
