@@ -2,8 +2,8 @@ import type { Seller } from "@spree/sdk";
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { ListingHeader } from "@/components/products/ProductListing";
-import { ChevronRight } from "@/components/ui/icons";
 import { SellerImage } from "@/components/ui/seller-image";
+import { SellerPolicies } from "./SellerPolicies";
 
 interface SellerHeaderProps {
   seller: Seller;
@@ -42,7 +42,7 @@ export async function SellerHeader({
   ) : undefined;
 
   const logo = logoUrl ? (
-    <div className="relative size-14 shrink-0 overflow-hidden rounded-full border border-border bg-muted md:size-20">
+    <div className="relative size-10 shrink-0 overflow-hidden rounded-full border border-border bg-muted md:size-20">
       <SellerImage
         src={logoUrl}
         alt={t("logoAlt", { name: seller.name })}
@@ -55,37 +55,11 @@ export async function SellerHeader({
 
   const policyList =
     policies.length > 0 ? (
-      <section aria-labelledby="seller-policies" className="mt-8 max-w-2xl">
-        <h2 id="seller-policies" className="sr-only">
-          {t("policies")}
-        </h2>
-        <div className="border-y border-border">
-          {policies.map((policy, index) => (
-            <details
-              key={policy.id}
-              className={index > 0 ? "group border-t border-border" : "group"}
-            >
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-xl font-light tracking-tight text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-foreground [&::-webkit-details-marker]:hidden">
-                {policy.name}
-                <ChevronRight
-                  aria-hidden="true"
-                  className="size-5 shrink-0 transition-transform duration-200 group-open:rotate-90 motion-reduce:transition-none"
-                />
-              </summary>
-              {policy.body_html ? (
-                <div
-                  className="prose prose-neutral max-w-none pb-6 text-body font-light text-muted-foreground prose-p:my-2 prose-a:text-foreground"
-                  dangerouslySetInnerHTML={{ __html: policy.body_html }}
-                />
-              ) : (
-                <p className="whitespace-pre-wrap pb-6 text-body font-light text-muted-foreground">
-                  {policy.body}
-                </p>
-              )}
-            </details>
-          ))}
-        </div>
-      </section>
+      <SellerPolicies
+        policies={policies}
+        label={t("policies")}
+        closeLabel={t("closePolicy")}
+      />
     ) : undefined;
 
   return (
