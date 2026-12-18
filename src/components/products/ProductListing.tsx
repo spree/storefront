@@ -370,7 +370,7 @@ export function ListingHeader({
             className={cn(
               "min-w-0 text-foreground",
               logo
-                ? "truncate text-3xl font-light tracking-tight md:overflow-visible md:text-display md:break-words md:text-balance md:whitespace-normal"
+                ? "truncate text-3xl font-light max-md:tracking-tight md:overflow-visible md:text-display md:break-words md:text-balance md:whitespace-normal"
                 : "text-display break-words text-balance",
             )}
           >
