@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import {
   LISTING_SECTION_CLASS_NAME,
+  ListingCount,
   ProductListing,
 } from "@/components/products/ProductListing";
 import { SellerHeader } from "@/components/sellers/SellerHeader";
@@ -112,34 +113,37 @@ export default async function SellerPage({
   // server→client boundary where an inline closure would not.
   const fetchSellerProducts = getSellerProducts.bind(null, seller.id);
 
+  const baseParams = { seller_id_eq: seller.id };
+
   return (
-    <div className={`${LISTING_SECTION_CLASS_NAME} pt-0`}>
+    <section className={LISTING_SECTION_CLASS_NAME}>
       <SellerHeader
         seller={seller}
         basePath={basePath}
         locale={locale as Locale}
+        count={
+          <ListingCount
+            state={listingState}
+            baseParams={baseParams}
+            fetchProducts={fetchSellerProducts}
+            locale={locale as Locale}
+          />
+        }
       />
 
-      <section aria-labelledby="seller-products" className="mt-10">
-        <h2
-          id="seller-products"
-          className="mb-4 text-lg text-foreground md:text-xl"
-        >
-          {t("products")}
-        </h2>
-        <ProductListing
-          state={listingState}
-          basePath={basePath}
-          currency={currency}
-          locale={locale as Locale}
-          listId={`seller-${seller.id}`}
-          listName={`Seller: ${seller.name}`}
-          baseParams={{ seller_id_eq: seller.id }}
-          fetchProducts={fetchSellerProducts}
-          fetchFilters={getProductFilters}
-          emptyMessage={t("noProducts")}
-        />
-      </section>
-    </div>
+      <ProductListing
+        state={listingState}
+        basePath={basePath}
+        currency={currency}
+        locale={locale as Locale}
+        listId={`seller-${seller.id}`}
+        listName={`Seller: ${seller.name}`}
+        baseParams={baseParams}
+        fetchProducts={fetchSellerProducts}
+        fetchFilters={getProductFilters}
+        emptyMessage={t("noProducts")}
+        storeUrl={getStoreUrl()}
+      />
+    </section>
   );
 }

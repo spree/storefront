@@ -304,6 +304,11 @@ interface ListingHeaderProps {
   imageUrl?: string | null;
   /** The product count beside the title, usually a <ListingCount />. */
   count?: ReactNode;
+  /** An image before the title, such as a seller's logo. */
+  logo?: ReactNode;
+  /** Content under the description, above the banner image, such as a
+   * seller's policies. */
+  details?: ReactNode;
   /** A row under the title, such as the subcategory tabs. */
   children?: ReactNode;
   className?: string;
@@ -322,6 +327,8 @@ export function ListingHeader({
   variant = "page",
   imageUrl,
   count,
+  logo,
+  details,
   children,
   className,
 }: ListingHeaderProps): ReactElement {
@@ -337,10 +344,18 @@ export function ListingHeader({
         />
       )}
 
-      <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-2">
-        <h1 className="min-w-0 text-display break-words text-balance text-foreground">
-          {title}
-        </h1>
+      <div
+        className={cn(
+          "flex flex-wrap justify-between gap-x-8 gap-y-2",
+          logo ? "items-center" : "items-baseline",
+        )}
+      >
+        <div className="flex min-w-0 items-center gap-4 md:gap-6">
+          {logo}
+          <h1 className="min-w-0 text-display break-words text-balance text-foreground">
+            {title}
+          </h1>
+        </div>
         {count && <Suspense fallback={null}>{count}</Suspense>}
       </div>
 
@@ -349,6 +364,8 @@ export function ListingHeader({
           {description}
         </div>
       )}
+
+      {details}
 
       {variant === "banner" && imageUrl && (
         <div className="relative -mx-5 mt-8 aspect-[2/1] overflow-hidden bg-muted md:mx-0 md:mt-10 md:aspect-[3/1]">

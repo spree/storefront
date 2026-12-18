@@ -223,7 +223,12 @@ default_location = Spree::StockLocation.order_default.first
 
 seller = store.sellers.find_or_initialize_by(slug: 'e2e-seller')
 seller.assign_attributes(name: 'E2E Seller', status: 'approved', terms_accepted_at: seller.terms_accepted_at || Time.current)
+seller.about = 'Mugs made for split-checkout tests.'
 seller.save!
+# The seller profile lists the seller's own policies.
+seller.policies.find_or_create_by!(name: 'E2E Seller Returns') do |policy|
+  policy.body = 'Return unused mugs within 30 days.'
+end
 
 warehouse = Spree::StockLocation.find_or_initialize_by(name: 'E2E Seller Warehouse')
 warehouse.assign_attributes(
@@ -348,6 +353,7 @@ cat >"$ENV_FILE" <<EOF
 SPREE_API_URL=$SPREE_URL
 SPREE_PUBLISHABLE_KEY=$publishable_key
 STRIPE_PUBLISHABLE_KEY=${STRIPE_PUBLISHABLE_KEY:-}
+SPREE_MARKETPLACE_ENABLED=true
 EOF
 
 echo
