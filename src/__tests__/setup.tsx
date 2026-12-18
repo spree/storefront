@@ -1,8 +1,11 @@
 import "@testing-library/jest-dom/vitest";
 import { vi } from "vitest";
 
-// Mock next/navigation
-vi.mock("next/navigation", () => ({
+// Mock next/navigation's client hooks. unstable_rethrow stays real: data
+// helpers call it in their catch blocks to let Next.js signals through.
+vi.mock("next/navigation", async (importOriginal) => ({
+  unstable_rethrow: (await importOriginal<typeof import("next/navigation")>())
+    .unstable_rethrow,
   useRouter: () => ({
     push: vi.fn(),
     replace: vi.fn(),

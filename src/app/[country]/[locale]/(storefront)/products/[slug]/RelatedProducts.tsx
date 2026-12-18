@@ -1,3 +1,4 @@
+import { unstable_rethrow } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { ProductCard } from "@/components/products/ProductCard";
 import {
@@ -43,6 +44,7 @@ export async function RelatedProducts({
       products: response.data,
     });
   } catch (error) {
+    unstable_rethrow(error);
     console.error("RelatedProducts: products fetch failed", error);
     return null;
   }

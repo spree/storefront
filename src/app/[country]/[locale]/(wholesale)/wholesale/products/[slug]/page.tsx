@@ -1,5 +1,5 @@
 import type { LocaleCode } from "@spree/sdk";
-import { notFound } from "next/navigation";
+import { notFound, unstable_rethrow } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { ProductDetails } from "@/app/[country]/[locale]/(storefront)/products/[slug]/ProductDetails";
 import { routeParams } from "@/i18n/route-params";
@@ -53,7 +53,8 @@ async function WholesaleProductContent({
   let product;
   try {
     product = await getWholesaleProduct(slug, { expand: PRODUCT_PAGE_EXPAND });
-  } catch {
+  } catch (error) {
+    unstable_rethrow(error);
     notFound();
   }
 

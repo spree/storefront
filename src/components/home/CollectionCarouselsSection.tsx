@@ -1,4 +1,5 @@
 import type { Collection, CurrencyCode, LocaleCode, Product } from "@spree/sdk";
+import { unstable_rethrow } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { FeaturedProductsSection } from "@/components/home/FeaturedProductsSection";
 import { ProductShelfSection } from "@/components/home/ProductShelfSection";
@@ -129,6 +130,7 @@ async function loadShelves(
       .filter((shelf) => shelf.products.length > 0)
       .slice(0, HOME_COLLECTION_LIMIT);
   } catch (error) {
+    unstable_rethrow(error);
     console.error("Home: failed to load collection carousels", error);
     return [];
   }

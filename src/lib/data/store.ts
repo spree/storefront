@@ -1,6 +1,7 @@
 import type { LocaleCode } from "@spree/sdk";
 import { type Client, createClient, type Store } from "@spree/sdk";
 import { cacheLife, cacheTag } from "next/cache";
+import { unstable_rethrow } from "next/navigation";
 import { cache } from "react";
 import { DEFAULT_LOCALE, resolveSupportedLocale } from "@/i18n/locales";
 import { getConfig } from "@/lib/spree";
@@ -56,6 +57,7 @@ export const getStore = cache(async (locale?: LocaleCode): Promise<Store> => {
   try {
     return await cachedGetStore(resolvedLocale);
   } catch (error) {
+    unstable_rethrow(error);
     console.error("getStore: failed to load the current store", error);
     return {
       id: "",

@@ -101,4 +101,18 @@ describe("getStore", () => {
     expect(consoleError).toHaveBeenCalled();
     consoleError.mockRestore();
   });
+
+  it("rethrows a prerender's abort without logging it", async () => {
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+    const abort = Object.assign(new Error("prerender ended"), {
+      digest: "HANGING_PROMISE_REJECTION",
+    });
+    getStoreApi.mockRejectedValue(abort);
+
+    await expect(getStore("it")).rejects.toBe(abort);
+    expect(consoleError).not.toHaveBeenCalled();
+    consoleError.mockRestore();
+  });
 });

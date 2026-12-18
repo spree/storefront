@@ -1,4 +1,5 @@
 import type { CurrencyCode, LocaleCode, Product } from "@spree/sdk";
+import { unstable_rethrow } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { HomeSectionMessage } from "@/components/home/HomeSectionMessage";
 import { LazyProductCarousel } from "@/components/products/LazyProductCarousel";
@@ -46,6 +47,7 @@ export async function FeaturedProducts({
     );
     products = productsResponse.data ?? [];
   } catch (error) {
+    unstable_rethrow(error);
     console.error("Home: failed to load featured products", error);
     return (
       <HomeSectionMessage

@@ -6,6 +6,7 @@ import type {
   GiftCardRecipientParams,
 } from "@spree/sdk";
 import { updateTag } from "next/cache";
+import { unstable_rethrow } from "next/navigation";
 import {
   cacheTagSuffix,
   clearCartCookies,
@@ -47,7 +48,8 @@ async function cartBelongsToSurface(
   try {
     const channel = await getClientForSurface(surface).channel.get();
     return channel.id === cart.channel_id;
-  } catch {
+  } catch (error) {
+    unstable_rethrow(error);
     // Channel lookup failed (transient) — don't reject on an unknown.
     return true;
   }
@@ -101,7 +103,8 @@ export async function getCart(
     }
 
     return null;
-  } catch {
+  } catch (error) {
+    unstable_rethrow(error);
     // Cart not found (e.g., order was completed) — clear stale cookies.
     // Wrapped in try/catch because clearCartCookies sets cookies, which
     // is not allowed in Server Components (only in Server Actions).

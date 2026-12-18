@@ -11,6 +11,7 @@ import type {
 } from "@spree/sdk";
 import { SpreeError } from "@spree/sdk";
 import { updateTag } from "next/cache";
+import { unstable_rethrow } from "next/navigation";
 import {
   cacheTagSuffix,
   getCartId,
@@ -85,7 +86,8 @@ export async function resolveSurfaceForCartVerified(
     if (!cart || !channel) return "unverified";
     if (cart.channel_id == null) return "unverified";
     return cart.channel_id === channel.id ? "wholesale" : "dtc";
-  } catch {
+  } catch (error) {
+    unstable_rethrow(error);
     return "unverified";
   }
 }
@@ -256,6 +258,7 @@ export async function getCheckoutOrderFields(
 
     return { definitions, values, failed: false };
   } catch (error) {
+    unstable_rethrow(error);
     console.error(error);
     return { definitions: [], values: {}, failed: true };
   }

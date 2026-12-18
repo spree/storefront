@@ -1,3 +1,5 @@
+import { unstable_rethrow } from "next/navigation";
+
 /**
  * Wraps a server action in a try/catch that returns a standardized
  * { success: true, ...data } | { success: false, error: string } result.
@@ -27,6 +29,10 @@ export async function withFallback<T>(
   try {
     return await fn();
   } catch (error) {
+    // Let Next.js signals through: notFound()/redirect(), and the rejection a
+    // prerender gives request-time reads (cookies(), uncached fetch()) when it
+    // ends. Swallowing those logs a false error and renders the fallback.
+    unstable_rethrow(error);
     console.error(error);
     return fallback;
   }

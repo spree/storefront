@@ -1,5 +1,6 @@
 import type { Category, LocaleCode } from "@spree/sdk";
 import Link from "next/link";
+import { unstable_rethrow } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { HomeSectionMessage } from "@/components/home/HomeSectionMessage";
@@ -118,6 +119,7 @@ async function loadFeaturedCategories(
     );
     return [...withImages, ...withoutImages].slice(0, FEATURED_CATEGORY_LIMIT);
   } catch (error) {
+    unstable_rethrow(error);
     console.error("Home: failed to load featured categories", error);
     return null;
   }

@@ -1,7 +1,7 @@
 import type { LocaleCode, Market, Store } from "@spree/sdk";
 import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
-import { notFound, redirect } from "next/navigation";
+import { notFound, redirect, unstable_rethrow } from "next/navigation";
 import { NextIntlClientProvider } from "next-intl";
 import { Suspense } from "react";
 import "../../globals.css";
@@ -119,7 +119,10 @@ export async function CountryLocaleLayoutContent({
   const [markets, store] = await Promise.all([
     getStorefrontMarkets()
       .then((res) => res.data)
-      .catch(() => null),
+      .catch((error) => {
+        unstable_rethrow(error);
+        return null;
+      }),
     getStore(requestedLocale),
   ]);
 
