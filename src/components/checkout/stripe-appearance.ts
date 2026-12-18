@@ -1,20 +1,12 @@
 import type { Appearance, StripeElementsOptions } from "@stripe/stripe-js";
+import { CHECKOUT_COLORS } from "@/components/checkout/payment-theme";
 
 /**
  * Stripe Elements render in Stripe's own iframe, so the storefront's CSS
- * can't reach them. This mirrors the design tokens in globals.css (as hex:
- * Stripe takes no oklch) and the Input, Label and FieldError components.
- * Change both together.
+ * can't reach them. This mirrors the Input, Label and FieldError components
+ * on the shared checkout palette. Change them together.
  */
-const COLORS = {
-  foreground: "#0f0f0f", // --foreground
-  mutedForeground: "#696969", // --muted-foreground
-  border: "#e5e5e5", // --border
-  muted: "#f7f7f7", // --muted
-  background: "#ffffff", // --background
-  destructive: "#df2225", // --destructive
-  borderHover: "rgba(15, 15, 15, 0.4)", // border-foreground/40
-} as const;
+const COLORS = CHECKOUT_COLORS;
 
 /**
  * The iframe can't use the page's self-hosted Inter Tight, so Elements load

@@ -202,3 +202,89 @@ input[type="search"]::-webkit-search-cancel-button {
     --site-header-height: calc(2.25rem + 4.5rem + 1px);
   }
 }
+
+/*
+ * Adyen Drop-in renders its form in the page, so it takes the storefront's
+ * tokens through its own --adyen-sdk-* variables: square corners, light
+ * borders that darken on hover and focus, 15px light text and black buttons.
+ * Left outside any @layer: a layered rule would lose to Adyen's stylesheet
+ * whatever its specificity. The card number, expiry and security code fields
+ * are Adyen iframes, styled from ADYEN_CARD_FIELD_STYLES.
+ */
+.adyen-theme {
+  --adyen-sdk-border-radius-s: 0;
+  --adyen-sdk-border-radius-m: 0;
+  --adyen-sdk-border-radius-l: 0;
+  --adyen-sdk-color-label-primary: var(--foreground);
+  --adyen-sdk-color-label-secondary: var(--muted-foreground);
+  --adyen-sdk-color-label-tertiary: var(--muted-foreground);
+  --adyen-sdk-color-label-critical: var(--destructive);
+  --adyen-sdk-color-label-on-color: var(--primary-foreground);
+  --adyen-sdk-color-outline-primary: var(--border);
+  --adyen-sdk-color-outline-primary-hover: color-mix(in oklab, var(--foreground) 40%, transparent);
+  --adyen-sdk-color-outline-primary-active: var(--foreground);
+  --adyen-sdk-color-outline-secondary: var(--foreground);
+  --adyen-sdk-color-outline-tertiary: var(--border);
+  --adyen-sdk-color-outline-tertiary-active: var(--foreground);
+  --adyen-sdk-color-outline-critical: var(--destructive);
+  --adyen-sdk-color-background-primary: var(--background);
+  --adyen-sdk-color-background-secondary: var(--background);
+  --adyen-sdk-color-background-secondary-hover: var(--muted);
+  --adyen-sdk-color-background-inverse-primary: var(--primary);
+  --adyen-sdk-color-background-inverse-primary-hover: color-mix(in oklab, var(--primary) 85%, white);
+  --adyen-sdk-color-background-always-dark: var(--primary);
+  --adyen-sdk-color-background-always-dark-hover: color-mix(in oklab, var(--primary) 85%, white);
+  --adyen-sdk-color-background-always-dark-active: color-mix(in oklab, var(--primary) 70%, white);
+  --adyen-sdk-color-separator-primary: var(--border);
+  --adyen-sdk-focus-ring-color: var(--ring);
+  --adyen-sdk-shadow-low: none;
+  --adyen-sdk-text-body-font-size: 0.9375rem;
+  --adyen-sdk-text-subtitle-font-size: 0.9375rem;
+  --adyen-sdk-text-caption-font-size: 0.8125rem;
+  --adyen-sdk-text-body-font-weight: 300;
+  --adyen-sdk-text-caption-font-weight: 300;
+  --adyen-sdk-text-body-stronger-font-weight: 400;
+  --adyen-sdk-text-subtitle-stronger-font-weight: 400;
+  font-family: var(--font-sans);
+}
+
+/* Inputs: 48px tall like Input, the border darkening on hover and focus. */
+.adyen-theme .adyen-checkout__input {
+  height: 46px;
+  padding-left: 1rem;
+  font-weight: 300;
+}
+.adyen-theme .adyen-checkout__input-wrapper:hover {
+  border-color: color-mix(in oklab, var(--foreground) 40%, transparent);
+}
+.adyen-theme .adyen-checkout__input-wrapper:focus-within,
+.adyen-theme .adyen-checkout__input-wrapper:focus-within:hover,
+.adyen-theme .adyen-checkout__input-wrapper:active,
+.adyen-theme .adyen-checkout__input-wrapper:active:hover {
+  border-color: var(--foreground);
+  box-shadow: none;
+}
+
+/* Labels: text-sm, normal weight, like Label. */
+.adyen-theme .adyen-checkout__label__text {
+  font-size: 0.875rem;
+  font-weight: 400;
+  color: var(--foreground);
+}
+
+/* Payment methods: bordered rows; the open one gets a dark border. */
+.adyen-theme .adyen-checkout__payment-method--selected {
+  border-color: var(--foreground);
+}
+.adyen-theme .adyen-checkout__payment-method__name--selected,
+.adyen-theme .adyen-checkout__payment-method__name {
+  font-weight: 400;
+}
+
+/* Buttons: the storefront's primary button, uppercase at 48px. */
+.adyen-theme .adyen-checkout__button {
+  height: 3rem;
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
