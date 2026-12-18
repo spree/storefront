@@ -1,10 +1,11 @@
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { routeParams } from "@/i18n/route-params";
-import { getCompletedOrder } from "@/lib/data/checkout";
+import { resolveSurfaceForCart } from "@/lib/data/checkout";
+import { getOrder } from "@/lib/data/orders";
 import {
   OrderPlacedContent,
-  OrderPlacedSkeleton,
+  OrderPlacedPending,
   type ServerOrderLookup,
 } from "./OrderPlacedContent";
 
@@ -16,9 +17,18 @@ interface OrderPlacedPageProps {
   }>;
 }
 
+/**
+ * Reads the order the checkout became. Only reads: the replay of an
+ * already-completed checkout that `getCompletedOrder` can fall back to stays a
+ * browser action, so rendering this page never calls the completion endpoint.
+ */
 async function lookUpOrder(cartId: string): Promise<ServerOrderLookup> {
   try {
-    const order = await getCompletedOrder(cartId);
+    const order = await getOrder(
+      cartId,
+      undefined,
+      await resolveSurfaceForCart(cartId),
+    );
     return order ? { status: "found", order } : { status: "orderNotFound" };
   } catch {
     return { status: "failedToLoad" };
@@ -36,7 +46,7 @@ async function OrderPlacedLoader({ params }: OrderPlacedPageProps) {
 
 export default function OrderPlacedPage({ params }: OrderPlacedPageProps) {
   return (
-    <Suspense fallback={<OrderPlacedSkeleton />}>
+    <Suspense fallback={<OrderPlacedPending />}>
       <OrderPlacedLoader params={params} />
     </Suspense>
   );

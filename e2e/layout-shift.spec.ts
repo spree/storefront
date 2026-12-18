@@ -79,8 +79,16 @@ test("account pages keep their frame while each section loads", async ({
   ).toBeVisible({ timeout: 30_000 });
 
   const menu = page.getByRole("navigation", { name: "My Account" });
-  for (const section of ["Orders", "Profile", "Addresses"]) {
+  for (const [section, path] of [
+    ["Orders", "orders"],
+    ["Profile", "profile"],
+    ["Addresses", "addresses"],
+  ]) {
     await menu.getByRole("link", { name: section }).click();
+    // The previous section's heading stays until the navigation lands.
+    await expect(page).toHaveURL(new RegExp(`/account/${path}$`), {
+      timeout: 30_000,
+    });
     await expect(
       page.getByRole("main").getByRole("heading", { level: 1 }),
     ).toBeVisible({ timeout: 30_000 });

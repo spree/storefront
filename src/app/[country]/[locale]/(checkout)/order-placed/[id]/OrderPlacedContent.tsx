@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { useParams, usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { AddressBlock } from "@/components/order/AddressBlock";
@@ -18,7 +18,11 @@ import { ProductImage } from "@/components/ui/product-image";
 import { useCheckout } from "@/contexts/CheckoutContext";
 import { useFormatMoney } from "@/hooks/useFormatMoney";
 import { trackPurchase } from "@/lib/analytics/gtm";
-import { getCachedCompletedOrder } from "@/lib/utils/completed-order-cache";
+import { getCompletedOrder } from "@/lib/data/checkout";
+import {
+  getCachedCompletedOrder,
+  peekCachedCompletedOrder,
+} from "@/lib/utils/completed-order-cache";
 import { extractBasePath } from "@/lib/utils/path";
 import { lineItemAmount } from "@/lib/utils/price";
 import {
@@ -27,10 +31,15 @@ import {
   toPurchase,
 } from "@/lib/utils/purchase";
 
-/** What the server found for this checkout, before the browser looks. */
-export type ServerOrderLookup =
+type OrderLookup =
   | { status: "found"; order: CompletedPurchase }
   | { status: "orderNotFound" | "failedToLoad" };
+
+/**
+ * What the server found for this checkout before the browser looks:
+ * `pending` while its lookup is still running.
+ */
+export type ServerOrderLookup = OrderLookup | { status: "pending" };
 
 interface OrderPlacedContentProps {
   cartId: string;
@@ -40,9 +49,14 @@ interface OrderPlacedContentProps {
 /**
  * The order confirmation. The server looks the order up and renders it, so
  * the confirmation is in the first paint rather than waiting for the page's
- * JavaScript and a second round trip. Completion also leaves its answer in
- * sessionStorage; that is used when the server could not find the order, as
- * when the backend has not caught up with the checkout yet.
+ * JavaScript and a second round trip.
+ *
+ * Completion also leaves its answer in sessionStorage. While the server's
+ * lookup is pending, that copy is shown, so a slow backend does not hold back
+ * a receipt the tab already has. When the server found nothing, the copy is
+ * used, and failing that the browser asks again through `getCompletedOrder`,
+ * which can replay the completion of a checkout an older backend split. That
+ * replay stays a browser action: rendering the page only reads.
  */
 export function OrderPlacedContent({
   cartId,
@@ -55,11 +69,11 @@ export function OrderPlacedContent({
   const tc = useTranslations("common");
   const formatMoney = useFormatMoney();
 
-  const [cached, setCached] = useState<CompletedPurchase | null>(null);
-  // Settled once the browser has had its look at the cache, so a lookup the
-  // server missed shows a skeleton rather than flashing "not found" first.
-  const [cacheChecked, setCacheChecked] = useState(lookup.status === "found");
-  const result = lookup.status === "found" ? lookup.order : cached;
+  // What the browser found, for a lookup the server has not settled or missed.
+  const [browserLookup, setBrowserLookup] = useState<OrderLookup | null>(null);
+  const settled: OrderLookup | null =
+    lookup.status === "found" ? lookup : browserLookup;
+  const result = settled?.status === "found" ? settled.order : null;
 
   // The checkout layout hides its summary on this page; clear what checkout
   // left there in case the shopper returns to it.
@@ -68,13 +82,46 @@ export function OrderPlacedContent({
     setSummaryTotal(null);
   }, [setSummaryContent, setSummaryTotal]);
 
-  // Reading the completion's copy also removes it, so a second run of this
-  // effect finds nothing and must not drop the copy the first one found.
+  const usedCache = useRef(false);
   useEffect(() => {
-    const entry = getCachedCompletedOrder(cartId) as CompletedPurchase | null;
-    if (lookup.status === "found") return;
-    if (entry) setCached(entry);
-    setCacheChecked(true);
+    if (lookup.status === "found") {
+      // The server's answer stands; drop the completion's copy.
+      getCachedCompletedOrder(cartId);
+      return;
+    }
+    if (lookup.status === "pending") {
+      // Leave the copy for the settled render, which may still need it.
+      const order = peekCachedCompletedOrder(
+        cartId,
+      ) as CompletedPurchase | null;
+      if (order) setBrowserLookup({ status: "found", order });
+      return;
+    }
+
+    // Reading the copy also removes it, so a second run of this effect finds
+    // nothing and must keep what the first one found.
+    if (usedCache.current) return;
+    const cached = getCachedCompletedOrder(cartId) as CompletedPurchase | null;
+    if (cached) {
+      usedCache.current = true;
+      setBrowserLookup({ status: "found", order: cached });
+      return;
+    }
+    let cancelled = false;
+    getCompletedOrder(cartId).then(
+      (order) => {
+        if (cancelled) return;
+        setBrowserLookup(
+          order ? { status: "found", order } : { status: "orderNotFound" },
+        );
+      },
+      () => {
+        if (!cancelled) setBrowserLookup({ status: "failedToLoad" });
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
   }, [cartId, lookup.status]);
 
   const tracked = useRef<string | null>(null);
@@ -91,10 +138,10 @@ export function OrderPlacedContent({
   // One checkout, whether it produced one order or one per seller.
   const purchase = result ? toPurchase(result) : null;
 
-  if (!purchase && !cacheChecked) return <OrderPlacedSkeleton />;
+  if (!settled) return <OrderPlacedSkeleton />;
 
   const error =
-    lookup.status === "failedToLoad" ? "failedToLoad" : "orderNotFound";
+    settled.status === "failedToLoad" ? "failedToLoad" : "orderNotFound";
 
   if (!purchase) {
     return (
@@ -384,6 +431,16 @@ function DetailGroup({
       {children}
     </div>
   );
+}
+
+/**
+ * The page while the server looks the order up: the receipt completion left
+ * in this tab, when there is one, otherwise the skeleton.
+ */
+export function OrderPlacedPending() {
+  const { id } = useParams<{ id: string }>();
+
+  return <OrderPlacedContent cartId={id} lookup={{ status: "pending" }} />;
 }
 
 /** The confirmation's shape while the order is looked up. */
