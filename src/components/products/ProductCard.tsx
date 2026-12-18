@@ -130,7 +130,7 @@ export const ProductCard = memo(function ProductCard({
   const wishlistVariantId = activeVariantId ?? product.default_variant_id;
 
   return (
-    <article className="group relative min-w-0">
+    <article className="group relative isolate min-w-0">
       <div className="relative aspect-square w-full overflow-hidden bg-muted">
         {(onSale || !offer.purchasable) && (
           <div className="absolute top-3 left-3 z-10 flex flex-wrap gap-1.5">
