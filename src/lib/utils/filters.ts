@@ -50,7 +50,7 @@ export function normalizeSortKey(key: string): string {
  * Falls back to the raw key if no translator is provided.
  */
 const SORT_FALLBACK: Record<string, string> = {
-  manual: "Manual",
+  manual: "Featured",
   best_selling: "Best Selling",
   price: "Price (low-high)",
   "-price": "Price (high-low)",
