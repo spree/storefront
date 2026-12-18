@@ -819,5 +819,21 @@
     "logoAlt": "Logo {name}",
     "pageOutOfRange": "Nie ma strony {page} ze sprzedawcami.",
     "backToFirstPage": "Wróć do pierwszej strony"
+  },
+  "agentCheckout": {
+    "loading": "Otwieranie koszyka…",
+    "title": "Twój koszyk jest gotowy",
+    "startedBy": "{agent} przygotował dla Ciebie ten koszyk.",
+    "startedByAnAgent": "Asystent zakupowy przygotował dla Ciebie ten koszyk.",
+    "continue": "Przejdź do kasy",
+    "continuing": "Otwieranie kasy…",
+    "continueHelp": "Gdy przejdziesz dalej, koszyk trafi do tej przeglądarki, a link przestanie działać, więc asystent nie będzie mógł go już zmienić.",
+    "invalidLink": "Ten link już nie działa",
+    "invalidLinkDescription": "Koszyk został już otwarty z tego linku albo zamówienie zostało złożone. Poproś asystenta o nowy link lub zacznij nowy koszyk.",
+    "loadError": "Nie udało się otworzyć koszyka",
+    "loadErrorDescription": "Coś poszło nie tak po naszej stronie. Spróbuj ponownie za chwilę.",
+    "retry": "Spróbuj ponownie",
+    "genericError": "Coś poszło nie tak. Spróbuj ponownie.",
+    "backToStore": "Wróć do sklepu"
   }
 }
