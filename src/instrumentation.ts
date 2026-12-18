@@ -1,5 +1,6 @@
 import * as Sentry from "@sentry/nextjs";
 import { PRIVATE_DATA_COLLECTION } from "@/lib/sentry-data-collection";
+import { onRequestError } from "@/lib/sentry-request-error";
 
 export async function register() {
   const dsn = process.env.SENTRY_DSN;
@@ -17,4 +18,4 @@ export async function register() {
   }
 }
 
-export const onRequestError = Sentry.captureRequestError;
+export { onRequestError };
