@@ -99,7 +99,7 @@ function DesktopCarousel({
   const hasNext = currentPage < pages.length - 1;
 
   return (
-    <div className="relative hidden px-8 lg:block">
+    <div className="relative isolate hidden px-8 lg:block">
       <div className="overflow-hidden">
         <div
           className="flex transition-transform duration-500 ease-out motion-reduce:transition-none"
