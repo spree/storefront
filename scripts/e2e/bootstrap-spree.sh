@@ -185,6 +185,25 @@ end
   media.save!
 end
 puts "OK: #{product.slug} (#{product.variants.count} variants, #{product.media.count} images)"
+
+# Color is assigned but no variant has a color: the page shows a Size picker
+# and no Color.
+product = store.products.find_or_initialize_by(slug: 'e2e-size-only-tee')
+product.assign_attributes(name: 'E2E Size-Only Tee', status: 'active', description: 'A product with a color option no variant uses.')
+product.save!
+product.option_types = [color, size]
+%w[S M].each do |size_label|
+  variant = product.variants.find_or_initialize_by(sku: "E2E-SIZE-ONLY-#{size_label}")
+  variant.option_values = [sizes.fetch(size_label)]
+  variant.set_price('USD', 20)
+  variant.save!
+  stock_item = variant.stock_items.find_or_create_by!(stock_location: location)
+  stock_item.update!(backorderable: false)
+  stock_item.set_count_on_hand(100)
+end
+product.variants.reject { |variant| variant.option_values.any? }.each(&:destroy!)
+store.channels.each { |channel| product.product_publications.find_or_create_by!(channel: channel) }
+puts "OK: #{product.slug} (#{product.variants.count} variants)"
 RUBY
 
 # A basket holding goods from more than one seller completes into an order
