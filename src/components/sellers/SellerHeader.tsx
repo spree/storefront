@@ -42,7 +42,7 @@ export async function SellerHeader({
   ) : undefined;
 
   const logo = logoUrl ? (
-    <div className="relative size-14 shrink-0 overflow-hidden rounded-full border border-border bg-muted md:size-20">
+    <div className="relative size-10 shrink-0 overflow-hidden rounded-full border border-border bg-muted md:size-20">
       <SellerImage
         src={logoUrl}
         alt={t("logoAlt", { name: seller.name })}

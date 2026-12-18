@@ -127,6 +127,7 @@ export default async function SellerPage({
             baseParams={baseParams}
             fetchProducts={fetchSellerProducts}
             locale={locale as Locale}
+            compact
           />
         }
       />

@@ -255,10 +255,14 @@ export async function ListingCount({
   baseParams,
   fetchProducts,
   locale,
+  compact = false,
 }: Pick<
   ProductListingProps,
   "state" | "baseParams" | "fetchProducts" | "locale"
->): Promise<ReactElement | null> {
+> & {
+  /** Smaller on phones, to match a title that shares its line with a logo. */
+  compact?: boolean;
+}): Promise<ReactElement | null> {
   const [t, response] = await Promise.all([
     getTranslations({ locale, namespace: "products" }),
     fetchProducts({ ...buildListingParams(state, baseParams), page: 1 }).catch(
@@ -272,7 +276,12 @@ export async function ListingCount({
   const count = response.meta.count;
 
   return (
-    <p className="shrink-0 text-display text-muted-foreground tabular-nums">
+    <p
+      className={cn(
+        "shrink-0 text-muted-foreground tabular-nums",
+        compact ? "text-3xl font-light md:text-display" : "text-display",
+      )}
+    >
       <span aria-hidden="true">({count})</span>
       <span className="sr-only">{t("productCount", { count })}</span>
     </p>
@@ -350,19 +359,19 @@ export function ListingHeader({
           // With a logo the name, logo and count share one line on phones,
           // so a long name is cut off rather than pushing the count down.
           logo
-            ? "items-center gap-x-4 md:flex-wrap"
+            ? "items-center gap-x-3 md:flex-wrap md:gap-x-8"
             : "flex-wrap items-baseline",
         )}
       >
-        <div className="flex min-w-0 items-center gap-4 md:gap-6">
+        <div className="flex min-w-0 items-center gap-3 md:gap-6">
           {logo}
           <h1
             title={logo ? title : undefined}
             className={cn(
-              "min-w-0 text-display text-foreground",
+              "min-w-0 text-foreground",
               logo
-                ? "truncate md:overflow-visible md:break-words md:text-balance md:whitespace-normal"
-                : "break-words text-balance",
+                ? "truncate text-3xl font-light tracking-tight md:overflow-visible md:text-display md:break-words md:text-balance md:whitespace-normal"
+                : "text-display break-words text-balance",
             )}
           >
             {title}
