@@ -901,8 +901,6 @@
     "title": "Votre panier est prêt",
     "startedBy": "{agent} a préparé ce panier pour vous.",
     "startedByAnAgent": "Un assistant d'achat a préparé ce panier pour vous.",
-    "quantity": "Quantité : {count}",
-    "total": "Total",
     "continue": "Passer au paiement",
     "continuing": "Ouverture du paiement…",
     "continueHelp": "En continuant, le panier passe dans ce navigateur et le lien ne fonctionne plus : l'assistant ne peut plus le modifier.",

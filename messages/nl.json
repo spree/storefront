@@ -901,8 +901,6 @@
     "title": "Je winkelwagen staat klaar",
     "startedBy": "{agent} heeft deze winkelwagen voor je samengesteld.",
     "startedByAnAgent": "Een winkelassistent heeft deze winkelwagen voor je samengesteld.",
-    "quantity": "Aantal: {count}",
-    "total": "Totaal",
     "continue": "Doorgaan naar afrekenen",
     "continuing": "Afrekenen wordt geopend…",
     "continueHelp": "Als je doorgaat, gaat de winkelwagen naar deze browser en werkt de link niet meer, zodat de assistent hem niet meer kan wijzigen.",

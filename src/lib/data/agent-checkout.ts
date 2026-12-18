@@ -1,6 +1,6 @@
 "use server";
 
-import type { Cart } from "@spree/sdk";
+import { type Cart, SpreeError } from "@spree/sdk";
 import { getClient, setCartCookies } from "@/lib/spree";
 import { actionResult } from "./utils";
 
@@ -25,10 +25,7 @@ export async function getAgentCart(
       cart: await getClient().carts.get(cartId, {}, { spreeToken: token }),
     };
   } catch (error) {
-    const status =
-      error && typeof error === "object" && "status" in error
-        ? (error as { status?: number }).status
-        : undefined;
+    const status = error instanceof SpreeError ? error.status : undefined;
     return {
       found: false,
       reason: status === 404 || status === 403 ? "invalid" : "error",

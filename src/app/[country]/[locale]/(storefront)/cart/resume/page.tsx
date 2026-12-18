@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
+import { Summary } from "@/components/checkout/Summary";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,7 +17,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { ProductImage } from "@/components/ui/product-image";
 import { continueAgentCheckout, getAgentCart } from "@/lib/data/agent-checkout";
 import { extractBasePath } from "@/lib/utils/path";
 
@@ -31,6 +31,26 @@ function PageCard({ children }: { children: React.ReactNode }) {
     <div className="max-w-md mx-auto px-4 sm:px-6 lg:px-8 py-16">
       <Card>{children}</Card>
     </div>
+  );
+}
+
+function StatusCard({
+  title,
+  description,
+  children,
+}: {
+  title?: string;
+  description: string;
+  children?: React.ReactNode;
+}) {
+  return (
+    <PageCard>
+      <CardHeader className="text-center">
+        {title && <CardTitle>{title}</CardTitle>}
+        <CardDescription>{description}</CardDescription>
+      </CardHeader>
+      {children}
+    </PageCard>
   );
 }
 
@@ -82,24 +102,18 @@ export default function ResumeAgentCartPage() {
     load();
   }, [load]);
 
-  const handleContinue = async () => {
-    if (!link.id || !link.token) return;
-
+  const handleContinue = async (cartId: string, token: string) => {
     setError(null);
     setSubmitting(true);
 
-    try {
-      const result = await continueAgentCheckout(link.id, link.token);
-      if (result.success) {
-        router.replace(
-          `${basePath}/checkout/${encodeURIComponent(result.cartId)}`,
-        );
-        return;
-      }
-      setError(t("genericError"));
-    } catch {
-      setError(t("genericError"));
+    const result = await continueAgentCheckout(cartId, token).catch(() => null);
+    if (result?.success) {
+      router.replace(
+        `${basePath}/checkout/${encodeURIComponent(result.cartId)}`,
+      );
+      return;
     }
+    setError(t("genericError"));
     setSubmitting(false);
   };
 
@@ -115,41 +129,33 @@ export default function ResumeAgentCartPage() {
   );
 
   if (state.step === "loading") {
-    return (
-      <PageCard>
-        <CardHeader className="text-center">
-          <CardDescription>{t("loading")}</CardDescription>
-        </CardHeader>
-      </PageCard>
-    );
+    return <StatusCard description={t("loading")} />;
   }
 
   if (state.step === "invalid") {
     return (
-      <PageCard>
-        <CardHeader className="text-center">
-          <CardTitle>{t("invalidLink")}</CardTitle>
-          <CardDescription>{t("invalidLinkDescription")}</CardDescription>
-        </CardHeader>
+      <StatusCard
+        title={t("invalidLink")}
+        description={t("invalidLinkDescription")}
+      >
         {backToStore}
-      </PageCard>
+      </StatusCard>
     );
   }
 
   if (state.step === "error") {
     return (
-      <PageCard>
-        <CardHeader className="text-center">
-          <CardTitle>{t("loadError")}</CardTitle>
-          <CardDescription>{t("loadErrorDescription")}</CardDescription>
-        </CardHeader>
+      <StatusCard
+        title={t("loadError")}
+        description={t("loadErrorDescription")}
+      >
         <CardContent>
           <Button size="lg" className="w-full" onClick={load}>
             {t("retry")}
           </Button>
         </CardContent>
         {backToStore}
-      </PageCard>
+      </StatusCard>
     );
   }
 
@@ -167,44 +173,7 @@ export default function ResumeAgentCartPage() {
       </CardHeader>
 
       <CardContent className="space-y-4">
-        <ul className="divide-y divide-border">
-          {cart.items.map((item) => (
-            <li key={item.id} className="flex items-center gap-3 py-3">
-              <div className="relative size-12 shrink-0 overflow-hidden rounded-md bg-muted">
-                <ProductImage
-                  src={item.thumbnail_url}
-                  alt={item.name}
-                  fill
-                  sizes="48px"
-                  className="object-cover"
-                />
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium">{item.name}</p>
-                {item.options_text && (
-                  <p className="truncate text-xs text-muted-foreground">
-                    {item.options_text}
-                  </p>
-                )}
-                <p className="text-xs text-muted-foreground">
-                  {t("quantity", { count: item.quantity })}
-                </p>
-              </div>
-              {item.display_total && (
-                <span className="text-sm font-medium">
-                  {item.display_total}
-                </span>
-              )}
-            </li>
-          ))}
-        </ul>
-
-        {cart.display_total && (
-          <div className="flex justify-between text-sm font-medium">
-            <span>{t("total")}</span>
-            <span>{cart.display_total}</span>
-          </div>
-        )}
+        <Summary cart={cart} />
 
         {error && (
           <Alert variant="destructive">
@@ -217,7 +186,7 @@ export default function ResumeAgentCartPage() {
           size="lg"
           className="w-full"
           disabled={submitting}
-          onClick={handleContinue}
+          onClick={() => handleContinue(cart.id, link.token ?? "")}
         >
           {submitting ? t("continuing") : t("continue")}
         </Button>

@@ -1,3 +1,4 @@
+import { SpreeError } from "@spree/sdk";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockClient = {
@@ -44,7 +45,7 @@ describe("agent checkout links", () => {
 
   it("calls a link whose token no longer opens the cart invalid", async () => {
     mockClient.carts.get.mockRejectedValue(
-      Object.assign(new Error("not found"), { status: 404 }),
+      new SpreeError({ error: { code: "test", message: "not found" } }, 404),
     );
 
     await expect(getAgentCart(cart.id, "used-token")).resolves.toEqual({
@@ -55,7 +56,7 @@ describe("agent checkout links", () => {
 
   it("does not call a good link broken when the lookup itself fails", async () => {
     mockClient.carts.get.mockRejectedValue(
-      Object.assign(new Error("rate limited"), { status: 429 }),
+      new SpreeError({ error: { code: "test", message: "rate limited" } }, 429),
     );
 
     await expect(getAgentCart(cart.id, "link-token")).resolves.toEqual({
@@ -81,7 +82,7 @@ describe("agent checkout links", () => {
 
   it("keeps no cookie when the link was already used", async () => {
     mockClient.carts.rotateToken.mockRejectedValue(
-      Object.assign(new Error("forbidden"), { status: 403 }),
+      new SpreeError({ error: { code: "test", message: "forbidden" } }, 403),
     );
 
     const result = await continueAgentCheckout(cart.id, "used-token");
