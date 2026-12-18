@@ -25,6 +25,7 @@ import {
   type AddressSectionHandle,
 } from "@/components/checkout/AddressSection";
 import { DeliveryMethodSection } from "@/components/checkout/DeliveryMethodSection";
+import { ExpressCheckoutPlaceholder } from "@/components/checkout/ExpressCheckoutPlaceholder";
 import {
   type OrderFieldsSaveResult,
   OrderFieldsSection,
@@ -85,6 +86,7 @@ import {
   CUSTOM_FIELD_REQUIRED,
   isPaymentRequirement,
 } from "@/lib/utils/custom-fields";
+import { canOfferExpressCheckout } from "@/lib/utils/express-checkout";
 import { extractBasePath } from "@/lib/utils/path";
 import type {
   CheckoutOrderFields,
@@ -98,7 +100,7 @@ const ExpressCheckoutButton = dynamic(
     import("@/components/checkout/ExpressCheckoutButton").then((m) => ({
       default: m.ExpressCheckoutButton,
     })),
-  { ssr: false },
+  { ssr: false, loading: () => <ExpressCheckoutPlaceholder /> },
 );
 
 const NO_ORDER_FIELDS: CheckoutOrderFields = {
@@ -178,7 +180,11 @@ function CheckoutPageContentInner({
   // A step the payment form shows for the shopper, such as a 3D Secure
   // challenge, while the payment is processing.
   const [shopperAction, setShopperAction] = useState(false);
-  const [expressAvailable, setExpressAvailable] = useState(false);
+  // Unknown until Stripe reports the browser's wallets; its place is held
+  // meanwhile.
+  const [expressAvailable, setExpressAvailable] = useState<boolean | null>(
+    null,
+  );
   const [saving, setSaving] = useState(false);
   const [sectionErrors, setSectionErrors] = useState<Record<string, string[]>>(
     {},
@@ -1096,11 +1102,13 @@ function CheckoutPageContentInner({
       )}
 
       {/* Express checkout for guests */}
-      {!isAuthenticated && parseFloat(cart.total ?? "0") > 0 && (
+      {!isAuthenticated && canOfferExpressCheckout(cart) && (
         // Stays mounted while no express method is available, so it can detect
         // one; `contents` keeps the empty wrapper out of the section spacing.
-        <div className={expressAvailable ? "space-y-3" : "contents"}>
-          {expressAvailable && (
+        // Its heading and frame show from the first paint, so the form below
+        // does not move when the buttons arrive.
+        <div className={expressAvailable === false ? "contents" : "space-y-3"}>
+          {expressAvailable !== false && (
             <p className="text-center text-sm font-light text-muted-foreground">
               {t("expressCheckout")}
             </p>

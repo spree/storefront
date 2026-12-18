@@ -91,6 +91,13 @@ test("guest can complete a checkout with a Stripe test card", async ({
   }
   await page.goto(checkoutHref);
 
+  // The express buttons' place, heading included, is in the page the server
+  // sends, so the form below does not move down when Stripe draws them.
+  // Matched as rendered markup: the page also carries every UI string in its
+  // serialized messages, so the bare text would be found either way.
+  const checkoutHtml = await (await page.request.get(checkoutHref)).text();
+  expect(checkoutHtml).toContain(">Express checkout</p>");
+
   // 3. Fill contact + shipping address. The checkout is single-page with
   // auto-save: address persists on container blur (no explicit "Continue"
   // button). Email input has no <label> — its accessible name comes from
@@ -119,6 +126,13 @@ test("guest can complete a checkout with a Stripe test card", async ({
 
   // 7. Confirm the order summary rendered.
   await expect(page.getByText(/order #/i)).toBeVisible();
+
+  // The confirmation is in the page the server sends, so reloading it paints
+  // the order at once rather than after the page's code fetches it.
+  // Matched as rendered markup with the number filled in, not the
+  // "Order #{number}" template the serialized messages carry.
+  const confirmationHtml = await (await page.request.get(page.url())).text();
+  expect(confirmationHtml).toMatch(/>Order #[^<{]+</i);
 
   // 8. Reopening the checkout link of the order just placed leads back to its
   //    order-placed page, not to a checkout form for the items already bought.

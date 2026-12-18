@@ -7,8 +7,9 @@ import type {
   ProductListParams,
 } from "@spree/sdk";
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { useCallback, useRef, useState, useTransition } from "react";
 import { ProductCard } from "@/components/products/ProductCard";
+import { ProductCardSkeleton } from "@/components/products/ProductCardSkeleton";
 import { PRODUCT_GRID_CLASS_NAME } from "@/components/products/ProductGrid";
 import { Loader2 } from "@/components/ui/icons";
 
@@ -40,7 +41,12 @@ interface InfiniteProductListProps {
 /**
  * Infinite-scroll product list. Hydrates with the server-rendered first
  * page already passed in, then fetches subsequent pages via the provided
- * server action when the sentinel enters the viewport.
+ * server action as the shopper scrolls towards them.
+ *
+ * While more remain, the grid ends with placeholder cards for the next page,
+ * and the loaded products take their places. Appending the page below what is
+ * on screen instead would push the count and the site footer down under the
+ * shopper's eyes, which counts as layout shift, as scrolling is not input.
  *
  * State belongs to this component, not to the URL — infinite scroll is
  * inherently ephemeral "what you've scrolled through" state. Filter / sort
@@ -73,7 +79,6 @@ export function InfiniteProductList({
   const [knownPages, setKnownPages] = useState(totalPages);
   const [hasError, setHasError] = useState(false);
   const [isPending, startTransition] = useTransition();
-  const sentinelRef = useRef<HTMLDivElement>(null);
 
   // Pure pagination state — "are there more pages the server told us
   // about". Error state is tracked separately so a fetch failure
@@ -125,22 +130,30 @@ export function InfiniteProductList({
     });
   }, [fetchPage, listParams]);
 
-  useEffect(() => {
-    const sentinel = sentinelRef.current;
-    if (!sentinel) return;
+  const pageSize = listParams.limit ?? initialProducts.length;
+  const remaining =
+    totalCount === undefined ? pageSize : totalCount - products.length;
+  // At least one while more pages remain: the first placeholder is what
+  // triggers the next load, so a count that runs out before the pages do
+  // (the catalog grew since the first page) must not stop the list.
+  const placeholderCount =
+    hasMore && !hasError ? Math.max(1, Math.min(pageSize, remaining)) : 0;
 
+  // Watches the first placeholder, well before it scrolls into view, so the
+  // page usually lands before the shopper reaches it. It is keyed by page, so
+  // each page observes a fresh node and a placeholder still in range after a
+  // load starts the next one.
+  const observePlaceholder = (node: HTMLDivElement | null) => {
+    if (!node) return;
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries[0].isIntersecting) {
-          loadNextPage();
-        }
+        if (entries[0].isIntersecting) loadNextPage();
       },
-      { threshold: 0.1, rootMargin: "200px" },
+      { rootMargin: "1000px 0px" },
     );
-
-    observer.observe(sentinel);
+    observer.observe(node);
     return () => observer.disconnect();
-  }, [loadNextPage]);
+  };
 
   return (
     <>
@@ -160,6 +173,12 @@ export function InfiniteProductList({
             showWishlist={showWishlist}
           />
         ))}
+        {Array.from({ length: placeholderCount }, (_, index) => (
+          <ProductCardSkeleton
+            key={index === 0 ? `next-${currentPage}` : `placeholder-${index}`}
+            ref={index === 0 ? observePlaceholder : undefined}
+          />
+        ))}
       </div>
 
       <footer className="space-y-6 pt-12 pb-8">
@@ -171,10 +190,7 @@ export function InfiniteProductList({
             })}
           </p>
         )}
-        <div
-          ref={sentinelRef}
-          className="flex min-h-10 items-center justify-center"
-        >
+        <div className="flex min-h-10 items-center justify-center">
           {isPending && (
             <p
               role="status"

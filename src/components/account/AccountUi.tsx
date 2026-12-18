@@ -2,6 +2,15 @@ import type { ComponentProps, HTMLAttributes, ReactNode } from "react";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
+/**
+ * The account page's frame, shared by the page and its skeleton. It is at
+ * least a screen tall, so the footer starts below the fold whatever the
+ * section holds: swapping a skeleton for content of another height then moves
+ * nothing the shopper can see.
+ */
+export const accountShellClassName =
+  "mx-auto min-h-screen w-full max-w-7xl space-y-8 px-5 py-8 sm:py-12 md:px-8 lg:py-16";
+
 /** An underlined link inside running text, such as "Sign up". */
 export const accountInlineLinkClassName =
   "font-light text-foreground underline decoration-1 underline-offset-4 transition-colors hover:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50";

@@ -125,9 +125,13 @@ interface CheckoutLayoutProps {
 
 function CheckoutLayoutContent({ children }: CheckoutLayoutProps) {
   const { summaryContent } = useCheckout();
-  // The order-placed page clears the summary because it shows the order
-  // inline, so it gets the full width instead of the two columns.
-  const hasSummary = summaryContent !== null;
+  const pathname = usePathname();
+  // The order-placed page shows the order inline, so it gets the full width
+  // instead of the two columns. That is known from the URL, so the page
+  // renders full width from its first paint, rather than in two columns until
+  // its effect clears the summary.
+  const hasSummary =
+    summaryContent !== null && !pathname.includes("/order-placed/");
 
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">

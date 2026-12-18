@@ -1,17 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
 import { useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
+import { AccountShellLoading } from "./AccountSectionLoading";
 import { AccountShell } from "./AccountShell";
-import { AccountShellSkeleton } from "./AccountSkeletons";
-
-function SessionFallback() {
-  const t = useTranslations("common");
-
-  return <AccountShellSkeleton label={t("loading")} />;
-}
 
 interface AuthenticatedAccountShellProps {
   children: React.ReactNode;
@@ -35,7 +28,7 @@ export function AuthenticatedAccountShell({
   }, [isAuthenticated, loading, loginHref, router]);
 
   // A rejected session never renders the account.
-  if (!loading && !isAuthenticated) return <SessionFallback />;
+  if (!loading && !isAuthenticated) return <AccountShellLoading />;
 
   // While the session is checked, the page renders hidden behind the
   // skeleton rather than not at all: Next.js has to render every segment to
@@ -43,7 +36,7 @@ export function AuthenticatedAccountShell({
   // with the customer's data, so leaving it out hides nothing.
   return (
     <>
-      {loading && <SessionFallback />}
+      {loading && <AccountShellLoading />}
       <div hidden={loading}>
         <AccountShell>{children}</AccountShell>
       </div>
