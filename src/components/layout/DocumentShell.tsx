@@ -42,6 +42,20 @@ export function KlaviyoScript() {
   );
 }
 
+/**
+ * Vercel Web Analytics and Speed Insights load scripts from `/_vercel/*`,
+ * which only Vercel serves. They are on when Vercel builds or runs the
+ * storefront (it sets `VERCEL=1`) and off elsewhere, so a self-hosted
+ * storefront makes no requests that 404. `VERCEL_ANALYTICS=true` or `false`
+ * overrides that either way.
+ */
+export function vercelAnalyticsEnabled(): boolean {
+  const override = process.env.VERCEL_ANALYTICS?.trim().toLowerCase();
+  if (override === "true") return true;
+  if (override === "false") return false;
+  return process.env.VERCEL === "1";
+}
+
 const geist = Geist({
   variable: "--font-geist",
   subsets: ["latin"],
@@ -72,8 +86,12 @@ export function DocumentShell({ children, locale }: DocumentShellProps) {
         className={`${geist.variable} antialiased min-h-screen flex flex-col`}
       >
         <Suspense fallback={null}>{children}</Suspense>
-        <Analytics />
-        <SpeedInsights />
+        {vercelAnalyticsEnabled() && (
+          <>
+            <Analytics />
+            <SpeedInsights />
+          </>
+        )}
       </body>
     </html>
   );
