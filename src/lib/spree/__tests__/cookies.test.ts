@@ -12,10 +12,14 @@ vi.mock("next/headers", () => ({
 }));
 
 vi.mock("../config", () => ({
-  getConfig: () => ({}),
+  getConfig: () => ({ defaultLocale: "en", defaultCountry: "US" }),
 }));
 
-import { getLiveAccessToken } from "../cookies";
+vi.mock("../buyer-ip", () => ({
+  getBuyerIpOptions: async () => ({}),
+}));
+
+import { getCartOptions, getLiveAccessToken } from "../cookies";
 
 function jwtExpiringIn(seconds: number): string {
   const exp = Math.floor(Date.now() / 1000) + seconds;
@@ -46,5 +50,23 @@ describe("getLiveAccessToken", () => {
 
   it("returns undefined for a guest", async () => {
     await expect(getLiveAccessToken()).resolves.toBeUndefined();
+  });
+});
+
+describe("getCartOptions", () => {
+  beforeEach(() => {
+    mockCookieValues.clear();
+  });
+
+  it("asks for the shopper's language, so Spree's messages come translated", async () => {
+    mockCookieValues.set("_spree_cart_token", "cart_token");
+    mockCookieValues.set("spree_locale", "pl");
+    mockCookieValues.set("spree_country", "pl");
+
+    const options = await getCartOptions();
+
+    expect(options).toMatchObject({ spreeToken: "cart_token", locale: "pl" });
+    // The country would move the cart to another market and currency.
+    expect(options).not.toHaveProperty("country");
   });
 });
