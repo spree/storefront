@@ -33,23 +33,13 @@ export function cacheCompletedOrder(
 export function getCachedCompletedOrder(
   cartId: string,
 ): CompletedCheckout | null {
-  const order = peekCachedCompletedOrder(cartId);
-  try {
-    // Remove after reading — one-time use
-    sessionStorage.removeItem(`${STORAGE_KEY_PREFIX}${cartId}`);
-  } catch {
-    // sessionStorage unavailable — nothing to remove
-  }
-  return order;
-}
-
-/** Reads the cached completion without using it up. */
-export function peekCachedCompletedOrder(
-  cartId: string,
-): CompletedCheckout | null {
   try {
     const data = sessionStorage.getItem(`${STORAGE_KEY_PREFIX}${cartId}`);
-    return data ? (JSON.parse(data) as CompletedCheckout) : null;
+    if (!data) return null;
+
+    // Remove after reading — one-time use
+    sessionStorage.removeItem(`${STORAGE_KEY_PREFIX}${cartId}`);
+    return JSON.parse(data) as CompletedCheckout;
   } catch {
     return null;
   }

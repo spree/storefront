@@ -5,7 +5,8 @@ import { resolveSurfaceForCart } from "@/lib/data/checkout";
 import { getOrder } from "@/lib/data/orders";
 import {
   OrderPlacedContent,
-  OrderPlacedPending,
+  OrderPlacedFrame,
+  OrderPlacedSkeleton,
   type ServerOrderLookup,
 } from "./OrderPlacedContent";
 
@@ -46,8 +47,10 @@ async function OrderPlacedLoader({ params }: OrderPlacedPageProps) {
 
 export default function OrderPlacedPage({ params }: OrderPlacedPageProps) {
   return (
-    <Suspense fallback={<OrderPlacedPending />}>
-      <OrderPlacedLoader params={params} />
-    </Suspense>
+    <OrderPlacedFrame>
+      <Suspense fallback={<OrderPlacedSkeleton />}>
+        <OrderPlacedLoader params={params} />
+      </Suspense>
+    </OrderPlacedFrame>
   );
 }

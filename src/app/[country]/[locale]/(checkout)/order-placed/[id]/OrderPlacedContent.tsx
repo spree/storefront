@@ -19,10 +19,7 @@ import { useCheckout } from "@/contexts/CheckoutContext";
 import { useFormatMoney } from "@/hooks/useFormatMoney";
 import { trackPurchase } from "@/lib/analytics/gtm";
 import { getCompletedOrder } from "@/lib/data/checkout";
-import {
-  getCachedCompletedOrder,
-  peekCachedCompletedOrder,
-} from "@/lib/utils/completed-order-cache";
+import { getCachedCompletedOrder } from "@/lib/utils/completed-order-cache";
 import { extractBasePath } from "@/lib/utils/path";
 import { lineItemAmount } from "@/lib/utils/price";
 import {
@@ -31,15 +28,15 @@ import {
   toPurchase,
 } from "@/lib/utils/purchase";
 
-type OrderLookup =
+/** What the server found for this checkout, before the browser looks. */
+export type ServerOrderLookup =
   | { status: "found"; order: CompletedPurchase }
   | { status: "orderNotFound" | "failedToLoad" };
 
-/**
- * What the server found for this checkout before the browser looks:
- * `pending` while its lookup is still running.
- */
-export type ServerOrderLookup = OrderLookup | { status: "pending" };
+// Orders already reported in this tab. Module-wide, so the receipt shown from
+// the tab's copy and the one the server then renders report a purchase once,
+// even where trackPurchase cannot persist its own guard.
+const trackedOrders = new Set<string>();
 
 interface OrderPlacedContentProps {
   cartId: string;
@@ -51,12 +48,12 @@ interface OrderPlacedContentProps {
  * the confirmation is in the first paint rather than waiting for the page's
  * JavaScript and a second round trip.
  *
- * Completion also leaves its answer in sessionStorage. While the server's
- * lookup is pending, that copy is shown, so a slow backend does not hold back
- * a receipt the tab already has. When the server found nothing, the copy is
- * used, and failing that the browser asks again through `getCompletedOrder`,
- * which can replay the completion of a checkout an older backend split. That
- * replay stays a browser action: rendering the page only reads.
+ * Completion also leaves its answer in sessionStorage, which
+ * `OrderPlacedFrame` shows without waiting for the server. When the server
+ * found nothing, the copy is used, and failing that the browser asks again
+ * through `getCompletedOrder`, which can replay the completion of a checkout
+ * an older backend split. That replay stays a browser action: rendering the
+ * page only reads.
  */
 export function OrderPlacedContent({
   cartId,
@@ -70,8 +67,10 @@ export function OrderPlacedContent({
   const formatMoney = useFormatMoney();
 
   // What the browser found, for a lookup the server has not settled or missed.
-  const [browserLookup, setBrowserLookup] = useState<OrderLookup | null>(null);
-  const settled: OrderLookup | null =
+  const [browserLookup, setBrowserLookup] = useState<ServerOrderLookup | null>(
+    null,
+  );
+  const settled: ServerOrderLookup | null =
     lookup.status === "found" ? lookup : browserLookup;
   const result = settled?.status === "found" ? settled.order : null;
 
@@ -87,14 +86,6 @@ export function OrderPlacedContent({
     if (lookup.status === "found") {
       // The server's answer stands; drop the completion's copy.
       getCachedCompletedOrder(cartId);
-      return;
-    }
-    if (lookup.status === "pending") {
-      // Leave the copy for the settled render, which may still need it.
-      const order = peekCachedCompletedOrder(
-        cartId,
-      ) as CompletedPurchase | null;
-      if (order) setBrowserLookup({ status: "found", order });
       return;
     }
 
@@ -124,10 +115,9 @@ export function OrderPlacedContent({
     };
   }, [cartId, lookup.status]);
 
-  const tracked = useRef<string | null>(null);
   useEffect(() => {
-    if (!result || tracked.current === result.number) return;
-    tracked.current = result.number;
+    if (!result || trackedOrders.has(result.number)) return;
+    trackedOrders.add(result.number);
     try {
       trackPurchase(result);
     } catch {
@@ -434,13 +424,28 @@ function DetailGroup({
 }
 
 /**
- * The page while the server looks the order up: the receipt completion left
- * in this tab, when there is one, otherwise the skeleton.
+ * Wraps the server's lookup, outside its Suspense boundary: a boundary still
+ * waiting on the server is not hydrated, so nothing inside it could read the
+ * tab. When completion left its answer in this tab, that receipt shows at
+ * once, and the copy is removed as it is read.
  */
-export function OrderPlacedPending() {
+export function OrderPlacedFrame({ children }: { children: ReactNode }) {
   const { id } = useParams<{ id: string }>();
+  const [cached, setCached] = useState<CompletedPurchase | null>(null);
 
-  return <OrderPlacedContent cartId={id} lookup={{ status: "pending" }} />;
+  useEffect(() => {
+    // A second run finds the copy gone and keeps what the first one read.
+    const entry = getCachedCompletedOrder(id) as CompletedPurchase | null;
+    if (entry) setCached(entry);
+  }, [id]);
+
+  if (!cached) return children;
+  return (
+    <OrderPlacedContent
+      cartId={id}
+      lookup={{ status: "found", order: cached }}
+    />
+  );
 }
 
 /** The confirmation's shape while the order is looked up. */
