@@ -23,6 +23,9 @@ describe("resolveAccountRedirect", () => {
   it.each([
     "https://example.com/us/en/account/orders",
     "//example.com/us/en/account/orders",
+    "/.//example.com/us/en/account",
+    "/..//example.com/us/en/account",
+    "/%2e%2e//example.com/us/en/account",
     "/\\example.com/us/en/account/orders",
     "/us/en/account%2forders",
     "/fr/fr/account/orders",
