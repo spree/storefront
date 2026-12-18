@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { AccountShell } from "@/components/account/AccountShell";
+import { AuthShellSkeleton } from "@/components/account/AccountSkeletons";
 import {
   AccountField,
   AccountSectionHeader,
@@ -37,6 +38,7 @@ export default function AccountPage() {
   const searchParams = useSearchParams();
   const basePath = extractBasePath(pathname);
   const t = useTranslations("account");
+  const tc = useTranslations("common");
   const { login, isAuthenticated, loading: authLoading } = useAuth();
 
   // Get redirect URL from query params (e.g., from checkout)
@@ -69,15 +71,7 @@ export default function AccountPage() {
 
   // Show loading state while auth is initializing
   if (authLoading) {
-    return (
-      <section className="mx-auto flex min-h-160 w-full max-w-304 items-center justify-center px-4 py-8 sm:px-6 sm:py-12">
-        <div className="w-full max-w-160 animate-pulse space-y-4 border border-border bg-background p-6 motion-reduce:animate-none sm:p-8 lg:p-10">
-          <div className="mx-auto h-8 w-1/2 bg-muted" />
-          <div className="mx-auto h-4 w-3/4 bg-muted" />
-          <div className="h-48 bg-muted" />
-        </div>
-      </section>
-    );
+    return <AuthShellSkeleton label={tc("loading")} />;
   }
 
   // Show login form if not authenticated
