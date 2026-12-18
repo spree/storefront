@@ -1,6 +1,7 @@
 import type { CountryCode, LocaleCode } from "@spree/sdk";
 import { type Client, createClient, SpreeError } from "@spree/sdk";
 import { getConfig, isMarketplaceEnabled } from "./config";
+import { decodeJwtUserId } from "./jwt";
 import { isUnsafePathSegment } from "./path-segment";
 
 /**
@@ -9,6 +10,50 @@ import { isUnsafePathSegment } from "./path-segment";
  * usual.
  */
 const LOOKUP_TIMEOUT_MS = 1500;
+
+/**
+ * How long an answer is reused. The proxy asks on every page load, before
+ * the page is sent, so without this each visit waits for a Store API round
+ * trip even when the page itself comes from the CDN. A record that exists
+ * is trusted for a few minutes: if it goes away meanwhile, its page still
+ * calls `notFound()`, only with a 200 status. A missing record is
+ * re-checked sooner, so a newly published one is not answered with a 404
+ * for long.
+ */
+const FOUND_TTL_MS = 5 * 60 * 1000;
+const MISSING_TTL_MS = 60 * 1000;
+
+/** Most answers kept per server instance; the oldest are dropped first. */
+const MAX_CACHED_ANSWERS = 1000;
+
+const answers = new Map<string, { missing: boolean; expiresAt: number }>();
+
+function cachedAnswer(key: string): boolean | undefined {
+  const entry = answers.get(key);
+  if (!entry) return undefined;
+  if (entry.expiresAt <= Date.now()) {
+    answers.delete(key);
+    return undefined;
+  }
+  return entry.missing;
+}
+
+function rememberAnswer(key: string, missing: boolean): void {
+  answers.delete(key);
+  if (answers.size >= MAX_CACHED_ANSWERS) {
+    const oldest = answers.keys().next().value;
+    if (oldest !== undefined) answers.delete(oldest);
+  }
+  answers.set(key, {
+    missing,
+    expiresAt: Date.now() + (missing ? MISSING_TTL_MS : FOUND_TTL_MS),
+  });
+}
+
+/** Forget every cached answer. For tests. */
+export function clearMissingResourceCache(): void {
+  answers.clear();
+}
 
 let lookupClient: Client | null = null;
 
@@ -45,10 +90,35 @@ interface LookupOptions {
   token?: string;
 }
 
-type ResourceLookup = (options: LookupOptions) => Promise<unknown>;
+interface ResourceLookup {
+  request: (options: LookupOptions) => Promise<unknown>;
+  /** Whether the answer depends on the signed-in customer (their catalogs). */
+  perCustomer: boolean;
+}
 
 function localeOnly({ country, locale }: LookupOptions): LookupOptions {
   return { country, locale };
+}
+
+/** A lookup its page makes as a guest, so one answer serves everyone. */
+function asGuest(request: ResourceLookup["request"]): ResourceLookup {
+  return { request, perCustomer: false };
+}
+
+/**
+ * The cache key of an answer: the path in one country and language, and for
+ * a lookup made as the customer, whose answer it is. `null` when the answer
+ * can't be attributed to one customer, so it is not reused.
+ */
+function answerKey(
+  path: string,
+  lookup: ResourceLookup,
+  { country, locale, token }: LookupOptions,
+): string | null {
+  const base = `${country}|${locale}|${path}`;
+  if (!lookup.perCustomer || !token) return `guest|${base}`;
+  const userId = decodeJwtUserId(token);
+  return userId ? `customer:${userId}|${base}` : null;
 }
 
 /**
@@ -79,36 +149,43 @@ function resourceLookup(path: string): ResourceLookup | null {
   if (section === "products" && rest.length === 1) {
     // Looked up as the customer, like the product page, so a product visible
     // only in their catalog is not answered with the guest 404.
-    return (options) =>
-      getLookupClient().products.get(rest[0], { fields: ["id"] }, options);
+    return {
+      request: (options) =>
+        getLookupClient().products.get(rest[0], { fields: ["id"] }, options),
+      perCustomer: true,
+    };
   }
   if (section === "c" && rest.length > 0) {
-    return (options) =>
+    return asGuest((options) =>
       getLookupClient().categories.get(
         rest.join("/"),
         { fields: ["id"] },
         localeOnly(options),
-      );
+      ),
+    );
   }
   if (section === "collections" && rest.length === 1) {
-    return (options) =>
+    return asGuest((options) =>
       getLookupClient().collections.get(
         rest[0],
         { fields: ["id"] },
         localeOnly(options),
-      );
+      ),
+    );
   }
   if (section === "policies" && rest.length === 1) {
-    return (options) =>
-      getLookupClient().policies.get(rest[0], localeOnly(options));
+    return asGuest((options) =>
+      getLookupClient().policies.get(rest[0], localeOnly(options)),
+    );
   }
   if (section === "sellers" && rest.length === 1) {
-    return (options) =>
+    return asGuest((options) =>
       getLookupClient().sellers.get(
         rest[0],
         { fields: ["id"] },
         localeOnly(options),
-      );
+      ),
+    );
   }
   return null;
 }
@@ -135,10 +212,19 @@ export async function isMissingStorefrontResource(
   const lookup = resourceLookup(path);
   if (!lookup) return false;
 
+  const key = answerKey(path, lookup, options);
+  const cached = key ? cachedAnswer(key) : undefined;
+  if (cached !== undefined) return cached;
+
   try {
-    await lookup(options);
+    await lookup.request(options);
+    if (key) rememberAnswer(key, false);
     return false;
   } catch (error) {
-    return error instanceof SpreeError && error.status === 404;
+    // Only a definite answer is kept: after a timeout or an outage the next
+    // visit asks again.
+    const missing = error instanceof SpreeError && error.status === 404;
+    if (missing && key) rememberAnswer(key, true);
+    return missing;
   }
 }

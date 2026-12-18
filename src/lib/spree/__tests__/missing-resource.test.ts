@@ -40,7 +40,10 @@ createClient.mockReturnValue({
   sellers: { get: getSeller },
 });
 
-import { isMissingStorefrontResource } from "@/lib/spree/missing-resource";
+import {
+  clearMissingResourceCache,
+  isMissingStorefrontResource,
+} from "@/lib/spree/missing-resource";
 
 const options = { country: "DE", locale: "de" } as const;
 
@@ -53,6 +56,8 @@ function apiError(status: number): SpreeError {
 
 describe("isMissingStorefrontResource", () => {
   beforeEach(() => {
+    clearMissingResourceCache();
+    vi.useRealTimers();
     getProduct.mockReset();
     getCategory.mockReset();
     getPolicy.mockReset();
@@ -273,5 +278,78 @@ describe("isMissingStorefrontResource", () => {
       { fields: ["id"] },
       options,
     );
+  });
+
+  it("reuses an answer instead of asking the Store API on every visit", async () => {
+    await isMissingStorefrontResource("/products/tee", options);
+    await isMissingStorefrontResource("/products/tee", options);
+    expect(getProduct).toHaveBeenCalledTimes(1);
+
+    getCategory.mockRejectedValue(apiError(404));
+    await isMissingStorefrontResource("/c/gone", options);
+    await expect(isMissingStorefrontResource("/c/gone", options)).resolves.toBe(
+      true,
+    );
+    expect(getCategory).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps answers apart by country and language", async () => {
+    await isMissingStorefrontResource("/products/tee", options);
+    await isMissingStorefrontResource("/products/tee", {
+      country: "US",
+      locale: "en",
+    });
+    expect(getProduct).toHaveBeenCalledTimes(2);
+  });
+
+  it("asks again once an answer is old, and sooner for a missing record", async () => {
+    vi.useFakeTimers();
+    await isMissingStorefrontResource("/products/tee", options);
+    getCategory.mockRejectedValue(apiError(404));
+    await isMissingStorefrontResource("/c/new", options);
+
+    vi.advanceTimersByTime(61 * 1000);
+    await isMissingStorefrontResource("/products/tee", options);
+    await isMissingStorefrontResource("/c/new", options);
+    expect(getProduct).toHaveBeenCalledTimes(1);
+    expect(getCategory).toHaveBeenCalledTimes(2);
+
+    vi.advanceTimersByTime(5 * 60 * 1000);
+    await isMissingStorefrontResource("/products/tee", options);
+    expect(getProduct).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not keep an answer the Store API failed to give", async () => {
+    getPolicy.mockRejectedValueOnce(apiError(503));
+    await isMissingStorefrontResource("/policies/returns", options);
+    await isMissingStorefrontResource("/policies/returns", options);
+    expect(getPolicy).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps a customer's product answer to that customer", async () => {
+    const jwtFor = (userId: string) =>
+      `h.${btoa(JSON.stringify({ user_id: userId }))}.s`;
+    const alice = { ...options, token: jwtFor("1") };
+    const bob = { ...options, token: jwtFor("2") };
+
+    await isMissingStorefrontResource("/products/catalog-only", alice);
+    getProduct.mockRejectedValue(apiError(404));
+    await expect(
+      isMissingStorefrontResource("/products/catalog-only", bob),
+    ).resolves.toBe(true);
+    await expect(
+      isMissingStorefrontResource("/products/catalog-only", options),
+    ).resolves.toBe(true);
+    await expect(
+      isMissingStorefrontResource("/products/catalog-only", alice),
+    ).resolves.toBe(false);
+    expect(getProduct).toHaveBeenCalledTimes(3);
+  });
+
+  it("does not reuse a product answer for a token without a customer id", async () => {
+    const asCustomer = { ...options, token: "customer-jwt" };
+    await isMissingStorefrontResource("/products/tee", asCustomer);
+    await isMissingStorefrontResource("/products/tee", asCustomer);
+    expect(getProduct).toHaveBeenCalledTimes(2);
   });
 });
