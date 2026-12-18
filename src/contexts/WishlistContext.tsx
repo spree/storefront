@@ -88,11 +88,17 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
       return;
     }
     let cancelled = false;
-    getWishlistEntries().then((loaded) => {
-      if (cancelled) return;
-      setEntries(loaded);
-      setLoadedFor(userId);
-    });
+    // A failed read leaves the wishlist unloaded rather than empty, so the
+    // wishlist page keeps the items it rendered instead of reading "empty".
+    getWishlistEntries()
+      .then((loaded) => {
+        if (cancelled || loaded === null) return;
+        setEntries(loaded);
+        setLoadedFor(userId);
+      })
+      .catch((error: unknown) => {
+        console.error("Failed to load the wishlist", error);
+      });
     return () => {
       cancelled = true;
     };

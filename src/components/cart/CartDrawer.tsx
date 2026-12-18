@@ -102,6 +102,16 @@ export function CartDrawer() {
         overlayClassName="bg-black/45"
         showCloseButton={false}
         aria-describedby={undefined}
+        // Radix hears Escape on the document before the quantity field does,
+        // so an Escape that cancels a typed quantity must not close the cart.
+        onEscapeKeyDown={(event) => {
+          if (
+            event.target instanceof Element &&
+            event.target.closest("[data-quantity-editing]")
+          ) {
+            event.preventDefault();
+          }
+        }}
       >
         <SheetHeader className="relative block shrink-0 gap-0 border-b-0 p-0">
           <div className="flex min-h-16 items-center gap-3 border-b border-border px-4 sm:min-h-20 sm:gap-3.5 sm:px-5 max-lg:landscape:min-h-12 max-lg:landscape:gap-2 max-lg:landscape:px-3">

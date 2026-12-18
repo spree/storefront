@@ -35,18 +35,29 @@ function toEntry(item: WishlistItem): WishlistEntry {
 
 /**
  * The customer's default wishlist: the one marked `is_default`, else the first
- * they have, else a new private one. Wishlists belong to a signed-in customer,
- * so every call carries the JWT in `options`.
+ * they have, else null. Wishlists belong to a signed-in customer, so every
+ * call carries the JWT in `options`.
+ */
+async function findDefaultWishlist(
+  options: RequestOptions,
+): Promise<Wishlist | null> {
+  const { data } = await getClient().wishlists.list({ limit: 25 }, options);
+  return data.find((wishlist) => wishlist.is_default) ?? data[0] ?? null;
+}
+
+/**
+ * The customer's default wishlist, creating a private one when they have
+ * none. Only a save creates one: reads run side by side (the header count,
+ * the wishlist page), and each creating its own would leave the customer
+ * with several wishlists whose items the pages no longer agree on.
  */
 async function findOrCreateDefaultWishlist(
   options: RequestOptions,
 ): Promise<Wishlist> {
-  const client = getClient();
-  const { data } = await client.wishlists.list({ limit: 25 }, options);
-  const existing = data.find((wishlist) => wishlist.is_default) ?? data[0];
+  const existing = await findDefaultWishlist(options);
   if (existing) return existing;
 
-  return client.wishlists.create(
+  return getClient().wishlists.create(
     { name: DEFAULT_WISHLIST_NAME, is_default: true, is_private: true },
     options,
   );
@@ -62,7 +73,8 @@ async function hasSession(): Promise<boolean> {
 
 /**
  * The signed-in customer's default wishlist with each item's product, priced
- * for the current market. A guest, or a session that has run out, gets null.
+ * for the current market. A guest, a session that has run out, or a customer
+ * who has saved nothing yet gets null.
  */
 export async function getDefaultWishlist(): Promise<Wishlist | null> {
   if (!(await hasSession())) return null;
@@ -70,7 +82,8 @@ export async function getDefaultWishlist(): Promise<Wishlist | null> {
   try {
     const localeOptions = await getLocaleOptions();
     return await withAuthRefresh(async (options) => {
-      const wishlist = await findOrCreateDefaultWishlist(options);
+      const wishlist = await findDefaultWishlist(options);
+      if (!wishlist) return null;
       return getClient().wishlists.get(
         wishlist.id,
         { expand: ["items.product"] },
@@ -85,14 +98,16 @@ export async function getDefaultWishlist(): Promise<Wishlist | null> {
 
 /**
  * The saved items alone, for the header count and the hearts. A guest gets an
- * empty list.
+ * empty list; null means the Store API could not be read, so the caller
+ * knows nothing rather than "nothing is saved".
  */
-export async function getWishlistEntries(): Promise<WishlistEntry[]> {
+export async function getWishlistEntries(): Promise<WishlistEntry[] | null> {
   if (!(await hasSession())) return [];
 
   try {
     return await withAuthRefresh(async (options) => {
-      const wishlist = await findOrCreateDefaultWishlist(options);
+      const wishlist = await findDefaultWishlist(options);
+      if (!wishlist) return [];
       const { items = [] } = await getClient().wishlists.get(
         wishlist.id,
         { expand: ["items"] },
@@ -101,8 +116,9 @@ export async function getWishlistEntries(): Promise<WishlistEntry[]> {
       return items.map(toEntry);
     });
   } catch (error) {
-    if (!isAuthError(error)) console.error(error);
-    return [];
+    if (isAuthError(error)) return [];
+    console.error(error);
+    return null;
   }
 }
 
@@ -126,7 +142,8 @@ export async function addToWishlist(variantId: string) {
 export async function removeFromWishlist(itemId: string) {
   return actionResult(async () => {
     await withAuthRefresh(async (options) => {
-      const wishlist = await findOrCreateDefaultWishlist(options);
+      const wishlist = await findDefaultWishlist(options);
+      if (!wishlist) return;
       await getClient().wishlists.items.delete(wishlist.id, itemId, options);
     });
     updateTag(WISHLIST_TAG);

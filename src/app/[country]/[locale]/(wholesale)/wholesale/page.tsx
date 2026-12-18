@@ -61,6 +61,7 @@ export default async function WholesaleProductsPage({
             listName="Wholesale Catalog"
             fetchProducts={getWholesaleProducts}
             fetchFilters={getWholesaleProductFilters}
+            showWishlist={false}
             emptyMessage={
               query ? t("plp.noMatchingProducts", { query }) : t("plp.empty")
             }

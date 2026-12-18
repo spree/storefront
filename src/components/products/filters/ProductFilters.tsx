@@ -32,8 +32,10 @@ interface ToolbarFilter {
   badgeCount: number;
 }
 
+// Sticks just below the sticky site header, whose height the layout keeps in
+// --site-header-height; any less and the header covers the filter buttons.
 const TOOLBAR_CLASS_NAME =
-  "sticky top-16 z-20 -mx-5 flex flex-col bg-background px-5 py-4 md:-mx-8 md:px-8 xl:top-12 max-xl:landscape:static";
+  "sticky top-(--site-header-height) z-20 -mx-5 flex flex-col bg-background px-5 py-4 md:-mx-8 md:px-8 max-xl:landscape:static";
 
 /**
  * The listing toolbar: a button per filter (each opens the filter drawer at

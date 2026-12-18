@@ -64,6 +64,15 @@ describe("WishlistContext", () => {
     expect(result.current.isSaved("prod_2", "variant_3")).toBe(false);
   });
 
+  it("stays unloaded when the wishlist cannot be read", async () => {
+    mocks.getWishlistEntries.mockResolvedValue(null);
+    const { result } = renderHook(() => useWishlist(), { wrapper });
+
+    await waitFor(() => expect(mocks.getWishlistEntries).toHaveBeenCalled());
+    expect(result.current.loading).toBe(true);
+    expect(result.current.count).toBe(0);
+  });
+
   it("knows nothing for a guest and asks nothing of the server", async () => {
     mocks.auth.user = null;
     const { result } = renderHook(() => useWishlist(), { wrapper });

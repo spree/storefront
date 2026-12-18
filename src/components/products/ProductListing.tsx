@@ -58,6 +58,11 @@ interface ProductListingProps {
   emptyMessage?: string;
   /** When set, the first page of products is described as a JSON-LD ItemList. */
   storeUrl?: string;
+  /**
+   * Whether cards carry the wishlist heart. The wishlist belongs to the
+   * storefront channel, so the wholesale portal turns it off.
+   */
+  showWishlist?: boolean;
 }
 
 /**
@@ -104,6 +109,7 @@ async function ProductListingInner({
   fetchFilters,
   emptyMessage,
   storeUrl,
+  showWishlist = true,
 }: ProductListingProps): Promise<ReactElement> {
   const t = await getTranslations({ locale, namespace: "products" });
 
@@ -186,6 +192,7 @@ async function ProductListingInner({
               listId={listId}
               listName={listName}
               currency={currency}
+              showWishlist={showWishlist}
             />
             <ListingAnalytics
               products={products}

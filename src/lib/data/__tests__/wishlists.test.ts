@@ -81,22 +81,39 @@ describe("wishlists", () => {
     expect(mockClient.wishlists.create).not.toHaveBeenCalled();
   });
 
-  it("creates a default wishlist for a customer who has none", async () => {
+  it("creates nothing when a customer with no wishlist only reads it", async () => {
+    mockClient.wishlists.list.mockResolvedValue({ data: [] });
+
+    await expect(getDefaultWishlist()).resolves.toBeNull();
+    await expect(getWishlistEntries()).resolves.toEqual([]);
+
+    expect(mockClient.wishlists.create).not.toHaveBeenCalled();
+    expect(mockClient.wishlists.get).not.toHaveBeenCalled();
+  });
+
+  it("creates a default wishlist on the first save", async () => {
     mockClient.wishlists.list.mockResolvedValue({ data: [] });
     mockClient.wishlists.create.mockResolvedValue({ id: "wl_new" });
-    mockClient.wishlists.get.mockResolvedValue({ id: "wl_new", items: [] });
+    mockClient.wishlists.items.create.mockResolvedValue(item);
 
-    await getDefaultWishlist();
+    await addToWishlist("variant_1");
 
     expect(mockClient.wishlists.create).toHaveBeenCalledWith(
       { name: "Wishlist", is_default: true, is_private: true },
       auth,
     );
-    expect(mockClient.wishlists.get).toHaveBeenCalledWith(
+    expect(mockClient.wishlists.items.create).toHaveBeenCalledWith(
       "wl_new",
-      expect.anything(),
-      expect.anything(),
+      { variant_id: "variant_1", quantity: 1 },
+      auth,
     );
+  });
+
+  it("tells a failed read apart from an empty wishlist", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    mockClient.wishlists.list.mockRejectedValue(new Error("Bad gateway"));
+
+    await expect(getWishlistEntries()).resolves.toBeNull();
   });
 
   it("asks nothing of the Store API for a guest", async () => {

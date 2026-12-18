@@ -44,6 +44,11 @@ interface ProductDetailsProps {
   breadcrumbs?: ReactNode;
   /** Products from the same category, rendered below the details. */
   relatedProducts?: ReactNode;
+  /**
+   * Whether the wishlist heart shows. The wishlist belongs to the storefront
+   * channel, so the wholesale portal turns it off.
+   */
+  showWishlist?: boolean;
 }
 
 export function ProductDetails({
@@ -53,6 +58,7 @@ export function ProductDetails({
   initialVariantId,
   breadcrumbs,
   relatedProducts,
+  showWishlist = true,
 }: ProductDetailsProps) {
   const { addItem } = useCart();
   const { currency } = useStore();
@@ -201,7 +207,7 @@ export function ProductDetails({
             <h1 className="min-w-0 text-display text-foreground wrap-anywhere">
               {product.name}
             </h1>
-            {wishlistVariantId && (
+            {showWishlist && wishlistVariantId && (
               <WishlistButton
                 productId={product.id}
                 variantId={wishlistVariantId}

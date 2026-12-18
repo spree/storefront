@@ -71,7 +71,11 @@ async function WholesaleProductContent({
           {t("pdp.tradePriceHint", { min: WHOLESALE_MIN_QUANTITY })}
         </p>
       </div>
-      <ProductDetails product={product} basePath={basePath} />
+      <ProductDetails
+        product={product}
+        basePath={basePath}
+        showWishlist={false}
+      />
     </>
   );
 }

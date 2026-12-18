@@ -74,6 +74,9 @@ export function CartQuantitySelector({
         )}
         value={draft ?? String(quantity)}
         disabled={disabled}
+        // Marks an edit in progress: the cart drawer's dialog hears Escape
+        // before this input does, and keeps itself open while this is set.
+        data-quantity-editing={draft !== null ? "" : undefined}
         onChange={(event) => setDraft(event.target.value.replace(/\D/g, ""))}
         onFocus={(event) => event.target.select()}
         onBlur={commitDraft}

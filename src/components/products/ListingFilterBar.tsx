@@ -46,7 +46,9 @@ export function ListingFilterBar({
   );
 
   return (
-    <div aria-busy={isPending}>
+    // `contents`: a box of its own would be only as tall as the bar, and a
+    // sticky bar can't leave its parent, so it would scroll away.
+    <div aria-busy={isPending} className="contents">
       <FilterBar
         filtersData={filtersData}
         filtersLoading={false}

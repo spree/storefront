@@ -198,3 +198,23 @@ test.describe("region and language", () => {
     await expect(dropdown).toBeHidden();
   });
 });
+
+test("the listing's filter bar sticks below the header, not under it", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`${BASE_PATH}/products`);
+  const toolbar = page.locator("[data-product-listing-toolbar]");
+  await expect(toolbar).toBeVisible({ timeout: 30_000 });
+
+  await page.mouse.wheel(0, 1500);
+  await expect
+    .poll(async () => (await toolbar.boundingBox())?.y ?? -1)
+    .toBeLessThan(400);
+
+  const header = await page.locator("header").first().boundingBox();
+  const bar = await toolbar.boundingBox();
+  expect(bar?.y ?? 0).toBeGreaterThanOrEqual(
+    Math.floor((header?.y ?? 0) + (header?.height ?? 0)),
+  );
+});
