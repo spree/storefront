@@ -1,12 +1,13 @@
 "use client";
 
 import type { Address, Country, State } from "@spree/sdk";
-import { MapPin } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useCallback, useMemo, useState } from "react";
 import { AddressFormFields } from "@/components/checkout/AddressFormFields";
+import { MapPin } from "@/components/ui/icons";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import type { User } from "@/contexts/AuthContext";
+import { cn } from "@/lib/utils";
 import { type AddressFormData, isSameAddress } from "@/lib/utils/address";
 
 /**
@@ -108,6 +109,7 @@ export function AddressSelector({
 }: AddressSelectorProps) {
   const t = useTranslations("address");
   const tc = useTranslations("common");
+  const tco = useTranslations("checkout");
 
   const visibleGroups = useMemo(
     () => groups.filter((group) => group.addresses.length > 0),
@@ -175,144 +177,150 @@ export function AddressSelector({
   const showForm = selectedAddressId === "new" || savedAddresses.length === 0;
 
   return (
-    <div onBlur={handleContainerBlur}>
-      {/* Saved addresses — bordered container matching Shipping/Payment style */}
+    <div onBlur={handleContainerBlur} className="space-y-4">
+      {/* Saved addresses */}
       {savedAddresses.length > 0 && (
-        <RadioGroup
-          value={selectedAddressId}
-          onValueChange={handleSelectAddress}
-          className="rounded-sm border overflow-hidden gap-0"
-        >
-          {visibleGroups.map((group, groupIndex) => {
-            // Labelled only when there is a second book to tell it from.
-            const showHeading = !!group.heading && visibleGroups.length > 1;
+        <div className="space-y-3">
+          <div className="flex items-center gap-2 text-[0.8125rem] leading-4 font-normal text-muted-foreground uppercase">
+            <MapPin aria-hidden="true" className="h-3.5 w-3.5" />
+            {tco("savedAddresses")}
+          </div>
+          <RadioGroup
+            value={selectedAddressId}
+            onValueChange={handleSelectAddress}
+            className="gap-0 overflow-hidden rounded-none border border-border"
+          >
+            {visibleGroups.map((group, groupIndex) => {
+              // Labelled only when there is a second book to tell it from.
+              const showHeading = !!group.heading && visibleGroups.length > 1;
 
-            return (
-              <div key={group.key}>
-                {showHeading && (
-                  <p
-                    className={`px-4 py-2 bg-gray-50 text-xs font-medium uppercase tracking-wide text-gray-500 ${
-                      groupIndex > 0 ? "border-t" : ""
-                    }`}
-                  >
-                    {group.heading}
-                  </p>
-                )}
-                {group.addresses.map((address, index) => {
-                  // A company's own sites all carry its name, which the heading
-                  // above already says — so printing it on every row repeats it.
-                  // Kept when it differs from the heading, or when there is no
-                  // heading to have said it.
-                  const company =
-                    showHeading && address.company === group.heading
-                      ? null
-                      : address.company;
-
-                  return (
-                    <label
-                      key={address.id}
-                      className={`flex items-start gap-3 px-4 py-3.5 cursor-pointer transition-colors ${
-                        selectedAddressId === address.id
-                          ? "bg-blue-50"
-                          : "bg-white hover:bg-gray-50"
-                      } ${groupIndex > 0 || index > 0 ? "border-t" : ""}`}
+              return (
+                <div key={group.key}>
+                  {showHeading && (
+                    <p
+                      className={cn(
+                        "bg-muted px-4 py-2 text-[0.8125rem] leading-4 font-normal text-muted-foreground uppercase",
+                        groupIndex > 0 && "border-t border-border",
+                      )}
                     >
-                      <RadioGroupItem
-                        value={address.id}
-                        className="mt-0.5 shrink-0"
-                      />
-                      <div className="flex-1 min-w-0">
-                        {/* What the site is called in the book it came from —
-                        "Dock B", "Home". A company address names no person
-                        and carries the company's name, which is already the
-                        heading above, so without this two warehouses differ
-                        only by their street. */}
-                        {address.label && (
-                          <p className="text-sm font-medium text-gray-900">
-                            {address.label}
-                          </p>
+                      {group.heading}
+                    </p>
+                  )}
+                  {group.addresses.map((address, index) => {
+                    // A company's own sites all carry its name, which the heading
+                    // above already says — so printing it on every row repeats it.
+                    // Kept when it differs from the heading, or when there is no
+                    // heading to have said it.
+                    const company =
+                      showHeading && address.company === group.heading
+                        ? null
+                        : address.company;
+
+                    return (
+                      <label
+                        key={address.id}
+                        className={cn(
+                          "flex cursor-pointer items-center justify-between gap-4 px-4 py-4 text-left transition",
+                          (showHeading || groupIndex > 0 || index > 0) &&
+                            "border-t border-border",
                         )}
-                        {(address.full_name || company) && (
-                          <span className="text-sm text-gray-900">
-                            {address.full_name}
-                            {company && (
-                              <span className="text-gray-500">
-                                {address.full_name ? ", " : ""}
-                                {company}
+                      >
+                        <span className="flex min-w-0 items-center gap-4">
+                          <RadioGroupItem value={address.id} />
+                          <span className="min-w-0">
+                            {/* What the site is called in the book it came from —
+                            "Dock B", "Home". A company address names no person
+                            and carries the company's name, which is already the
+                            heading above, so without this two warehouses differ
+                            only by their street. */}
+                            {address.label && (
+                              <span className="block text-body font-light text-foreground">
+                                {address.label}
                               </span>
                             )}
+                            {(address.full_name || company) && (
+                              <span
+                                className={cn(
+                                  "block text-foreground",
+                                  address.label
+                                    ? "mt-1 text-sm font-light"
+                                    : "text-sm leading-5",
+                                )}
+                              >
+                                {address.full_name}
+                                {company && (
+                                  <span className="text-muted-foreground">
+                                    {address.full_name ? ", " : ""}
+                                    {company}
+                                  </span>
+                                )}
+                              </span>
+                            )}
+                            {/* Joined from the parts that are actually present: a
+                            company site names no person, and plenty of countries
+                            have no subdivision, so interleaving separators by hand
+                            leaves stray commas and double spaces. */}
+                            <span className="mt-1 block text-sm font-light text-muted-foreground">
+                              {[
+                                address.address1,
+                                address.address2,
+                                address.city,
+                                [
+                                  address.state_text || address.state_name,
+                                  address.postal_code,
+                                ]
+                                  .filter(Boolean)
+                                  .join(" "),
+                                address.country_name,
+                              ]
+                                .filter(Boolean)
+                                .join(", ")}
+                            </span>
                           </span>
+                        </span>
+                        {onEditAddress && group.editable && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              onEditAddress(address);
+                            }}
+                            className="shrink-0 text-sm font-light text-muted-foreground underline underline-offset-2 transition hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                          >
+                            {tc("edit")}
+                          </button>
                         )}
-                        {/* Joined from the parts that are actually present: a
-                        company site names no person, and plenty of countries
-                        have no subdivision, so interleaving separators by hand
-                        leaves stray commas and double spaces. */}
-                        <p className="text-sm text-gray-500">
-                          {[
-                            address.address1,
-                            address.address2,
-                            address.city,
-                            [
-                              address.state_text || address.state_name,
-                              address.postal_code,
-                            ]
-                              .filter(Boolean)
-                              .join(" "),
-                            address.country_name,
-                          ]
-                            .filter(Boolean)
-                            .join(", ")}
-                        </p>
-                      </div>
-                      {onEditAddress && group.editable && (
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.preventDefault();
-                            onEditAddress(address);
-                          }}
-                          className="text-xs text-gray-500 underline underline-offset-2 hover:text-gray-900 flex-shrink-0"
-                        >
-                          {tc("edit")}
-                        </button>
-                      )}
-                    </label>
-                  );
-                })}
-              </div>
-            );
-          })}
+                      </label>
+                    );
+                  })}
+                </div>
+              );
+            })}
 
-          {/* Use a different address option */}
-          <label
-            className={`flex items-center gap-3 px-4 py-3.5 cursor-pointer border-t transition-colors ${
-              selectedAddressId === "new"
-                ? "bg-blue-50"
-                : "bg-white hover:bg-gray-50"
-            }`}
-          >
-            <RadioGroupItem value="new" />
-            <MapPin className="w-5 h-5 text-gray-400" strokeWidth={1.5} />
-            <span className="text-sm text-gray-900">
-              {t("useDifferentAddress")}
-            </span>
-          </label>
-        </RadioGroup>
+            {/* Use a different address option */}
+            <label className="flex cursor-pointer items-center justify-between gap-4 border-t border-border px-4 py-4 text-left transition">
+              <span className="flex min-w-0 items-center gap-4">
+                <RadioGroupItem value="new" />
+                <span className="block text-body font-light text-foreground">
+                  {t("useDifferentAddress")}
+                </span>
+              </span>
+            </label>
+          </RadioGroup>
+        </div>
       )}
 
       {/* Address form (shown when "new" is selected or no saved addresses) */}
       {showForm && (
-        <div className={savedAddresses.length > 0 ? "mt-4" : undefined}>
-          <AddressFormFields
-            address={currentAddress}
-            countries={countries}
-            states={states}
-            loadingStates={loadingStates}
-            onChange={onChange}
-            idPrefix={idPrefix}
-            autoCompleteSection={autoCompleteSection}
-          />
-        </div>
+        <AddressFormFields
+          address={currentAddress}
+          countries={countries}
+          states={states}
+          loadingStates={loadingStates}
+          onChange={onChange}
+          idPrefix={idPrefix}
+          autoCompleteSection={autoCompleteSection}
+        />
       )}
     </div>
   );

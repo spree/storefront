@@ -9,7 +9,7 @@ import {
 } from "./DocumentShell";
 
 vi.mock("next/font/google", () => ({
-  Geist: () => ({ variable: "--font-geist" }),
+  Inter_Tight: () => ({ variable: "--font-inter-tight" }),
 }));
 
 vi.mock("@next/third-parties/google", () => ({

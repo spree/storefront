@@ -2,14 +2,15 @@ import type { LocaleCode, Order, OrderGroup } from "@spree/sdk";
 import { formatMoney } from "@spree/sdk";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { Button } from "@/components/ui/button";
-import {
-  formatDate,
-  getFulfillmentStatusColor,
-  getPaymentStatusColor,
-  getStatusLabel,
-} from "@/lib/utils/format";
+import { formatDate, getStatusLabel } from "@/lib/utils/format";
 import { toPurchase } from "@/lib/utils/purchase";
+import {
+  AccountPill,
+  AccountSectionHeader,
+  AccountSurface,
+  accountEyebrowClassName,
+  accountTextLinkClassName,
+} from "./AccountUi";
 
 interface OrderListProps {
   /**
@@ -27,89 +28,77 @@ export async function OrderList({ orders, basePath, locale }: OrderListProps) {
     locale: locale as Locale,
     namespace: "orders",
   });
+  const ta = await getTranslations({
+    locale: locale as Locale,
+    namespace: "account",
+  });
 
   return (
-    <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
-      <div className="overflow-x-auto">
-        <table className="min-w-full divide-y divide-gray-200">
-          <thead className="bg-gray-50">
-            <tr>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                {t("order")}
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                {t("date")}
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                {t("payment")}
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                {t("shipment")}
-              </th>
-              <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
-                {t("totalColumn")}
-              </th>
-              <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
-                {t("actions")}
-              </th>
-            </tr>
-          </thead>
-          <tbody className="bg-white divide-y divide-gray-200">
-            {orders.map((order) => (
-              <tr key={order.id} className="hover:bg-gray-50">
-                <td className="px-6 py-4 whitespace-nowrap">
-                  <span className="text-sm font-medium text-gray-900">
-                    <Button variant="link" size="sm" asChild className="p-0">
-                      <Link href={`${basePath}/account/orders/${order.id}`}>
+    <AccountSurface>
+      <AccountSectionHeader
+        as="h1"
+        title={t("orderHistory")}
+        description={ta("orderHistoryDescription")}
+      />
+      <ul className="mt-6">
+        {orders.map((order) => {
+          const href = `${basePath}/account/orders/${order.id}`;
+          const failedPayment = toPurchase(order).failedPayment;
+
+          return (
+            <li
+              key={order.id}
+              className="border-b border-border py-6 first:pt-0 last:border-b-0 last:pb-0"
+            >
+              <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+                <div className="max-w-2xl">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <p className={accountEyebrowClassName}>{t("order")}</p>
+                    <h2 className="text-body font-light text-foreground">
+                      <Link
+                        href={href}
+                        className="transition-colors hover:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                      >
                         #{order.number}
                       </Link>
-                    </Button>
-                  </span>
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap">
-                  <span className="text-sm text-gray-500">
+                    </h2>
+                  </div>
+                  <p className="mt-2 text-body font-light text-muted-foreground">
                     {formatDate(order.completed_at, "-", locale)}
-                  </span>
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap">
-                  {toPurchase(order).failedPayment ? (
-                    <span
-                      className={`inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-medium ${getPaymentStatusColor("failed")}`}
-                    >
-                      {t("paymentFailed")}
-                    </span>
-                  ) : (
-                    <span
-                      className={`inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-medium capitalize ${getPaymentStatusColor(order.payment_status)}`}
-                    >
-                      {getStatusLabel(order.payment_status ?? null, t)}
-                    </span>
-                  )}
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap">
-                  <span
-                    className={`inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-medium capitalize ${getFulfillmentStatusColor(order.fulfillment_status)}`}
-                  >
-                    {getStatusLabel(order.fulfillment_status ?? null, t)}
-                  </span>
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap text-right">
-                  <span className="text-sm font-medium text-gray-900">
+                  </p>
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    {failedPayment ? (
+                      <AccountPill className="border-destructive/35 text-destructive">
+                        {t("paymentFailed")}
+                      </AccountPill>
+                    ) : (
+                      <AccountPill>
+                        {getStatusLabel(order.payment_status ?? null, t)}
+                      </AccountPill>
+                    )}
+                    <AccountPill>
+                      {getStatusLabel(order.fulfillment_status ?? null, t)}
+                    </AccountPill>
+                  </div>
+                </div>
+
+                <div className="flex flex-col items-start gap-3 lg:items-end">
+                  <p className="text-body font-light text-foreground">
                     {formatMoney(order.total, order.currency, locale)}
-                  </span>
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap text-right">
-                  <Button variant="link" size="sm" asChild>
-                    <Link href={`${basePath}/account/orders/${order.id}`}>
-                      {t("view")}
-                    </Link>
-                  </Button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
+                  </p>
+                  <Link
+                    href={href}
+                    className={accountTextLinkClassName}
+                    aria-label={`${t("view")} #${order.number}`}
+                  >
+                    {t("view")}
+                  </Link>
+                </div>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </AccountSurface>
   );
 }

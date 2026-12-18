@@ -49,6 +49,9 @@ vi.mock("@/contexts/AuthContext", () => ({
 vi.mock("@/contexts/CartContext", () => ({
   CartProvider: ({ children }: { children: React.ReactNode }) => children,
 }));
+vi.mock("@/contexts/WishlistContext", () => ({
+  WishlistProvider: ({ children }: { children: React.ReactNode }) => children,
+}));
 vi.mock("@/contexts/StoreContext", () => ({
   StoreProvider: ({ children }: { children: React.ReactNode }) => children,
 }));

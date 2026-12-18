@@ -1,9 +1,8 @@
 "use client";
 
 import type { OptionFilter, ProductFiltersResponse } from "@spree/sdk";
-import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { Button } from "@/components/ui/button";
+import { CloseIcon } from "@/components/ui/close-icon";
 import { getAvailabilityLabel } from "@/lib/utils/filters";
 import {
   findMatchingBucket,
@@ -86,26 +85,26 @@ export function FilterChips({
   if (chips.length === 0) return null;
 
   return (
-    <div className="flex flex-wrap items-center gap-2 mt-3">
+    <div className="flex flex-wrap items-center gap-2">
       {chips.map((chip) => (
-        <span
+        <button
           key={chip.key}
-          className="inline-flex items-center gap-1.5 px-3 py-1 text-sm bg-gray-50 text-primary rounded-lg"
+          type="button"
+          onClick={chip.onRemove}
+          aria-label={t("clearFilter", { label: chip.label })}
+          className="inline-flex h-10 items-center gap-2 rounded-full bg-muted px-4 text-sm font-light text-foreground transition-colors motion-reduce:transition-none enabled:hover:not-focus-visible:border-foreground/40 hover:text-foreground focus-visible:border-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
         >
           <span>{chip.label}</span>
-          <button
-            type="button"
-            onClick={chip.onRemove}
-            className="p-0.5 text-primary hover:text-primary transition-colors"
-            aria-label={t("clearFilter", { label: chip.label })}
-          >
-            <X className="w-3.5 h-3.5" />
-          </button>
-        </span>
+          <CloseIcon className="size-2" />
+        </button>
       ))}
-      <Button variant="link" size="sm" onClick={onClearAll}>
+      <button
+        type="button"
+        onClick={onClearAll}
+        className="text-sm font-light text-muted-foreground underline decoration-1 underline-offset-4 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+      >
         {t("clearAll")}
-      </Button>
+      </button>
     </div>
   );
 }

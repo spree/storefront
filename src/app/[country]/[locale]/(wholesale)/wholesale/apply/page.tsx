@@ -1,28 +1,24 @@
 "use client";
 
-import {
-  Building2,
-  CheckCircle2,
-  CircleAlert,
-  Eye,
-  EyeOff,
-} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Field, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+  AccountField,
+  accountAuthInputClassName,
+  accountAuthLabelClassName,
+  accountInlineLinkClassName,
+} from "@/components/account/AccountUi";
+import {
+  AuthMessage,
+  AuthShell,
+  AuthStatus,
+  AuthSubmitButton,
+} from "@/components/account/AuthShell";
+import { PasswordField } from "@/components/account/PasswordField";
+import { Button } from "@/components/ui/button";
+import { Building2, Mail, Phone, User } from "@/components/ui/icons";
 import { useAuth } from "@/contexts/AuthContext";
 import { extractBasePath } from "@/lib/utils/path";
 import { wholesaleSignInHref } from "@/lib/wholesale";
@@ -50,7 +46,6 @@ export default function WholesaleApplyPage() {
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
@@ -91,169 +86,121 @@ export default function WholesaleApplyPage() {
 
   if (submitted) {
     return (
-      <div className="mx-auto max-w-xl px-4 py-16 sm:px-6 lg:px-8">
-        <Card>
-          <CardHeader className="text-center">
-            <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-green-100">
-              <CheckCircle2 className="h-6 w-6 text-green-700" />
-            </div>
-            <CardTitle>{t("apply.receivedTitle")}</CardTitle>
-            <CardDescription>{t("apply.receivedDescription")}</CardDescription>
-          </CardHeader>
-          <CardContent className="text-center">
-            <Button asChild className="bg-slate-900 hover:bg-slate-800">
-              <Link href={wholesaleBase}>{t("apply.goToPortal")}</Link>
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
+      <AuthShell label={t("badge")} title={t("apply.receivedTitle")}>
+        <AuthStatus tone="success" description={t("apply.receivedDescription")}>
+          <Button asChild className="min-w-56">
+            <Link href={wholesaleBase}>{t("apply.goToPortal")}</Link>
+          </Button>
+        </AuthStatus>
+      </AuthShell>
     );
   }
 
   return (
-    <div className="mx-auto max-w-xl px-4 py-16 sm:px-6 lg:px-8">
-      <Card>
-        <CardHeader className="text-center">
-          <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-slate-100">
-            <Building2 className="h-6 w-6 text-slate-700" />
-          </div>
-          <CardTitle>{t("apply.title")}</CardTitle>
-          <CardDescription>{t("apply.description")}</CardDescription>
-        </CardHeader>
+    <AuthShell
+      label={t("badge")}
+      title={t("apply.title")}
+      description={t("apply.description")}
+      supportingContent={
+        <p>
+          {t("apply.alreadyMember")}{" "}
+          <Link
+            href={wholesaleSignInHref(storeBase)}
+            className={accountInlineLinkClassName}
+          >
+            {t("signInWall.submit")}
+          </Link>
+        </p>
+      }
+    >
+      <form onSubmit={handleSubmit} className="space-y-5">
+        {error && <AuthMessage tone="error">{error}</AuthMessage>}
 
-        <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            {error && (
-              <Alert variant="destructive">
-                <CircleAlert />
-                <AlertDescription>{error}</AlertDescription>
-              </Alert>
-            )}
+        <div className="grid gap-5 sm:grid-cols-2">
+          <AccountField
+            id="apply-first"
+            type="text"
+            autoComplete="given-name"
+            value={firstName}
+            onChange={(e) => setFirstName(e.target.value)}
+            required
+            placeholder={tr("firstNamePlaceholder")}
+            label={tr("firstName")}
+            className={accountAuthInputClassName}
+            labelClassName={accountAuthLabelClassName}
+            leadingIcon={<User aria-hidden="true" className="h-4 w-4" />}
+          />
+          <AccountField
+            id="apply-last"
+            type="text"
+            autoComplete="family-name"
+            value={lastName}
+            onChange={(e) => setLastName(e.target.value)}
+            required
+            placeholder={tr("lastNamePlaceholder")}
+            label={tr("lastName")}
+            className={accountAuthInputClassName}
+            labelClassName={accountAuthLabelClassName}
+          />
+        </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              <Field>
-                <FieldLabel htmlFor="apply-first">{tr("firstName")}</FieldLabel>
-                <Input
-                  id="apply-first"
-                  autoComplete="given-name"
-                  value={firstName}
-                  onChange={(e) => setFirstName(e.target.value)}
-                  required
-                  placeholder={tr("firstNamePlaceholder")}
-                />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="apply-last">{tr("lastName")}</FieldLabel>
-                <Input
-                  id="apply-last"
-                  autoComplete="family-name"
-                  value={lastName}
-                  onChange={(e) => setLastName(e.target.value)}
-                  required
-                  placeholder={tr("lastNamePlaceholder")}
-                />
-              </Field>
-            </div>
+        <AccountField
+          id="apply-company"
+          type="text"
+          autoComplete="organization"
+          value={company}
+          onChange={(e) => setCompany(e.target.value)}
+          required
+          placeholder={t("apply.companyPlaceholder")}
+          label={t("apply.companyLabel")}
+          className={accountAuthInputClassName}
+          labelClassName={accountAuthLabelClassName}
+          leadingIcon={<Building2 aria-hidden="true" className="h-4 w-4" />}
+        />
 
-            <Field>
-              <FieldLabel htmlFor="apply-company">
-                {t("apply.companyLabel")}
-              </FieldLabel>
-              <Input
-                id="apply-company"
-                autoComplete="organization"
-                value={company}
-                onChange={(e) => setCompany(e.target.value)}
-                required
-                placeholder={t("apply.companyPlaceholder")}
-              />
-            </Field>
+        <AccountField
+          id="apply-phone"
+          type="tel"
+          autoComplete="tel"
+          value={phone}
+          onChange={(e) => setPhone(e.target.value)}
+          placeholder={t("apply.phonePlaceholder")}
+          label={t("apply.phoneLabel")}
+          className={accountAuthInputClassName}
+          labelClassName={accountAuthLabelClassName}
+          leadingIcon={<Phone aria-hidden="true" className="h-4 w-4" />}
+        />
 
-            <Field>
-              <FieldLabel htmlFor="apply-phone">
-                {t("apply.phoneLabel")}
-              </FieldLabel>
-              <Input
-                id="apply-phone"
-                autoComplete="tel"
-                type="tel"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder={t("apply.phonePlaceholder")}
-              />
-            </Field>
+        <AccountField
+          id="apply-email"
+          type="email"
+          autoComplete="email"
+          spellCheck={false}
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          required
+          placeholder="you@company.com"
+          label={ta("email")}
+          className={accountAuthInputClassName}
+          labelClassName={accountAuthLabelClassName}
+          leadingIcon={<Mail aria-hidden="true" className="h-4 w-4" />}
+        />
 
-            <Field>
-              <FieldLabel htmlFor="apply-email">{ta("email")}</FieldLabel>
-              <Input
-                id="apply-email"
-                spellCheck={false}
-                type="email"
-                autoComplete="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                placeholder="you@company.com"
-              />
-            </Field>
+        <PasswordField
+          id="apply-password"
+          autoComplete="new-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          required
+          minLength={6}
+          placeholder="••••••••"
+          label={ta("password")}
+        />
 
-            <Field>
-              <FieldLabel htmlFor="apply-password">{ta("password")}</FieldLabel>
-              <div className="relative">
-                <Input
-                  id="apply-password"
-                  type={showPassword ? "text" : "password"}
-                  autoComplete="new-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                  minLength={6}
-                  placeholder="••••••••"
-                  className="pr-10"
-                />
-                <div className="absolute right-1 top-1/2 -translate-y-1/2">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    onClick={() => setShowPassword(!showPassword)}
-                    aria-label={
-                      showPassword ? ta("hidePassword") : ta("showPassword")
-                    }
-                  >
-                    {showPassword ? (
-                      <EyeOff className="h-5 w-5" />
-                    ) : (
-                      <Eye className="h-5 w-5" />
-                    )}
-                  </Button>
-                </div>
-              </div>
-            </Field>
-
-            <Button
-              type="submit"
-              disabled={submitting}
-              size="lg"
-              className="w-full bg-slate-900 hover:bg-slate-800"
-            >
-              {submitting ? tr("creatingAccount") : t("apply.submit")}
-            </Button>
-          </form>
-        </CardContent>
-
-        <CardFooter className="justify-center">
-          <p className="text-sm text-muted-foreground">
-            {t("apply.alreadyMember")}{" "}
-            <Link
-              href={wholesaleSignInHref(storeBase)}
-              className="font-medium text-slate-900 hover:underline"
-            >
-              {t("signInWall.submit")}
-            </Link>
-          </p>
-        </CardFooter>
-      </Card>
-    </div>
+        <AuthSubmitButton disabled={submitting}>
+          {submitting ? tr("creatingAccount") : t("apply.submit")}
+        </AuthSubmitButton>
+      </form>
+    </AuthShell>
   );
 }

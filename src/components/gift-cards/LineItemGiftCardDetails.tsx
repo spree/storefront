@@ -15,7 +15,7 @@ export function LineItemGiftCardDetails({ item }: { item: LineItem }) {
   const giftCards = item.gift_cards ?? [];
 
   return (
-    <div className="mt-1 space-y-1 text-xs text-gray-500">
+    <div className="mt-2 space-y-1 text-xs leading-6 text-muted-foreground">
       <p>
         {recipient
           ? t("forRecipient", { recipient: recipient.name || recipient.email })

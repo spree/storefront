@@ -52,6 +52,13 @@ export const PRODUCT_CARD_FIELDS = [
   "categories",
 ];
 
+/**
+ * Expand for listing cards that show colour swatches: each swatch switches
+ * the card to its variant's image and price, and the colours come from the
+ * variants' option values. `media` gives the image shown on hover.
+ */
+export const PRODUCT_CARD_SWATCH_EXPAND = ["variants", "media"];
+
 export const getCachedProduct = cache(
   (slugOrId: string, expand: string[], surface: Surface = "dtc") =>
     getProduct(slugOrId, { expand }, surface),

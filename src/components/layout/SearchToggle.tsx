@@ -1,11 +1,17 @@
 "use client";
 
-import { Search, X } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
-import type { ReactNode } from "react";
-import { useCallback, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { type MouseEvent, type ReactNode, useState } from "react";
+import { headerIconActionClass } from "@/components/layout/link-styles";
+import { Search } from "@/components/ui/icons";
+import {
+  Sheet,
+  SheetCloseButton,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 
 const loadSearchBar = () => import("@/components/search/SearchBar");
 
@@ -21,123 +27,73 @@ const SearchBar = dynamic(
     })),
   {
     loading: () => (
-      <div className="h-10 w-full bg-gray-100 rounded-md animate-pulse" />
+      <div className="px-5 sm:px-6">
+        <div className="h-9 w-full animate-pulse border-b border-border bg-muted motion-reduce:animate-none" />
+      </div>
     ),
   },
 );
 
 interface SearchToggleProps {
   basePath: string;
-  /** Left slot (e.g. mobile menu) */
-  left: ReactNode;
-  /** Center slot (e.g. logo) */
-  center: ReactNode;
-  /** Rendered before the search button in the right section */
-  rightStart: ReactNode;
-  /** Rendered after the search button in the right section */
-  rightEnd: ReactNode;
+  /** Shown in the drawer before a query is typed (e.g. category links). */
+  suggestions?: ReactNode;
 }
 
-export function SearchToggle({
-  basePath,
-  left,
-  center,
-  rightStart,
-  rightEnd,
-}: SearchToggleProps) {
+/**
+ * The header search action, a magnifier icon, and the drawer it opens from
+ * the right.
+ */
+export function SearchToggle({ basePath, suggestions }: SearchToggleProps) {
   const t = useTranslations("header");
-  const [searchOpen, setSearchOpen] = useState(false);
-  const searchTriggerRef = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
 
-  const closeSearch = useCallback(() => {
-    setSearchOpen(false);
-    searchTriggerRef.current?.focus();
-  }, []);
+  const close = () => setOpen(false);
+
+  // A link among the suggestions navigates away: close the drawer with it.
+  const handleSuggestionsClick = (event: MouseEvent<HTMLDivElement>) => {
+    if (event.target instanceof Element && event.target.closest("a[href]")) {
+      close();
+    }
+  };
 
   return (
-    <header className="sticky top-0 z-50 bg-white border-b border-gray-200 h-16 relative">
-      {/* Normal header content */}
-      <div
-        className={`absolute inset-0 transition-[opacity,transform] duration-300 ease-in-out ${
-          searchOpen
-            ? "translate-y-4 opacity-0 pointer-events-none"
-            : "translate-y-0 opacity-100"
-        }`}
+    <>
+      <button
+        type="button"
+        aria-label={t("openSearch")}
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
+        onPointerEnter={preloadSearchBar}
+        onFocus={preloadSearchBar}
+        className={headerIconActionClass}
       >
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 h-full">
-          <div className="flex items-center h-full w-full">
-            {/* Left section */}
-            <div className="flex items-center flex-1">{left}</div>
+        <Search aria-hidden="true" className="size-6" />
+      </button>
 
-            {/* Center section */}
-            <div className="flex justify-center min-w-0">{center}</div>
-
-            {/* Right section */}
-            <div className="flex items-center flex-1 justify-end space-x-2">
-              {rightStart}
-
-              {/* Search toggle */}
-              <Button
-                ref={searchTriggerRef}
-                variant="ghost"
-                size="icon-lg"
-                onClick={() => setSearchOpen(true)}
-                onPointerEnter={preloadSearchBar}
-                onFocus={preloadSearchBar}
-                aria-label={t("openSearch")}
-                aria-expanded={searchOpen}
-                aria-controls="search-overlay"
-              >
-                <Search className="size-5" />
-              </Button>
-
-              {rightEnd}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Click-outside overlay */}
-      {searchOpen && (
-        <div
-          className="fixed inset-0 z-40"
-          onClick={closeSearch}
-          role="presentation"
-        />
-      )}
-
-      {/* Search bar overlay */}
-      <div
-        id="search-overlay"
-        inert={!searchOpen}
-        onKeyDown={(e) => {
-          if (e.key === "Escape") closeSearch();
-        }}
-        className={`absolute inset-0 z-50 transition-[opacity,transform] duration-300 ease-in-out ${
-          searchOpen
-            ? "translate-y-0 opacity-100"
-            : "-translate-y-4 opacity-0 pointer-events-none"
-        }`}
-      >
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 h-full flex items-center gap-3">
-          <div className="flex-1">
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetContent side="right" showCloseButton={false}>
+          <SheetHeader className="min-h-16 justify-between border-b border-border px-5 sm:px-6 xl:min-h-18">
+            <SheetTitle className="text-body font-light">
+              {t("search")}
+            </SheetTitle>
+            <SheetCloseButton aria-label={t("closeSearch")} />
+          </SheetHeader>
+          {open && (
             <SearchBar
-              key={String(searchOpen)}
               basePath={basePath}
-              autoFocus={searchOpen}
-              onNavigate={closeSearch}
+              autoFocus
+              onNavigate={close}
+              suggestions={
+                suggestions ? (
+                  <div onClick={handleSuggestionsClick}>{suggestions}</div>
+                ) : null
+              }
             />
-          </div>
-          <Button
-            variant="ghost"
-            size="icon-lg"
-            onClick={closeSearch}
-            aria-label={t("closeSearch")}
-          >
-            <X className="size-5" />
-          </Button>
-        </div>
-      </div>
-    </header>
+          )}
+        </SheetContent>
+      </Sheet>
+    </>
   );
 }

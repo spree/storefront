@@ -94,11 +94,11 @@ test("guest can complete a checkout with a Stripe test card", async ({
   // 3. Fill contact + shipping address. The checkout is single-page with
   // auto-save: address persists on container blur (no explicit "Continue"
   // button). Email input has no <label> — its accessible name comes from
-  // `placeholder`, so use getByPlaceholder.
+  // `aria-label`.
   // The streamed checkout page transiently holds two copies of the contact
   // form while hydrating — wait for the duplicate to collapse before
   // filling anything.
-  const email = page.getByPlaceholder(/email address/i);
+  const email = page.getByRole("textbox", { name: /email address/i });
   await expect(email).toHaveCount(1, { timeout: 20_000 });
   await email.fill(TEST_EMAIL);
   await fillShippingAddress(page);

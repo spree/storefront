@@ -29,8 +29,59 @@ test.describe("home page", () => {
     await openFirstProduct(page, BASE_PATH);
   });
 
-  test("the header menu opens a category", async ({ page }) => {
-    await openCategoryFromMenu(page);
+  test("shelf cards show colour swatches like the listing's", async ({
+    page,
+  }) => {
+    await page.goto(BASE_PATH);
+    const shelf = page.locator("section.featured-products").first();
+    await shelf.scrollIntoViewIfNeeded();
+    // Any card with colour variants shows its swatches, as on the PLP.
+    await expect(
+      shelf.locator("article fieldset button").first(),
+    ).toBeVisible();
+  });
+
+  test("the hero's text and link fit above the fold on a laptop", async ({
+    page,
+  }) => {
+    // A 13-inch laptop's browser window, once the browser's own bars are off.
+    await page.setViewportSize({ width: 1440, height: 780 });
+    await page.goto(BASE_PATH);
+
+    const hero = page.locator("section", {
+      has: page.getByRole("heading", { level: 1 }),
+    });
+    await expect(hero.getByRole("heading", { level: 1 })).toBeInViewport({
+      ratio: 1,
+    });
+    await expect(hero.getByRole("link").first()).toBeInViewport({ ratio: 1 });
+  });
+});
+
+test.describe("header navigation", () => {
+  test.describe("below the xl breakpoint", () => {
+    test.use({ viewport: { width: 390, height: 844 } });
+
+    test("the header menu opens a category", async ({ page }) => {
+      await openCategoryFromMenu(page);
+    });
+  });
+
+  test("the desktop navigation lists the top-level categories", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto(BASE_PATH);
+    const nav = page.getByRole("navigation", { name: "Main navigation" });
+    await expect(nav).toBeVisible();
+    await expect(page.getByRole("button", { name: "Open menu" })).toBeHidden();
+
+    const link = nav.getByRole("link").first();
+    const name = (await link.textContent())?.trim() ?? "";
+    await link.click();
+    await expect(page.getByRole("heading", { level: 1, name })).toBeVisible({
+      timeout: 30_000,
+    });
   });
 });
 
@@ -42,9 +93,13 @@ test.describe("category page", () => {
     const breadcrumb = page.getByRole("navigation", { name: "Breadcrumb" });
     await expect(breadcrumb.getByRole("link", { name: "Home" })).toBeVisible();
     await expect(breadcrumb.getByText(name)).toBeVisible();
-    // The count briefly renders twice while the page streams in.
+    // The count shows beside the title, for screen readers as "N products",
+    // and again under the grid; it briefly renders twice while streaming.
     await expect(
-      page.getByText(/\d+ products?/).filter({ visible: true }),
+      page
+        .getByText(/\d+ products?/)
+        .filter({ visible: true })
+        .first(),
     ).toBeVisible();
     expect((await productNames(page)).length).toBeGreaterThan(0);
   });
@@ -55,7 +110,8 @@ test.describe("category page", () => {
       .getByRole("main")
       .getByRole("link")
       .filter({ hasNot: page.getByRole("heading") })
-      .and(page.locator('a[href*="/c/"]'))
+      // The current category's own "All products" tab is not a subcategory.
+      .and(page.locator('a[href*="/c/"]:not([aria-current])'))
       .first();
     await waitForHydration(subcategory);
     const name = (await subcategory.textContent())?.trim() ?? "";
@@ -93,5 +149,52 @@ test.describe("category page", () => {
   test("a product card opens its product page", async ({ page }) => {
     await openFirstCategory(page);
     await openFirstProduct(page, page.url());
+  });
+
+  test("hovering a product card shows its next image", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`${BASE_PATH}/products`);
+    const card = page
+      .getByRole("main")
+      .locator("article")
+      .filter({ has: page.locator("[aria-hidden='true'] img") })
+      .first();
+    const hoverImage = card.locator("[aria-hidden='true']:has(img)");
+    await expect(hoverImage).toHaveCSS("opacity", "0");
+
+    // The card's stretched link covers the image, as it does for a shopper.
+    const box = await card.locator("img").first().boundingBox();
+    if (!box) throw new Error("the card has no image");
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(hoverImage).toHaveCSS("opacity", "1");
+
+    await page.mouse.move(0, 0);
+    await expect(hoverImage).toHaveCSS("opacity", "0");
+  });
+});
+
+test.describe("region and language", () => {
+  test("the header control opens a dropdown below it", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(BASE_PATH);
+
+    const trigger = page
+      .getByRole("banner")
+      .getByRole("button", { name: "Region and language" });
+    await waitForHydration(trigger);
+    await trigger.click();
+
+    const dropdown = page.getByRole("dialog", { name: "Region and language" });
+    await expect(dropdown.getByLabel("Region")).toBeVisible();
+    await expect(dropdown.getByLabel("Language")).toBeVisible();
+    // Anchored under its trigger, not centred on the page.
+    const triggerBox = await trigger.boundingBox();
+    const dropdownBox = await dropdown.boundingBox();
+    expect(dropdownBox?.y).toBeGreaterThanOrEqual(
+      (triggerBox?.y ?? 0) + (triggerBox?.height ?? 0),
+    );
+
+    await page.keyboard.press("Escape");
+    await expect(dropdown).toBeHidden();
   });
 });

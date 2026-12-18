@@ -15,7 +15,8 @@ describe("resolveAccountRedirect", () => {
       "/us/en/account/orders?state=complete#latest",
     ],
     ["/us/en/checkout/cart_123", "/us/en/checkout/cart_123"],
-  ])("allows a localized account or checkout path", (redirect, expected) => {
+    ["/us/en/products/tote?variant=v_1", "/us/en/products/tote?variant=v_1"],
+  ])("allows a path in the current market", (redirect, expected) => {
     expect(resolveAccountRedirect(redirect, basePath)).toBe(expected);
   });
 
@@ -25,7 +26,7 @@ describe("resolveAccountRedirect", () => {
     "/\\example.com/us/en/account/orders",
     "/us/en/account%2forders",
     "/fr/fr/account/orders",
-    "/us/en/products",
+    "/us/english/products",
   ])("rejects an unsafe return target: %s", (redirect) => {
     expect(resolveAccountRedirect(redirect, basePath)).toBeNull();
   });

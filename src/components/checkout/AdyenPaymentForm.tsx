@@ -1,10 +1,10 @@
 "use client";
 
 import type { CurrencyCode } from "@spree/sdk";
-import { CircleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { CircleAlert } from "@/components/ui/icons";
 import "@adyen/adyen-web/styles/adyen.css";
 import {
   adyenClientKey,

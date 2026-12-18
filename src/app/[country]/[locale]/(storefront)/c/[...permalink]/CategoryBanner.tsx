@@ -1,71 +1,86 @@
 import type { Category, LocaleCode } from "@spree/sdk";
 import { cacheLife, cacheTag } from "next/cache";
 import Link from "next/link";
-import { Breadcrumbs } from "@/components/navigation/Breadcrumbs";
+import { getTranslations } from "next-intl/server";
+import type { ReactNode } from "react";
+import { ListingHeader } from "@/components/products/ProductListing";
+
+const TAB_CLASS_NAME =
+  "-mb-px inline-flex h-12 shrink-0 items-center border-b border-transparent text-body font-light whitespace-nowrap transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-foreground";
 
 interface CategoryBannerProps {
   category: Category;
   basePath: string;
   locale: LocaleCode;
+  /** The product count beside the title; passed through the cache. */
+  count?: ReactNode;
 }
 
 export async function CategoryBanner({
   category,
   basePath,
   locale,
+  count,
 }: CategoryBannerProps) {
   "use cache: remote";
   cacheLife("minutes");
   cacheTag("category-banner");
 
+  const [t, tProducts] = await Promise.all([
+    getTranslations({ locale: locale as Locale, namespace: "navigation" }),
+    getTranslations({ locale: locale as Locale, namespace: "products" }),
+  ]);
+
+  // Ancestors come from the API in order from the root to the parent.
+  const breadcrumbs = [
+    { label: t("home"), href: basePath },
+    ...(category.ancestors ?? []).map((ancestor) => ({
+      label: ancestor.name,
+      href: `${basePath}/c/${ancestor.permalink}`,
+    })),
+    { label: category.name },
+  ];
+
+  const children = category.children ?? [];
+
   return (
-    <>
-      <div
-        className={`flex flex-col justify-end bg-gray-50 bg-cover bg-center ${
-          category.image_url ? "min-h-[350px]" : "pt-4"
-        }`}
-        style={
-          category.image_url
-            ? { backgroundImage: `url(${category.image_url})` }
-            : undefined
-        }
-      >
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-          <Breadcrumbs
-            category={category}
-            basePath={basePath}
-            locale={locale}
-          />
-
-          <div className="mb-4">
-            <h1 className="text-4xl font-bold text-gray-900">
-              {category.name}
-            </h1>
-          </div>
-
-          {/* Description */}
-          {category.description && (
-            <p className="mb-4 text-gray-600">{category.description}</p>
-          )}
-        </div>
-      </div>
-
-      {/* Subcategories */}
-      {category.children && category.children.length > 0 && (
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 mt-4">
-          <div className="flex flex-wrap gap-2 items-center border-b border-gray-100 pb-4">
-            {category.children.map((child) => (
+    <ListingHeader
+      variant="banner"
+      title={category.name}
+      description={category.description || undefined}
+      breadcrumbs={breadcrumbs}
+      breadcrumbLabel={t("breadcrumb")}
+      imageUrl={category.image_url}
+      count={count}
+    >
+      {children.length > 0 && (
+        <nav
+          aria-label={tProducts("subcategoriesHeading")}
+          className="mt-8 border-b border-border md:mt-12"
+        >
+          <ul className="-mb-px flex gap-6 overflow-x-auto [scrollbar-width:none] md:gap-8 [&::-webkit-scrollbar]:hidden">
+            <li>
               <Link
-                key={child.id}
-                href={`${basePath}/c/${child.permalink}`}
-                className="px-1.5 py-1 hover:bg-gray-100 rounded-lg text-gray-700 transition-colors"
+                href={`${basePath}/c/${category.permalink}`}
+                aria-current="page"
+                className={`${TAB_CLASS_NAME} border-foreground text-foreground`}
               >
-                {child.name}
+                {tProducts("allProducts")}
               </Link>
+            </li>
+            {children.map((child) => (
+              <li key={child.id}>
+                <Link
+                  href={`${basePath}/c/${child.permalink}`}
+                  className={`${TAB_CLASS_NAME} text-muted-foreground hover:text-foreground`}
+                >
+                  {child.name}
+                </Link>
+              </li>
             ))}
-          </div>
-        </div>
+          </ul>
+        </nav>
       )}
-    </>
+    </ListingHeader>
   );
 }

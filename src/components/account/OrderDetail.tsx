@@ -1,6 +1,5 @@
 import type { LocaleCode, Order, OrderGroup } from "@spree/sdk";
 import { formatMoney } from "@spree/sdk";
-import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
@@ -14,8 +13,18 @@ import { LineItemCard } from "@/components/order/LineItemCard";
 import { OrderPaperwork } from "@/components/order/OrderPaperwork";
 import { OrderTotals } from "@/components/order/OrderTotals";
 import { PaymentInfo } from "@/components/order/PaymentInfo";
-import { formatDateTime } from "@/lib/utils/format";
+import { ChevronLeft, Truck } from "@/components/ui/icons";
+import { formatDateTime, getStatusLabel } from "@/lib/utils/format";
 import { toPurchase } from "@/lib/utils/purchase";
+import {
+  AccountInfoBlock,
+  AccountMessage,
+  AccountPill,
+  AccountSectionHeader,
+  AccountSurface,
+  accountEyebrowClassName,
+  accountTextLinkClassName,
+} from "./AccountUi";
 
 interface OrderDetailProps {
   /**
@@ -27,92 +36,243 @@ interface OrderDetailProps {
   locale: LocaleCode;
 }
 
+function OrderMetaStat({
+  label,
+  value,
+}: {
+  label: string;
+  value: React.ReactNode;
+}) {
+  return (
+    <div className="border border-border bg-muted px-4 py-3">
+      <p className={accountEyebrowClassName}>{label}</p>
+      <p className="mt-2 text-body font-light text-foreground">{value}</p>
+    </div>
+  );
+}
+
 export async function OrderDetail({
   order,
   basePath,
   locale,
 }: OrderDetailProps) {
-  const t = await getTranslations({
-    locale: locale as Locale,
-    namespace: "orders",
-  });
+  const [t, tc] = await Promise.all([
+    getTranslations({ locale: locale as Locale, namespace: "orders" }),
+    getTranslations({ locale: locale as Locale, namespace: "common" }),
+  ]);
   // One purchase, however many orders it divided into: the parcels below are
   // every seller's, and the totals are the whole checkout's.
   const purchase = toPurchase(order);
+  const items = purchase.segments.flatMap((segment) => segment.items);
+  const itemCount = items.reduce((sum, item) => sum + item.quantity, 0);
+  const fulfillmentCount = purchase.segments.reduce(
+    (sum, segment) => sum + segment.fulfillments.length,
+    0,
+  );
+  const amountDue = purchase.totals.amount_due;
+  const hasPayments =
+    purchase.payments.length > 0 || purchase.failedPayment !== null;
+  const hasAmountDue = Number.parseFloat(amountDue ?? "0") > 0;
 
   return (
-    <div>
+    <div className="space-y-6">
       <Link
         href={`${basePath}/account/orders`}
-        className="text-sm text-gray-500 hover:text-gray-700 mb-4 inline-flex items-center gap-1"
+        className={accountTextLinkClassName}
       >
-        <ChevronLeft className="w-4 h-4" />
+        <ChevronLeft aria-hidden="true" className="h-3.5 w-3.5" />
         {t("backToOrders")}
       </Link>
 
-      <h1 className="text-2xl font-bold text-gray-900">
-        {t("orderTitle", { number: purchase.number })}
-      </h1>
-      <div className="mt-1 mb-6">
-        <p className="text-sm text-gray-500">
-          {t("placedOn", {
-            date: formatDateTime(purchase.completed_at, locale),
-          })}
-        </p>
-        {purchase.po_number && (
-          <p className="text-sm text-gray-500">
-            {t("poNumber", { number: purchase.po_number })}
+      {purchase.failedPayment && (
+        <FailedPaymentNotice payment={purchase.failedPayment} />
+      )}
+
+      <div className="grid gap-6 xl:grid-cols-5">
+        <AccountSurface className="xl:col-span-3">
+          <p className={accountEyebrowClassName}>{t("order")}</p>
+          <h1 className="mt-3 text-3xl leading-tight font-light tracking-tight break-words text-foreground md:text-4xl">
+            {t("orderTitle", { number: purchase.number })}
+          </h1>
+          <p className="mt-3 text-body font-light text-muted-foreground">
+            {t("placedOn", {
+              date: formatDateTime(purchase.completed_at, locale),
+            })}
           </p>
+          {purchase.po_number && (
+            <p className="text-body font-light text-muted-foreground">
+              {t("poNumber", { number: purchase.po_number })}
+            </p>
+          )}
+          <div className="mt-5 flex flex-wrap gap-2">
+            {purchase.failedPayment ? (
+              <AccountPill className="border-destructive/35 text-destructive">
+                {t("paymentFailed")}
+              </AccountPill>
+            ) : (
+              <AccountPill>
+                {getStatusLabel(order.payment_status ?? null, t)}
+              </AccountPill>
+            )}
+            <AccountPill>
+              {getStatusLabel(order.fulfillment_status ?? null, t)}
+            </AccountPill>
+          </div>
+
+          <div className="mt-8 grid gap-3 sm:grid-cols-3">
+            <OrderMetaStat label={t("items")} value={itemCount} />
+            <OrderMetaStat label={t("shipments")} value={fulfillmentCount} />
+            <OrderMetaStat
+              label={tc("amountDue")}
+              value={formatMoney(amountDue ?? "0", purchase.currency, locale)}
+            />
+          </div>
+
+          {purchase.customer_note && (
+            <div className="mt-6 border-t border-border pt-6">
+              <p className={accountEyebrowClassName}>
+                {t("specialInstructions")}
+              </p>
+              <p className="mt-3 border border-border bg-muted px-4 py-4 text-body font-light whitespace-pre-wrap text-muted-foreground">
+                {purchase.customer_note}
+              </p>
+            </div>
+          )}
+        </AccountSurface>
+
+        <AccountSurface className="h-fit xl:sticky xl:top-6 xl:col-span-2">
+          <AccountSectionHeader title={tc("orderSummary")} />
+          <div className="mt-6 border border-border bg-muted px-5 py-5">
+            <p className={accountEyebrowClassName}>{tc("total")}</p>
+            <p className="mt-2 text-xl leading-none font-normal text-foreground">
+              {formatMoney(purchase.totals.total, purchase.currency, locale)}
+            </p>
+            {hasAmountDue && (
+              <p className="mt-3 text-body font-light text-muted-foreground">
+                {tc("amountDue")}:{" "}
+                {formatMoney(amountDue, purchase.currency, locale)}
+              </p>
+            )}
+          </div>
+          <div className="mt-5">
+            <OrderTotals order={purchase.totals} />
+          </div>
+        </AccountSurface>
+      </div>
+
+      <AccountSurface>
+        <AccountSectionHeader title={t("orderItems")} />
+        <ul className="mt-6 space-y-4">
+          {items.map((item) => (
+            <li key={item.id}>
+              <LineItemCard item={item} basePath={basePath} />
+            </li>
+          ))}
+        </ul>
+      </AccountSurface>
+
+      <div className="grid gap-6 xl:grid-cols-5">
+        <AccountSurface
+          className={hasPayments ? "xl:col-span-3" : "xl:col-span-5"}
+        >
+          <AccountSectionHeader title={t("shipment")} />
+          <div className="mt-6 space-y-4">
+            {fulfillmentCount > 0 ? (
+              purchase.segments.flatMap((segment) =>
+                segment.fulfillments.map((fulfillment) => {
+                  // A parcel with no manifest carries its own seller's items.
+                  const manifest = fulfillment.items ?? [];
+                  const itemQuantity =
+                    manifest.length > 0
+                      ? manifest.reduce((sum, line) => sum + line.quantity, 0)
+                      : segment.items.reduce(
+                          (sum, item) => sum + item.quantity,
+                          0,
+                        );
+                  const segmentAddress = segment.shipping_address;
+                  return (
+                    <FulfillmentBlock
+                      key={fulfillment.id}
+                      fulfillment={fulfillment}
+                      currency={purchase.currency}
+                      itemQuantity={itemQuantity}
+                      shipAddress={
+                        segmentAddress &&
+                        segmentAddress.id !== purchase.shipping_address?.id
+                          ? segmentAddress
+                          : null
+                      }
+                    />
+                  );
+                }),
+              )
+            ) : (
+              <AccountMessage>
+                <Truck aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
+                <p>{t("noShipmentsYet")}</p>
+              </AccountMessage>
+            )}
+          </div>
+        </AccountSurface>
+
+        {hasPayments && (
+          <AccountSurface className="xl:col-span-2">
+            <AccountSectionHeader title={t("paymentInformation")} />
+            <div className="mt-6 space-y-4">
+              {purchase.payments.map((payment) => (
+                <div
+                  key={payment.id}
+                  className="border border-border p-4 sm:p-5"
+                >
+                  <PaymentInfo
+                    payment={payment}
+                    currency={purchase.currency}
+                    giftCardTotal={purchase.totals.gift_card_total}
+                  />
+                  <div className="mt-4">
+                    <AccountInfoBlock
+                      label={tc("total")}
+                      value={formatMoney(
+                        payment.amount,
+                        purchase.currency,
+                        locale,
+                      )}
+                    />
+                  </div>
+                </div>
+              ))}
+              {purchase.failedPayment && (
+                <div className="border border-destructive/35 p-4 sm:p-5">
+                  <DeclinedPayment
+                    payment={purchase.failedPayment}
+                    currency={purchase.currency}
+                  />
+                </div>
+              )}
+            </div>
+          </AccountSurface>
         )}
       </div>
 
-      {purchase.failedPayment && (
-        <FailedPaymentNotice
-          payment={purchase.failedPayment}
-          className="mb-4"
-        />
-      )}
-
-      {/* Walked per seller order: a parcel with no manifest falls back to its
-          own seller's items, and a seller order with no parcels yet still
-          lists its items rather than vanishing behind another seller's. */}
-      {purchase.segments.map((segment) =>
-        segment.fulfillments.length > 0 ? (
-          segment.fulfillments.map((fulfillment) => {
-            const manifestItemIds = new Set(
-              fulfillment.items?.map((i) => i.item_id) ?? [],
-            );
-            const fulfillmentLineItems =
-              manifestItemIds.size > 0
-                ? segment.items.filter((item) => manifestItemIds.has(item.id))
-                : segment.items;
-
-            return (
-              <FulfillmentBlock
-                key={fulfillment.id}
-                fulfillment={fulfillment}
-                shipAddress={
-                  segment.shipping_address ?? purchase.shipping_address
-                }
-                basePath={basePath}
-                lineItems={fulfillmentLineItems}
-              />
-            );
-          })
-        ) : (
-          <div
-            key={segment.id}
-            className="bg-white rounded-xl border border-gray-200 overflow-hidden mb-4"
-          >
-            <div className="divide-y divide-gray-200">
-              {segment.items.map((item) => (
-                <div key={item.id} className="px-6 py-4">
-                  <LineItemCard item={item} basePath={basePath} />
-                </div>
-              ))}
-            </div>
-          </div>
-        ),
+      {(purchase.shipping_address || purchase.billing_address) && (
+        <div className="grid gap-6 xl:grid-cols-2">
+          {purchase.shipping_address && (
+            <AccountSurface>
+              <AccountSectionHeader title={t("deliveryAddress")} />
+              <div className="mt-6">
+                <AddressBlock address={purchase.shipping_address} />
+              </div>
+            </AccountSurface>
+          )}
+          {purchase.billing_address && (
+            <AccountSurface>
+              <AccountSectionHeader title={t("billingAddress")} />
+              <div className="mt-6">
+                <AddressBlock address={purchase.billing_address} />
+              </div>
+            </AccountSurface>
+          )}
+        </div>
       )}
 
       {purchase.segments.map((segment) => (
@@ -127,57 +287,6 @@ export async function OrderDetail({
           />
         </Suspense>
       ))}
-
-      {purchase.customer_note && (
-        <div className="bg-white rounded-xl border border-gray-200 p-6 mb-4">
-          <h3 className="text-sm font-semibold text-gray-900 mb-2">
-            {t("specialInstructions")}
-          </h3>
-          <p className="text-sm text-gray-900">{purchase.customer_note}</p>
-        </div>
-      )}
-
-      <div className="bg-white rounded-xl border border-gray-200 overflow-hidden mb-4">
-        <div className="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-gray-200">
-          {purchase.billing_address && (
-            <div className="px-6 py-4">
-              <h3 className="text-sm font-semibold text-gray-900 mb-2">
-                {t("billingAddress")}
-              </h3>
-              <AddressBlock address={purchase.billing_address} />
-            </div>
-          )}
-          {(purchase.payments.length > 0 || purchase.failedPayment) && (
-            <div className="px-6 py-4">
-              <h3 className="text-sm font-semibold text-gray-900 mb-2">
-                {t("paymentInformation")}
-              </h3>
-              {purchase.payments.map((payment) => (
-                <div key={payment.id} className="mb-3 last:mb-0">
-                  <PaymentInfo
-                    payment={payment}
-                    currency={purchase.currency}
-                    giftCardTotal={purchase.totals.gift_card_total}
-                  />
-                  <p className="text-sm text-gray-500 mt-1">
-                    {formatMoney(payment.amount, purchase.currency, locale)}
-                  </p>
-                </div>
-              ))}
-              {purchase.failedPayment && (
-                <DeclinedPayment
-                  payment={purchase.failedPayment}
-                  currency={purchase.currency}
-                />
-              )}
-            </div>
-          )}
-        </div>
-      </div>
-
-      <div className="bg-white rounded-xl border border-gray-200 p-6">
-        <OrderTotals order={purchase.totals} />
-      </div>
     </div>
   );
 }

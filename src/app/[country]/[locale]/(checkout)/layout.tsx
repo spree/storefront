@@ -1,12 +1,12 @@
 "use client";
 
-import { ArrowLeft, ChevronDown, ShoppingBag } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { MainContent, SkipLink } from "@/components/layout/SkipLink";
+import { StoreLogo } from "@/components/layout/StoreLogo";
+import { ChevronDown } from "@/components/ui/icons";
 import {
   CheckoutProvider,
   CheckoutSummary,
@@ -14,34 +14,27 @@ import {
 } from "@/contexts/CheckoutContext";
 import { useStore } from "@/contexts/StoreContext";
 import { POLICY_LINKS } from "@/lib/constants/policies";
+import { cn } from "@/lib/utils";
 import { extractBasePath } from "@/lib/utils/path";
 
 function CheckoutHeader() {
   const pathname = usePathname();
   const basePath = extractBasePath(pathname);
   const t = useTranslations("checkoutLayout");
-  const { storeName } = useStore();
+  const { storeName, storeLogoUrl } = useStore();
 
   return (
-    <header className="flex items-center justify-between h-16">
-      <Link href={basePath || "/"} className="flex items-center space-x-2">
-        <Image
-          src="/spree.png"
-          alt={storeName}
-          width={90}
-          height={32}
-          fetchPriority="high"
-          loading="eager"
-        />
-      </Link>
-      <Link
-        href={basePath || "/"}
-        className="text-sm text-gray-600 hover:text-gray-900 flex items-center gap-1"
-        aria-label={t("backToStore")}
-      >
-        <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-        {t("backToStore")}
-      </Link>
+    <header className="border-b border-border bg-background">
+      <div className="flex h-22 items-center justify-center px-6">
+        {/* The logo is the way back to the store, so it carries that name. */}
+        <Link
+          href={basePath || "/"}
+          aria-label={t("backToStore")}
+          className="inline-flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+        >
+          <StoreLogo name={storeName} logoUrl={storeLogoUrl} />
+        </Link>
+      </div>
     </header>
   );
 }
@@ -54,57 +47,75 @@ function CheckoutFooter() {
   const { storeName } = useStore();
 
   return (
-    <footer className="py-4 text-xs text-gray-500 border-t border-gray-200 mt-auto flex flex-wrap items-center gap-x-3 gap-y-1">
-      <p>
-        {t("allRightsReserved", { year: new Date().getFullYear(), storeName })}
-      </p>
-      {POLICY_LINKS.map((policy) => (
-        <Link
-          key={policy.slug}
-          href={`${basePath}/policies/${policy.slug}`}
-          target="_blank"
-          className="text-gray-500 underline hover:text-gray-700"
-        >
-          {tp(policy.nameKey)}
-        </Link>
-      ))}
+    <footer className="border-t border-border bg-background px-6 py-5">
+      <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
+        <p className="text-sm font-light text-muted-foreground">
+          {t("allRightsReserved", {
+            year: new Date().getFullYear(),
+            storeName,
+          })}
+        </p>
+        {POLICY_LINKS.map((policy) => (
+          <span key={policy.slug}>
+            <Link
+              href={`${basePath}/policies/${policy.slug}`}
+              target="_blank"
+              className="text-sm font-light text-muted-foreground underline decoration-1 underline-offset-4 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+            >
+              {tp(policy.nameKey)}
+            </Link>
+          </span>
+        ))}
+      </div>
     </footer>
   );
 }
 
-function MobileSummaryToggle() {
+function CheckoutSummaryAside() {
   const [isOpen, setIsOpen] = useState(false);
   const t = useTranslations("checkoutLayout");
-  const { summaryContent } = useCheckout();
-
-  // Hide the toggle entirely when there's no summary to show (e.g. the
-  // order-placed page clears summaryContent because the page already
-  // displays the order details inline).
-  if (summaryContent === null) return null;
+  const { summaryTotal } = useCheckout();
 
   return (
-    <div className="lg:hidden border-b border-gray-200 bg-gray-50">
+    <aside className="border-b border-border bg-background text-foreground lg:sticky lg:top-0 lg:col-start-2 lg:row-start-1 lg:self-start lg:border-b-0">
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="w-full px-5 py-4 flex items-center justify-between text-left"
         aria-expanded={isOpen}
         aria-controls="checkout-summary-panel"
+        className={cn(
+          "grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-4 bg-muted px-5 py-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 lg:hidden",
+          isOpen && "border-b border-border",
+        )}
       >
-        <span className="flex items-center gap-2 text-sm font-medium text-gray-900">
-          <ShoppingBag className="w-5 h-5 text-gray-600" />
-          {isOpen ? t("hideOrderSummary") : t("showOrderSummary")}
+        <span className="inline-flex min-w-0 items-center gap-1.5 text-body font-light text-foreground">
+          <span className="truncate">{t("orderSummary")}</span>
+          <ChevronDown
+            aria-hidden="true"
+            className={cn(
+              "h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform duration-200 motion-reduce:transition-none",
+              isOpen && "rotate-180",
+            )}
+          />
         </span>
-        <ChevronDown
-          className={`w-5 h-5 text-gray-500 transition-transform ${isOpen ? "rotate-180" : ""}`}
-        />
+        {summaryTotal && (
+          <span className="text-body font-normal text-foreground">
+            {summaryTotal}
+          </span>
+        )}
       </button>
-      {isOpen && (
-        <div id="checkout-summary-panel" className="px-5 pb-4">
-          <CheckoutSummary />
+
+      <div
+        id="checkout-summary-panel"
+        className={cn(isOpen ? "block" : "hidden", "lg:block")}
+      >
+        <div className="px-6 pt-6 pb-6 lg:mr-auto lg:max-w-checkout lg:px-14 lg:py-12">
+          <div className="lg:max-w-checkout">
+            <CheckoutSummary />
+          </div>
         </div>
-      )}
-    </div>
+      </div>
+    </aside>
   );
 }
 
@@ -113,42 +124,44 @@ interface CheckoutLayoutProps {
 }
 
 function CheckoutLayoutContent({ children }: CheckoutLayoutProps) {
+  const { summaryContent } = useCheckout();
+  // The order-placed page clears the summary because it shows the order
+  // inline, so it gets the full width instead of the two columns.
+  const hasSummary = summaryContent !== null;
+
   return (
-    <div className="min-h-screen flex flex-col bg-white">
+    <div className="flex min-h-screen flex-col bg-background text-foreground">
       <SkipLink />
-      {/* Mobile header */}
-      <div className="lg:hidden border-b border-gray-200">
-        <div className="px-5">
-          <CheckoutHeader />
-        </div>
-      </div>
-
-      {/* Mobile summary toggle */}
-      <MobileSummaryToggle />
-
-      {/* Main checkout grid — Shopify proportions */}
-      <div className="flex-1 grid grid-cols-1 lg:grid-cols-[1fr_minmax(0,640px)_minmax(0,440px)_1fr]">
-        {/* Main content area — white bg */}
-        <div className="lg:col-start-2 flex flex-col">
-          <div className="flex-1 px-5 py-6 lg:pl-10 lg:pr-12 lg:py-10">
-            {/* Desktop header */}
-            <div className="hidden lg:block mb-8">
-              <CheckoutHeader />
+      <CheckoutHeader />
+      <MainContent className="min-h-[calc(100vh-9.75rem)] flex-1">
+        {/* The page keeps one place in the tree whether or not the summary
+            shows: moving it would remount the page, and order-placed reads
+            its one-time completion cache on mount. */}
+        <div
+          className={cn(
+            hasSummary &&
+              "lg:grid lg:min-h-[calc(100vh-5.5rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start",
+          )}
+        >
+          {hasSummary && <CheckoutSummaryAside />}
+          <section
+            className={cn(
+              hasSummary &&
+                "lg:col-start-1 lg:row-start-1 lg:min-h-[calc(100vh-5.5rem)] lg:border-r lg:border-border",
+            )}
+          >
+            <div
+              className={cn(
+                hasSummary &&
+                  "px-6 py-8 lg:ml-auto lg:flex lg:min-h-full lg:w-full lg:max-w-checkout lg:flex-col lg:px-14 lg:py-12",
+              )}
+            >
+              {children}
             </div>
-            <MainContent>{children}</MainContent>
-          </div>
-          <div className="px-5 lg:pl-10 lg:pr-12 pb-4">
-            <CheckoutFooter />
-          </div>
+          </section>
         </div>
-
-        {/* Desktop summary sidebar — Shopify: light gray bg with left border */}
-        <div className="hidden lg:block lg:col-start-3 border-l border-gray-200 bg-gray-50">
-          <div className="sticky top-0 px-10 py-10">
-            <CheckoutSummary />
-          </div>
-        </div>
-      </div>
+      </MainContent>
+      <CheckoutFooter />
     </div>
   );
 }

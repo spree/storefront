@@ -1,10 +1,9 @@
 "use client";
 
-import type { Media, Product, Seller, Variant } from "@spree/sdk";
-import { CircleCheckBig, CircleX, Loader2, ShoppingBag } from "lucide-react";
+import type { Product, Seller, Variant } from "@spree/sdk";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { useEffect, useEffectEvent, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useEffectEvent, useState } from "react";
 import { QuantityPickerField } from "@/components/cart/QuantityPickerField";
 import {
   EMPTY_RECIPIENT_DRAFT,
@@ -17,6 +16,8 @@ import { MediaGallery } from "@/components/products/MediaGallery";
 import { ProductCustomFields } from "@/components/products/ProductCustomFields";
 import { VariantPicker } from "@/components/products/VariantPicker";
 import { Button } from "@/components/ui/button";
+import { ChevronRight } from "@/components/ui/icons";
+import { WishlistButton } from "@/components/wishlist/WishlistButton";
 import { useCart } from "@/contexts/CartContext";
 import { useHiddenPricing } from "@/contexts/HiddenPricingContext";
 import { useStore } from "@/contexts/StoreContext";
@@ -26,6 +27,7 @@ import {
   trackKlaviyoAddedToCart,
   trackKlaviyoViewedProduct,
 } from "@/lib/analytics/klaviyo";
+import { cn } from "@/lib/utils";
 import { initialVariant, strikethroughAmount } from "@/lib/utils/price";
 
 interface ProductDetailsProps {
@@ -38,6 +40,10 @@ interface ProductDetailsProps {
    * the server page keys this component by it.
    */
   initialVariantId?: string | null;
+  /** The breadcrumb trail, rendered above the gallery. */
+  breadcrumbs?: ReactNode;
+  /** Products from the same category, rendered below the details. */
+  relatedProducts?: ReactNode;
 }
 
 export function ProductDetails({
@@ -45,6 +51,8 @@ export function ProductDetails({
   basePath,
   seller,
   initialVariantId,
+  breadcrumbs,
+  relatedProducts,
 }: ProductDetailsProps) {
   const { addItem } = useCart();
   const { currency } = useStore();
@@ -57,10 +65,7 @@ export function ProductDetails({
   const hiddenPricing = useHiddenPricing();
   const pricesHidden = hiddenPricing !== null;
 
-  // Filter variants list
-  const variants = useMemo(() => {
-    return (product.variants || []).filter(Boolean);
-  }, [product.variants]);
+  const variants = (product.variants || []).filter(Boolean);
 
   const hasVariants = variants.length > 0;
   const optionTypes = product.option_types || [];
@@ -91,17 +96,19 @@ export function ProductDetails({
     trackView();
   }, [product.id]);
 
-  const galleryImages = useMemo((): Media[] => {
-    return product.media || [];
-  }, [product.media]);
+  const galleryImages = product.media || [];
 
-  const variantImageIndex = useMemo((): number | null => {
+  const variantImageIndex = (() => {
     if (!selectedVariant) return null;
     const index = galleryImages.findIndex((m) =>
       m.variant_ids.includes(selectedVariant.id),
     );
     return index >= 0 ? index : null;
-  }, [selectedVariant, galleryImages]);
+  })();
+
+  // The description reads as plain text; the details disclosure starts open
+  // so the SKU and chosen options are in view.
+  const [detailsExpanded, setDetailsExpanded] = useState(true);
 
   const price = selectedVariant?.price ?? product.price;
   const originalPrice =
@@ -152,29 +159,84 @@ export function ProductDetails({
       trackKlaviyoAddedToCart(product, selectedVariant, quantity, basePath);
   };
 
+  const detailsEmpty =
+    !sku &&
+    !selectedVariant?.options_text &&
+    (product.custom_fields?.length ?? 0) === 0;
+
+  // The chosen variant in words, such as "Black / M", beside the price.
+  const variantDescription = selectedVariant?.option_values?.length
+    ? selectedVariant.option_values.map((value) => value.label).join(" / ")
+    : null;
+  const wishlistVariantId =
+    selectedVariant?.id ||
+    product.default_variant?.id ||
+    product.default_variant_id;
+  const available = inStock && (isPurchasable || pricesHidden);
+
   return (
-    <div className="container mx-auto px-4 sm:px-6 lg:px-8  py-8">
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
-        {/* Media Gallery */}
-        <div>
+    <article className="w-full px-5 pt-4 pb-16 md:px-8 md:pt-8 md:pb-24">
+      <div className="grid items-start gap-x-12 gap-y-8 lg:grid-cols-2 xl:gap-x-20">
+        <div className="-mx-5 min-w-0 md:mx-0">
           <MediaGallery
             images={galleryImages}
             productName={product.name}
             activeIndex={variantImageIndex}
+            overlay={
+              onSale && strikethroughPrice ? (
+                <span className="rounded-full bg-background px-3 py-1 text-sm font-normal whitespace-nowrap text-foreground">
+                  {t("sale")}
+                </span>
+              ) : null
+            }
           />
         </div>
 
-        {/* Product Info */}
-        <div>
-          <h1 className="text-3xl font-bold text-gray-900">{product.name}</h1>
+        <section className="min-w-0 lg:sticky lg:top-24 lg:self-start">
+          {breadcrumbs ? (
+            <div className="pb-6 md:pb-8">{breadcrumbs}</div>
+          ) : null}
+
+          <div className="flex items-start justify-between gap-4">
+            <h1 className="min-w-0 text-display text-foreground wrap-anywhere">
+              {product.name}
+            </h1>
+            {wishlistVariantId && (
+              <WishlistButton
+                productId={product.id}
+                variantId={wishlistVariantId}
+                productName={product.name}
+                className="mt-1 size-12 shrink-0 items-center justify-center rounded-full bg-muted transition-colors hover:bg-border md:mt-3"
+              />
+            )}
+          </div>
+
+          <div className="mt-4 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 text-2xl font-light tracking-tight md:mt-6">
+            <p className="min-w-0 text-foreground wrap-anywhere">
+              {variantDescription}
+            </p>
+            <p className="flex max-w-full min-w-0 flex-wrap items-baseline justify-end gap-x-3 gap-y-1 text-right text-foreground wrap-anywhere">
+              {displayPrice ? (
+                <span>{displayPrice}</span>
+              ) : (
+                <HiddenPricePrompt className="inline-flex items-center justify-end gap-1.5 text-body font-light text-foreground underline decoration-1 underline-offset-4 transition-colors hover:text-muted-foreground" />
+              )}
+              {onSale && strikethroughPrice && (
+                <span className="text-lg text-muted-foreground line-through">
+                  {strikethroughPrice}
+                </span>
+              )}
+            </p>
+          </div>
+
           {seller && (
-            <p className="mt-1 text-sm text-gray-600">
+            <p className="mt-3 text-sm text-muted-foreground">
               {ts.rich("soldBy", {
                 name: seller.name,
                 link: (chunks) => (
                   <Link
                     href={`${basePath}/sellers/${seller.slug}`}
-                    className="font-medium text-gray-900 underline-offset-4 hover:underline"
+                    className="text-foreground underline decoration-1 underline-offset-4 transition-colors hover:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
                   >
                     {chunks}
                   </Link>
@@ -183,45 +245,8 @@ export function ProductDetails({
             </p>
           )}
 
-          {/* Price */}
-          <div className="mt-4 flex items-center gap-4">
-            {displayPrice ? (
-              <span className="text-3xl font-bold text-gray-900">
-                {displayPrice}
-              </span>
-            ) : (
-              <HiddenPricePrompt className="inline-flex items-center gap-1.5 text-base font-medium text-slate-600 underline underline-offset-4 hover:text-slate-900" />
-            )}
-            {onSale && strikethroughPrice && (
-              <>
-                <span className="text-xl text-gray-500 line-through">
-                  {strikethroughPrice}
-                </span>
-                <span className="bg-red-100 text-red-800 text-sm font-medium px-2.5 py-0.5 rounded">
-                  {t("sale")}
-                </span>
-              </>
-            )}
-          </div>
-
-          {/* Stock Status — stock with no price cannot be bought, so it reads as out of stock like the button; a guest who must sign in to see prices gets no button, so stock alone decides */}
-          <div className="mt-4">
-            {inStock && (isPurchasable || pricesHidden) ? (
-              <span className="inline-flex items-center gap-1.5 text-green-600">
-                <CircleCheckBig className="w-5 h-5" />
-                {t("inStock")}
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-1.5 text-red-600">
-                <CircleX className="w-5 h-5" />
-                {t("outOfStock")}
-              </span>
-            )}
-          </div>
-
-          {/* Variant Picker */}
           {hasVariants && optionTypes.length > 0 && (
-            <div className="mt-8">
+            <div className="mt-8 md:mt-10">
               <VariantPicker
                 variants={variants}
                 optionTypes={optionTypes}
@@ -240,57 +265,62 @@ export function ProductDetails({
             </div>
           )}
 
-          {/* Quantity & Add to Cart */}
-          <div className="mt-8">
+          <div
+            className={cn(
+              hasVariants && optionTypes.length > 0 ? "mt-3" : "mt-8 md:mt-10",
+            )}
+          >
             {pricesHidden ? (
               // Guest on a prices-hidden channel: no pricing, no ordering —
               // route them through the wholesale sign-in first.
-              <Button asChild size="lg">
+              <Button asChild size="lg" className="h-14 w-full">
                 <Link href={hiddenPricing.signInHref}>
                   {tw("hiddenPrice.signInToOrder")}
                 </Link>
               </Button>
             ) : (
-              <div className="flex gap-4">
+              <div className="flex gap-3">
                 <QuantityPickerField
                   quantity={quantity}
                   onQuantityChange={setQuantity}
                   size="lg"
+                  className="h-14"
                 />
 
-                {/* Add to Cart Button */}
                 <Button
                   size="lg"
+                  className="h-14 min-w-0 flex-1"
                   onClick={handleAddToCart}
                   disabled={loading || !isPurchasable || !recipientReady}
                 >
-                  {loading ? (
-                    <>
-                      <Loader2 className="animate-spin h-5 w-5" />
-                      {t("adding")}
-                    </>
-                  ) : isPurchasable ? (
-                    <>
-                      <ShoppingBag className="w-5 h-5" />
-                      {t("addToCart")}
-                    </>
-                  ) : (
-                    t("outOfStock")
-                  )}
+                  {loading
+                    ? t("adding")
+                    : isPurchasable
+                      ? t("addToCart")
+                      : t("outOfStock")}
                 </Button>
               </div>
             )}
           </div>
 
-          {/* Description */}
+          {/* Stock status — stock with no price cannot be bought, so it reads as out of stock like the button; a guest who must sign in to see prices gets no button, so stock alone decides */}
+          <p className="mt-4 flex items-center justify-end gap-2 text-sm text-foreground">
+            <span
+              aria-hidden="true"
+              className={cn(
+                "size-2 rounded-full",
+                available ? "bg-emerald-600" : "bg-destructive",
+              )}
+            />
+            {available ? t("inStock") : t("outOfStock")}
+          </p>
+
           {product.description_html && (
-            <div className="mt-10 border-t pt-8">
-              <h2 className="text-lg font-medium text-gray-900 mb-4">
-                {t("description")}
-              </h2>
+            <div className="mt-10 md:mt-12">
+              <h2 className="sr-only">{t("description")}</h2>
               {/* Description is admin-authored HTML from the Spree CMS backend (trusted source) */}
               <div
-                className="text-gray-600 prose prose-sm max-w-none"
+                className="prose prose-neutral max-w-none text-body font-light text-foreground md:text-lg md:leading-snug prose-headings:font-light prose-headings:text-foreground prose-a:text-foreground prose-strong:font-normal prose-strong:text-foreground"
                 dangerouslySetInnerHTML={{
                   __html: product.description_html,
                 }}
@@ -298,33 +328,92 @@ export function ProductDetails({
             </div>
           )}
 
-          {/* Custom Fields */}
-          <ProductCustomFields customFields={product.custom_fields} />
-
-          {/* Product Details */}
-          <div className="mt-8 border-t pt-8">
-            <h2 className="text-lg font-medium text-gray-900 mb-4">
-              {t("details")}
-            </h2>
-            <dl className="space-y-3">
-              {sku && (
-                <div className="flex">
-                  <dt className="w-32 text-gray-500 text-sm">{t("sku")}</dt>
-                  <dd className="text-gray-900 text-sm">{sku}</dd>
-                </div>
+          <div className="mt-10 border-y border-border md:mt-12">
+            <DisclosurePanel
+              expanded={detailsExpanded}
+              id="product-detail-details"
+              label={t("details")}
+              onToggle={() => setDetailsExpanded((current) => !current)}
+            >
+              {detailsEmpty ? (
+                <p className="text-body text-muted-foreground">
+                  {t("noAdditionalDetails")}
+                </p>
+              ) : (
+                <dl className="divide-y divide-border">
+                  {sku && (
+                    <div className="grid grid-cols-2 items-start gap-x-6 py-3">
+                      <dt className="text-body text-muted-foreground">
+                        {t("sku")}
+                      </dt>
+                      <dd className="min-w-0 text-right text-body text-foreground wrap-anywhere">
+                        {sku}
+                      </dd>
+                    </div>
+                  )}
+                  {selectedVariant?.options_text && (
+                    <div className="grid grid-cols-2 items-start gap-x-6 py-3">
+                      <dt className="text-body text-muted-foreground">
+                        {t("options")}
+                      </dt>
+                      <dd className="min-w-0 text-right text-body text-foreground wrap-anywhere">
+                        {selectedVariant.options_text}
+                      </dd>
+                    </div>
+                  )}
+                  <ProductCustomFields customFields={product.custom_fields} />
+                </dl>
               )}
-              {selectedVariant?.options_text && (
-                <div className="flex">
-                  <dt className="w-32 text-gray-500 text-sm">{t("options")}</dt>
-                  <dd className="text-gray-900 text-sm">
-                    {selectedVariant.options_text}
-                  </dd>
-                </div>
-              )}
-            </dl>
+            </DisclosurePanel>
           </div>
-        </div>
+        </section>
       </div>
+
+      {relatedProducts}
+    </article>
+  );
+}
+
+function DisclosurePanel({
+  children,
+  expanded,
+  id,
+  label,
+  onToggle,
+}: {
+  children: ReactNode;
+  expanded: boolean;
+  id: string;
+  label: string;
+  onToggle: () => void;
+}) {
+  return (
+    <div>
+      <h2>
+        <button
+          aria-controls={id}
+          aria-expanded={expanded}
+          className="flex w-full cursor-pointer items-center justify-between gap-4 py-5 text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
+          onClick={onToggle}
+          type="button"
+        >
+          <span className="text-xl font-light tracking-tight text-foreground">
+            {label}
+          </span>
+          <ChevronRight
+            aria-hidden="true"
+            className={cn(
+              "size-5 shrink-0 text-foreground transition-transform duration-200 motion-reduce:transition-none",
+              expanded && "rotate-90",
+            )}
+          />
+        </button>
+      </h2>
+      {expanded ? (
+        <div className="pb-6" id={id}>
+          {children}
+        </div>
+      ) : null}
     </div>
   );
 }

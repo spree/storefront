@@ -51,6 +51,26 @@ export async function getCollections(
 }
 
 /**
+ * The collection the home page hero features: the first one in the
+ * merchant's order, with its custom fields. Null when there is none or the
+ * request fails, so the hero falls back to its own copy.
+ */
+export async function getHeroCollection(
+  options: LocaleOptions,
+): Promise<Collection | null> {
+  try {
+    const { data } = await cachedListCollections(
+      { limit: 1, sort: "position", expand: ["custom_fields"] },
+      options,
+    );
+    return data[0] ?? null;
+  } catch (error) {
+    console.error("getHeroCollection: failed to load collections", error);
+    return null;
+  }
+}
+
+/**
  * Persistent cached collection fetch. Returns null only for a real Store API
  * 404 — other failures bubble so they are not cached as not-found. A miss is
  * kept for seconds, not the full TTL, so a collection published after it

@@ -1,5 +1,9 @@
 import { getTranslations } from "next-intl/server";
-import { ProductListing } from "@/components/products/ProductListing";
+import {
+  LISTING_SECTION_CLASS_NAME,
+  ListingHeader,
+  ProductListing,
+} from "@/components/products/ProductListing";
 import { routeParams } from "@/i18n/route-params";
 import { resolveCurrency } from "@/lib/data/markets";
 import {
@@ -35,16 +39,18 @@ export default async function WholesaleProductsPage({
   return (
     <WholesaleGate basePath={`/${country}/${locale}`} allowGuestBrowse>
       {() => (
-        <div className="container mx-auto px-4 py-8 sm:px-6 lg:px-8">
-          <div className="mb-8">
-            <h1 className="text-3xl font-bold text-slate-900">
-              {t("plp.title")}
-            </h1>
-            <p className="mt-2 text-slate-500">{t("plp.subtitle")}</p>
-            <p className="mt-4 inline-block rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-600">
-              {t("plp.tradePriceNote", { min: WHOLESALE_MIN_QUANTITY })}
-            </p>
-          </div>
+        <section className={`${LISTING_SECTION_CLASS_NAME} pt-2 md:pt-6`}>
+          <ListingHeader
+            title={t("plp.title")}
+            description={
+              <>
+                <p>{t("plp.subtitle")}</p>
+                <p className="mt-4 inline-block border border-border bg-muted px-3 py-2 text-body font-light text-foreground">
+                  {t("plp.tradePriceNote", { min: WHOLESALE_MIN_QUANTITY })}
+                </p>
+              </>
+            }
+          />
 
           <ProductListing
             state={listingState}
@@ -59,7 +65,7 @@ export default async function WholesaleProductsPage({
               query ? t("plp.noMatchingProducts", { query }) : t("plp.empty")
             }
           />
-        </div>
+        </section>
       )}
     </WholesaleGate>
   );

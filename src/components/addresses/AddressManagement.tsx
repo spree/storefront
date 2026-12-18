@@ -6,10 +6,15 @@ import type {
   Country,
   CountryCode,
 } from "@spree/sdk";
-import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useCallback, useState } from "react";
+import {
+  AccountEmptyState,
+  AccountSectionHeader,
+  AccountSurface,
+} from "@/components/account/AccountUi";
 import { AddressEditModal } from "@/components/checkout/AddressEditModal";
+import { AddressBlock } from "@/components/order/AddressBlock";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -22,6 +27,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { MapPin, Pencil, Plus, Trash2 } from "@/components/ui/icons";
 import type { User } from "@/contexts/AuthContext";
 import {
   createAddress,
@@ -50,26 +56,26 @@ function AddressCard({ address, onEdit, onDelete }: AddressCardProps) {
   };
 
   return (
-    <div className="bg-white rounded-xl border border-gray-200 p-6">
-      <div className="flex justify-between items-start">
-        <div className="text-sm text-gray-600 space-y-0.5">
-          <p className="font-medium text-gray-800">{address.full_name}</p>
-          {address.company && <p>{address.company}</p>}
-          <p>{address.address1}</p>
-          {address.address2 && <p>{address.address2}</p>}
-          <p>
-            {address.city}, {address.state_text} {address.postal_code}
-          </p>
-          <p>{address.country_name}</p>
-          {address.phone && <p className="mt-1">{address.phone}</p>}
-        </div>
-        <div className="flex gap-2">
-          <Button variant="link" size="sm" onClick={onEdit}>
+    <AccountSurface>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <h2 className="text-xs font-normal text-foreground">
+          {address.full_name}
+        </h2>
+
+        <div className="flex shrink-0 flex-wrap gap-2">
+          <Button type="button" variant="secondary" size="sm" onClick={onEdit}>
+            <Pencil aria-hidden="true" className="h-3.5 w-3.5" />
             {t("edit")}
           </Button>
           <AlertDialog>
             <AlertDialogTrigger asChild>
-              <Button variant="destructive" size="sm" disabled={deleting}>
+              <Button
+                type="button"
+                variant="destructive"
+                size="sm"
+                disabled={deleting}
+              >
+                <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
                 {deleting ? t("deleting") : t("delete")}
               </Button>
             </AlertDialogTrigger>
@@ -80,6 +86,9 @@ function AddressCard({ address, onEdit, onDelete }: AddressCardProps) {
                   {t("deleteAddressConfirmation")}
                 </AlertDialogDescription>
               </AlertDialogHeader>
+              <div className="border border-border bg-muted p-4">
+                <AddressBlock address={address} />
+              </div>
               <AlertDialogFooter>
                 <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
                 <AlertDialogAction variant="destructive" onClick={handleDelete}>
@@ -90,24 +99,31 @@ function AddressCard({ address, onEdit, onDelete }: AddressCardProps) {
           </AlertDialog>
         </div>
       </div>
-    </div>
+
+      <div className="mt-5">
+        <AddressBlock address={address} hideName />
+      </div>
+    </AccountSurface>
   );
 }
 
 interface AddressManagementProps {
   initialAddresses: Address[];
   countries: Country[];
-  showAddButton: boolean;
-  emptyState: boolean;
   user?: User | null;
+  labels: {
+    title: string;
+    description: string;
+    emptyTitle: string;
+    emptyDescription: string;
+  };
 }
 
 export function AddressManagement({
   initialAddresses,
   countries,
-  showAddButton,
-  emptyState,
   user,
+  labels,
 }: AddressManagementProps) {
   const t = useTranslations("address");
   const [addresses, setAddresses] = useState<Address[]>(initialAddresses);
@@ -166,45 +182,50 @@ export function AddressManagement({
     }
   };
 
-  if (emptyState && addresses.length === 0) {
-    return (
-      <>
-        <Button onClick={handleAdd}>{t("addFirstAddress")}</Button>
-        {modalOpen && (
-          <AddressEditModal
-            address={editingAddress}
-            countries={countries}
-            fetchStates={fetchStates}
-            onSave={handleSave}
-            onClose={() => setModalOpen(false)}
-            user={!editingAddress ? user : undefined}
-          />
-        )}
-      </>
-    );
-  }
+  const isEmpty = addresses.length === 0;
 
   return (
-    <>
-      {showAddButton && (
-        <div className="mb-6">
-          <Button onClick={handleAdd}>
-            <Plus className="w-4 h-4 mr-2" />
-            {t("addAddress")}
-          </Button>
+    <div className="space-y-6">
+      <AccountSurface>
+        <AccountSectionHeader
+          as="h1"
+          title={labels.title}
+          description={labels.description}
+          action={
+            isEmpty ? undefined : (
+              <Button type="button" onClick={handleAdd}>
+                <Plus aria-hidden="true" className="h-4 w-4" />
+                {t("addAddress")}
+              </Button>
+            )
+          }
+        />
+      </AccountSurface>
+
+      {isEmpty ? (
+        <AccountEmptyState
+          icon={<MapPin aria-hidden="true" className="h-5 w-5" />}
+          title={labels.emptyTitle}
+          description={labels.emptyDescription}
+          action={
+            <Button type="button" onClick={handleAdd}>
+              <Plus aria-hidden="true" className="h-4 w-4" />
+              {t("addFirstAddress")}
+            </Button>
+          }
+        />
+      ) : (
+        <div className="grid gap-5 lg:grid-cols-2">
+          {addresses.map((address) => (
+            <AddressCard
+              key={address.id}
+              address={address}
+              onEdit={() => handleEdit(address)}
+              onDelete={() => handleDelete(address.id)}
+            />
+          ))}
         </div>
       )}
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {addresses.map((address) => (
-          <AddressCard
-            key={address.id}
-            address={address}
-            onEdit={() => handleEdit(address)}
-            onDelete={() => handleDelete(address.id)}
-          />
-        ))}
-      </div>
 
       {modalOpen && (
         <AddressEditModal
@@ -216,6 +237,6 @@ export function AddressManagement({
           user={!editingAddress ? user : undefined}
         />
       )}
-    </>
+    </div>
   );
 }

@@ -1,7 +1,12 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { getTranslations } from "next-intl/server";
+import {
+  AccountEmptyState,
+  accountTextLinkClassName,
+} from "@/components/account/AccountUi";
 import { OrderDetail } from "@/components/account/OrderDetail";
+import { ChevronLeft, PackageSearch } from "@/components/ui/icons";
 import { routeParams } from "@/i18n/route-params";
 import { getOrder } from "@/lib/data/orders";
 
@@ -30,17 +35,20 @@ export default async function OrderDetailPage({
   // and the detail below renders the whole purchase from it.
   if (!order || order.completed_at === null) {
     return (
-      <div className="text-center py-12">
-        <h2 className="text-xl font-medium text-gray-900 mb-2">
-          {t("orderNotFound")}
-        </h2>
-        <p className="text-gray-500 mb-6">{t("orderNotFoundDescription")}</p>
+      <div className="space-y-6">
         <Link
           href={`${basePath}/account/orders`}
-          className="text-primary hover:text-primary font-medium"
+          className={accountTextLinkClassName}
         >
+          <ChevronLeft aria-hidden="true" className="h-3.5 w-3.5" />
           {t("backToOrders")}
         </Link>
+        <AccountEmptyState
+          as="h1"
+          icon={<PackageSearch aria-hidden="true" className="h-5 w-5" />}
+          title={t("orderNotFound")}
+          description={t("orderNotFoundDescription")}
+        />
       </div>
     );
   }

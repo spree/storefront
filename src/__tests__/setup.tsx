@@ -59,3 +59,11 @@ vi.mock("next/link", () => ({
     </a>
   ),
 }));
+
+// jsdom has no pointer capture or scrollIntoView; Radix Select calls both.
+// Some suites run in the node environment, where there is no Element.
+if (typeof Element !== "undefined") {
+  Element.prototype.hasPointerCapture ??= () => false;
+  Element.prototype.releasePointerCapture ??= () => {};
+  Element.prototype.scrollIntoView ??= () => {};
+}

@@ -180,6 +180,8 @@ The storefront can render and send its own order, shipment, and account emails w
 
 Product lists, search and product pages are cached for up to 10 minutes. To show catalog changes at once (for example, a product taken down, archived or set to draft leaving search), subscribe the webhook endpoint (`/api/webhooks/spree`, signed with `SPREE_WEBHOOK_SECRET`) to these events: `product.created`, `product.updated`, `product.deleted`, `product.activated`, `product.approved`, `product.drafted` and `product.archived`. You can use the same endpoint as for emails.
 
+Collections (the home page hero and shelves, and collection pages) are cached for up to 10 minutes. Subscribe the same endpoint to `collection.published`, `collection.unpublished`, `product_collection.created` and `product_collection.deleted` to show a collection going live or coming down, or a product joining or leaving one, at once. Spree sends no event when a published collection's name, description or image is edited, so those changes show within 10 minutes.
+
 Store settings from Spree Admin → Settings → Store (name, SEO title and description, keywords, logo, social accounts and support email) are cached for up to an hour. Subscribe the same endpoint to `store.updated` to show changes at once.
 
 ## AI Agents

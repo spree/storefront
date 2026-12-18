@@ -5,6 +5,11 @@ import {
   type WebhookHandlers,
 } from "@/lib/spree/webhooks";
 import {
+  type CollectionEvent,
+  handleCollectionProductsChanged,
+  handleCollectionPublicationChanged,
+} from "@/lib/webhooks/collections";
+import {
   handleDataRequestConfirmation,
   handleOrderCanceled,
   handleOrderFulfilled,
@@ -50,9 +55,15 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       "product.approved": handleProductChanged,
       "product.drafted": handleProductChanged,
       "product.archived": handleProductChanged,
+      // Collections: the home hero and shelves, and collection pages.
+      "collection.published": handleCollectionPublicationChanged,
+      "collection.unpublished": handleCollectionPublicationChanged,
+      "product_collection.created": handleCollectionProductsChanged,
+      "product_collection.deleted": handleCollectionProductsChanged,
       // Store settings: name, SEO metadata, logo, social accounts.
       "store.updated": handleStoreUpdated,
-    } satisfies Record<ProductCatalogEvent, unknown> & WebhookHandlers,
+    } satisfies Record<ProductCatalogEvent | CollectionEvent, unknown> &
+      WebhookHandlers,
   });
 
   return handler(request);

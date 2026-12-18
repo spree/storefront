@@ -1,24 +1,20 @@
 "use client";
 
 import type {
-  AvailabilityFilter,
   OptionFilter,
   PriceRangeFilter,
   ProductFiltersResponse,
-  StockAvailability,
 } from "@spree/sdk";
-import { SlidersHorizontal } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { JSX } from "react";
-import { memo, useCallback, useMemo, useState } from "react";
-import { AvailabilityDropdownContent } from "@/components/products/filters/AvailabilityDropdownContent";
+import { useRef, useState } from "react";
 import { FilterBarSkeleton } from "@/components/products/filters/FilterBarSkeleton";
 import { FilterChips } from "@/components/products/filters/FilterChips";
-import { FilterDropdown } from "@/components/products/filters/FilterDropdown";
-import { MobileFilterDrawer } from "@/components/products/filters/MobileFilterDrawer";
-import { OptionDropdownContent } from "@/components/products/filters/OptionDropdownContent";
-import { PriceDropdownContent } from "@/components/products/filters/PriceDropdownContent";
-import { SortDropdownContent } from "@/components/products/filters/SortDropdownContent";
+import { FilterDrawer } from "@/components/products/filters/FilterDrawer";
+import { getFilterButtonClassName } from "@/components/products/filters/filter-ui";
+import { SortMenu } from "@/components/products/filters/SortMenu";
+import { SlidersHorizontal } from "@/components/ui/icons";
+import { Sheet } from "@/components/ui/sheet";
 import { getActiveFilterCount } from "@/lib/utils/filters";
 import { generatePriceBuckets } from "@/lib/utils/price-buckets";
 import type { ActiveFilters } from "@/types/filters";
@@ -27,63 +23,117 @@ interface FilterBarProps {
   filtersData: ProductFiltersResponse | null;
   filtersLoading: boolean;
   activeFilters: ActiveFilters;
-  totalCount: number;
   onFilterChange: (filters: ActiveFilters) => void;
 }
 
-export const FilterBar = memo(function FilterBar({
+interface ToolbarFilter {
+  id: string;
+  label: string;
+  badgeCount: number;
+}
+
+const TOOLBAR_CLASS_NAME =
+  "sticky top-16 z-20 -mx-5 flex flex-col bg-background px-5 py-4 md:-mx-8 md:px-8 xl:top-12 max-xl:landscape:static";
+
+/**
+ * The listing toolbar: a button per filter (each opens the filter drawer at
+ * its section), the sort menu, and the applied filters as removable chips.
+ * Below md the filter buttons collapse into one "Filters" button.
+ *
+ * The drawer edits a draft of the filters and applies it with "Show
+ * results"; the chips and the sort menu apply at once.
+ */
+export function FilterBar({
   filtersData,
   filtersLoading,
   activeFilters,
-  totalCount,
   onFilterChange,
 }: FilterBarProps): JSX.Element | null {
   const t = useTranslations("products");
   const locale = useLocale();
-  const [openDropdownId, setOpenDropdownId] = useState<string | null>(null);
-  const [showMobileDrawer, setShowMobileDrawer] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [draft, setDraft] = useState<ActiveFilters>(activeFilters);
+  const [expandedSection, setExpandedSection] = useState<string | null>(null);
+  // The drawer has no Radix trigger (each filter button opens it at its own
+  // section), so focus goes back to whichever button opened it.
+  const openerRef = useRef<HTMLElement | null>(null);
 
-  const toggleDropdown = useCallback((id: string) => {
-    setOpenDropdownId((prev) => (prev === id ? null : id));
-  }, []);
+  if (!filtersData) {
+    if (filtersLoading) return <FilterBarSkeleton />;
+    return (
+      <div className={TOOLBAR_CLASS_NAME}>
+        <p className="text-sm text-muted-foreground" role="status">
+          {t("filtersUnavailable")}
+        </p>
+      </div>
+    );
+  }
 
-  const closeDropdown = useCallback(() => {
-    setOpenDropdownId(null);
-  }, []);
+  const priceFilter = filtersData.filters.find(
+    (f) => f.type === "price_range",
+  ) as PriceRangeFilter | undefined;
+  const priceBuckets = priceFilter
+    ? generatePriceBuckets(
+        priceFilter.min,
+        priceFilter.max,
+        priceFilter.currency,
+        { t, locale },
+      )
+    : [];
 
-  const handleOptionValueToggle = useCallback(
-    (optionValueId: string) => {
-      const newOptionValues = activeFilters.optionValues.includes(optionValueId)
-        ? activeFilters.optionValues.filter((id) => id !== optionValueId)
-        : [...activeFilters.optionValues, optionValueId];
-      onFilterChange({ ...activeFilters, optionValues: newOptionValues });
-    },
-    [activeFilters, onFilterChange],
-  );
+  const toolbarFilters: ToolbarFilter[] = [];
+  for (const filter of filtersData.filters) {
+    if (filter.type === "option") {
+      const optionFilter = filter as OptionFilter;
+      toolbarFilters.push({
+        id: optionFilter.id,
+        label: optionFilter.label,
+        badgeCount: optionFilter.options.filter((o) =>
+          activeFilters.optionValues.includes(o.id),
+        ).length,
+      });
+    } else if (filter.type === "price_range" && priceBuckets.length > 0) {
+      toolbarFilters.push({
+        id: "price",
+        label: t("price"),
+        badgeCount:
+          activeFilters.priceMin !== undefined ||
+          activeFilters.priceMax !== undefined
+            ? 1
+            : 0,
+      });
+    } else if (filter.type === "availability") {
+      toolbarFilters.push({
+        id: "availability",
+        label: t("availability"),
+        badgeCount: activeFilters.availability ? 1 : 0,
+      });
+    }
+  }
 
-  const handlePriceChange = useCallback(
-    (min?: number, max?: number) => {
-      onFilterChange({ ...activeFilters, priceMin: min, priceMax: max });
-    },
-    [activeFilters, onFilterChange],
-  );
+  const totalActiveFilters = getActiveFilterCount(activeFilters);
+  const hasActiveFilters = totalActiveFilters > 0;
+  const activeSortBy = activeFilters.sortBy || filtersData.default_sort;
 
-  const handleAvailabilityChange = useCallback(
-    (availability?: StockAvailability) => {
-      onFilterChange({ ...activeFilters, availability });
-    },
-    [activeFilters, onFilterChange],
-  );
+  // Start every drawer session from the applied filters, opened at the
+  // section whose button was pressed (or the first one).
+  const openDrawer = (opener: HTMLElement, sectionId?: string) => {
+    openerRef.current = opener;
+    setDraft(activeFilters);
+    setExpandedSection(sectionId ?? toolbarFilters[0]?.id ?? null);
+    setDrawerOpen(true);
+  };
 
-  const handleSortChange = useCallback(
-    (sortBy: string) => {
-      onFilterChange({ ...activeFilters, sortBy });
-      closeDropdown();
-    },
-    [activeFilters, onFilterChange, closeDropdown],
-  );
+  const applyDraft = () => {
+    onFilterChange(draft);
+    setDrawerOpen(false);
+  };
 
-  const clearFilters = useCallback(() => {
+  const handleSortChange = (sortBy: string) => {
+    onFilterChange({ ...activeFilters, sortBy });
+  };
+
+  const clearFilters = () => {
     onFilterChange({
       optionValues: [],
       priceMin: undefined,
@@ -91,195 +141,109 @@ export const FilterBar = memo(function FilterBar({
       availability: undefined,
       sortBy: activeFilters.sortBy,
     });
-  }, [onFilterChange, activeFilters.sortBy]);
-
-  const priceBuckets = useMemo(() => {
-    if (!filtersData) return [];
-    const priceFilter = filtersData.filters.find(
-      (f) => f.type === "price_range",
-    ) as PriceRangeFilter | undefined;
-    if (!priceFilter) return [];
-    return generatePriceBuckets(
-      priceFilter.min,
-      priceFilter.max,
-      priceFilter.currency,
-      { t, locale },
-    );
-  }, [filtersData, t, locale]);
-
-  const optionFilters = useMemo(() => {
-    if (!filtersData) return [];
-    return filtersData.filters.filter(
-      (f) => f.type === "option",
-    ) as OptionFilter[];
-  }, [filtersData]);
-
-  const badgeCounts = useMemo(() => {
-    const counts: Record<string, number> = {};
-    for (const filter of optionFilters) {
-      counts[filter.id] = filter.options.filter((o) =>
-        activeFilters.optionValues.includes(o.id),
-      ).length;
-    }
-    return counts;
-  }, [optionFilters, activeFilters.optionValues]);
-
-  const priceBadge =
-    activeFilters.priceMin !== undefined || activeFilters.priceMax !== undefined
-      ? 1
-      : 0;
-
-  const availabilityBadge = activeFilters.availability ? 1 : 0;
-
-  const totalActiveFilters = getActiveFilterCount(activeFilters);
-
-  const hasActiveFilters = totalActiveFilters > 0;
-
-  const activeSortBy = activeFilters.sortBy || filtersData?.default_sort;
-
-  if (!filtersData) {
-    if (filtersLoading) return <FilterBarSkeleton />;
-    return null;
-  }
-
-  const availabilityFilter = filtersData.filters.find(
-    (f) => f.type === "availability",
-  ) as AvailabilityFilter | undefined;
-
-  const hasPriceFilter =
-    filtersData.filters.some((f) => f.type === "price_range") &&
-    priceBuckets.length > 0;
+  };
 
   return (
-    <div className="mb-6">
-      <div className="hidden md:flex items-center justify-between pb-4 border-b border-gray-100">
-        <div className="flex items-center gap-3">
-          {optionFilters.map((filter) => (
-            <FilterDropdown
-              key={filter.id}
-              label={filter.label}
-              badgeCount={badgeCounts[filter.id]}
-              isOpen={openDropdownId === filter.id}
-              onToggle={() => toggleDropdown(filter.id)}
-              onClose={closeDropdown}
-            >
-              <OptionDropdownContent
-                filter={filter}
-                selectedValues={activeFilters.optionValues}
-                onToggle={handleOptionValueToggle}
-              />
-            </FilterDropdown>
-          ))}
-
-          {hasPriceFilter && (
-            <FilterDropdown
-              label={t("price")}
-              badgeCount={priceBadge}
-              isOpen={openDropdownId === "price"}
-              onToggle={() => toggleDropdown("price")}
-              onClose={closeDropdown}
-            >
-              <PriceDropdownContent
-                priceBuckets={priceBuckets}
-                activeFilters={activeFilters}
-                onPriceChange={handlePriceChange}
-              />
-            </FilterDropdown>
-          )}
-
-          {availabilityFilter && (
-            <FilterDropdown
-              label={t("availability")}
-              badgeCount={availabilityBadge}
-              isOpen={openDropdownId === "availability"}
-              onToggle={() => toggleDropdown("availability")}
-              onClose={closeDropdown}
-            >
-              <AvailabilityDropdownContent
-                filter={availabilityFilter}
-                selected={activeFilters.availability}
-                onChange={handleAvailabilityChange}
-              />
-            </FilterDropdown>
-          )}
-        </div>
-
-        <div className="flex items-center gap-3">
-          <span className="text-sm text-gray-500">
-            {t("productCount", { count: totalCount })}
-          </span>
-          <FilterDropdown
-            label={t("sort")}
-            isOpen={openDropdownId === "sort"}
-            onToggle={() => toggleDropdown("sort")}
-            onClose={closeDropdown}
-            align="right"
+    <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
+      <div className={TOOLBAR_CLASS_NAME} data-product-listing-toolbar="">
+        <div className="flex items-center justify-between gap-4 md:hidden">
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            className={getFilterButtonClassName(hasActiveFilters, "h-10 px-4")}
+            disabled={toolbarFilters.length === 0}
+            onClick={(event) => openDrawer(event.currentTarget)}
           >
-            <SortDropdownContent
-              sortOptions={filtersData.sort_options}
-              activeSortBy={activeSortBy}
-              onSortChange={handleSortChange}
-            />
-          </FilterDropdown>
+            <SlidersHorizontal aria-hidden="true" className="size-4" />
+            <span>{t("filters")}</span>
+            {hasActiveFilters ? (
+              <span className="text-muted-foreground">
+                ({totalActiveFilters})
+              </span>
+            ) : null}
+          </button>
+          <SortMenu
+            className="h-10 px-4"
+            sortOptions={filtersData.sort_options}
+            activeSortBy={activeSortBy}
+            onSortChange={handleSortChange}
+          />
         </div>
+
+        <div className="hidden items-center justify-between gap-6 md:flex">
+          <div className="flex w-full items-center justify-between gap-6">
+            <div className="flex flex-wrap gap-2">
+              {toolbarFilters.map((filter) => (
+                <button
+                  key={filter.id}
+                  type="button"
+                  aria-haspopup="dialog"
+                  className={getFilterButtonClassName(filter.badgeCount > 0)}
+                  onClick={(event) =>
+                    openDrawer(event.currentTarget, filter.id)
+                  }
+                >
+                  <span>{filter.label}</span>
+                  {filter.badgeCount ? (
+                    <span>({filter.badgeCount})</span>
+                  ) : null}
+                </button>
+              ))}
+            </div>
+            <div className="flex shrink-0 items-center">
+              <SortMenu
+                sortOptions={filtersData.sort_options}
+                activeSortBy={activeSortBy}
+                onSortChange={handleSortChange}
+              />
+            </div>
+          </div>
+        </div>
+
+        {hasActiveFilters && (
+          <div className="mt-4">
+            <FilterChips
+              activeFilters={activeFilters}
+              filtersData={filtersData}
+              priceBuckets={priceBuckets}
+              onRemoveOptionValue={(id) =>
+                onFilterChange({
+                  ...activeFilters,
+                  optionValues: activeFilters.optionValues.filter(
+                    (value) => value !== id,
+                  ),
+                })
+              }
+              onRemovePrice={() =>
+                onFilterChange({
+                  ...activeFilters,
+                  priceMin: undefined,
+                  priceMax: undefined,
+                })
+              }
+              onRemoveAvailability={() =>
+                onFilterChange({ ...activeFilters, availability: undefined })
+              }
+              onClearAll={clearFilters}
+            />
+          </div>
+        )}
       </div>
 
-      <div className="flex items-center gap-3 md:hidden pb-4 border-b border-gray-100">
-        <button
-          type="button"
-          onClick={() => setShowMobileDrawer(true)}
-          className={`flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg border transition-colors ${
-            hasActiveFilters
-              ? "border-gray-500 bg-gray-50 text-primary"
-              : "border-gray-300 text-gray-700"
-          }`}
-        >
-          <SlidersHorizontal className="w-4 h-4" />
-          <span>{t("filters")}</span>
-          {hasActiveFilters && (
-            <span className="flex items-center justify-center w-5 h-5 text-xs bg-primary text-white rounded-lg">
-              {totalActiveFilters}
-            </span>
-          )}
-        </button>
-
-        <div className="ml-auto">
-          <FilterDropdown
-            label={t("sort")}
-            isOpen={openDropdownId === "sort-mobile"}
-            onToggle={() => toggleDropdown("sort-mobile")}
-            onClose={closeDropdown}
-            align="right"
-          >
-            <SortDropdownContent
-              sortOptions={filtersData.sort_options}
-              activeSortBy={activeSortBy}
-              onSortChange={handleSortChange}
-            />
-          </FilterDropdown>
-        </div>
-      </div>
-
-      {hasActiveFilters && (
-        <FilterChips
-          activeFilters={activeFilters}
-          filtersData={filtersData}
-          priceBuckets={priceBuckets}
-          onRemoveOptionValue={(id) => handleOptionValueToggle(id)}
-          onRemovePrice={() => handlePriceChange(undefined, undefined)}
-          onRemoveAvailability={() => handleAvailabilityChange(undefined)}
-          onClearAll={clearFilters}
-        />
-      )}
-
-      <MobileFilterDrawer
-        isOpen={showMobileDrawer}
-        onClose={() => setShowMobileDrawer(false)}
+      <FilterDrawer
         filtersData={filtersData}
-        activeFilters={activeFilters}
+        draft={draft}
+        onDraftChange={setDraft}
         priceBuckets={priceBuckets}
-        onApply={onFilterChange}
+        expandedSection={expandedSection}
+        onToggleSection={(sectionId) =>
+          setExpandedSection((current) =>
+            current === sectionId ? null : sectionId,
+          )
+        }
+        onApply={applyDraft}
+        onCloseAutoFocus={() => openerRef.current?.focus()}
       />
-    </div>
+    </Sheet>
   );
-});
+}

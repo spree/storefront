@@ -82,13 +82,13 @@ export async function openCategoryFromMenu(page: Page): Promise<string> {
   let target = list.getByRole("link", { name: topLevel, exact: true });
   await expect(categoryButton.or(target)).toBeVisible({ timeout: 10_000 });
   if (await categoryButton.count()) {
-    // The subcategory panel is the menu list without the "All Products" link.
-    // A click landing while the menu is still sliding in is lost.
+    // The subcategory panel is a navigation named after the category; its
+    // first link is "All <category>", which opens the category itself. A
+    // click landing while the menu is still sliding in is lost.
     const subcategory = menu
-      .getByRole("navigation")
-      .filter({ hasNot: page.getByRole("link", { name: "All Products" }) })
+      .getByRole("navigation", { name: topLevel, exact: true })
       .getByRole("link")
-      .first();
+      .nth(1);
     await expect(async () => {
       if (!(await subcategory.isVisible())) {
         await categoryButton.click({ timeout: 3_000 });
@@ -153,7 +153,7 @@ export async function signUp(
   await waitForHydration(formWithButton(page, "Create Account"));
   await page.getByRole("textbox", { name: "First name" }).fill(firstName);
   await page.getByRole("textbox", { name: "Last name" }).fill(lastName);
-  await page.getByRole("textbox", { name: "Email" }).fill(email);
+  await page.getByRole("textbox", { name: "Email", exact: true }).fill(email);
   await page
     .getByRole("textbox", { name: "Password", exact: true })
     .fill(PASSWORD);
@@ -174,7 +174,7 @@ export async function signIn(
   password: string,
 ): Promise<void> {
   await waitForHydration(formWithButton(page, "Sign In"));
-  await page.getByRole("textbox", { name: "Email" }).fill(email);
+  await page.getByRole("textbox", { name: "Email", exact: true }).fill(email);
   await page
     .getByRole("textbox", { name: "Password", exact: true })
     .fill(password);

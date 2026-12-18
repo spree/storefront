@@ -2,7 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import {
+  IndexEmptyState,
+  IndexPageHeading,
+} from "@/components/collections/IndexPageHeading";
+import { IndexPagination } from "@/components/collections/IndexPagination";
 import { SellerCard } from "@/components/sellers/SellerCard";
+import { buttonVariants } from "@/components/ui/button";
 import { routeParams } from "@/i18n/route-params";
 import { storeApiOptions } from "@/lib/codes";
 import { getSellers } from "@/lib/data/sellers";
@@ -106,82 +112,62 @@ export default async function SellersPage({
     `${basePath}${directoryPath(target)}`;
 
   return (
-    <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900">{t("title")}</h1>
-        <p className="mt-2 text-gray-500">{t("subtitle")}</p>
-      </div>
+    <>
+      <IndexPageHeading
+        title={t("title")}
+        count={count}
+        countLabel={t("sellerCount", { count })}
+      >
+        {t("subtitle")}
+      </IndexPageHeading>
 
-      {sellers.length > 0 ? (
-        <>
-          <p className="mb-4 text-sm text-gray-500">
-            {t("sellerCount", { count })}
-          </p>
-          <ul className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {sellers.map((seller) => (
-              <li key={seller.id} className="flex">
-                <SellerCard
-                  seller={seller}
-                  basePath={basePath}
-                  logoAlt={t("logoAlt", { name: seller.name })}
-                  visitShopLabel={t("visitShop")}
-                />
-              </li>
-            ))}
-          </ul>
+      <section className="w-full px-5 pb-16 md:px-8 md:pb-24">
+        {sellers.length > 0 ? (
+          <>
+            <ul className="grid grid-cols-1 gap-x-5 gap-y-12 pb-8 sm:grid-cols-2 lg:grid-cols-3">
+              {sellers.map((seller) => (
+                <li key={seller.id} className="flex min-w-0">
+                  <SellerCard
+                    seller={seller}
+                    basePath={basePath}
+                    logoAlt={t("logoAlt", { name: seller.name })}
+                    visitShopLabel={t("visitShop")}
+                  />
+                </li>
+              ))}
+            </ul>
 
-          {pages > 1 && (
-            <nav
-              aria-label={t("pagination")}
-              className="mt-10 flex items-center justify-between border-t border-gray-200 pt-6 text-sm"
-            >
-              {page > 1 ? (
-                <Link
-                  href={pageHref(page - 1)}
-                  className="font-medium text-gray-900 hover:underline"
-                >
-                  &larr; {t("previous")}
-                </Link>
-              ) : (
-                <span />
-              )}
-              <span className="text-gray-500">
-                {t("pageOf", { page, pages })}
-              </span>
-              {page < pages ? (
-                <Link
-                  href={pageHref(page + 1)}
-                  className="font-medium text-gray-900 hover:underline"
-                >
-                  {t("next")} &rarr;
-                </Link>
-              ) : (
-                <span />
-              )}
-            </nav>
-          )}
-        </>
-      ) : count > 0 ? (
-        // Sellers exist, but the requested page is past the last one.
-        <div className="py-16 text-center">
-          <h2 className="text-lg font-medium text-gray-900">
-            {t("pageOutOfRange", { page })}
-          </h2>
-          <Link
-            href={pageHref(1)}
-            className="mt-2 inline-block text-sm font-medium text-gray-900 hover:underline"
-          >
-            {t("backToFirstPage")}
-          </Link>
-        </div>
-      ) : (
-        <div className="py-16 text-center">
-          <h2 className="text-lg font-medium text-gray-900">
-            {t("noSellers")}
-          </h2>
-          <p className="mt-2 text-gray-500">{t("noSellersHint")}</p>
-        </div>
-      )}
-    </div>
+            <IndexPagination
+              page={page}
+              pages={pages}
+              href={pageHref}
+              label={t("pagination")}
+              previousLabel={t("previous")}
+              nextLabel={t("next")}
+              pageLabel={t("pageOf", { page, pages })}
+              rangeLabel={t("sellerCount", { count })}
+            />
+          </>
+        ) : count > 0 ? (
+          // Sellers exist, but the requested page is past the last one.
+          <IndexEmptyState
+            title={t("pageOutOfRange", { page })}
+            action={
+              <Link
+                href={pageHref(1)}
+                className={buttonVariants({ variant: "secondary" })}
+              >
+                {t("backToFirstPage")}
+              </Link>
+            }
+          />
+        ) : (
+          <IndexEmptyState
+            title={t("noSellers")}
+            description={t("noSellersHint")}
+          />
+        )}
+      </section>
+    </>
   );
 }

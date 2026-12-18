@@ -1,4 +1,3 @@
-import { MapPin } from "lucide-react";
 import { connection } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { AddressManagement } from "@/components/addresses/AddressManagement";
@@ -41,35 +40,16 @@ export default async function AddressesPage({ params }: AddressesPageProps) {
     : undefined;
 
   return (
-    <div>
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">{t("addresses")}</h1>
-      </div>
-
-      {addresses.length === 0 ? (
-        <div className="bg-white rounded-xl border border-gray-200 p-12 text-center">
-          <MapPin className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-          <h3 className="text-lg font-medium text-gray-900 mb-2">
-            {t("noAddresses")}
-          </h3>
-          <p className="text-gray-500 mb-6">{t("noAddressesDescription")}</p>
-          <AddressManagement
-            initialAddresses={addresses}
-            countries={countries}
-            showAddButton={true}
-            emptyState={true}
-            user={user}
-          />
-        </div>
-      ) : (
-        <AddressManagement
-          initialAddresses={addresses}
-          countries={countries}
-          showAddButton={true}
-          emptyState={false}
-          user={user}
-        />
-      )}
-    </div>
+    <AddressManagement
+      initialAddresses={addresses}
+      countries={countries}
+      user={user}
+      labels={{
+        title: t("addresses"),
+        description: t("addressesDescription"),
+        emptyTitle: t("noAddresses"),
+        emptyDescription: t("noAddressesDescription"),
+      }}
+    />
   );
 }

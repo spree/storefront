@@ -9,9 +9,9 @@ interface WholesaleLayoutProps {
 }
 
 /**
- * Shell for the wholesale portal. The distinct slate trade dress lives here; the
- * per-page <WholesaleGate> owns auth branching and the portal chrome so the
- * public apply page can render without the gate.
+ * Shell for the wholesale portal. The per-page <WholesaleGate> owns auth
+ * branching and the portal chrome so the public apply page can render without
+ * the gate.
  *
  * Wholesale is an opt-in addon: when it's disabled every route in this group
  * 404s here in one place (PLP/PDP/cart/quick-order/apply), so a DTC-only
@@ -20,7 +20,9 @@ interface WholesaleLayoutProps {
 export default function WholesaleLayout({ children }: WholesaleLayoutProps) {
   if (!isWholesaleEnabled()) notFound();
 
-  return <div className="min-h-screen bg-slate-50">{children}</div>;
+  return (
+    <div className="flex min-h-screen flex-col bg-background">{children}</div>
+  );
 }
 
 export async function generateMetadata({

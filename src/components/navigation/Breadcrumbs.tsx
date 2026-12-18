@@ -1,7 +1,7 @@
 import type { Category, LocaleCode } from "@spree/sdk";
-import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
+import { ChevronRight } from "@/components/ui/icons";
 
 interface BreadcrumbsProps {
   category: Category;

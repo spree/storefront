@@ -3,7 +3,12 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { cache, Suspense } from "react";
 import { Footer, FooterCategoryLinks } from "@/components/layout/Footer";
-import { Header, HeaderMobileMenu } from "@/components/layout/Header";
+import {
+  Header,
+  HeaderDesktopNavigation,
+  HeaderMobileMenu,
+  HeaderSearchCategories,
+} from "@/components/layout/Header";
 import { MainContent, SkipLink } from "@/components/layout/SkipLink";
 import { routeParams } from "@/i18n/route-params";
 import { type RouteCountry, storeApiOptions } from "@/lib/codes";
@@ -34,7 +39,7 @@ function MobileNavigationFallback() {
   return (
     <div
       aria-hidden="true"
-      className="size-10 rounded-md bg-gray-100 animate-pulse motion-reduce:animate-none"
+      className="size-6 bg-muted animate-pulse motion-reduce:animate-none"
     />
   );
 }
@@ -42,7 +47,7 @@ function MobileNavigationFallback() {
 function FooterCategoryLinksFallback() {
   return (
     <li aria-hidden="true">
-      <span className="block h-4 w-24 rounded bg-white/10 animate-pulse motion-reduce:animate-none" />
+      <span className="block h-4 w-24 rounded bg-muted animate-pulse motion-reduce:animate-none" />
     </li>
   );
 }
@@ -146,6 +151,22 @@ async function StorefrontMobileNavigation({
   );
 }
 
+async function StorefrontDesktopNavigation({
+  basePath,
+  country,
+  locale,
+}: StorefrontNavigationProps) {
+  const rootCategories = await getRootCategories(country, locale);
+
+  return (
+    <HeaderDesktopNavigation
+      rootCategories={rootCategories}
+      basePath={basePath}
+      locale={locale as Locale}
+    />
+  );
+}
+
 async function StorefrontCategoryNavigation({
   basePath,
   country,
@@ -159,6 +180,22 @@ async function StorefrontCategoryNavigation({
     <nav aria-label="Category navigation" className="sr-only">
       <CategoryLinks categories={rootCategories} basePath={basePath} />
     </nav>
+  );
+}
+
+async function StorefrontSearchCategories({
+  basePath,
+  country,
+  locale,
+}: StorefrontNavigationProps) {
+  const rootCategories = await getRootCategories(country, locale);
+
+  return (
+    <HeaderSearchCategories
+      rootCategories={rootCategories}
+      basePath={basePath}
+      locale={locale as Locale}
+    />
   );
 }
 
@@ -190,6 +227,24 @@ export default async function StorefrontLayout({
         mobileNavigation={
           <Suspense fallback={<MobileNavigationFallback />}>
             <StorefrontMobileNavigation
+              basePath={basePath}
+              country={country}
+              locale={locale}
+            />
+          </Suspense>
+        }
+        desktopNavigation={
+          <Suspense fallback={null}>
+            <StorefrontDesktopNavigation
+              basePath={basePath}
+              country={country}
+              locale={locale}
+            />
+          </Suspense>
+        }
+        searchSuggestions={
+          <Suspense fallback={null}>
+            <StorefrontSearchCategories
               basePath={basePath}
               country={country}
               locale={locale}

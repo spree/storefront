@@ -17,6 +17,7 @@ import type {
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { CircleAlert, Loader2 } from "@/components/ui/icons";
 import {
   expressCheckoutCreateSession,
   expressCheckoutFinalize,
@@ -469,12 +470,15 @@ function ExpressCheckoutInner({
       <div className="relative overflow-hidden">
         {/* Finalizing overlay — fades in on top of the button area */}
         <div
-          className={`absolute inset-0 z-10 flex flex-col items-center justify-center transition-opacity duration-500 ease-out ${
+          className={`absolute inset-0 z-10 flex flex-col items-center justify-center bg-background/90 transition-opacity duration-500 ease-out motion-reduce:transition-none ${
             processing ? "opacity-100" : "opacity-0 pointer-events-none"
           }`}
         >
-          <div className="w-10 h-10 border-4 border-primary-600 border-t-transparent rounded-full animate-spin" />
-          <p className="mt-4 text-sm font-medium text-gray-700">
+          <Loader2
+            aria-hidden="true"
+            className="h-4 w-4 animate-spin text-muted-foreground motion-reduce:animate-none"
+          />
+          <p className="mt-3 text-sm font-light text-muted-foreground">
             {t("finalizingPayment")}
           </p>
         </div>
@@ -483,18 +487,21 @@ function ExpressCheckoutInner({
         <div className="relative min-h-12">
           {/* Spinner — overlays the button area, fades out when ready */}
           <div
-            className={`absolute inset-0 flex items-center justify-center transition-opacity duration-300 ${
+            className={`absolute inset-0 flex items-center justify-center border border-border bg-background transition-opacity duration-300 motion-reduce:transition-none ${
               available === null && !processing
                 ? "opacity-100"
                 : "opacity-0 pointer-events-none"
             }`}
           >
-            <div className="w-5 h-5 border-2 border-gray-300 border-t-gray-600 rounded-full animate-spin" />
+            <Loader2
+              aria-hidden="true"
+              className="h-4 w-4 animate-spin text-muted-foreground motion-reduce:animate-none"
+            />
           </div>
 
           {/* Buttons — always mounted so Stripe can init, fade in when ready */}
           <div
-            className={`transition-opacity duration-300 ease-out ${
+            className={`transition-opacity duration-300 ease-out motion-reduce:transition-none ${
               available === true && !processing ? "opacity-100" : "opacity-0"
             }`}
           >
@@ -528,15 +535,24 @@ function ExpressCheckoutInner({
               onShippingAddressChange={handleShippingAddressChange}
               onShippingRateChange={handleShippingRateChange}
             />
-            {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
+            {error && (
+              <div className="mt-3 border border-destructive bg-muted px-4 py-3">
+                <p className="flex items-center gap-2 text-sm font-light text-destructive">
+                  <CircleAlert
+                    aria-hidden="true"
+                    className="h-4 w-4 shrink-0"
+                  />
+                  {error}
+                </p>
+              </div>
+            )}
             {available && showDivider && (
-              <div className="relative mt-4">
-                <div className="absolute inset-0 flex items-center">
-                  <div className="w-full border-t border-gray-200" />
-                </div>
-                <div className="relative flex justify-center text-sm">
-                  <span className="px-2 bg-white text-gray-500">{t("or")}</span>
-                </div>
+              <div className="mt-3 flex items-center gap-3">
+                <span className="h-px flex-1 bg-border" />
+                <span className="text-[0.8125rem] leading-none text-muted-foreground uppercase">
+                  {t("or")}
+                </span>
+                <span className="h-px flex-1 bg-border" />
               </div>
             )}
           </div>

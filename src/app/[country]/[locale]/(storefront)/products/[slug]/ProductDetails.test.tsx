@@ -22,6 +22,11 @@ vi.mock("@/components/products/ProductCustomFields", () => ({
   ProductCustomFields: () => null,
 }));
 
+// The real heart reads the wishlist context; the page only places it.
+vi.mock("@/components/wishlist/WishlistButton", () => ({
+  WishlistButton: () => null,
+}));
+
 const cart = vi.hoisted(() => ({ addItem: vi.fn() }));
 
 vi.mock("@/contexts/CartContext", () => ({
@@ -158,6 +163,35 @@ describe("ProductDetails", () => {
 
     expect(screen.getByText("sku")).toBeInTheDocument();
     expect(screen.getByText("MASTER-SKU-001")).toBeInTheDocument();
+  });
+
+  it("shows the description as text and the details disclosure open", () => {
+    render(
+      <ProductDetails
+        product={{
+          ...productWithoutCustomVariants,
+          description_html: "<p>Soft cotton</p>",
+        }}
+        basePath="/us/en"
+      />,
+    );
+
+    const details = screen.getByRole("button", { name: "details" });
+    expect(
+      screen.queryByRole("button", { name: "description" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "description" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Soft cotton")).toBeInTheDocument();
+    expect(details).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText("MASTER-SKU-001")).toBeInTheDocument();
+
+    fireEvent.click(details);
+
+    expect(details).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByText("MASTER-SKU-001")).not.toBeInTheDocument();
+    expect(screen.getByText("Soft cotton")).toBeInTheDocument();
   });
 
   // Stock with no price cannot be bought, so the status agrees with the button.

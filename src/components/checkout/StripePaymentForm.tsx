@@ -6,9 +6,9 @@ import {
   useElements,
   useStripe,
 } from "@stripe/react-stripe-js";
-import { CircleAlert } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { CircleAlert } from "@/components/ui/icons";
 import { getStripe } from "@/lib/utils/stripe";
 
 export interface StripePaymentFormHandle {
@@ -101,11 +101,11 @@ export function StripePaymentForm({
         appearance: {
           theme: "stripe",
           variables: {
-            fontFamily: 'Geist, "Geist Fallback", system-ui, sans-serif',
+            fontFamily: '"Inter Tight", system-ui, sans-serif',
             fontSizeBase: "14px",
-            colorPrimary: "#171717",
+            colorPrimary: "#101010",
             borderRadius: "6px",
-            focusBoxShadow: "0 0 0 1px #171717",
+            focusBoxShadow: "0 0 0 1px #101010",
           },
           rules: {
             ".Input": {

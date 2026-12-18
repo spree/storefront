@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { CollectionCarouselsSection } from "@/components/home/CollectionCarouselsSection";
+import { FeaturedCategoriesSection } from "@/components/home/FeaturedCategoriesSection";
 import { HeroSection } from "@/components/home/HeroSection";
 import { WholesaleSection } from "@/components/home/WholesaleSection";
 import { ProductCarouselSkeleton } from "@/components/products/LazyProductCarousel";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { routeParams } from "@/i18n/route-params";
+import { storeApiOptions } from "@/lib/codes";
+import { getHeroCollection } from "@/lib/data/collections";
 import { resolveCurrency } from "@/lib/data/markets";
 import { getStore } from "@/lib/data/store";
 import { generateHomeMetadata } from "@/lib/metadata/home";
@@ -30,9 +33,10 @@ export default async function HomePage({ params }: HomePageProps) {
   const { country, locale } = routeParams(await params);
   const basePath = `/${country}/${locale}`;
   const storeUrl = getStoreUrl();
-  const [currency, store] = await Promise.all([
+  const [currency, store, heroCollection] = await Promise.all([
     resolveCurrency(country),
     getStore(locale),
+    getHeroCollection(storeApiOptions({ country, locale })),
   ]);
 
   return (
@@ -41,10 +45,14 @@ export default async function HomePage({ params }: HomePageProps) {
       {storeUrl && store.id && (
         <JsonLd data={buildWebSiteJsonLd(store, basePath, storeUrl)} />
       )}
-      <HeroSection basePath={basePath} locale={locale} />
+      <HeroSection
+        basePath={basePath}
+        locale={locale}
+        collection={heroCollection}
+      />
       <Suspense
         fallback={
-          <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-16">
+          <div className="py-16 md:py-24">
             <ProductCarouselSkeleton />
           </div>
         }
@@ -54,6 +62,13 @@ export default async function HomePage({ params }: HomePageProps) {
           locale={locale}
           country={country}
           currency={currency}
+        />
+      </Suspense>
+      <Suspense>
+        <FeaturedCategoriesSection
+          basePath={basePath}
+          locale={locale}
+          country={country}
         />
       </Suspense>
       <WholesaleSection basePath={basePath} locale={locale} />

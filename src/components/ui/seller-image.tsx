@@ -1,7 +1,7 @@
 "use client";
 
-import { Store } from "lucide-react";
 import type { ImageProps } from "next/image";
+import { Store } from "@/components/ui/icons";
 import { ProductImage } from "./product-image";
 
 type SellerImageProps = Omit<ImageProps, "src"> & {

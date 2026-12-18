@@ -10,7 +10,6 @@ import type {
   CountryCode,
   State,
 } from "@spree/sdk";
-import { Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import {
@@ -27,6 +26,12 @@ import {
   AddressSelector,
   groupByBook,
 } from "@/components/checkout/AddressSelector";
+import {
+  CheckoutErrors,
+  CheckoutSectionHeader,
+  checkoutFieldClassName,
+} from "@/components/checkout/CheckoutSection";
+import { Loader2 } from "@/components/ui/icons";
 import { Input } from "@/components/ui/input";
 import type { User } from "@/contexts/AuthContext";
 import { useCountryStates } from "@/hooks/useCountryStates";
@@ -431,97 +436,98 @@ export function AddressSection({
 
   return (
     <>
-      {/* Errors */}
-      {errors && errors.length > 0 && (
-        <div className="rounded-sm border border-red-300 bg-red-50 px-4 py-3 mb-4">
-          {errors.map((err, i) => (
-            <p key={i} className="text-sm text-red-700">
-              {err}
-            </p>
-          ))}
-        </div>
-      )}
+      <div className="space-y-8">
+        <CheckoutErrors errors={errors} />
 
-      {/* Contact section */}
-      <div className="mb-6">
-        <div className="flex items-baseline justify-between mb-3">
-          <h2 className="text-lg font-bold text-gray-900">
-            {t("contactInformation")}
-          </h2>
-          {!isAuthenticated && (
-            <Link
-              href={signInUrl}
-              className="text-[13px] text-gray-700 underline underline-offset-2 hover:text-black"
-            >
-              {t("signIn")}
-            </Link>
-          )}
-        </div>
-        <Input
-          type="email"
-          autoComplete="email"
-          spellCheck={false}
-          id="email"
-          required
-          value={email}
-          onChange={(e) => setTypedEmail(e.target.value)}
-          onBlur={handleEmailBlur}
-          disabled={hasAccountEmail}
-          placeholder={t("emailAddress")}
-        />
-        {hasAccountEmail && (
-          <p className="text-xs text-gray-500 mt-1.5">
-            {t("usingAccountEmail")}
-          </p>
-        )}
-      </div>
-
-      {/* Delivery section */}
-      <div>
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="text-lg font-bold text-gray-900">
-            {t("shippingAddress")}
-          </h2>
-          {saving && (
-            <span className="flex items-center gap-1.5 text-xs text-gray-400">
-              <Loader2 className="h-3 w-3 animate-spin" />
-              {tc("saving")}
-            </span>
-          )}
-        </div>
-        {isAuthenticated && addressGroupsHaveEntries ? (
-          <AddressSelector
-            groups={addressGroups}
-            currentAddress={shipAddress}
-            selectedSavedAddressId={selectedSavedAddressId}
-            countries={countries}
-            states={shipStates}
-            loadingStates={isPendingShip}
-            onChange={updateShipAddress}
-            onSelectSavedAddress={handleSelectSavedAddress}
-            onEditAddress={
-              onUpdateSavedAddress
-                ? (address) => setEditingAddress(address)
-                : undefined
+        {/* Contact section */}
+        <section className="scroll-mt-8 space-y-5">
+          <CheckoutSectionHeader
+            title={t("contactInformation")}
+            action={
+              !isAuthenticated && (
+                <Link
+                  href={signInUrl}
+                  className="text-sm leading-5 text-muted-foreground underline underline-offset-2 transition hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                >
+                  {t("signIn")}
+                </Link>
+              )
             }
-            onFieldBlur={handleFieldBlur}
-            idPrefix="ship"
-            autoCompleteSection="shipping"
-            user={user}
           />
-        ) : (
-          <div onBlur={handleContainerBlur}>
-            <AddressFormFields
-              address={shipAddress}
+          <div>
+            <Input
+              type="email"
+              autoComplete="email"
+              spellCheck={false}
+              id="email"
+              required
+              value={email}
+              onChange={(e) => setTypedEmail(e.target.value)}
+              onBlur={handleEmailBlur}
+              disabled={hasAccountEmail}
+              placeholder={t("emailPlaceholder")}
+              aria-label={t("emailAddress")}
+              className={checkoutFieldClassName}
+            />
+            {hasAccountEmail && (
+              <p className="mt-2 text-sm font-light text-muted-foreground">
+                {t("usingAccountEmail")}
+              </p>
+            )}
+          </div>
+        </section>
+
+        {/* Delivery section */}
+        <section className="scroll-mt-8 space-y-5">
+          <CheckoutSectionHeader
+            title={t("shippingAddress")}
+            description={t("deliveryDescription")}
+            action={
+              saving && (
+                <span className="flex items-center gap-1.5 text-sm font-light text-muted-foreground">
+                  <Loader2
+                    aria-hidden="true"
+                    className="h-3 w-3 animate-spin motion-reduce:animate-none"
+                  />
+                  {tc("saving")}
+                </span>
+              )
+            }
+          />
+          {isAuthenticated && addressGroupsHaveEntries ? (
+            <AddressSelector
+              groups={addressGroups}
+              currentAddress={shipAddress}
+              selectedSavedAddressId={selectedSavedAddressId}
               countries={countries}
               states={shipStates}
               loadingStates={isPendingShip}
               onChange={updateShipAddress}
+              onSelectSavedAddress={handleSelectSavedAddress}
+              onEditAddress={
+                onUpdateSavedAddress
+                  ? (address) => setEditingAddress(address)
+                  : undefined
+              }
+              onFieldBlur={handleFieldBlur}
               idPrefix="ship"
               autoCompleteSection="shipping"
+              user={user}
             />
-          </div>
-        )}
+          ) : (
+            <div onBlur={handleContainerBlur}>
+              <AddressFormFields
+                address={shipAddress}
+                countries={countries}
+                states={shipStates}
+                loadingStates={isPendingShip}
+                onChange={updateShipAddress}
+                idPrefix="ship"
+                autoCompleteSection="shipping"
+              />
+            </div>
+          )}
+        </section>
       </div>
 
       {/* Edit Address Modal */}

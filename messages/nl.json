@@ -44,7 +44,35 @@
     "closeSearch": "Zoeken sluiten",
     "myAccount": "Mijn account",
     "wholesale": "Groothandel",
-    "sellers": "Verkopers"
+    "sellers": "Verkopers",
+    "search": "Zoeken",
+    "cart": "Winkelwagen",
+    "cartWithCount": "Winkelwagen ({count})",
+    "mainNavigation": "Hoofdnavigatie",
+    "back": "Terug",
+    "allInCategory": "Alle {category}",
+    "shopCategory": "Shop {category}",
+    "storeHome": "Home van {store}",
+    "wishlist": "Verlanglijst"
+  },
+  "announcement": {
+    "label": "Winkelmededelingen",
+    "newArrivals": "Er zijn net nieuwe producten binnen."
+  },
+  "search": {
+    "categories": "Categorieën",
+    "resultsFor": "Resultaten voor ‘{query}’",
+    "viewSearchResults": "Zoekresultaten bekijken"
+  },
+  "newsletter": {
+    "heading": "Blijf op de hoogte van nieuwe producten, selecties en winkelnieuws.",
+    "consent": "Door je aan te melden ga je akkoord met het ontvangen van marketingmails van onze winkel.",
+    "emailLabel": "E-mailadres",
+    "submit": "Aanmelden",
+    "subscribing": "Aanmelden…",
+    "success": "Bedankt voor je aanmelding. Als bevestiging nodig is, kijk dan in je mailbox.",
+    "failed": "Aanmelden voor de nieuwsbrief is mislukt. Probeer het opnieuw.",
+    "invalidEmail": "Voer een geldig e-mailadres in."
   },
   "regionPreferences": {
     "title": "Regio en taal",
@@ -70,24 +98,28 @@
     "cart": "Winkelwagen",
     "policies": "Beleid",
     "poweredBy": "Mogelijk gemaakt door",
+    "resources": "Bronnen",
     "copyright": "© {year} {storeName}. Mogelijk gemaakt door Spree Commerce.",
     "wholesale": "Zakelijk & groothandel",
     "sellers": "Verkopers"
   },
   "home": {
-    "welcome": "{storeName} webwinkel",
-    "heroDescription": "Een productieklare, open-source webwinkel gebouwd met Next.js, React en de Spree TypeScript SDK. Host het zelf. Houd je stack in eigen hand. Geen vendor lock-in. Geen platformkosten.",
-    "shopNow": "Alles shoppen",
-    "forkOnGithub": "Fork op GitHub",
-    "quickstartGuide": "Snelstartgids",
+    "heroEyebrow": "Nieuw binnen",
+    "heroTitle": "Gevormd door zonlicht",
+    "heroDescription": "Een eenvoudige selectie van verfijnde lagen, strakke silhouetten en alledaagse stukken die lichter aanvoelen zodra je ze aantrekt.",
+    "heroCta": "Shop de collectie",
     "featuredProducts": "Uitgelichte producten",
     "viewAll": "Alles bekijken",
-    "qualityProducts": "Kwaliteitsproducten",
-    "qualityDescription": "Een zorgvuldig samengestelde selectie van de beste producten.",
-    "fastShipping": "Snelle verzending",
-    "shippingDescription": "Snelle en betrouwbare levering tot aan je deur.",
-    "support": "24/7 klantenservice",
-    "supportDescription": "Ons team staat altijd voor je klaar.",
+    "noProducts": "Nog geen producten",
+    "noProductsDescription": "Nieuwe producten verschijnen hier zodra ze beschikbaar zijn.",
+    "productsLoadFailed": "Producten konden niet worden geladen",
+    "productsLoadFailedDescription": "Producten zijn op dit moment niet beschikbaar. Probeer het later opnieuw.",
+    "featuredCategories": "Uitgelichte categorieën",
+    "shopAll": "Alles shoppen",
+    "noCategories": "Nog geen uitgelichte categorieën",
+    "noCategoriesDescription": "Bekijk alle producten terwijl deze selectie wordt voorbereid.",
+    "categoriesLoadFailed": "Uitgelichte categorieën konden niet worden geladen",
+    "categoriesLoadFailedDescription": "Uitgelichte categorieën zijn op dit moment niet beschikbaar. Probeer het later opnieuw.",
     "wholesaleBadge": "Zakelijk & groothandel",
     "wholesaleTitle": "Koop je in voor je bedrijf?",
     "wholesaleDescription": "Goedgekeurde zakelijke kopers krijgen groothandelsprijzen op de volledige catalogus, snel in bulk bestellen op SKU en een eigen bestelgeschiedenis. Vraag het één keer aan — wij beoordelen je aanvraag en activeren je account.",
@@ -119,7 +151,9 @@
     "amountDue": "Te betalen bedrag",
     "failedToAddItem": "Dit artikel kon niet aan je winkelwagen worden toegevoegd. Probeer het opnieuw.",
     "failedToUpdateItem": "Je winkelwagen kon niet worden bijgewerkt. Probeer het opnieuw.",
-    "failedToRemoveItem": "Dit artikel kon niet uit je winkelwagen worden verwijderd. Probeer het opnieuw."
+    "failedToRemoveItem": "Dit artikel kon niet uit je winkelwagen worden verwijderd. Probeer het opnieuw.",
+    "loadingCart": "Winkelwagen laden...",
+    "secureCheckout": "Veilig afrekenen"
   },
   "products": {
     "allProducts": "Alle producten",
@@ -192,6 +226,8 @@
     "priceLabel": "Prijs: {value}",
     "clearFilter": "{label} wissen",
     "openImageZoom": "Afbeelding vergroten",
+    "galleryLabel": "Afbeeldingen",
+    "noAdditionalDetails": "Geen verdere details.",
     "priceUnder": "Onder {price}",
     "priceAbove": "{price}+",
     "priceRangeBucket": "{min} – {max}",
@@ -199,6 +235,10 @@
     "yes": "Ja",
     "no": "Nee",
     "optionFilterChip": "{filter}: {value}",
+    "discount": "{percent}% korting",
+    "anyPrice": "Elke prijs",
+    "backToHome": "Terug naar home",
+    "filtersUnavailable": "Filters zijn tijdelijk niet beschikbaar. Laad de pagina opnieuw om het nog eens te proberen.",
     "giftCard": {
       "sendToSomeoneElse": "Deze cadeaukaart naar iemand anders sturen",
       "sentToYou": "We mailen de cadeaukaart naar je zodra je bestelling is betaald.",
@@ -209,7 +249,9 @@
       "sendOnHelp": "Laat leeg om hem te versturen zodra je bestelling is betaald. Tot 90 dagen vooruit.",
       "forRecipient": "Voor {recipient}",
       "forYou": "Naar jou verstuurd"
-    }
+    },
+    "relatedProducts": "Gerelateerde producten",
+    "productColors": "Productkleuren"
   },
   "navigation": {
     "home": "Home",
@@ -226,14 +268,14 @@
     "stepShipping": "Verzending",
     "stepDelivery": "Levering",
     "stepPayment": "Betaling",
-    "contactInformation": "Contactgegevens",
+    "contactInformation": "Contact",
     "emailAddress": "E-mailadres",
     "emailPlaceholder": "jij@example.com",
     "usingAccountEmail": "Je gebruikt het e-mailadres van je account",
     "signInPrompt": "Heb je al een account?",
     "signIn": "Log in",
     "signInDescription": "om je opgeslagen adressen en bestelgeschiedenis te bekijken.",
-    "shippingAddress": "Verzendadres",
+    "shippingAddress": "Bezorging",
     "purchaseOrder": "Inkooporder",
     "poNumberRequiredLabel": "Inkoopordernummer",
     "poNumberOptionalLabel": "Inkoopordernummer (optioneel)",
@@ -252,7 +294,10 @@
     "phone": "Telefoon: {phone}",
     "billingAddress": "Factuuradres",
     "sameAsShipping": "Zelfde als verzendadres",
-    "paymentMethod": "Betaalmethode",
+    "useDifferentBillingAddress": "Een ander factuuradres gebruiken",
+    "savedAddresses": "Opgeslagen adressen",
+    "expressCheckout": "Snel afrekenen",
+    "paymentMethod": "Betaling",
     "loadingPaymentForm": "Betaalformulier laden…",
     "addNewPaymentMethod": "Nieuwe betaalmethode toevoegen",
     "endingIn": "eindigend op",
@@ -308,7 +353,8 @@
     "policyConsentRequired": "Je moet akkoord gaan met het winkelbeleid voordat je je bestelling plaatst",
     "iAgreeToThe": "Ik ga akkoord met",
     "policySeparatorComma": ", ",
-    "policySeparatorAnd": " en "
+    "policySeparatorAnd": " en ",
+    "deliveryDescription": "Vul je verzendgegevens in om de beschikbare methoden te zien."
   },
   "address": {
     "firstName": "Voornaam",
@@ -374,7 +420,11 @@
     "showPassword": "Wachtwoord tonen",
     "hidePassword": "Wachtwoord verbergen",
     "forgotPassword": "Wachtwoord vergeten?",
-    "policyConsentRequired": "Je moet akkoord gaan met het winkelbeleid om een account aan te maken"
+    "signingOut": "Uitloggen…",
+    "name": "Naam",
+    "notProvided": "Niet opgegeven",
+    "policyConsentRequired": "Je moet akkoord gaan met het winkelbeleid om een account aan te maken",
+    "wishlist": "Verlanglijst"
   },
   "register": {
     "createAccount": "Account aanmaken",
@@ -410,6 +460,13 @@
     "orderItems": "Bestelde artikelen",
     "qty": "Aantal: {quantity}",
     "orderAgain": "Opnieuw bestellen",
+    "items": "Artikelen",
+    "shipments": "Zendingen",
+    "shippingCost": "Verzendkosten",
+    "trackingNumber": "Trackingnummer",
+    "itemsInShipment": "Artikelen in zending",
+    "fulfilledOn": "Verzonden op",
+    "noShipmentsYet": "Nog geen zendingen.",
     "deliveryAddress": "Bezorgadres",
     "shippingMethod": "Verzendmethode",
     "shippedFrom": "Verzonden vanaf {location}",
@@ -525,7 +582,10 @@
     "standardShipping": "Standaardverzending",
     "payment": "Betaling",
     "giftCard": "Cadeaukaart",
-    "confirmationSentTo": "Bevestiging verzonden naar"
+    "confirmationSentTo": "Bevestiging verzonden naar",
+    "orderDetails": "Bestelgegevens",
+    "orderSummary": "Besteloverzicht",
+    "backToStorefront": "Terug naar de winkel"
   },
   "coupon": {
     "placeholder": "Cadeaukaart of kortingscode",
@@ -543,9 +603,8 @@
   },
   "checkoutLayout": {
     "backToStore": "Terug naar de winkel",
-    "showOrderSummary": "Besteloverzicht tonen",
-    "hideOrderSummary": "Besteloverzicht verbergen",
-    "allRightsReserved": "© {year} {storeName}. Alle rechten voorbehouden."
+    "allRightsReserved": "© {year} {storeName}. Alle rechten voorbehouden.",
+    "orderSummary": "Besteloverzicht"
   },
   "profile": {
     "profile": "Profiel",
@@ -679,7 +738,8 @@
     "shippingPolicy": "Verzendbeleid",
     "privacyPolicy": "Privacybeleid",
     "returnsPolicy": "Retourbeleid",
-    "termsOfService": "Algemene voorwaarden"
+    "termsOfService": "Algemene voorwaarden",
+    "eyebrow": "Winkelbeleid"
   },
   "expressCheckout": {
     "shipping": "Verzending",
@@ -774,7 +834,8 @@
     "title": "Pagina niet gevonden",
     "description": "De pagina die je zoekt, bestaat niet of is niet meer beschikbaar.",
     "backHome": "Naar de homepage",
-    "browseProducts": "Alle producten bekijken"
+    "browseProducts": "Alle producten bekijken",
+    "eyebrow": "Niet gevonden"
   },
   "collections": {
     "title": "Collecties",
@@ -819,5 +880,19 @@
     "logoAlt": "Logo van {name}",
     "pageOutOfRange": "Er is geen pagina {page} met verkopers.",
     "backToFirstPage": "Terug naar de eerste pagina"
+  },
+  "wishlist": {
+    "title": "Verlanglijst",
+    "save": "{name} op je verlanglijst zetten",
+    "remove": "{name} van je verlanglijst verwijderen",
+    "removeShort": "Verwijderen",
+    "signInTitle": "Log in om artikelen op je verlanglijst te bewaren",
+    "signInDescription": "Je verlanglijst hoort bij je account, dus je hebt hem op elk apparaat.",
+    "signIn": "Inloggen",
+    "createAccount": "Account aanmaken",
+    "emptyTitle": "Je verlanglijst is leeg",
+    "emptyDescription": "Tik op het hartje bij een product om het hier te bewaren.",
+    "browseProducts": "Producten bekijken",
+    "updateFailed": "Je verlanglijst kon niet worden bijgewerkt. Probeer het opnieuw."
   }
 }

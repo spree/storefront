@@ -1,55 +1,167 @@
-import type { LocaleCode } from "@spree/sdk";
+import type { Collection, LocaleCode } from "@spree/sdk";
+import Image from "next/image";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { Button } from "@/components/ui/button";
-import { getStore } from "@/lib/data/store";
+import { customFieldText } from "@/lib/custom-fields";
+import { cn } from "@/lib/utils";
+
+/** The collection fields the hero reads; see `heroContent`. */
+export type HeroCollection = Pick<
+  Collection,
+  | "name"
+  | "permalink"
+  | "description"
+  | "image_url"
+  | "image_alt"
+  | "custom_fields"
+>;
 
 interface HeroSectionProps {
   basePath: string;
   locale: LocaleCode;
+  /** The first collection in the merchant's order, or null when there is none. */
+  collection: HeroCollection | null;
 }
 
-export async function HeroSection({ basePath, locale }: HeroSectionProps) {
+interface HeroContent {
+  eyebrow: string | null;
+  title: string;
+  description: string | null;
+  ctaLabel: string;
+  href: string;
+  imageUrl: string | null;
+  imageAlt: string;
+}
+
+/**
+ * What the hero shows. The merchant controls it from the first collection:
+ * its name is the eyebrow, the `hero_headline` custom field the headline,
+ * its description the paragraph, `hero_cta_label` the link text and its
+ * image the background. Without a headline the name becomes the headline;
+ * without a collection the hero shows the store's own copy and links to
+ * every product.
+ */
+export function heroContent(
+  collection: HeroCollection | null,
+  basePath: string,
+  fallback: {
+    eyebrow: string;
+    title: string;
+    description: string;
+    cta: string;
+  },
+): HeroContent {
+  if (!collection) {
+    return {
+      eyebrow: fallback.eyebrow,
+      title: fallback.title,
+      description: fallback.description,
+      ctaLabel: fallback.cta,
+      href: `${basePath}/products`,
+      imageUrl: null,
+      imageAlt: "",
+    };
+  }
+
+  const headline = customFieldText(collection.custom_fields, "hero_headline");
+  const description = collection.description?.trim();
+
+  return {
+    eyebrow: headline ? collection.name : null,
+    title: headline ?? collection.name,
+    description: description || null,
+    ctaLabel:
+      customFieldText(collection.custom_fields, "hero_cta_label") ??
+      fallback.cta,
+    href: `${basePath}/collections/${collection.permalink}`,
+    imageUrl: collection.image_url,
+    imageAlt: collection.image_alt ?? "",
+  };
+}
+
+/**
+ * Full-height campaign banner. With an image it is the background under a
+ * light scrim, the headline set large at the bottom left; without one the
+ * banner is a shorter dark band.
+ */
+export async function HeroSection({
+  basePath,
+  locale,
+  collection,
+}: HeroSectionProps) {
   const t = await getTranslations({
     locale: locale as Locale,
     namespace: "home",
   });
-  const { name: storeName } = await getStore(locale);
-
-  /* Demo-only: Remove for production. */
-  const githubUrl = "https://github.com/spree/storefront";
-  const quickstartUrl =
-    "https://spreecommerce.org/docs/developer/getting-started/quickstart";
+  const content = heroContent(collection, basePath, {
+    eyebrow: t("heroEyebrow"),
+    title: t("heroTitle"),
+    description: t("heroDescription"),
+    cta: t("heroCta"),
+  });
+  const hasImage = Boolean(content.imageUrl);
 
   return (
-    <section className="border-b border-gray-200 min-h-[823px] md:min-h-0 flex items-center">
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-24">
-        <div className="text-center">
-          <h1 className="text-4xl md:text-5xl font-bold tracking-tight text-gray-900">
-            {t("welcome", { storeName })}
-          </h1>
-          <p className="mt-4 text-lg text-gray-600 max-w-2xl mx-auto">
-            {t("heroDescription")}
-          </p>
-          <div className="mt-8 flex justify-center gap-4 flex-wrap">
-            <Button size="lg" asChild>
-              <Link href={`${basePath}/products`}>{t("shopNow")}</Link>
-            </Button>
-            {/* Demo-only: Remove for production. */}
-            <Button variant="outline" size="lg" asChild>
-              <Link href={githubUrl} target="_blank" rel="noopener noreferrer">
-                {t("forkOnGithub")}
-              </Link>
-            </Button>
-            <Button variant="outline" size="lg" asChild>
+    <section className="bg-background">
+      <div
+        className={cn(
+          "relative isolate overflow-hidden",
+          !hasImage && "bg-foreground",
+        )}
+      >
+        {content.imageUrl && (
+          <>
+            <Image
+              src={content.imageUrl}
+              alt={content.imageAlt}
+              fill
+              priority
+              sizes="100vw"
+              className="object-cover object-center"
+            />
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 bg-gradient-to-t from-black/45 via-black/10 to-black/5"
+            />
+          </>
+        )}
+        <div
+          className={cn(
+            "relative flex items-end px-5 pt-24 pb-10 md:px-8 md:pb-16",
+            // The rest of the screen below the sticky header, so the text at
+            // the bottom is above the fold; it grows if the text needs more.
+            hasImage
+              ? "min-h-[calc(100svh-var(--site-header-height))]"
+              : "min-h-[60svh]",
+          )}
+        >
+          <div className="max-w-5xl text-white">
+            {content.eyebrow && (
+              <p className="inline-flex border-b border-white/80 pb-1 text-[0.8125rem] font-light text-white/90 uppercase">
+                {content.eyebrow}
+              </p>
+            )}
+            <h1
+              className={cn(
+                "text-display break-words text-balance text-white",
+                content.eyebrow && "mt-5",
+              )}
+            >
+              {content.title}
+            </h1>
+            {content.description && (
+              <p className="mt-5 max-w-xl text-body text-white/90 md:text-lg md:font-light">
+                {content.description}
+              </p>
+            )}
+            <div className="mt-8">
               <Link
-                href={quickstartUrl}
-                target="_blank"
-                rel="noopener noreferrer"
+                href={content.href}
+                className="inline-flex border-b border-white pb-1 text-[0.8125rem] font-normal text-white uppercase transition-colors hover:border-white/60 hover:text-white/80 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white focus-visible:ring-offset-4 focus-visible:ring-offset-transparent"
               >
-                {t("quickstartGuide")} &rarr;
+                {content.ctaLabel}
               </Link>
-            </Button>
+            </div>
           </div>
         </div>
       </div>

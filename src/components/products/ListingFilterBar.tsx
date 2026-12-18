@@ -10,7 +10,6 @@ import type { ActiveFilters } from "@/types/filters";
 interface ListingFilterBarProps {
   filtersData: ProductFiltersResponse | null;
   activeFilters: ActiveFilters;
-  totalCount: number;
 }
 
 /**
@@ -21,7 +20,6 @@ interface ListingFilterBarProps {
 export function ListingFilterBar({
   filtersData,
   activeFilters,
-  totalCount,
 }: ListingFilterBarProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -53,7 +51,6 @@ export function ListingFilterBar({
         filtersData={filtersData}
         filtersLoading={false}
         activeFilters={activeFilters}
-        totalCount={totalCount}
         onFilterChange={handleFilterChange}
       />
     </div>

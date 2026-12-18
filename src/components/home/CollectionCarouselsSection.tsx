@@ -1,11 +1,13 @@
 import type { Collection, CurrencyCode, LocaleCode, Product } from "@spree/sdk";
-import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { FeaturedProductsSection } from "@/components/home/FeaturedProductsSection";
+import { ProductShelfSection } from "@/components/home/ProductShelfSection";
 import { LazyProductCarousel } from "@/components/products/LazyProductCarousel";
-import { Button } from "@/components/ui/button";
 import { countryCodeOf, type RouteCountry } from "@/lib/codes";
-import { PRODUCT_CARD_FIELDS } from "@/lib/data/cached";
+import {
+  PRODUCT_CARD_FIELDS,
+  PRODUCT_CARD_SWATCH_EXPAND,
+} from "@/lib/data/cached";
 import {
   cachedListCollectionProducts,
   getCollections,
@@ -18,7 +20,8 @@ const HOME_COLLECTION_LIMIT = 3;
 const HOME_COLLECTION_CANDIDATES = 12;
 /** Spare shelves loaded in case a collection has nothing sold in this market. */
 const HOME_COLLECTION_SPARES = 2;
-const PRODUCTS_PER_CAROUSEL = 8;
+/** Two desktop pages of six. */
+const PRODUCTS_PER_CAROUSEL = 12;
 
 interface CollectionCarouselsSectionProps {
   basePath: string;
@@ -62,37 +65,26 @@ export async function CollectionCarouselsSection({
   });
 
   return (
-    <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-16">
-      {shelves.map(({ collection, products }, index) => {
-        const headingId = `home-collection-${collection.id}`;
-        return (
-          <section
-            key={collection.id}
-            aria-labelledby={headingId}
-            className="featured-products"
-          >
-            <div className="flex items-center justify-between mb-8">
-              <h2 id={headingId} className="text-2xl font-bold text-gray-900">
-                {collection.name}
-              </h2>
-              <Button variant="link" asChild>
-                <Link href={`${basePath}/collections/${collection.permalink}`}>
-                  {t("viewAll")} &rarr;
-                </Link>
-              </Button>
-            </div>
-            <LazyProductCarousel
-              products={products}
-              basePath={basePath}
-              currency={currency}
-              listId={`collection-${collection.id}`}
-              listName={`Collection: ${collection.name}`}
-              prioritizeFirst={index === 0}
-            />
-          </section>
-        );
-      })}
-    </div>
+    <>
+      {shelves.map(({ collection, products }, index) => (
+        <ProductShelfSection
+          key={collection.id}
+          headingId={`home-collection-${collection.id}`}
+          title={collection.name}
+          viewAllHref={`${basePath}/collections/${collection.permalink}`}
+          viewAllLabel={t("viewAll")}
+        >
+          <LazyProductCarousel
+            products={products}
+            basePath={basePath}
+            currency={currency}
+            listId={`collection-${collection.id}`}
+            listName={`Collection: ${collection.name}`}
+            prioritizeFirst={index === 0}
+          />
+        </ProductShelfSection>
+      ))}
+    </>
   );
 }
 
@@ -121,7 +113,11 @@ async function loadShelves(
         .map(async (collection) => {
           const { data: products } = await cachedListCollectionProducts(
             collection.id,
-            { limit: PRODUCTS_PER_CAROUSEL, fields: PRODUCT_CARD_FIELDS },
+            {
+              limit: PRODUCTS_PER_CAROUSEL,
+              fields: PRODUCT_CARD_FIELDS,
+              expand: PRODUCT_CARD_SWATCH_EXPAND,
+            },
             options,
             userToken,
           );

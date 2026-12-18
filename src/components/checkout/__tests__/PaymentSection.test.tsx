@@ -1079,19 +1079,21 @@ describe("PaymentSection billing follows shipping", () => {
     return onUseShippingForBillingChange;
   }
 
-  it("reports the ticked box on mount and each change", () => {
+  it("reports the billing choice on mount and each change", () => {
     const onChange = renderReporting(directCart);
 
     expect(onChange).toHaveBeenLastCalledWith(true);
 
-    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(
+      screen.getByRole("radio", { name: "useDifferentBillingAddress" }),
+    );
     expect(onChange).toHaveBeenLastCalledWith(false);
 
-    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("radio", { name: "sameAsShipping" }));
     expect(onChange).toHaveBeenLastCalledWith(true);
   });
 
-  it("reports an unticked box for a cart billed to its own address", () => {
+  it("reports a different billing address for a cart billed to its own address", () => {
     const onChange = renderReporting({
       ...directCart,
       billing_address: { id: "addr_bill" },

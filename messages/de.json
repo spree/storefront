@@ -44,7 +44,35 @@
     "closeSearch": "Suche schließen",
     "myAccount": "Mein Konto",
     "wholesale": "Großhandel",
-    "sellers": "Verkäufer"
+    "sellers": "Verkäufer",
+    "search": "Suche",
+    "cart": "Warenkorb",
+    "cartWithCount": "Warenkorb ({count})",
+    "mainNavigation": "Hauptnavigation",
+    "back": "Zurück",
+    "allInCategory": "Alle {category}",
+    "shopCategory": "{category} entdecken",
+    "storeHome": "{store} Startseite",
+    "wishlist": "Wunschliste"
+  },
+  "announcement": {
+    "label": "Shop-Ankündigungen",
+    "newArrivals": "Neuheiten sind eingetroffen."
+  },
+  "search": {
+    "categories": "Kategorien",
+    "resultsFor": "Ergebnisse für „{query}“",
+    "viewSearchResults": "Suchergebnisse anzeigen"
+  },
+  "newsletter": {
+    "heading": "Bleiben Sie bei Neuheiten, ausgewählten Kollektionen und Shop-Updates auf dem Laufenden.",
+    "consent": "Mit der Anmeldung stimmen Sie zu, Marketing-E-Mails von unserem Shop zu erhalten.",
+    "emailLabel": "E-Mail-Adresse",
+    "submit": "Anmelden",
+    "subscribing": "Wird angemeldet…",
+    "success": "Danke für Ihre Anmeldung. Falls eine Bestätigung nötig ist, prüfen Sie Ihr Postfach.",
+    "failed": "Die Newsletter-Anmeldung ist fehlgeschlagen. Bitte versuchen Sie es erneut.",
+    "invalidEmail": "Geben Sie eine gültige E-Mail-Adresse ein."
   },
   "regionPreferences": {
     "title": "Region und Sprache",
@@ -70,24 +98,28 @@
     "cart": "Warenkorb",
     "policies": "Richtlinien",
     "poweredBy": "Betrieben von",
+    "resources": "Ressourcen",
     "copyright": "© {year} {storeName}. Unterstützt durch Spree Commerce.",
     "wholesale": "Handel & Großhandel",
     "sellers": "Verkäufer"
   },
   "home": {
-    "welcome": "{storeName} Storefront",
-    "heroDescription": "Eine produktionsreife, quelloffene Storefront mit Next.js, React und dem Spree TypeScript SDK. Selbst hosten. Eigener Stack. Kein Vendor Lock-in. Keine Plattformgebühren.",
-    "shopNow": "Alle Produkte",
-    "forkOnGithub": "Auf GitHub forken",
-    "quickstartGuide": "Schnellstartanleitung",
+    "heroEyebrow": "Neu eingetroffen",
+    "heroTitle": "Vom Sonnenlicht geformt",
+    "heroDescription": "Eine unkomplizierte Auswahl raffinierter Lagenlooks, klarer Silhouetten und alltagstauglicher Stücke, die sich schon beim Anziehen angenehm leicht anfühlen.",
+    "heroCta": "Kollektion entdecken",
     "featuredProducts": "Ausgewählte Produkte",
     "viewAll": "Alle ansehen",
-    "qualityProducts": "Qualitätsprodukte",
-    "qualityDescription": "Sorgfältig kuratierte Auswahl der besten Produkte.",
-    "fastShipping": "Schneller Versand",
-    "shippingDescription": "Schnelle und zuverlässige Lieferung bis an Ihre Haustür.",
-    "support": "24/7 Support",
-    "supportDescription": "Unser Team ist jederzeit für Sie da.",
+    "noProducts": "Noch keine Produkte",
+    "noProductsDescription": "Neue Produkte erscheinen hier, sobald sie verfügbar sind.",
+    "productsLoadFailed": "Produkte konnten nicht geladen werden",
+    "productsLoadFailedDescription": "Produkte sind momentan nicht verfügbar. Bitte versuchen Sie es später erneut.",
+    "featuredCategories": "Ausgewählte Kategorien",
+    "shopAll": "Alles ansehen",
+    "noCategories": "Noch keine ausgewählten Kategorien",
+    "noCategoriesDescription": "Entdecken Sie alle Produkte, während diese Auswahl vorbereitet wird.",
+    "categoriesLoadFailed": "Ausgewählte Kategorien konnten nicht geladen werden",
+    "categoriesLoadFailedDescription": "Ausgewählte Kategorien sind momentan nicht verfügbar. Bitte versuchen Sie es später erneut.",
     "wholesaleBadge": "Handel & Großhandel",
     "wholesaleTitle": "Einkauf für Ihr Unternehmen?",
     "wholesaleDescription": "Freigegebene Geschäftskunden erhalten Großhandelspreise auf den gesamten Katalog, schnelle Sammelbestellung per SKU und ihren eigenen Bestellverlauf. Einmal bewerben — wir prüfen und aktivieren Ihr Konto.",
@@ -119,7 +151,9 @@
     "amountDue": "Fälliger Betrag",
     "failedToAddItem": "Dieser Artikel konnte nicht zum Warenkorb hinzugefügt werden. Bitte versuchen Sie es erneut.",
     "failedToUpdateItem": "Ihr Warenkorb konnte nicht aktualisiert werden. Bitte versuchen Sie es erneut.",
-    "failedToRemoveItem": "Dieser Artikel konnte nicht aus Ihrem Warenkorb entfernt werden. Bitte versuchen Sie es erneut."
+    "failedToRemoveItem": "Dieser Artikel konnte nicht aus Ihrem Warenkorb entfernt werden. Bitte versuchen Sie es erneut.",
+    "loadingCart": "Warenkorb wird geladen...",
+    "secureCheckout": "Sichere Kasse"
   },
   "products": {
     "allProducts": "Alle Produkte",
@@ -192,6 +226,8 @@
     "priceLabel": "Preis: {value}",
     "clearFilter": "{label} löschen",
     "openImageZoom": "Bildzoom öffnen",
+    "galleryLabel": "Bilder",
+    "noAdditionalDetails": "Keine weiteren Details.",
     "priceUnder": "Unter {price}",
     "priceAbove": "{price}+",
     "priceRangeBucket": "{min} – {max}",
@@ -199,6 +235,10 @@
     "yes": "Ja",
     "no": "Nein",
     "optionFilterChip": "{filter}: {value}",
+    "discount": "{percent}% Rabatt",
+    "anyPrice": "Alle Preise",
+    "backToHome": "Zurück zur Startseite",
+    "filtersUnavailable": "Filter sind vorübergehend nicht verfügbar. Lade die Seite neu, um es erneut zu versuchen.",
     "giftCard": {
       "sendToSomeoneElse": "Diese Geschenkkarte an eine andere Person senden",
       "sentToYou": "Wir senden dir die Geschenkkarte per E-Mail, sobald deine Bestellung bezahlt ist.",
@@ -209,7 +249,9 @@
       "sendOnHelp": "Leer lassen, um sie zu senden, sobald deine Bestellung bezahlt ist. Bis zu 90 Tage im Voraus.",
       "forRecipient": "Für {recipient}",
       "forYou": "An dich gesendet"
-    }
+    },
+    "relatedProducts": "Ähnliche Produkte",
+    "productColors": "Produktfarben"
   },
   "navigation": {
     "home": "Startseite",
@@ -226,14 +268,14 @@
     "stepShipping": "Versand",
     "stepDelivery": "Lieferung",
     "stepPayment": "Zahlung",
-    "contactInformation": "Kontaktinformationen",
+    "contactInformation": "Kontaktdaten",
     "emailAddress": "E-Mail-Adresse",
     "emailPlaceholder": "sie@beispiel.de",
     "usingAccountEmail": "Verwendung Ihrer Konto-E-Mail-Adresse",
     "signInPrompt": "Haben Sie bereits ein Konto?",
     "signIn": "Anmelden",
     "signInDescription": "um auf Ihre gespeicherten Adressen und Bestellhistorie zuzugreifen.",
-    "shippingAddress": "Lieferadresse",
+    "shippingAddress": "Lieferung",
     "purchaseOrder": "Bestellnummer",
     "poNumberRequiredLabel": "Bestellnummer",
     "poNumberOptionalLabel": "Bestellnummer (optional)",
@@ -252,7 +294,10 @@
     "phone": "Telefon: {phone}",
     "billingAddress": "Rechnungsadresse",
     "sameAsShipping": "Wie Lieferadresse",
-    "paymentMethod": "Zahlungsmethode",
+    "useDifferentBillingAddress": "Andere Rechnungsadresse verwenden",
+    "savedAddresses": "Gespeicherte Adressen",
+    "expressCheckout": "Express-Checkout",
+    "paymentMethod": "Zahlung",
     "loadingPaymentForm": "Zahlungsformular wird geladen…",
     "addNewPaymentMethod": "Neue Zahlungsmethode hinzufügen",
     "endingIn": "endet auf",
@@ -308,7 +353,8 @@
     "policyConsentRequired": "Sie müssen den Geschäftsrichtlinien zustimmen, bevor Sie Ihre Bestellung aufgeben",
     "iAgreeToThe": "Ich stimme zu",
     "policySeparatorComma": ", ",
-    "policySeparatorAnd": " und "
+    "policySeparatorAnd": " und ",
+    "deliveryDescription": "Geben Sie Ihre Lieferdaten ein, um die verfügbaren Versandarten zu sehen."
   },
   "address": {
     "firstName": "Vorname",
@@ -374,7 +420,11 @@
     "showPassword": "Passwort anzeigen",
     "hidePassword": "Passwort verbergen",
     "forgotPassword": "Passwort vergessen?",
-    "policyConsentRequired": "Sie müssen den Geschäftsrichtlinien zustimmen, um ein Konto zu erstellen"
+    "signingOut": "Abmelden…",
+    "name": "Name",
+    "notProvided": "Nicht angegeben",
+    "policyConsentRequired": "Sie müssen den Geschäftsrichtlinien zustimmen, um ein Konto zu erstellen",
+    "wishlist": "Wunschliste"
   },
   "register": {
     "createAccount": "Konto erstellen",
@@ -410,6 +460,13 @@
     "orderItems": "Bestellartikel",
     "qty": "Menge: {quantity}",
     "orderAgain": "Erneut bestellen",
+    "items": "Artikel",
+    "shipments": "Sendungen",
+    "shippingCost": "Versandkosten",
+    "trackingNumber": "Sendungsnummer",
+    "itemsInShipment": "Artikel in der Sendung",
+    "fulfilledOn": "Versendet am",
+    "noShipmentsYet": "Noch keine Sendungen.",
     "deliveryAddress": "Lieferadresse",
     "shippingMethod": "Versandmethode",
     "shippedFrom": "Versand von {location}",
@@ -525,7 +582,10 @@
     "standardShipping": "Standardversand",
     "payment": "Zahlung",
     "giftCard": "Geschenkkarte",
-    "confirmationSentTo": "Bestätigung gesendet an"
+    "confirmationSentTo": "Bestätigung gesendet an",
+    "orderDetails": "Bestelldetails",
+    "orderSummary": "Bestellübersicht",
+    "backToStorefront": "Zurück zum Shop"
   },
   "coupon": {
     "placeholder": "Geschenkkarte oder Rabattcode",
@@ -543,9 +603,8 @@
   },
   "checkoutLayout": {
     "backToStore": "Zurück zum Shop",
-    "showOrderSummary": "Bestellübersicht anzeigen",
-    "hideOrderSummary": "Bestellübersicht ausblenden",
-    "allRightsReserved": "© {year} {storeName}. Alle Rechte vorbehalten."
+    "allRightsReserved": "© {year} {storeName}. Alle Rechte vorbehalten.",
+    "orderSummary": "Bestellübersicht"
   },
   "profile": {
     "profile": "Profil",
@@ -679,7 +738,8 @@
     "shippingPolicy": "Versandrichtlinie",
     "privacyPolicy": "Datenschutzrichtlinie",
     "returnsPolicy": "Rückgaberichtlinie",
-    "termsOfService": "Nutzungsbedingungen"
+    "termsOfService": "Nutzungsbedingungen",
+    "eyebrow": "Shop-Richtlinien"
   },
   "expressCheckout": {
     "shipping": "Versand",
@@ -774,7 +834,8 @@
     "title": "Seite nicht gefunden",
     "description": "Die gesuchte Seite existiert nicht oder ist nicht mehr verfügbar.",
     "backHome": "Zur Startseite",
-    "browseProducts": "Alle Produkte ansehen"
+    "browseProducts": "Alle Produkte ansehen",
+    "eyebrow": "Nicht gefunden"
   },
   "collections": {
     "title": "Kollektionen",
@@ -819,5 +880,19 @@
     "logoAlt": "Logo von {name}",
     "pageOutOfRange": "Es gibt keine Seite {page} mit Verkäufern.",
     "backToFirstPage": "Zurück zur ersten Seite"
+  },
+  "wishlist": {
+    "title": "Wunschliste",
+    "save": "{name} auf die Wunschliste setzen",
+    "remove": "{name} von der Wunschliste entfernen",
+    "removeShort": "Entfernen",
+    "signInTitle": "Melden Sie sich an, um Artikel auf Ihrer Wunschliste zu speichern",
+    "signInDescription": "Ihre Wunschliste wird in Ihrem Konto gespeichert und ist auf jedem Gerät verfügbar.",
+    "signIn": "Anmelden",
+    "createAccount": "Konto erstellen",
+    "emptyTitle": "Ihre Wunschliste ist leer",
+    "emptyDescription": "Tippen Sie bei einem Produkt auf das Herz, um es hier für später zu speichern.",
+    "browseProducts": "Produkte ansehen",
+    "updateFailed": "Ihre Wunschliste konnte nicht aktualisiert werden. Bitte versuchen Sie es erneut."
   }
 }

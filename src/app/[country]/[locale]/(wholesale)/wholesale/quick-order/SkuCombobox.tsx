@@ -1,8 +1,8 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useId, useRef, useState } from "react";
+import { Loader2 } from "@/components/ui/icons";
 import { Input } from "@/components/ui/input";
 import {
   searchWholesaleVariants,
@@ -147,26 +147,31 @@ export function SkuCombobox({
       />
 
       {caption && (
-        <p className="mt-1 truncate text-xs text-slate-500">{caption}</p>
+        <p className="mt-2 truncate text-sm font-light text-muted-foreground">
+          {caption}
+        </p>
       )}
 
       {showDropdown && (
         <div
-          className="absolute left-0 right-0 top-full z-50 mt-1 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-lg"
+          className="absolute top-full right-0 left-0 z-50 mt-1 overflow-hidden rounded-none border border-border bg-popover text-popover-foreground shadow-sm"
           onMouseDown={() => {
             if (blurTimeoutRef.current) clearTimeout(blurTimeoutRef.current);
           }}
         >
           {loading ? (
-            <p className="flex items-center justify-center gap-2 p-3 text-sm text-slate-500">
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            <p className="flex items-center justify-center gap-2 p-3 text-sm font-light text-muted-foreground">
+              <Loader2
+                aria-hidden="true"
+                className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none"
+              />
               {t("quickOrder.searching")}
             </p>
           ) : suggestions.length > 0 ? (
             <ul
               id={listboxId}
               role="listbox"
-              className="max-h-72 overflow-auto"
+              className="max-h-72 overflow-auto divide-y divide-border"
             >
               {suggestions.map((suggestion, index) => (
                 <li
@@ -180,23 +185,23 @@ export function SkuCombobox({
                     type="button"
                     tabIndex={-1}
                     onClick={() => handleSelect(suggestion)}
-                    className={`flex w-full items-start justify-between gap-3 px-3 py-2 text-left transition-colors hover:bg-slate-50 ${
-                      index === selectedIndex ? "bg-slate-50" : ""
+                    className={`flex w-full cursor-pointer items-start justify-between gap-3 px-3 py-2.5 text-left transition-colors hover:bg-muted ${
+                      index === selectedIndex ? "bg-muted" : ""
                     }`}
                   >
                     <span className="min-w-0">
-                      <span className="block truncate text-sm font-medium text-slate-900">
+                      <span className="block truncate text-body font-light text-foreground">
                         {suggestion.productName}
                         {suggestion.optionsText
                           ? ` — ${suggestion.optionsText}`
                           : ""}
                       </span>
-                      <span className="block truncate font-mono text-xs text-slate-500">
+                      <span className="block truncate font-mono text-sm font-light text-muted-foreground">
                         {suggestion.sku}
                       </span>
                     </span>
                     {suggestion.displayPrice && (
-                      <span className="shrink-0 text-sm font-medium text-slate-900">
+                      <span className="shrink-0 text-body font-light text-foreground">
                         {suggestion.displayPrice}
                       </span>
                     )}
@@ -205,7 +210,7 @@ export function SkuCombobox({
               ))}
             </ul>
           ) : (
-            <p className="p-3 text-sm text-slate-500">
+            <p className="p-3 text-sm font-light text-muted-foreground">
               {t("quickOrder.noResults")}
             </p>
           )}

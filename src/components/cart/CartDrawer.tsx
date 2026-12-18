@@ -1,19 +1,21 @@
 "use client";
 
-import { ShoppingBag, Trash, X } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
-import { QuantityPickerField } from "@/components/cart/QuantityPickerField";
+import { CartLineItemOptions } from "@/components/cart/CartLineItemOptions";
+import { CartPrice } from "@/components/cart/CartPrice";
+import { CartQuantitySelector } from "@/components/cart/CartQuantitySelector";
 import { LineItemGiftCardDetails } from "@/components/gift-cards/LineItemGiftCardDetails";
 import { Button } from "@/components/ui/button";
+import { ArrowRight, LockKeyhole, X } from "@/components/ui/icons";
 import { ProductImage } from "@/components/ui/product-image";
 import {
   Sheet,
+  SheetClose,
   SheetContent,
-  SheetFooter,
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
@@ -29,6 +31,9 @@ const ExpressCheckoutButton = dynamic(
     })),
   { ssr: false },
 );
+
+const TOTAL_ROW_CLASS =
+  "flex items-center justify-between gap-4 text-body font-light text-muted-foreground max-lg:landscape:gap-2 max-lg:landscape:leading-4";
 
 export function CartDrawer() {
   const {
@@ -78,6 +83,8 @@ export function CartDrawer() {
 
   const lineItems = cart?.items || [];
   const isEmpty = lineItems.length === 0;
+  const hasDiscount =
+    cart?.discount_total != null && parseFloat(cart.discount_total) < 0;
 
   return (
     <Sheet
@@ -91,224 +98,234 @@ export function CartDrawer() {
     >
       <SheetContent
         side="right"
-        className="data-[side=right]:w-full data-[side=right]:sm:max-w-md flex flex-col p-0 gap-0"
+        className="gap-0 overflow-hidden rounded-none bg-background p-0 text-body font-light text-foreground shadow-none outline-none data-[side=right]:w-full data-[side=right]:max-w-lg data-[side=right]:border-l-0 data-[side=right]:sm:max-w-lg max-lg:landscape:min-h-0"
+        overlayClassName="bg-black/45"
         showCloseButton={false}
         aria-describedby={undefined}
       >
-        <SheetHeader className="flex flex-row gap-2 items-center justify-between border-b">
-          <SheetTitle className="flex flex-row gap-2 items-center">
-            <ShoppingBag className="w-6 h-6 text-gray-600" />
-            <span>{t("cart")}</span>
-            {itemCount > 0 && (
-              <span className="text-gray-600">
-                {t("itemCount", { count: itemCount })}
+        <SheetHeader className="relative block shrink-0 gap-0 border-b-0 p-0">
+          <div className="flex min-h-16 items-center gap-3 border-b border-border px-4 sm:min-h-20 sm:gap-3.5 sm:px-5 max-lg:landscape:min-h-12 max-lg:landscape:gap-2 max-lg:landscape:px-3">
+            <SheetTitle className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1 sm:gap-x-3">
+              <span className="text-2xl leading-none font-light tracking-tight text-foreground max-lg:landscape:text-xl">
+                {t("cart")}
               </span>
-            )}
-          </SheetTitle>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={closeCart}
-            aria-label={t("closeCart")}
-          >
-            <X className="w-6 h-6" />
-          </Button>
-        </SheetHeader>
-        <div className="flex-1 overflow-y-auto">
-          {loading ? (
-            <div className="p-4 space-y-4">
-              {[1, 2].map((i) => (
-                <div key={i} className="flex gap-4 animate-pulse">
-                  <div className="w-24 h-24 bg-gray-200 rounded" />
-                  <div className="flex-1 space-y-2">
-                    <div className="h-4 bg-gray-200 rounded w-3/4" />
-                    <div className="h-4 bg-gray-200 rounded w-1/2" />
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : isEmpty ? (
-            <div className="flex flex-col items-center justify-center h-full p-8 text-center">
-              <ShoppingBag
-                className="w-16 h-16 text-gray-300 mb-4"
-                strokeWidth={1}
+              {!loading && (
+                <span className="text-2xl leading-none font-light tracking-tight text-muted-foreground max-lg:landscape:text-xl">
+                  {t("itemCount", { count: itemCount })}
+                </span>
+              )}
+            </SheetTitle>
+            <SheetClose
+              aria-label={t("closeCart")}
+              className="relative ml-auto h-fit w-fit shrink-0 cursor-pointer p-0 text-foreground transition-colors before:absolute before:top-1/2 before:left-1/2 before:h-full before:min-h-11 before:w-full before:min-w-11 before:-translate-x-1/2 before:-translate-y-1/2 before:content-[''] hover:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:opacity-50"
+            >
+              <X
+                aria-hidden="true"
+                className="pointer-events-none block size-5 shrink-0"
               />
-              <p className="text-gray-500 mb-4">{t("emptyCart")}</p>
-              <Link
-                href={`${basePath}/products`}
-                className="text-primary hover:text-primary font-medium"
-                onClick={closeCart}
-              >
-                {tc("continueShopping")}
-              </Link>
-            </div>
-          ) : (
-            <ul className="divide-y divide-gray-200">
-              {lineItems.map((item) => (
-                <li key={item.id} className="p-4">
-                  <div className="flex gap-4">
-                    {/* Image */}
-                    <Link
-                      href={`${basePath}/products/${item.slug}`}
-                      className="relative w-24 h-24 bg-gray-100 rounded overflow-hidden flex-shrink-0"
-                      onClick={closeCart}
+            </SheetClose>
+          </div>
+        </SheetHeader>
+
+        <div className="flex min-h-0 flex-1 flex-col">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+            {loading ? (
+              <p className="px-5 py-6 text-body font-light text-muted-foreground">
+                {t("loadingCart")}
+              </p>
+            ) : isEmpty ? (
+              <div className="flex min-h-full flex-col items-center justify-center px-5 py-16 text-center">
+                <h2 className="mt-7 text-2xl font-light tracking-tight text-foreground">
+                  {t("emptyCart")}
+                </h2>
+                <p className="mt-4 max-w-md text-body font-light text-muted-foreground">
+                  {t("emptyCartDescription")}
+                </p>
+                <Button className="mt-8 px-8" asChild>
+                  <Link href={`${basePath}/products`} onClick={closeCart}>
+                    {tc("continueShopping")}
+                  </Link>
+                </Button>
+              </div>
+            ) : (
+              <ul>
+                {lineItems.map((item) => {
+                  const productHref = `${basePath}/products/${item.slug}`;
+                  return (
+                    <li
+                      key={item.id}
+                      className="px-4 sm:px-5 max-lg:landscape:px-3"
                     >
-                      <ProductImage
-                        src={item.thumbnail_url}
-                        alt={item.name}
-                        fill
-                        className="object-cover"
-                        sizes="96px"
-                      />
-                    </Link>
-
-                    {/* Details */}
-                    <div className="flex-1 min-w-0">
-                      <div className="flex justify-between items-start">
+                      <div className="flex items-stretch gap-3 border-b border-border py-4 last:border-b-0 sm:gap-4 sm:py-6 max-lg:landscape:gap-2 max-lg:landscape:py-3">
+                        {/* The name link below carries the accessible name;
+                            this one repeats it for pointer users only. */}
                         <Link
-                          href={`${basePath}/products/${item.slug}`}
-                          className="font-medium text-gray-900 hover:text-primary line-clamp-2"
+                          href={productHref}
                           onClick={closeCart}
+                          tabIndex={-1}
+                          aria-hidden="true"
+                          className="relative block aspect-product w-20 shrink-0 overflow-hidden bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 sm:w-32 max-lg:landscape:w-16"
                         >
-                          {item.name}
+                          <ProductImage
+                            src={item.thumbnail_url}
+                            alt={item.name}
+                            fill
+                            className="h-full w-full object-cover"
+                            sizes="(min-width: 640px) 128px, 80px"
+                          />
                         </Link>
-                        <Button
-                          variant="destructive"
-                          size="icon-xs"
-                          onClick={async () => {
-                            await removeItem(item.id);
-                            if (cart) {
-                              trackRemoveFromCart(item, cart.currency);
-                            }
-                          }}
-                          disabled={updating}
-                          aria-label={t("removeItemLabel", { name: item.name })}
-                        >
-                          <Trash className="w-4 h-4" />
-                        </Button>
-                      </div>
 
-                      {/* Options */}
-                      {item.options_text && (
-                        <p className="mt-1 text-sm text-gray-500">
-                          {item.options_text}
-                        </p>
-                      )}
-                      <LineItemGiftCardDetails item={item} />
+                        <div className="flex min-w-0 flex-1 flex-col">
+                          <div className="grid grid-cols-[minmax(0,1fr)_max-content] items-start gap-x-2 sm:gap-x-4">
+                            <div className="min-w-0">
+                              <Link
+                                href={productHref}
+                                onClick={closeCart}
+                                className="block text-body font-light text-foreground transition hover:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 sm:leading-5 max-lg:landscape:leading-4"
+                              >
+                                {item.name}
+                              </Link>
+                              <CartLineItemOptions
+                                item={item}
+                                className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm font-light leading-5 text-muted-foreground sm:mt-1 sm:gap-x-2.5 sm:gap-y-1 sm:leading-5 max-lg:landscape:mt-0.5 max-lg:landscape:gap-x-2 max-lg:landscape:gap-y-0.5 max-lg:landscape:leading-4"
+                                optionClassName="inline-flex items-center gap-x-2 sm:gap-x-3 max-lg:landscape:gap-x-2"
+                              />
+                              <LineItemGiftCardDetails item={item} />
+                            </div>
 
-                      {/* Quantity & Price */}
-                      <div className="mt-3 flex items-center justify-between">
-                        <QuantityPickerField
-                          quantity={item.quantity}
-                          onQuantityChange={(quantity) =>
-                            updateItem(item.id, quantity)
-                          }
-                          disabled={updating}
-                        />
+                            <div className="flex shrink-0 items-start text-right">
+                              <CartPrice
+                                amount={item.total}
+                                compareAtAmount={item.compare_at_amount}
+                                currency={item.currency}
+                                variant="detail"
+                                className="text-body font-light"
+                              />
+                            </div>
+                          </div>
 
-                        <div className="text-sm font-medium">
-                          {item.compare_at_amount &&
-                          item.price != null &&
-                          parseFloat(item.compare_at_amount) >
-                            parseFloat(item.price) ? (
-                            <>
-                              <span className="text-gray-400 line-through mr-2">
-                                {formatMoney(
-                                  item.compare_at_amount,
-                                  item.currency,
-                                  { unitPrice: true },
-                                )}
-                              </span>
-                              <span className="text-red-600">
-                                {formatMoney(item.price, item.currency, {
-                                  unitPrice: true,
-                                })}
-                              </span>
-                            </>
-                          ) : (
-                            <span className="text-gray-900">
-                              {formatMoney(item.price, item.currency, {
-                                unitPrice: true,
+                          <div className="mt-auto flex flex-wrap items-end gap-x-3 gap-y-2 pt-3 sm:gap-x-5 sm:gap-y-4 sm:pt-6 max-lg:landscape:gap-x-2 max-lg:landscape:gap-y-2 max-lg:landscape:pt-2">
+                            <CartQuantitySelector
+                              size="drawer"
+                              quantity={item.quantity}
+                              onQuantityChange={(quantity) =>
+                                updateItem(item.id, quantity)
+                              }
+                              disabled={updating}
+                            />
+                            <button
+                              type="button"
+                              aria-label={t("removeItemLabel", {
+                                name: item.name,
                               })}
-                            </span>
-                          )}
+                              className="pb-0.5 text-sm font-light text-muted-foreground underline decoration-1 underline-offset-4 transition hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 sm:pb-1"
+                              disabled={updating}
+                              onClick={async () => {
+                                await removeItem(item.id);
+                                if (cart) {
+                                  trackRemoveFromCart(item, cart.currency);
+                                }
+                              }}
+                            >
+                              {tc("remove")}
+                            </button>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
 
-        {/* Footer */}
-        {!isEmpty && !loading && (
-          <SheetFooter className="border-t border-gray-200 p-4 space-y-4">
-            {!expressProcessing && (
-              <>
-                {/* Summary */}
-                <div className="space-y-2">
-                  <div className="flex justify-between items-center">
-                    <span>{tc("subtotal")}</span>
-                    <span>{formatMoney(cart?.item_total, cart?.currency)}</span>
-                  </div>
-                  {cart?.discount_total &&
-                    parseFloat(cart.discount_total) < 0 && (
-                      <div className="flex justify-between items-center text-sm text-green-600">
+          {!isEmpty && !loading && cart && (
+            <div className="shrink-0 border-t border-border bg-background max-lg:landscape:min-h-0 max-lg:landscape:max-h-[50dvh] max-lg:landscape:overflow-y-auto max-lg:landscape:overscroll-contain">
+              <div className="space-y-2 px-4 pt-3 pb-3 sm:px-5 sm:pt-5 sm:pb-5 max-lg:landscape:space-y-1.5 max-lg:landscape:px-3 max-lg:landscape:pt-2 max-lg:landscape:pb-2">
+                {!expressProcessing && (
+                  <>
+                    <div className={TOTAL_ROW_CLASS}>
+                      <span>{tc("subtotal")}</span>
+                      <span className="text-foreground">
+                        {formatMoney(cart.item_total, cart.currency)}
+                      </span>
+                    </div>
+                    {hasDiscount && (
+                      <div className={TOTAL_ROW_CLASS}>
                         <span>{tc("discount")}</span>
-                        <span>
+                        <span className="text-foreground">
                           {formatMoney(cart.discount_total, cart.currency)}
                         </span>
                       </div>
                     )}
-                  <div className="flex justify-between items-center">
-                    <span>{tc("shipping")}</span>
-                    <span className="text-gray-500">
-                      {t("shippingCalculatedAtCheckout")}
-                    </span>
+                    <div className={TOTAL_ROW_CLASS}>
+                      <span>{tc("shipping")}</span>
+                      <span className="text-foreground">
+                        {t("shippingCalculatedAtCheckout")}
+                      </span>
+                    </div>
+                    <div className="border-t border-border pt-3 sm:pt-5 max-lg:landscape:pt-2">
+                      <div className="flex items-center justify-between gap-4 text-body font-normal text-foreground max-lg:landscape:gap-2">
+                        <span>{tc("total")}</span>
+                        <span>{formatMoney(cart.total, cart.currency)}</span>
+                      </div>
+                    </div>
+                  </>
+                )}
+
+                {/* Express Checkout — must stay mounted during processing */}
+                {parseFloat(cart.total ?? "0") > 0 && (
+                  <div className="pt-3 sm:pt-5 max-lg:landscape:pt-2">
+                    <ExpressCheckoutButton
+                      cart={cart}
+                      basePath={basePath}
+                      onComplete={async () => {
+                        await refreshCart();
+                        closeCart();
+                      }}
+                      onProcessingChange={setExpressProcessing}
+                    />
                   </div>
-                </div>
-              </>
-            )}
+                )}
 
-            {/* Express Checkout — must stay mounted during processing */}
-            {cart && parseFloat(cart.total ?? "0") > 0 && (
-              <ExpressCheckoutButton
-                cart={cart}
-                basePath={basePath}
-                onComplete={async () => {
-                  await refreshCart();
-                  closeCart();
-                }}
-                onProcessingChange={setExpressProcessing}
-              />
-            )}
-
-            {!expressProcessing && (
-              <div className="space-y-2">
-                <Button size="lg" className="w-full" asChild>
-                  <Link
-                    href={`${basePath}/checkout/${cart?.id}`}
-                    onClick={closeCart}
-                  >
-                    {t("checkout")}
-                  </Link>
-                </Button>
-                <Button size="lg" className="w-full" variant="link" asChild>
-                  <Link href={`${basePath}/cart`} onClick={closeCart}>
-                    {t("viewCart")}
-                  </Link>
-                </Button>
+                {!expressProcessing && (
+                  <>
+                    <Button
+                      className="mt-3 w-full sm:mt-5 max-lg:landscape:mt-2 max-lg:landscape:h-11"
+                      asChild
+                    >
+                      <Link
+                        href={`${basePath}/checkout/${cart.id}`}
+                        onClick={closeCart}
+                      >
+                        <span>{t("checkout")}</span>
+                        <ArrowRight aria-hidden="true" className="size-5" />
+                      </Link>
+                    </Button>
+                    <Link
+                      href={`${basePath}/cart`}
+                      onClick={closeCart}
+                      className="mt-3 inline-flex w-full justify-center text-center text-sm font-light text-muted-foreground underline decoration-1 underline-offset-4 transition hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 max-lg:landscape:mt-2"
+                    >
+                      {t("viewCart")}
+                    </Link>
+                  </>
+                )}
               </div>
-            )}
-          </SheetFooter>
-        )}
+              <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 border-t border-border px-4 py-3 text-sm font-light leading-5 text-muted-foreground sm:gap-2 sm:px-5 sm:pt-5 sm:pb-5 max-lg:landscape:gap-x-3 max-lg:landscape:gap-y-1 max-lg:landscape:px-3 max-lg:landscape:pt-2 max-lg:landscape:pb-2 max-lg:landscape:leading-4">
+                <span className="inline-flex items-center gap-1.5 sm:gap-2">
+                  <LockKeyhole aria-hidden="true" className="size-4" />
+                  {t("secureCheckout")}
+                </span>
+              </div>
+            </div>
+          )}
+        </div>
 
-        {/* Loading overlay */}
+        {/* Blocks the drawer while a cart change is on its way */}
         {updating && (
-          <div className="absolute inset-0 bg-white/50 flex items-center justify-center">
-            <div className="w-8 h-8 border-4 border-gray-600 border-t-transparent rounded-full animate-spin" />
+          <div className="absolute inset-0 flex items-center justify-center bg-background/50">
+            <div className="size-6 animate-spin rounded-full border border-foreground border-t-transparent motion-reduce:animate-none" />
           </div>
         )}
       </SheetContent>

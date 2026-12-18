@@ -13,51 +13,68 @@ interface LineItemCardProps {
   basePath: string;
 }
 
+/** One purchased line on the customer's order page. */
 export function LineItemCard({ item, basePath }: LineItemCardProps) {
   const t = useTranslations("orders");
+  const tc = useTranslations("common");
   const formatMoney = useFormatMoney();
+  const productHref = `${basePath}/products/${item.slug}`;
+
   return (
-    <div className="flex gap-4">
+    <div className="flex flex-col gap-5 border border-border bg-muted p-4 sm:flex-row sm:items-start sm:gap-6 sm:p-5">
       <Link
-        href={`${basePath}/products/${item.slug}`}
-        className="relative w-24 h-24 bg-gray-100 rounded-xl overflow-hidden flex-shrink-0"
+        href={productHref}
+        tabIndex={-1}
+        aria-hidden="true"
+        className="relative h-28 w-28 shrink-0 overflow-hidden bg-background"
       >
         <ProductImage
           src={item.thumbnail_url}
-          alt={item.name}
+          alt=""
           fill
           className="object-cover"
-          sizes="96px"
+          sizes="112px"
         />
       </Link>
 
-      <div className="flex-1 min-w-0">
-        <Link
-          href={`${basePath}/products/${item.slug}`}
-          className="text-sm font-medium text-gray-900 hover:text-primary transition-colors line-clamp-2"
-        >
-          {item.name}
-        </Link>
-        <div className="mt-1 text-sm text-gray-900">
-          {formatMoney(item.price, item.currency, { unitPrice: true })}
-        </div>
+      <div className="min-w-0 flex-1">
+        <h3 className="text-body font-light text-foreground">
+          <Link
+            href={productHref}
+            className="transition-colors hover:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+          >
+            {item.name}
+          </Link>
+        </h3>
         {item.options_text && (
-          <p className="mt-1 text-xs text-gray-500">{item.options_text}</p>
+          <p className="mt-1 text-sm font-light text-muted-foreground">
+            {item.options_text}
+          </p>
         )}
         <LineItemGiftCardDetails item={item} />
-        <p className="mt-1 text-xs text-gray-500">
-          {t("qty", { quantity: item.quantity })}
-        </p>
+        <div className="mt-3 flex flex-wrap gap-2 text-sm font-light text-muted-foreground">
+          <span className="inline-flex border border-border bg-background px-2.5 py-1">
+            {t("qty", { quantity: item.quantity })}
+          </span>
+          <span className="inline-flex border border-border bg-background px-2.5 py-1">
+            {formatMoney(item.price, item.currency, { unitPrice: true })}
+          </span>
+        </div>
         <Link
-          href={`${basePath}/products/${item.slug}`}
-          className="mt-2 inline-block text-sm text-primary hover:text-primary font-medium"
+          href={productHref}
+          className="mt-4 inline-flex w-fit max-w-full items-center gap-1 text-body font-light text-foreground underline decoration-1 underline-offset-4 transition-colors hover:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
         >
           {t("orderAgain")}
         </Link>
       </div>
 
-      <div className="text-sm font-medium text-gray-900">
-        {formatMoney(lineItemAmount(item), item.currency)}
+      <div className="sm:w-32 sm:text-right">
+        <p className="text-[0.8125rem] leading-4 font-normal uppercase text-muted-foreground">
+          {tc("total")}
+        </p>
+        <p className="mt-2 text-body font-normal text-foreground">
+          {formatMoney(lineItemAmount(item), item.currency)}
+        </p>
       </div>
     </div>
   );

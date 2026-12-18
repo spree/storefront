@@ -6,6 +6,7 @@ import type {
   Store,
   Variant,
 } from "@spree/sdk";
+import { customFieldText } from "@/lib/custom-fields";
 import { ensureProtocol, getStoreUrl } from "@/lib/store";
 import { LISTING_PARAM_KEYS } from "@/lib/utils/listing-search-params";
 import { initialVariant, strikethroughAmount } from "@/lib/utils/price";
@@ -32,9 +33,6 @@ export function stripHtml(html: string): string {
   return html.replace(/<[^>]*>/g, "").trim();
 }
 
-/** Custom field types whose value is plain text. */
-const TEXT_FIELD_TYPES = new Set(["short_text", "long_text"]);
-
 /**
  * The product's brand: the text of its custom field whose key is `brand`
  * in any namespace (`custom.brand`, `details.brand`), preferring
@@ -43,19 +41,7 @@ const TEXT_FIELD_TYPES = new Set(["short_text", "long_text"]);
 export function productBrand(
   product: Pick<Product, "custom_fields">,
 ): string | null {
-  const brands = (product.custom_fields ?? []).flatMap((field) => {
-    const value =
-      field.key.split(".").pop() === "brand" &&
-      TEXT_FIELD_TYPES.has(field.field_type) &&
-      typeof field.value === "string"
-        ? field.value.trim()
-        : "";
-    return value ? [{ key: field.key, value }] : [];
-  });
-  return (
-    (brands.find(({ key }) => key === "custom.brand") ?? brands[0])?.value ??
-    null
-  );
+  return customFieldText(product.custom_fields, "brand");
 }
 
 /** The query parameter that preselects a variant on the product page. */

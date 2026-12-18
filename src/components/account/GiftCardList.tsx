@@ -1,28 +1,17 @@
 "use client";
 
 import type { GiftCard, GiftCardStatus } from "@spree/sdk";
-import { Check, ClipboardCopy } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Check, ClipboardCopy } from "@/components/ui/icons";
 import { useFormatMoney } from "@/hooks/useFormatMoney";
+import { cn } from "@/lib/utils";
 import { formatDate } from "@/lib/utils/format";
-
-function getStateColor(state: GiftCardStatus, expired: boolean): string {
-  if (expired) return "bg-gray-100 text-gray-800";
-  switch (state) {
-    case "active":
-      return "bg-green-100 text-green-800";
-    case "partially_redeemed":
-      return "bg-yellow-100 text-yellow-800";
-    case "redeemed":
-      return "bg-gray-100 text-gray-800";
-    case "canceled":
-      return "bg-red-100 text-red-800";
-    default:
-      return "bg-gray-100 text-gray-800";
-  }
-}
+import {
+  AccountPill,
+  AccountSurface,
+  accountTextLinkClassName,
+} from "./AccountUi";
 
 function getStateLabel(
   state: GiftCardStatus,
@@ -69,24 +58,19 @@ function CopyButton({ code }: { code: string }) {
   };
 
   return (
-    <Button
-      variant="ghost"
-      size="sm"
+    <button
+      type="button"
       onClick={handleCopy}
       title={t("copyCodeToClipboard")}
+      className={cn(accountTextLinkClassName, "cursor-pointer")}
     >
       {copied ? (
-        <>
-          <Check className="w-4 h-4 text-green-600" />
-          <span className="text-green-600">{t("copied")}</span>
-        </>
+        <Check aria-hidden="true" className="h-3.5 w-3.5" />
       ) : (
-        <>
-          <ClipboardCopy className="w-4 h-4" />
-          <span>{t("copy")}</span>
-        </>
+        <ClipboardCopy aria-hidden="true" className="h-3.5 w-3.5" />
       )}
-    </Button>
+      <span aria-live="polite">{copied ? t("copied") : t("copy")}</span>
+    </button>
   );
 }
 
@@ -100,74 +84,65 @@ function GiftCardItem({ card }: { card: GiftCard }) {
       : 0;
 
   return (
-    <div className="bg-white rounded-xl border border-gray-200 p-6">
-      <div className="flex justify-between items-start mb-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="font-mono text-lg font-semibold text-gray-900">
-              {card.code}
-            </span>
+    <AccountSurface>
+      <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="text-body font-light text-foreground">{card.code}</p>
+            <AccountPill>
+              {getStateLabel(card.expired ? "expired" : card.status, t)}
+            </AccountPill>
             <CopyButton code={card.code} />
-            <span
-              className={`inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-medium ${getStateColor(card.status, card.expired)}`}
-            >
-              {getStateLabel(card.status, t)}
-            </span>
           </div>
-          <p className="text-sm text-gray-500 mt-1">
-            {card.expires_at
-              ? t("expiresOn", {
-                  date: formatDate(card.expires_at, "-", locale),
-                })
-              : t("noExpiration")}
-          </p>
+          <ul className="mt-4 space-y-2 text-body font-light text-muted-foreground">
+            <li>
+              {card.expires_at
+                ? t("expiresOn", {
+                    date: formatDate(card.expires_at, "-", locale),
+                  })
+                : t("noExpiration")}
+            </li>
+            <li>
+              {t("usedAmount", {
+                amount: formatMoney(card.amount_used, card.currency),
+              })}
+            </li>
+            <li>
+              {t("totalAmountWithValue", {
+                amount: formatMoney(card.amount, card.currency),
+              })}
+            </li>
+            {card.redeemed_at && (
+              <li>
+                {t("fullyRedeemedOnDate", {
+                  date: formatDate(card.redeemed_at, "-", locale),
+                })}
+              </li>
+            )}
+          </ul>
         </div>
-        <div className="text-right">
-          <p className="text-2xl font-bold text-gray-900">
+        <div className="shrink-0 lg:text-right">
+          <p className="text-xl font-normal text-foreground">
             {formatMoney(card.amount_remaining, card.currency)}
           </p>
-          <p className="text-sm text-gray-500">{t("remaining")}</p>
+          <p className="mt-1 text-[0.8125rem] text-muted-foreground uppercase">
+            {t("remaining")}
+          </p>
         </div>
       </div>
 
-      {/* Progress bar showing usage */}
-      <div className="mb-4">
-        <div className="flex justify-between text-sm mb-1">
-          <span className="text-gray-600">
-            {t("usedAmount", {
-              amount: formatMoney(card.amount_used, card.currency),
-            })}
-          </span>
-          <span className="text-gray-600">
-            {t("totalAmountWithValue", {
-              amount: formatMoney(card.amount, card.currency),
-            })}
-          </span>
-        </div>
-        <div className="w-full bg-gray-200 rounded-lg h-2">
+      <div className="mt-5 border-t border-border pt-5">
+        <div className="h-1 w-full bg-muted" aria-hidden="true">
           <div
-            className={`h-2 rounded-lg transition-[width,background-color] ${
-              usagePercentage >= 100 ? "bg-gray-400" : "bg-primary"
-            }`}
+            className="h-1 bg-foreground transition-[width] motion-reduce:transition-none"
             style={{ width: `${Math.min(usagePercentage, 100)}%` }}
           />
         </div>
-        <p className="text-xs text-gray-500 mt-1">
+        <p className="mt-2 text-body font-light text-muted-foreground">
           {t("percentUsed", { percent: usagePercentage })}
         </p>
       </div>
-
-      {/* Additional info */}
-      {card.redeemed_at && (
-        <div className="pt-4 border-t border-gray-100">
-          <p className="text-sm text-gray-500">
-            {t("fullyRedeemedOnDate", {
-              date: formatDate(card.redeemed_at, "-", locale),
-            })}
-          </p>
-        </div>
-      )}
-    </div>
+    </AccountSurface>
   );
 }
 
@@ -182,10 +157,9 @@ export function GiftCardList({ cards }: GiftCardListProps) {
 
   return (
     <>
-      {/* Active Cards */}
       {activeCards.length > 0 && (
-        <div className="mb-8">
-          <h2 className="text-lg font-semibold text-gray-900 mb-4">
+        <section className="space-y-4">
+          <h2 className="text-[0.8125rem] text-muted-foreground uppercase">
             {t("activeGiftCardsCount", { count: activeCards.length })}
           </h2>
           <div className="space-y-4">
@@ -193,21 +167,20 @@ export function GiftCardList({ cards }: GiftCardListProps) {
               <GiftCardItem key={card.id} card={card} />
             ))}
           </div>
-        </div>
+        </section>
       )}
 
-      {/* Inactive Cards */}
       {inactiveCards.length > 0 && (
-        <div>
-          <h2 className="text-lg font-semibold text-gray-500 mb-4">
+        <section className="space-y-4">
+          <h2 className="text-[0.8125rem] text-muted-foreground uppercase">
             {t("expiredRedeemedCount", { count: inactiveCards.length })}
           </h2>
-          <div className="space-y-4 opacity-75">
+          <div className="space-y-4">
             {inactiveCards.map((card) => (
               <GiftCardItem key={card.id} card={card} />
             ))}
           </div>
-        </div>
+        </section>
       )}
     </>
   );

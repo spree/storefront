@@ -6,15 +6,18 @@ import type {
   Product,
   ProductListParams,
 } from "@spree/sdk";
-import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { ProductCard } from "@/components/products/ProductCard";
+import { PRODUCT_GRID_CLASS_NAME } from "@/components/products/ProductGrid";
+import { Loader2 } from "@/components/ui/icons";
 
 interface InfiniteProductListProps {
   initialProducts: Product[];
   initialPage: number;
   totalPages: number;
+  /** Total matching products, shown as "Showing X of Y products". */
+  totalCount?: number;
   /**
    * SDK list params describing the current filter/sort/query state,
    * including the `limit` that the next-page fetch should reuse.
@@ -47,6 +50,7 @@ export function InfiniteProductList({
   initialProducts,
   initialPage,
   totalPages,
+  totalCount,
   listParams,
   fetchPage,
   basePath,
@@ -137,7 +141,7 @@ export function InfiniteProductList({
 
   return (
     <>
-      <div className="grid grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className={PRODUCT_GRID_CLASS_NAME}>
         {products.map((product, index) => (
           <ProductCard
             key={product.id}
@@ -149,24 +153,47 @@ export function InfiniteProductList({
             listName={listName}
             fetchPriority={index < 3 ? "high" : undefined}
             currency={currency}
+            variant="listing"
           />
         ))}
       </div>
 
-      <div
-        ref={sentinelRef}
-        className="h-20 flex items-center justify-center mt-8"
-      >
-        {isPending && (
-          <div className="flex items-center gap-2 text-gray-500">
-            <Loader2 className="animate-spin h-5 w-5" />
-            {t("loadingMore")}
-          </div>
+      <footer className="space-y-6 pt-12 pb-8">
+        {totalCount !== undefined && products.length > 0 && (
+          <p className="text-center text-sm text-muted-foreground">
+            {t("showingProducts", {
+              shown: Math.min(products.length, totalCount),
+              total: totalCount,
+            })}
+          </p>
         )}
-        {!hasError && !hasMore && products.length > 0 && (
-          <p className="text-gray-500 text-sm">{t("noMoreProducts")}</p>
-        )}
-      </div>
+        <div
+          ref={sentinelRef}
+          className="flex min-h-10 items-center justify-center"
+        >
+          {isPending && (
+            <p
+              role="status"
+              className="flex items-center gap-2 text-sm text-muted-foreground"
+            >
+              <Loader2
+                aria-hidden="true"
+                className="h-4 w-4 animate-spin motion-reduce:animate-none"
+              />
+              {t("loadingMore")}
+            </p>
+          )}
+          {!isPending &&
+            !hasError &&
+            !hasMore &&
+            products.length > 0 &&
+            totalCount === undefined && (
+              <p className="text-sm text-muted-foreground">
+                {t("noMoreProducts")}
+              </p>
+            )}
+        </div>
+      </footer>
     </>
   );
 }

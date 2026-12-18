@@ -15,9 +15,9 @@ test.describe("sign up and sign in", () => {
       firstName: "Ada",
       lastName: "Lovelace",
     });
-    const sidebar = page.getByRole("complementary");
-    await expect(sidebar.getByText("Ada Lovelace")).toBeVisible();
-    await expect(sidebar.getByText(email)).toBeVisible();
+    // The account header names the signed-in customer.
+    await expect(page.getByText("Ada Lovelace", { exact: true })).toBeVisible();
+    await expect(page.getByText(email, { exact: true })).toBeVisible();
 
     const signOut = page.getByRole("button", { name: "Sign Out" });
     await waitForHydration(signOut);
@@ -64,7 +64,7 @@ test.describe("sign up and sign in", () => {
     await page.getByRole("textbox", { name: "First name" }).fill("E2E");
     await page.getByRole("textbox", { name: "Last name" }).fill("Customer");
     await page
-      .getByRole("textbox", { name: "Email" })
+      .getByRole("textbox", { name: "Email", exact: true })
       .fill(`e2e-mismatch-${Date.now()}@example.com`);
     await page
       .getByRole("textbox", { name: "Password", exact: true })

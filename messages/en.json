@@ -44,7 +44,35 @@
     "closeSearch": "Close search",
     "myAccount": "My Account",
     "wholesale": "Wholesale",
-    "sellers": "Sellers"
+    "sellers": "Sellers",
+    "search": "Search",
+    "cart": "Cart",
+    "cartWithCount": "Cart ({count})",
+    "mainNavigation": "Main navigation",
+    "back": "Back",
+    "allInCategory": "All {category}",
+    "shopCategory": "Shop {category}",
+    "storeHome": "{store} home",
+    "wishlist": "Wishlist"
+  },
+  "announcement": {
+    "label": "Store announcements",
+    "newArrivals": "New arrivals just landed."
+  },
+  "search": {
+    "categories": "Categories",
+    "resultsFor": "Results for “{query}”",
+    "viewSearchResults": "View search results"
+  },
+  "newsletter": {
+    "heading": "Stay close to new arrivals, quiet edits, and storefront updates.",
+    "consent": "By signing up, you agree to receive marketing emails from our store.",
+    "emailLabel": "Email address",
+    "submit": "Join the list",
+    "subscribing": "Subscribing…",
+    "success": "Thanks for subscribing. If a confirmation step is required, check your email.",
+    "failed": "Newsletter signup failed. Please try again.",
+    "invalidEmail": "Enter a valid email address."
   },
   "regionPreferences": {
     "title": "Region and language",
@@ -70,24 +98,28 @@
     "cart": "Cart",
     "policies": "Policies",
     "poweredBy": "Powered by",
+    "resources": "Resources",
     "copyright": "© {year} {storeName}. Powered by Spree Commerce.",
     "wholesale": "Trade & Wholesale",
     "sellers": "Sellers"
   },
   "home": {
-    "welcome": "{storeName} Storefront",
-    "heroDescription": "A production-ready, open-source storefront built with Next.js, React, and the Spree TypeScript SDK. Self-host it. Own your stack. No vendor lock-in. Zero platform fees.",
-    "shopNow": "Shop All",
-    "forkOnGithub": "Fork on GitHub",
-    "quickstartGuide": "Quickstart Guide",
+    "heroEyebrow": "New arrivals",
+    "heroTitle": "Shaped by sunlight",
+    "heroDescription": "An easy edit of refined layers, clean silhouettes, and everyday pieces that feel lighter the moment you put them on.",
+    "heroCta": "Shop the collection",
     "featuredProducts": "Featured Products",
     "viewAll": "View all",
-    "qualityProducts": "Quality Products",
-    "qualityDescription": "Carefully curated selection of the best products.",
-    "fastShipping": "Fast Shipping",
-    "shippingDescription": "Quick and reliable delivery to your doorstep.",
-    "support": "24/7 Support",
-    "supportDescription": "Our team is here to help you anytime.",
+    "noProducts": "No products yet",
+    "noProductsDescription": "New products will appear here as soon as they are available.",
+    "productsLoadFailed": "Products could not be loaded",
+    "productsLoadFailedDescription": "Products are unavailable right now. Please try again later.",
+    "featuredCategories": "Featured Categories",
+    "shopAll": "Shop all",
+    "noCategories": "No featured categories yet",
+    "noCategoriesDescription": "Browse all products while this edit is being prepared.",
+    "categoriesLoadFailed": "Featured categories could not be loaded",
+    "categoriesLoadFailedDescription": "Featured categories are unavailable right now. Please try again later.",
     "wholesaleBadge": "Trade & Wholesale",
     "wholesaleTitle": "Buying for your business?",
     "wholesaleDescription": "Approved trade buyers get wholesale pricing on the full catalog, bulk quick-order by SKU, and their own order history. Apply once — we'll review and activate your account.",
@@ -119,7 +151,9 @@
     "amountDue": "Amount due",
     "failedToAddItem": "Could not add this item to your cart. Please try again.",
     "failedToUpdateItem": "Could not update your cart. Please try again.",
-    "failedToRemoveItem": "Could not remove this item from your cart. Please try again."
+    "failedToRemoveItem": "Could not remove this item from your cart. Please try again.",
+    "loadingCart": "Loading cart...",
+    "secureCheckout": "Secure checkout"
   },
   "products": {
     "allProducts": "All Products",
@@ -192,6 +226,8 @@
     "priceLabel": "Price: {value}",
     "clearFilter": "Clear {label}",
     "openImageZoom": "Open image zoom",
+    "galleryLabel": "Images",
+    "noAdditionalDetails": "No additional details.",
     "priceUnder": "Under {price}",
     "priceAbove": "{price}+",
     "priceRangeBucket": "{min} – {max}",
@@ -199,6 +235,10 @@
     "yes": "Yes",
     "no": "No",
     "optionFilterChip": "{filter}: {value}",
+    "discount": "{percent}% off",
+    "anyPrice": "Any price",
+    "backToHome": "Back to home",
+    "filtersUnavailable": "Filters are temporarily unavailable. Reload to try again.",
     "giftCard": {
       "sendToSomeoneElse": "Send this gift card to someone else",
       "sentToYou": "We'll email the gift card to you once your order is paid.",
@@ -209,7 +249,9 @@
       "sendOnHelp": "Leave empty to send it as soon as your order is paid. Up to 90 days ahead.",
       "forRecipient": "For {recipient}",
       "forYou": "Sent to you"
-    }
+    },
+    "relatedProducts": "Related Products",
+    "productColors": "Product colors"
   },
   "navigation": {
     "home": "Home",
@@ -226,14 +268,14 @@
     "stepShipping": "Shipping",
     "stepDelivery": "Delivery",
     "stepPayment": "Payment",
-    "contactInformation": "Contact Information",
+    "contactInformation": "Contact",
     "emailAddress": "Email address",
     "emailPlaceholder": "you@example.com",
     "usingAccountEmail": "Using your account email address",
     "signInPrompt": "Already have an account?",
     "signIn": "Sign in",
     "signInDescription": "to access your saved addresses and order history.",
-    "shippingAddress": "Shipping Address",
+    "shippingAddress": "Delivery",
     "purchaseOrder": "Purchase Order",
     "poNumberRequiredLabel": "PO number",
     "poNumberOptionalLabel": "PO number (optional)",
@@ -242,7 +284,7 @@
     "poNumberRequiredHint": "Your company requires a purchase order number on every order.",
     "poNumberOptionalHint": "Your own reference, so your accounting can match this order to your purchase order.",
     "continueToDelivery": "Continue to Delivery",
-    "shippingMethod": "Shipping Method",
+    "shippingMethod": "Shipping method",
     "loadingShippingOptions": "Loading shipping options…",
     "enterShippingAddressForMethods": "Enter your shipping address to view available shipping methods.",
     "chooseDeliveryMethod": "Choose a delivery method, then place your order again.",
@@ -250,9 +292,12 @@
     "shipmentOf": "Shipment {current} of {total}",
     "shipsFrom": "Ships from {location}",
     "phone": "Phone: {phone}",
-    "billingAddress": "Billing Address",
+    "billingAddress": "Billing address",
     "sameAsShipping": "Same as shipping address",
-    "paymentMethod": "Payment Method",
+    "useDifferentBillingAddress": "Use a different billing address",
+    "savedAddresses": "Saved addresses",
+    "expressCheckout": "Express checkout",
+    "paymentMethod": "Payment",
     "loadingPaymentForm": "Loading payment form…",
     "addNewPaymentMethod": "Add new payment method",
     "endingIn": "ending in",
@@ -308,7 +353,8 @@
     "policyConsentRequired": "You must agree to the store policies before placing your order",
     "iAgreeToThe": "I agree to the",
     "policySeparatorComma": ", ",
-    "policySeparatorAnd": " and "
+    "policySeparatorAnd": " and ",
+    "deliveryDescription": "Enter your shipping details to view available methods."
   },
   "address": {
     "firstName": "First name",
@@ -374,7 +420,11 @@
     "showPassword": "Show password",
     "hidePassword": "Hide password",
     "forgotPassword": "Forgot password?",
-    "policyConsentRequired": "You must agree to the store policies to create an account"
+    "signingOut": "Signing out…",
+    "name": "Name",
+    "notProvided": "Not provided",
+    "policyConsentRequired": "You must agree to the store policies to create an account",
+    "wishlist": "Wishlist"
   },
   "register": {
     "createAccount": "Create Account",
@@ -410,6 +460,13 @@
     "orderItems": "Order Items",
     "qty": "Qty: {quantity}",
     "orderAgain": "Order again",
+    "items": "Items",
+    "shipments": "Shipments",
+    "shippingCost": "Shipping cost",
+    "trackingNumber": "Tracking number",
+    "itemsInShipment": "Items in shipment",
+    "fulfilledOn": "Shipped on",
+    "noShipmentsYet": "No shipments yet.",
     "deliveryAddress": "Delivery Address",
     "shippingMethod": "Shipping Method",
     "shippedFrom": "Shipped from {location}",
@@ -525,7 +582,10 @@
     "standardShipping": "Standard Shipping",
     "payment": "Payment",
     "giftCard": "Gift Card",
-    "confirmationSentTo": "Confirmation sent to"
+    "confirmationSentTo": "Confirmation sent to",
+    "orderDetails": "Order details",
+    "orderSummary": "Order summary",
+    "backToStorefront": "Back to storefront"
   },
   "coupon": {
     "placeholder": "Gift card or discount code",
@@ -543,9 +603,8 @@
   },
   "checkoutLayout": {
     "backToStore": "Back to store",
-    "showOrderSummary": "Show order summary",
-    "hideOrderSummary": "Hide order summary",
-    "allRightsReserved": "© {year} {storeName}. All rights reserved."
+    "allRightsReserved": "© {year} {storeName}. All rights reserved.",
+    "orderSummary": "Order summary"
   },
   "profile": {
     "profile": "Profile",
@@ -679,7 +738,8 @@
     "shippingPolicy": "Shipping Policy",
     "privacyPolicy": "Privacy Policy",
     "returnsPolicy": "Returns Policy",
-    "termsOfService": "Terms of Service"
+    "termsOfService": "Terms of Service",
+    "eyebrow": "Store policies"
   },
   "expressCheckout": {
     "shipping": "Shipping",
@@ -774,7 +834,8 @@
     "title": "Page not found",
     "description": "The page you are looking for does not exist or is no longer available.",
     "backHome": "Go to the home page",
-    "browseProducts": "Browse all products"
+    "browseProducts": "Browse all products",
+    "eyebrow": "Not found"
   },
   "collections": {
     "title": "Collections",
@@ -819,5 +880,19 @@
     "logoAlt": "{name} logo",
     "pageOutOfRange": "There is no page {page} of sellers.",
     "backToFirstPage": "Back to the first page"
+  },
+  "wishlist": {
+    "title": "Wishlist",
+    "save": "Save {name} to wishlist",
+    "remove": "Remove {name} from wishlist",
+    "removeShort": "Remove",
+    "signInTitle": "Sign in to save items to your wishlist",
+    "signInDescription": "Your wishlist is kept with your account, so it’s there on every device.",
+    "signIn": "Sign in",
+    "createAccount": "Create account",
+    "emptyTitle": "Your wishlist is empty",
+    "emptyDescription": "Tap the heart on any product to save it here for later.",
+    "browseProducts": "Browse products",
+    "updateFailed": "We couldn’t update your wishlist. Please try again."
   }
 }

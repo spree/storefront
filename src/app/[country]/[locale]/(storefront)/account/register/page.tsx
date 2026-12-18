@@ -1,30 +1,37 @@
 "use client";
 
-import { CircleAlert, Eye, EyeOff } from "lucide-react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
-import { PolicyConsent } from "@/components/policy/PolicyConsent";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Field, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+  AccountField,
+  accountAuthInputClassName,
+  accountAuthLabelClassName,
+  accountInlineLinkClassName,
+} from "@/components/account/AccountUi";
+import {
+  AuthMessage,
+  AuthShell,
+  AuthSubmitButton,
+} from "@/components/account/AuthShell";
+import { PasswordField } from "@/components/account/PasswordField";
+import { PolicyConsent } from "@/components/policy/PolicyConsent";
+import { Mail, User } from "@/components/ui/icons";
 import { useAuth } from "@/contexts/AuthContext";
+import { resolveAccountRedirect } from "@/lib/utils/account-redirect";
 import { extractBasePath } from "@/lib/utils/path";
 
 export default function RegisterPage() {
   const router = useRouter();
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const basePath = extractBasePath(pathname);
+  // Where to go once signed up: a page in this market that sent the guest
+  // here (e.g. a product they tried to save), or the account overview.
+  const destination =
+    resolveAccountRedirect(searchParams.get("redirect"), basePath) ??
+    `${basePath}/account`;
   const t = useTranslations("register");
   const ta = useTranslations("account");
   const { register, isAuthenticated, loading: authLoading } = useAuth();
@@ -33,10 +40,7 @@ export default function RegisterPage() {
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
   const [passwordConfirmation, setPasswordConfirmation] = useState("");
-  const [showPasswordConfirmation, setShowPasswordConfirmation] =
-    useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [policyConsent, setPolicyConsent] = useState(false);
@@ -46,9 +50,9 @@ export default function RegisterPage() {
   // useEffect is needed here to prevent rendering issues.
   useEffect(() => {
     if (!authLoading && isAuthenticated) {
-      router.push(`${basePath}/account`);
+      router.push(destination);
     }
-  }, [authLoading, isAuthenticated, router, basePath]);
+  }, [authLoading, isAuthenticated, router, destination]);
   if (authLoading || isAuthenticated) {
     return null;
   }
@@ -91,7 +95,7 @@ export default function RegisterPage() {
         terms_of_service: policyConsent,
       });
       if (result.success) {
-        router.push(`${basePath}/account`);
+        router.push(destination);
       } else {
         setError(result.error || t("registrationFailed"));
       }
@@ -103,172 +107,107 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="max-w-md mx-auto px-4 sm:px-6 lg:px-8 py-16">
-      <Card>
-        <CardHeader className="text-center">
-          <CardTitle>{t("createAccount")}</CardTitle>
-          <CardDescription>{t("signUpDescription")}</CardDescription>
-        </CardHeader>
+    <AuthShell
+      title={t("createAccount")}
+      supportingContent={
+        <p>
+          {t("alreadyHaveAccount")}{" "}
+          <Link
+            href={`${basePath}/account`}
+            className={accountInlineLinkClassName}
+          >
+            {t("signIn")}
+          </Link>
+        </p>
+      }
+    >
+      <form onSubmit={handleSubmit} className="space-y-5">
+        {error && <AuthMessage tone="error">{error}</AuthMessage>}
 
-        <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            {error && (
-              <Alert variant="destructive">
-                <CircleAlert />
-                <AlertDescription>{error}</AlertDescription>
-              </Alert>
-            )}
+        <div className="grid gap-5 sm:grid-cols-2">
+          <AccountField
+            type="text"
+            id="firstName"
+            autoComplete="given-name"
+            value={firstName}
+            onChange={(e) => setFirstName(e.target.value)}
+            required
+            disabled={submitting}
+            placeholder={t("firstNamePlaceholder")}
+            label={t("firstName")}
+            className={accountAuthInputClassName}
+            labelClassName={accountAuthLabelClassName}
+            leadingIcon={<User aria-hidden="true" className="h-4 w-4" />}
+          />
+          <AccountField
+            type="text"
+            id="lastName"
+            autoComplete="family-name"
+            value={lastName}
+            onChange={(e) => setLastName(e.target.value)}
+            required
+            disabled={submitting}
+            placeholder={t("lastNamePlaceholder")}
+            label={t("lastName")}
+            className={accountAuthInputClassName}
+            labelClassName={accountAuthLabelClassName}
+          />
+        </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              <Field>
-                <FieldLabel htmlFor="firstName">{t("firstName")}</FieldLabel>
-                <Input
-                  type="text"
-                  id="firstName"
-                  autoComplete="given-name"
-                  value={firstName}
-                  onChange={(e) => setFirstName(e.target.value)}
-                  required
-                  placeholder={t("firstNamePlaceholder")}
-                />
-              </Field>
+        <AccountField
+          type="email"
+          autoComplete="email"
+          inputMode="email"
+          spellCheck={false}
+          id="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          required
+          disabled={submitting}
+          placeholder={t("emailPlaceholder")}
+          label={ta("email")}
+          className={accountAuthInputClassName}
+          labelClassName={accountAuthLabelClassName}
+          leadingIcon={<Mail aria-hidden="true" className="h-4 w-4" />}
+        />
 
-              <Field>
-                <FieldLabel htmlFor="lastName">{t("lastName")}</FieldLabel>
-                <Input
-                  type="text"
-                  id="lastName"
-                  autoComplete="family-name"
-                  value={lastName}
-                  onChange={(e) => setLastName(e.target.value)}
-                  required
-                  placeholder={t("lastNamePlaceholder")}
-                />
-              </Field>
-            </div>
+        <PasswordField
+          id="password"
+          autoComplete="new-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          required
+          minLength={6}
+          disabled={submitting}
+          placeholder="••••••••"
+          label={ta("password")}
+        />
 
-            <Field>
-              <FieldLabel htmlFor="email">{ta("email")}</FieldLabel>
-              <Input
-                type="email"
-                autoComplete="email"
-                spellCheck={false}
-                id="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                placeholder={t("emailPlaceholder")}
-              />
-            </Field>
+        <PasswordField
+          id="passwordConfirmation"
+          autoComplete="new-password"
+          value={passwordConfirmation}
+          onChange={(e) => setPasswordConfirmation(e.target.value)}
+          required
+          minLength={6}
+          disabled={submitting}
+          placeholder="••••••••"
+          label={t("confirmPassword")}
+        />
 
-            <Field>
-              <FieldLabel htmlFor="password">{ta("password")}</FieldLabel>
-              <div className="relative">
-                <Input
-                  type={showPassword ? "text" : "password"}
-                  id="password"
-                  autoComplete="new-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                  minLength={6}
-                  placeholder="••••••••"
-                  className="pr-10"
-                />
-                <div className="absolute right-1 top-1/2 -translate-y-1/2">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    onClick={() => setShowPassword(!showPassword)}
-                    aria-label={
-                      showPassword ? ta("hidePassword") : ta("showPassword")
-                    }
-                  >
-                    {showPassword ? (
-                      <EyeOff className="w-5 h-5" />
-                    ) : (
-                      <Eye className="w-5 h-5" />
-                    )}
-                  </Button>
-                </div>
-              </div>
-            </Field>
+        <PolicyConsent
+          checked={policyConsent}
+          onCheckedChange={(checked) => {
+            setPolicyConsent(checked);
+            if (checked) setPolicyError(false);
+          }}
+          error={policyError}
+        />
 
-            <Field>
-              <FieldLabel htmlFor="passwordConfirmation">
-                {t("confirmPassword")}
-              </FieldLabel>
-              <div className="relative">
-                <Input
-                  type={showPasswordConfirmation ? "text" : "password"}
-                  id="passwordConfirmation"
-                  autoComplete="new-password"
-                  value={passwordConfirmation}
-                  onChange={(e) => setPasswordConfirmation(e.target.value)}
-                  required
-                  minLength={6}
-                  placeholder="••••••••"
-                  className="pr-10"
-                />
-                <div className="absolute right-1 top-1/2 -translate-y-1/2">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    onClick={() =>
-                      setShowPasswordConfirmation(!showPasswordConfirmation)
-                    }
-                    aria-label={
-                      showPasswordConfirmation
-                        ? ta("hidePassword")
-                        : ta("showPassword")
-                    }
-                  >
-                    {showPasswordConfirmation ? (
-                      <EyeOff className="w-5 h-5" />
-                    ) : (
-                      <Eye className="w-5 h-5" />
-                    )}
-                  </Button>
-                </div>
-              </div>
-            </Field>
-
-            <PolicyConsent
-              checked={policyConsent}
-              onCheckedChange={(checked) => {
-                setPolicyConsent(checked);
-                if (checked) setPolicyError(false);
-              }}
-              error={policyError}
-            />
-
-            <div className="w-full">
-              <Button
-                type="submit"
-                disabled={submitting}
-                size="lg"
-                className="w-full"
-              >
-                {submitting ? t("creatingAccount") : t("createAccount")}
-              </Button>
-            </div>
-          </form>
-        </CardContent>
-
-        <CardFooter className="justify-center">
-          <p className="text-sm text-muted-foreground">
-            {t("alreadyHaveAccount")}{" "}
-            <Link
-              href={`${basePath}/account`}
-              className="text-primary hover:text-primary/70 font-medium"
-            >
-              {t("signIn")}
-            </Link>
-          </p>
-        </CardFooter>
-      </Card>
-    </div>
+        <AuthSubmitButton disabled={submitting}>
+          {submitting ? t("creatingAccount") : t("createAccount")}
+        </AuthSubmitButton>
+      </form>
+    </AuthShell>
   );
 }

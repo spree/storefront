@@ -1,17 +1,12 @@
 "use client";
 
 import type { Category, Collection, Product, Seller } from "@spree/sdk";
-import { Search } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from "@/components/ui/input-group";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { iconButtonClass } from "@/components/ui/close-icon";
+import { ArrowRight, Search } from "@/components/ui/icons";
 import { ProductImage } from "@/components/ui/product-image";
-import { SellerImage } from "@/components/ui/seller-image";
 import { useAuth } from "@/contexts/AuthContext";
 import { useStore } from "@/contexts/StoreContext";
 import { useFormatMoney } from "@/hooks/useFormatMoney";
@@ -29,6 +24,8 @@ interface SearchBarProps {
   basePath: string;
   autoFocus?: boolean;
   onNavigate?: () => void;
+  /** Shown below the field while there is no result list to show. */
+  suggestions?: ReactNode;
 }
 
 /** One selectable row, flattened across groups for keyboard navigation. */
@@ -105,7 +102,12 @@ function suggestionHref(suggestion: Suggestion, basePath: string): string {
   }
 }
 
-export function SearchBar({ basePath, autoFocus, onNavigate }: SearchBarProps) {
+export function SearchBar({
+  basePath,
+  autoFocus,
+  onNavigate,
+  suggestions: idleContent,
+}: SearchBarProps) {
   const router = useRouter();
   const { country, locale, currency } = useStore();
   const { user, loading: authLoading } = useAuth();
@@ -115,6 +117,7 @@ export function SearchBar({ basePath, autoFocus, onNavigate }: SearchBarProps) {
   // Only a settled guest session reads and writes the result cache.
   const cachesResults = sessionKey === "guest";
   const t = useTranslations("products");
+  const ts = useTranslations("search");
   const formatMoney = useFormatMoney();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<QuickSearchResults>(
@@ -123,6 +126,7 @@ export function SearchBar({ basePath, autoFocus, onNavigate }: SearchBarProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(-1);
+  const rootRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const debounceRef = useRef<NodeJS.Timeout | null>(null);
   const blurTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -261,6 +265,11 @@ export function SearchBar({ basePath, autoFocus, onNavigate }: SearchBarProps) {
     staleQueryRef.current = true;
   }, [sessionKey]);
 
+  // Focus the field when the search drawer opens it.
+  useEffect(() => {
+    if (autoFocus) inputRef.current?.focus();
+  }, [autoFocus]);
+
   // Opening the list after a session change searches the query on screen,
   // which has no results for the current session yet.
   const handleFocus = (): void => {
@@ -300,8 +309,15 @@ export function SearchBar({ basePath, autoFocus, onNavigate }: SearchBarProps) {
     onNavigate?.();
   };
 
-  // Close suggestions on blur — delayed to allow click on suggestions
-  const handleBlur = () => {
+  // Close suggestions on blur — delayed to allow click on suggestions. Focus
+  // moving to the submit button or the results keeps them open.
+  const handleBlur = (event: React.FocusEvent<HTMLInputElement>) => {
+    if (
+      event.relatedTarget instanceof Node &&
+      rootRef.current?.contains(event.relatedTarget)
+    ) {
+      return;
+    }
     blurTimeoutRef.current = setTimeout(() => {
       setIsOpen(false);
     }, 200);
@@ -353,20 +369,43 @@ export function SearchBar({ basePath, autoFocus, onNavigate }: SearchBarProps) {
     content: React.ReactNode,
   ): React.JSX.Element => {
     const index = suggestions.indexOf(suggestion);
-    return (
+    const selected = index === selectedIndex;
+    return suggestion.kind === "product" ? (
       <li
         key={`${suggestion.kind}-${suggestion.item.id}`}
         id={`search-option-${index}`}
         role="option"
-        aria-selected={index === selectedIndex}
+        aria-selected={selected}
+        tabIndex={-1}
+        className="border-b border-border last:border-b-0"
+      >
+        <button
+          type="button"
+          onClick={() => handleSuggestionClick(suggestion)}
+          tabIndex={-1}
+          className={`group flex w-full cursor-pointer items-start gap-4 py-4 text-left transition hover:text-muted-foreground ${
+            selected ? "text-muted-foreground" : "text-foreground"
+          }`}
+        >
+          {content}
+        </button>
+      </li>
+    ) : (
+      <li
+        key={`${suggestion.kind}-${suggestion.item.id}`}
+        id={`search-option-${index}`}
+        role="option"
+        aria-selected={selected}
         tabIndex={-1}
       >
         <button
           type="button"
           onClick={() => handleSuggestionClick(suggestion)}
           tabIndex={-1}
-          className={`w-full flex items-center gap-3 p-3 text-left hover:bg-gray-50 transition-colors ${
-            index === selectedIndex ? "bg-gray-50" : ""
+          className={`inline-flex min-h-9 cursor-pointer items-center rounded-full border px-4 text-sm font-light text-foreground transition-colors motion-reduce:transition-none ${
+            selected
+              ? "border-foreground"
+              : "border-border hover:border-foreground/40"
           }`}
         >
           {content}
@@ -385,11 +424,17 @@ export function SearchBar({ basePath, autoFocus, onNavigate }: SearchBarProps) {
     const headingId = `search-group-${kind}`;
     return (
       // biome-ignore lint/a11y/useSemanticElements: ARIA listbox groups have no native element
-      <ul role="group" aria-labelledby={headingId} className="py-2">
+      <ul
+        role="group"
+        aria-labelledby={headingId}
+        className={kind === "product" ? "" : "flex flex-wrap gap-2"}
+      >
         <li
           id={headingId}
           role="presentation"
-          className="px-3 pb-1 text-xs font-semibold uppercase tracking-wide text-gray-500"
+          className={`w-full text-[0.8125rem] leading-4 font-normal uppercase text-muted-foreground ${
+            kind === "product" ? "pb-0" : "pb-2"
+          }`}
         >
           {heading}
         </li>
@@ -398,47 +443,28 @@ export function SearchBar({ basePath, autoFocus, onNavigate }: SearchBarProps) {
     );
   };
 
-  const hasSideGroups =
-    results.categories.length > 0 ||
-    results.collections.length > 0 ||
-    results.sellers.length > 0;
-
-  // Categories and collections share one row layout: thumbnail and name.
-  const renderGroupingOption = (s: Suggestion): React.JSX.Element =>
-    renderOption(
-      s,
-      s.kind === "category" || s.kind === "collection" ? (
-        <>
-          <div className="relative w-8 h-8 bg-gray-100 rounded flex-shrink-0 overflow-hidden">
-            <ProductImage
-              src={s.item.square_image_url || s.item.image_url}
-              alt=""
-              fill
-              className="object-cover"
-              iconClassName="w-4 h-4"
-            />
-          </div>
-          <p className="text-sm font-medium text-gray-900 truncate">
-            {s.item.name}
-          </p>
-        </>
-      ) : null,
-    );
+  const renderNameOption = (s: Suggestion): React.JSX.Element =>
+    renderOption(s, s.item.name);
 
   return (
-    <div className="relative">
-      <form onSubmit={handleSubmit}>
-        <InputGroup>
-          <InputGroupInput
+    <div ref={rootRef} className="flex min-h-0 flex-1 flex-col">
+      <form className="px-5 pt-6 sm:px-6" onSubmit={handleSubmit}>
+        <div className="flex items-center gap-3 border-b border-border bg-transparent pb-3 text-foreground transition-colors hover:not-focus-within:border-b-foreground/40 focus-within:border-b-foreground motion-reduce:transition-none">
+          <Search
+            aria-hidden="true"
+            className="size-5 shrink-0 text-muted-foreground"
+          />
+          <input
             ref={inputRef}
-            type="search"
+            type="text"
+            inputMode="search"
+            enterKeyHint="search"
             value={query}
             onChange={(e) => handleQueryChange(e.target.value)}
             onFocus={handleFocus}
             onBlur={handleBlur}
             onKeyDown={handleKeyDown}
             placeholder={t("search")}
-            autoFocus={autoFocus}
             role="combobox"
             aria-expanded={showSuggestions}
             aria-controls="search-suggestions"
@@ -447,53 +473,65 @@ export function SearchBar({ basePath, autoFocus, onNavigate }: SearchBarProps) {
             }
             aria-autocomplete="list"
             aria-label={t("search")}
+            className="w-full border-none bg-transparent text-xl leading-7 font-light text-foreground outline-none placeholder:text-muted-foreground"
           />
-          <InputGroupAddon>
-            <Search />
-          </InputGroupAddon>
-        </InputGroup>
+          <button
+            type="submit"
+            aria-label={ts("viewSearchResults")}
+            className={iconButtonClass}
+          >
+            <ArrowRight aria-hidden="true" className="size-5" />
+          </button>
+        </div>
       </form>
 
-      {/* Suggestions dropdown */}
-      {showSuggestions && (
-        <div
-          className="fixed left-0 right-0 mt-1 max-h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain bg-white border-b border-gray-200 z-50"
-          onMouseDown={handleSuggestionsMouseDown}
-        >
-          <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+      <div
+        className="flex-1 overflow-y-auto overscroll-contain px-5 py-6 sm:px-6"
+        onMouseDown={handleSuggestionsMouseDown}
+      >
+        {showSuggestions ? (
+          <div className="space-y-8">
+            <div className="space-y-2">
+              <h2 className="text-2xl font-light tracking-tight text-foreground">
+                {ts("resultsFor", { query: trimmedQuery })}
+              </h2>
+              {loading && (
+                <p className="text-sm font-light text-muted-foreground">
+                  {t("searching")}
+                </p>
+              )}
+            </div>
+
             {suggestions.length > 0 ? (
-              <>
+              <div className="space-y-5">
                 <div
                   id="search-suggestions"
                   role="listbox"
                   aria-label={t("search")}
                   aria-busy={loading}
-                  className={`transition-opacity ${loading ? "opacity-60" : ""} ${
-                    hasSideGroups && results.products.length > 0
-                      ? "md:grid md:grid-cols-[2fr_1fr] md:gap-6"
-                      : ""
-                  }`}
+                  className={`space-y-8 transition-opacity ${loading ? "opacity-60" : ""}`}
                 >
                   {renderGroup("product", t("searchGroupProducts"), (s) =>
                     renderOption(
                       s,
                       s.kind === "product" ? (
                         <>
-                          <div className="relative w-10 h-10 bg-gray-100 rounded flex-shrink-0 overflow-hidden">
+                          <div className="relative aspect-square w-20 shrink-0 overflow-hidden bg-muted">
                             <ProductImage
                               src={s.item.thumbnail_url}
                               alt={s.item.name}
                               fill
-                              className="object-cover"
-                              iconClassName="w-5 h-5"
+                              sizes="5rem"
+                              className="object-cover object-center transition duration-500 group-hover:scale-[1.02] motion-reduce:transition-none"
+                              iconClassName="h-5 w-5"
                             />
                           </div>
-                          <div className="flex-1 min-w-0">
-                            <p className="text-sm font-medium text-gray-900 truncate">
+                          <div className="min-w-0 flex-1 space-y-2">
+                            <p className="line-clamp-2 text-body font-light">
                               {s.item.name}
                             </p>
                             {s.item.price?.amount && (
-                              <p className="text-sm text-gray-500">
+                              <p className="text-body font-light">
                                 {formatMoney(
                                   s.item.price.amount,
                                   s.item.price.currency,
@@ -506,70 +544,62 @@ export function SearchBar({ basePath, autoFocus, onNavigate }: SearchBarProps) {
                       ) : null,
                     ),
                   )}
-                  {hasSideGroups && (
-                    <div>
-                      {renderGroup(
-                        "category",
-                        t("searchGroupCategories"),
-                        renderGroupingOption,
-                      )}
-                      {renderGroup(
-                        "collection",
-                        t("searchGroupCollections"),
-                        renderGroupingOption,
-                      )}
-                      {renderGroup("seller", t("searchGroupSellers"), (s) =>
-                        renderOption(
-                          s,
-                          s.kind === "seller" ? (
-                            <>
-                              <div className="relative w-8 h-8 bg-gray-100 rounded-full flex-shrink-0 overflow-hidden">
-                                <SellerImage
-                                  src={
-                                    s.item.square_logo_url || s.item.logo_url
-                                  }
-                                  alt=""
-                                  fill
-                                  sizes="32px"
-                                  className="object-cover"
-                                  iconClassName="w-4 h-4"
-                                />
-                              </div>
-                              <p className="text-sm font-medium text-gray-900 truncate">
-                                {s.item.name}
-                              </p>
-                            </>
-                          ) : null,
-                        ),
-                      )}
-                    </div>
+                  {renderGroup(
+                    "category",
+                    t("searchGroupCategories"),
+                    renderNameOption,
+                  )}
+                  {renderGroup(
+                    "collection",
+                    t("searchGroupCollections"),
+                    renderNameOption,
+                  )}
+                  {renderGroup(
+                    "seller",
+                    t("searchGroupSellers"),
+                    renderNameOption,
                   )}
                 </div>
                 {/* The results page lists products only */}
                 {trimmedQuery && results.products.length > 0 && (
-                  <div className="border-t border-gray-100">
-                    <button
-                      type="button"
-                      onClick={viewAllResults}
-                      className="w-full p-3 text-sm text-primary hover:bg-gray-50 text-center font-medium"
-                    >
+                  <button
+                    type="button"
+                    onClick={viewAllResults}
+                    className="inline-flex cursor-pointer items-center gap-2 text-body font-light text-foreground underline decoration-1 underline-offset-4 transition-opacity hover:opacity-65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                  >
+                    <span>
                       {t("viewAllResultsFor", { query: trimmedQuery })}
-                    </button>
-                  </div>
+                    </span>
+                    <ArrowRight aria-hidden="true" className="size-4" />
+                  </button>
                 )}
-              </>
+              </div>
             ) : loading ? (
-              <div className="p-4 text-center text-gray-500 text-sm">
-                {t("searching")}
+              <div className="space-y-4" aria-hidden="true">
+                {[0, 1, 2, 3].map((row) => (
+                  <div
+                    key={row}
+                    className="flex gap-4 border-b border-border py-4 last:border-b-0"
+                  >
+                    <div className="aspect-square w-20 animate-pulse bg-muted motion-reduce:animate-none" />
+                    <div className="flex-1 space-y-2 py-1">
+                      <div className="h-3 w-4/5 animate-pulse bg-muted motion-reduce:animate-none" />
+                      <div className="h-3 w-3/5 animate-pulse bg-muted motion-reduce:animate-none" />
+                      <div className="h-4 w-16 animate-pulse bg-muted motion-reduce:animate-none" />
+                    </div>
+                  </div>
+                ))}
               </div>
-            ) : trimmedQuery.length >= QUICK_SEARCH_MIN_LENGTH ? (
-              <div className="p-4 text-center text-gray-500 text-sm">
+            ) : (
+              <p className="text-body font-light text-muted-foreground">
                 {t("noSearchResults")}
-              </div>
-            ) : null}
+              </p>
+            )}
           </div>
-        </div>
-      )}
+        ) : (
+          idleContent
+        )}
+      </div>
     </div>
   );
 }

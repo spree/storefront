@@ -8,15 +8,19 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist);
-  --animate-slide-in-right: slide-in-right 0.3s ease-out;
-  --animate-slide-in-left: slide-in-left 0.3s ease-out;
-  --animate-hamburger-top-open: hamburger-top-open 0.35s ease-in-out forwards;
-  --animate-hamburger-top-close: hamburger-top-close 0.35s ease-in-out forwards;
-  --animate-hamburger-mid-open: hamburger-mid-open 0.15s ease-in-out forwards;
-  --animate-hamburger-mid-close: hamburger-mid-close 0.15s ease-in-out forwards;
-  --animate-hamburger-bottom-open: hamburger-bottom-open 0.35s ease-in-out forwards;
-  --animate-hamburger-bottom-close: hamburger-bottom-close 0.35s ease-in-out forwards;
+  --font-sans: var(--font-inter-tight), ui-sans-serif, system-ui, sans-serif;
+  /* Editorial display size: large, light and tightly tracked. */
+  --text-display: clamp(2.75rem, 1.6rem + 4.2vw, 4.5rem);
+  --text-display--line-height: 1.1;
+  --text-display--letter-spacing: -0.04em;
+  --text-display--font-weight: 300;
+  /* Body copy, navigation and product names: 15px light, slightly tight. */
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.25;
+  --text-body--letter-spacing: -0.01em;
+  --font-heading: var(--font-sans);
+  --aspect-product: 4 / 5;
+  --container-checkout: 37.5rem;
 
   --color-primary-50: #eff6ff;
   --color-primary-100: #dbeafe;
@@ -67,59 +71,6 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-@keyframes slide-in-right {
-  from {
-    transform: translateX(100%);
-  }
-  to {
-    transform: translateX(0);
-  }
-}
-
-@keyframes slide-in-left {
-  from {
-    transform: translateX(-100%);
-  }
-  to {
-    transform: translateX(0);
-  }
-}
-
-/* Hamburger ↔ X animations */
-@keyframes hamburger-top-open {
-  0% { transform: translateY(0) rotate(0); }
-  50% { transform: translateY(7px) rotate(0); }
-  100% { transform: translateY(7px) rotate(45deg); }
-}
-@keyframes hamburger-top-close {
-  0% { transform: translateY(7px) rotate(45deg); }
-  50% { transform: translateY(7px) rotate(0); }
-  100% { transform: translateY(0) rotate(0); }
-}
-@keyframes hamburger-mid-open {
-  0% { opacity: 1; }
-  100% { opacity: 0; }
-}
-@keyframes hamburger-mid-close {
-  0% { opacity: 0; }
-  100% { opacity: 1; }
-}
-@keyframes hamburger-bottom-open {
-  0% { transform: translateY(0) rotate(0); }
-  50% { transform: translateY(-7px) rotate(0); }
-  100% { transform: translateY(-7px) rotate(-45deg); }
-}
-@keyframes hamburger-bottom-close {
-  0% { transform: translateY(-7px) rotate(-45deg); }
-  50% { transform: translateY(-7px) rotate(0); }
-  100% { transform: translateY(0) rotate(0); }
-}
-
-body {
-  font-family: var(--font-geist), system-ui, sans-serif;
-  font-weight: 400;
-}
-
 /* Style native search clear button */
 input[type="search"]::-webkit-search-cancel-button {
   -webkit-appearance: none;
@@ -130,11 +81,6 @@ input[type="search"]::-webkit-search-cancel-button {
   box-sizing: content-box;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239ca3af' stroke-width='2' stroke-linecap='round'%3E%3Cline x1='18' y1='6' x2='6' y2='18'/%3E%3Cline x1='6' y1='6' x2='18' y2='18'/%3E%3C/svg%3E") center/14px 14px no-repeat;
   cursor: pointer;
-}
-
-.product-carousel .swiper-button-next,
-.product-carousel .swiper-button-prev {
-  display: none;
 }
 
 /*
@@ -149,47 +95,19 @@ input[type="search"]::-webkit-search-cancel-button {
   }
 }
 
-/*
- * Pre-hydration layout for Swiper carousel.
- * Swiper SSR renders slides at 100% width with no spacing before JS initializes.
- * These rules match the Swiper breakpoints (1/2/3/4 slides) and spaceBetween (24px)
- * so the layout is stable from first paint, preventing CLS. Once Swiper hydrates
- * it sets inline widths and margins that override these.
- */
-.product-carousel .swiper-slide {
-  flex-shrink: 0;
-  width: 100%;
-  margin-right: 24px;
-}
-@media (min-width: 640px) {
-  .product-carousel .swiper-slide {
-    width: calc((100% - 24px) / 2);
-  }
-}
-@media (min-width: 768px) {
-  .product-carousel .swiper-slide {
-    width: calc((100% - 48px) / 3);
-  }
-}
-@media (min-width: 1024px) {
-  .product-carousel .swiper-slide {
-    width: calc((100% - 72px) / 4);
-  }
-}
-
 :root {
   --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
+  --foreground: oklch(0.17 0 0);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
+  --card-foreground: oklch(0.17 0 0);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.17 0 0);
+  --primary: oklch(0.17 0 0);
   --primary-foreground: oklch(0.985 0 0);
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
+  --muted: oklch(0.975 0 0);
+  --muted-foreground: oklch(0.52 0 0);
   --accent: oklch(0.97 0 0);
   --accent-foreground: oklch(0.205 0 0);
   --destructive: oklch(0.58 0.22 27);
@@ -201,7 +119,10 @@ input[type="search"]::-webkit-search-cancel-button {
   --chart-3: oklch(0.546 0.245 262.881);
   --chart-4: oklch(0.488 0.243 264.376);
   --chart-5: oklch(0.424 0.199 265.638);
-  --radius: 0.625rem;
+  --radius: 0.375rem;
+  /* The sticky site header: announcement bar (h-9), header bar (h-16, xl:h-18)
+     and its 1px border. Keep in step with Header and AnnouncementBar. */
+  --site-header-height: calc(2.25rem + 4rem + 1px);
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
   --sidebar-primary: oklch(0.205 0 0);
@@ -255,7 +176,11 @@ input[type="search"]::-webkit-search-cancel-button {
     border-radius: 2px;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-body font-light text-foreground;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
   }
   html {
     @apply font-sans;
@@ -269,5 +194,11 @@ input[type="search"]::-webkit-search-cancel-button {
   textarea,
   [role="button"] {
     touch-action: manipulation;
+  }
+}
+
+@media (width >= 80rem) {
+  :root {
+    --site-header-height: calc(2.25rem + 4.5rem + 1px);
   }
 }

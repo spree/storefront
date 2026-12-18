@@ -22,16 +22,16 @@ export function CheckoutSidebar({
   onRemoveGiftCard,
 }: CheckoutSidebarProps) {
   return (
-    <>
-      <Summary cart={cart} />
-      <div className="mt-6 pt-6 border-t border-gray-200">
+    <Summary
+      cart={cart}
+      codeForm={
         <CouponCode
           cart={cart}
           onApply={onApplyCode}
           onRemoveDiscount={onRemoveDiscount}
           onRemoveGiftCard={onRemoveGiftCard}
         />
-      </div>
-    </>
+      }
+    />
   );
 }

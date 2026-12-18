@@ -5,6 +5,9 @@ const { getStore } = vi.hoisted(() => ({ getStore: vi.fn() }));
 
 vi.mock("@/lib/data/store", () => ({ getStore }));
 vi.mock("@/lib/data/markets", () => ({ resolveCurrency: async () => "USD" }));
+vi.mock("@/lib/data/collections", () => ({
+  getHeroCollection: async () => null,
+}));
 vi.mock("@/lib/store", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/store")>()),
   getStoreUrl: () => "https://shop.example",
@@ -12,6 +15,9 @@ vi.mock("@/lib/store", async (importOriginal) => ({
 vi.mock("@/components/home/HeroSection", () => ({ HeroSection: () => null }));
 vi.mock("@/components/home/CollectionCarouselsSection", () => ({
   CollectionCarouselsSection: () => null,
+}));
+vi.mock("@/components/home/FeaturedCategoriesSection", () => ({
+  FeaturedCategoriesSection: () => null,
 }));
 vi.mock("@/components/home/WholesaleSection", () => ({
   WholesaleSection: () => null,

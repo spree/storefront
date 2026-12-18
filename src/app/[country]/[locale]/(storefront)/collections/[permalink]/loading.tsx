@@ -1,21 +1,17 @@
+import { LISTING_SECTION_CLASS_NAME } from "@/components/products/ProductListing";
 import { ProductListingSkeleton } from "@/components/products/ProductListingSkeleton";
 
 export default function CollectionLoading(): React.JSX.Element {
   return (
-    <div className="pb-8">
+    <section className={LISTING_SECTION_CLASS_NAME}>
       <div
         aria-hidden="true"
-        className="flex min-h-[350px] flex-col justify-end bg-gray-50 animate-pulse motion-reduce:animate-none"
+        className="flex items-end justify-between gap-8 pt-10 pb-6 md:pt-16 md:pb-10"
       >
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="mb-4 h-4 w-40 rounded bg-gray-200" />
-          <div className="mb-4 h-10 w-72 rounded bg-gray-200" />
-          <div className="mb-4 h-4 w-96 max-w-full rounded bg-gray-100" />
-        </div>
+        <div className="h-12 w-2/3 max-w-xl animate-pulse bg-muted motion-reduce:animate-none md:h-18" />
+        <div className="h-12 w-20 animate-pulse bg-muted motion-reduce:animate-none md:h-18 md:w-28" />
       </div>
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8 pt-4">
-        <ProductListingSkeleton />
-      </div>
-    </div>
+      <ProductListingSkeleton />
+    </section>
   );
 }

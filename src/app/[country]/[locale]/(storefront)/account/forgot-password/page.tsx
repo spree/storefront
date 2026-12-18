@@ -1,22 +1,23 @@
 "use client";
 
-import { CircleAlert, CircleCheck, Mail } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Field, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+  AccountField,
+  accountAuthInputClassName,
+  accountAuthLabelClassName,
+  accountInlineLinkClassName,
+} from "@/components/account/AccountUi";
+import {
+  AuthMessage,
+  AuthShell,
+  AuthStatus,
+  AuthSubmitButton,
+} from "@/components/account/AuthShell";
+import { Button } from "@/components/ui/button";
+import { Mail } from "@/components/ui/icons";
 import { requestPasswordReset } from "@/lib/data/customer";
 import { extractBasePath } from "@/lib/utils/path";
 
@@ -51,108 +52,79 @@ export default function ForgotPasswordPage() {
     }
   };
 
+  const backToSignIn = (
+    <Link href={`${basePath}/account`} className={accountInlineLinkClassName}>
+      {t("backToSignIn")}
+    </Link>
+  );
+
   if (submitted) {
     return (
-      <div className="max-w-md mx-auto px-4 sm:px-6 lg:px-8 py-16">
-        <Card>
-          <CardHeader className="text-center">
-            <div className="mx-auto w-12 h-12 bg-green-100 rounded-full flex items-center justify-center mb-2">
-              <CircleCheck className="w-6 h-6 text-green-600" />
-            </div>
-            <CardTitle>{t("checkYourEmail")}</CardTitle>
-            <CardDescription>
-              {t.rich("resetEmailSent", {
-                email,
-                strong: (chunks) => <strong>{chunks}</strong>,
-              })}
-            </CardDescription>
-          </CardHeader>
-
-          <CardContent className="space-y-4">
-            <div className="flex items-start gap-3 text-sm text-gray-600">
-              <Mail className="w-5 h-5 mt-0.5 flex-shrink-0 text-gray-400" />
-              <p>{t("linkExpiry")}</p>
-            </div>
-
-            <Button
-              variant="outline"
-              className="w-full"
-              onClick={() => {
-                setSubmitted(false);
-                setEmail("");
-              }}
-            >
-              {t("tryDifferentEmail")}
-            </Button>
-          </CardContent>
-
-          <CardFooter className="justify-center">
-            <Link
-              href={`${basePath}/account`}
-              className="text-sm text-primary hover:text-primary/70 font-medium"
-            >
-              {t("backToSignIn")}
-            </Link>
-          </CardFooter>
-        </Card>
-      </div>
+      <AuthShell title={t("checkYourEmail")} supportingContent={backToSignIn}>
+        <AuthStatus
+          tone="success"
+          description={
+            <>
+              <p>
+                {t.rich("resetEmailSent", {
+                  email,
+                  strong: (chunks) => (
+                    <strong className="font-normal text-foreground">
+                      {chunks}
+                    </strong>
+                  ),
+                })}
+              </p>
+              <p className="mt-3">{t("linkExpiry")}</p>
+            </>
+          }
+        >
+          <Button
+            variant="secondary"
+            className="w-full"
+            onClick={() => {
+              setSubmitted(false);
+              setEmail("");
+            }}
+          >
+            {t("tryDifferentEmail")}
+          </Button>
+        </AuthStatus>
+      </AuthShell>
     );
   }
 
   return (
-    <div className="max-w-md mx-auto px-4 sm:px-6 lg:px-8 py-16">
-      <Card>
-        <CardHeader className="text-center">
-          <CardTitle>{t("title")}</CardTitle>
-          <CardDescription>{t("description")}</CardDescription>
-        </CardHeader>
+    <AuthShell
+      title={t("title")}
+      description={t("description")}
+      supportingContent={backToSignIn}
+    >
+      <form onSubmit={handleSubmit} className="space-y-5">
+        {error && <AuthMessage tone="error">{error}</AuthMessage>}
 
-        <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            {error && (
-              <Alert variant="destructive">
-                <CircleAlert />
-                <AlertDescription>{error}</AlertDescription>
-              </Alert>
-            )}
+        <AccountField
+          type="email"
+          spellCheck={false}
+          id="email"
+          name="email"
+          autoComplete="email"
+          inputMode="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          required
+          disabled={submitting}
+          placeholder="you@example.com"
+          label={t("email")}
+          className={accountAuthInputClassName}
+          labelClassName={accountAuthLabelClassName}
+          leadingIcon={<Mail aria-hidden="true" className="h-4 w-4" />}
+        />
 
-            <Field>
-              <FieldLabel htmlFor="email">{t("email")}</FieldLabel>
-              <Input
-                type="email"
-                spellCheck={false}
-                id="email"
-                name="email"
-                autoComplete="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                placeholder="you@example.com"
-              />
-            </Field>
-
-            <div className="w-full">
-              <Button
-                type="submit"
-                disabled={submitting}
-                size="lg"
-                className="w-full"
-              >
-                {submitting ? t("sending") : t("sendResetLink")}
-              </Button>
-            </div>
-          </form>
-        </CardContent>
-
-        <CardFooter className="justify-center">
-          <Link
-            href={`${basePath}/account`}
-            className="text-sm text-primary hover:text-primary/70 font-medium"
-          >
-            {t("backToSignIn")}
-          </Link>
-        </CardFooter>
-      </Card>
-    </div>
+        <AuthSubmitButton disabled={submitting}>
+          {submitting ? t("sending") : t("sendResetLink")}
+        </AuthSubmitButton>
+      </form>
+    </AuthShell>
   );
 }
