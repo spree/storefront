@@ -1,6 +1,12 @@
+import { Analytics } from "@vercel/analytics/next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import type { ReactElement, ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { DocumentShell, KlaviyoScript } from "./DocumentShell";
+import {
+  DocumentShell,
+  KlaviyoScript,
+  vercelAnalyticsEnabled,
+} from "./DocumentShell";
 
 vi.mock("next/font/google", () => ({
   Geist: () => ({ variable: "--font-geist" }),
@@ -82,6 +88,58 @@ describe("DocumentShell", () => {
       vi.stubEnv("KLAVIYO_COMPANY_ID", "");
 
       expect(KlaviyoScript()).toBeNull();
+    });
+  });
+
+  describe("Vercel Analytics", () => {
+    afterEach(() => {
+      vi.unstubAllEnvs();
+    });
+
+    function renderedTypes(node: ReactNode): unknown[] {
+      if (Array.isArray(node)) return node.flatMap(renderedTypes);
+      if (!node || typeof node !== "object" || !("props" in node)) return [];
+      const element = node as ReactElement<{ children?: ReactNode }>;
+      return [element.type, ...renderedTypes(element.props.children)];
+    }
+
+    function shellTypes() {
+      return renderedTypes(
+        DocumentShell({ children: <main>Storefront</main>, locale: "en" }),
+      );
+    }
+
+    it("renders Analytics and Speed Insights on Vercel", () => {
+      vi.stubEnv("VERCEL", "1");
+      vi.stubEnv("VERCEL_ANALYTICS", "");
+
+      expect(vercelAnalyticsEnabled()).toBe(true);
+      expect(shellTypes()).toEqual(
+        expect.arrayContaining([Analytics, SpeedInsights]),
+      );
+    });
+
+    it("leaves them out on other hosts", () => {
+      vi.stubEnv("VERCEL", "");
+      vi.stubEnv("VERCEL_ANALYTICS", "");
+
+      expect(vercelAnalyticsEnabled()).toBe(false);
+      expect(shellTypes()).not.toContain(Analytics);
+      expect(shellTypes()).not.toContain(SpeedInsights);
+    });
+
+    it("honors VERCEL_ANALYTICS=true off Vercel", () => {
+      vi.stubEnv("VERCEL", "");
+      vi.stubEnv("VERCEL_ANALYTICS", "true");
+
+      expect(vercelAnalyticsEnabled()).toBe(true);
+    });
+
+    it("honors VERCEL_ANALYTICS=false on Vercel", () => {
+      vi.stubEnv("VERCEL", "1");
+      vi.stubEnv("VERCEL_ANALYTICS", " FALSE ");
+
+      expect(vercelAnalyticsEnabled()).toBe(false);
     });
   });
 });

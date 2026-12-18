@@ -74,6 +74,12 @@ ENV SENTRY_DSN=$SENTRY_DSN \
     SENTRY_ORG=$SENTRY_ORG \
     SENTRY_PROJECT=$SENTRY_PROJECT
 
+# Optional Vercel Web Analytics and Speed Insights override (true or false).
+# Prerendered pages decide at build time whether to load them, so it is a
+# build argument; the runner stage keeps the same value for on-demand pages.
+ARG VERCEL_ANALYTICS=""
+ENV VERCEL_ANALYTICS=$VERCEL_ANALYTICS
+
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
@@ -92,6 +98,9 @@ ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV PORT=3001
 ENV HOSTNAME=0.0.0.0
+
+ARG VERCEL_ANALYTICS=""
+ENV VERCEL_ANALYTICS=$VERCEL_ANALYTICS
 
 RUN addgroup --system --gid 1001 nodejs \
  && adduser --system --uid 1001 nextjs
