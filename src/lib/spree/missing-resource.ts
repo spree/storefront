@@ -109,6 +109,10 @@ function asGuest(request: ResourceLookup["request"]): ResourceLookup {
  * The cache key of an answer: the path in one country and language, and for
  * a lookup made as the customer, whose answer it is. `null` when the answer
  * can't be attributed to one customer, so it is not reused.
+ *
+ * A customer's answer is bound to the token's signature as well as its
+ * `user_id`: the claim is not verified here, so a cookie forged with another
+ * customer's `user_id` must not read that customer's answers.
  */
 function answerKey(
   path: string,
@@ -118,7 +122,8 @@ function answerKey(
   const base = `${country}|${locale}|${path}`;
   if (!lookup.perCustomer || !token) return `guest|${base}`;
   const userId = decodeJwtUserId(token);
-  return userId ? `customer:${userId}|${base}` : null;
+  const signature = token.split(".")[2];
+  return userId && signature ? `customer:${userId}:${signature}|${base}` : null;
 }
 
 /**
@@ -204,6 +209,15 @@ function resourceLookup(path: string): ResourceLookup | null {
 export async function isMissingStorefrontResource(
   path: string,
   options: LookupOptions,
+  {
+    fresh = false,
+  }: {
+    /**
+     * Ask the Store API even when an answer is cached, for a caller that
+     * already knows the record failed to load. The answer is still kept.
+     */
+    fresh?: boolean;
+  } = {},
 ): Promise<boolean> {
   // Seller pages exist only on marketplace builds; elsewhere every /sellers
   // URL is missing without asking the Store API.
@@ -213,7 +227,7 @@ export async function isMissingStorefrontResource(
   if (!lookup) return false;
 
   const key = answerKey(path, lookup, options);
-  const cached = key ? cachedAnswer(key) : undefined;
+  const cached = key && !fresh ? cachedAnswer(key) : undefined;
   if (cached !== undefined) return cached;
 
   try {

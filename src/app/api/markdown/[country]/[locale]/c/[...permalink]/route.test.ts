@@ -172,10 +172,14 @@ describe("GET category Markdown", () => {
 
     const response = await get(["men", "gone"]);
 
-    expect(api.isMissing).toHaveBeenCalledWith("/c/men/gone", {
-      country: "US",
-      locale: "en",
-    });
+    expect(api.isMissing).toHaveBeenCalledWith(
+      "/c/men/gone",
+      {
+        country: "US",
+        locale: "en",
+      },
+      { fresh: true },
+    );
     expect(response.status).toBe(404);
   });
 

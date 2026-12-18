@@ -328,7 +328,7 @@ describe("isMissingStorefrontResource", () => {
 
   it("keeps a customer's product answer to that customer", async () => {
     const jwtFor = (userId: string) =>
-      `h.${btoa(JSON.stringify({ user_id: userId }))}.s`;
+      `h.${btoa(JSON.stringify({ user_id: userId }))}.sig-${userId}`;
     const alice = { ...options, token: jwtFor("1") };
     const bob = { ...options, token: jwtFor("2") };
 
@@ -344,6 +344,32 @@ describe("isMissingStorefrontResource", () => {
       isMissingStorefrontResource("/products/catalog-only", alice),
     ).resolves.toBe(false);
     expect(getProduct).toHaveBeenCalledTimes(3);
+  });
+
+  it("does not hand a customer's answer to a token forged with their id", async () => {
+    const claims = btoa(JSON.stringify({ user_id: "1" }));
+    const alice = { ...options, token: `h.${claims}.alice-signature` };
+    const forged = { ...options, token: `h.${claims}.forged` };
+
+    getProduct.mockRejectedValueOnce(apiError(404));
+    await isMissingStorefrontResource("/products/catalog-only", alice);
+    getProduct.mockRejectedValueOnce(apiError(401));
+    await expect(
+      isMissingStorefrontResource("/products/catalog-only", forged),
+    ).resolves.toBe(false);
+    expect(getProduct).toHaveBeenCalledTimes(2);
+  });
+
+  it("asks again when the caller wants a fresh answer, and keeps it", async () => {
+    await isMissingStorefrontResource("/products/tee", options);
+    getProduct.mockRejectedValue(apiError(404));
+    await expect(
+      isMissingStorefrontResource("/products/tee", options, { fresh: true }),
+    ).resolves.toBe(true);
+    await expect(
+      isMissingStorefrontResource("/products/tee", options),
+    ).resolves.toBe(true);
+    expect(getProduct).toHaveBeenCalledTimes(2);
   });
 
   it("does not reuse a product answer for a token without a customer id", async () => {

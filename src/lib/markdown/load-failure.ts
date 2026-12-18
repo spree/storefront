@@ -28,9 +28,12 @@ export async function markdownLoadFailure(
   if (!(error instanceof SpreeError)) {
     // The lookup decodes each segment, so encode them as they came in a URL.
     const path = `/${segments.map(encodeURIComponent).join("/")}`;
+    // `fresh`: a cached "found" answer is already contradicted by this
+    // failure, and reusing it would answer a deleted record with a 503.
     const missing = await isMissingStorefrontResource(
       path,
       storeApiOptions(market),
+      { fresh: true },
     ).catch(() => false);
     if (missing) return markdownNotFound(what);
   }

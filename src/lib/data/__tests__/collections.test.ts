@@ -77,7 +77,7 @@ describe("collections data", () => {
   it("returns null only for a real Store API 404, cached briefly", async () => {
     getCollectionFromApi.mockResolvedValueOnce({ id: "coll_1" });
     await cachedGetCollection("summer", options);
-    expect(cacheLife).toHaveBeenLastCalledWith("tenMinutes");
+    expect(cacheLife).toHaveBeenLastCalledWith("catalog");
 
     getCollectionFromApi.mockRejectedValueOnce(apiError(404));
     await expect(cachedGetCollection("gone", options)).resolves.toBeNull();

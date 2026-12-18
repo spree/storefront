@@ -74,11 +74,17 @@ const nextConfig: NextConfig = {
     tenMinutes: {
       stale: 300, // 5 minutes client stale window
       revalidate: 600, // 10 minutes until background revalidation
-      // A page idle for longer than this waits for the Store API instead of
-      // getting its cached copy while a fresh one renders in the background.
-      // Low-traffic pages are idle for hours, so a short expire made most of
-      // their visits wait. Webhooks expire changed products and collections
-      // at once (src/lib/webhooks), so a long window does not serve them stale.
+      expire: 3600, // 1 hour max before recompute on idle entries
+    },
+    // Products and collections. Webhooks expire them as soon as they change
+    // (src/lib/webhooks), so an idle entry can safely be served stale while
+    // a fresh copy renders in the background, instead of making the next
+    // visit wait for the Store API. Low-traffic pages are idle for hours, so
+    // with a one-hour expire most of their visits waited. Data without a
+    // webhook (categories, policies, sellers, sitemaps) stays on tenMinutes.
+    catalog: {
+      stale: 300, // 5 minutes client stale window
+      revalidate: 600, // 10 minutes until background revalidation
       expire: 86400, // 1 day
     },
   },

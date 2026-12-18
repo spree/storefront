@@ -208,20 +208,29 @@ function catalogKey(target: { marketId: string; locale: LocaleCode }): string {
  */
 export async function generateSitemaps(): Promise<Array<{ id: number }>> {
   try {
-    const countryLocales = await resolveCountryLocales();
-    const catalogs = await resolveLocaleCatalogs(countryLocales);
-    const totalUrls = countryLocales.reduce((total, target) => {
-      const catalog = catalogs.get(catalogKey(target));
-      return total + (catalog ? catalogSize(catalog) : 0);
-    }, 0);
-    const sitemapCount = Math.max(1, Math.ceil(totalUrls / URLS_PER_SITEMAP));
-
-    return Array.from({ length: sitemapCount }, (_, id) => ({ id }));
+    return await countSitemaps();
   } catch {
     // API may be unavailable at build time. Return a single sitemap chunk that
     // will be populated on demand when the API recovers.
     return [{ id: 0 }];
   }
+}
+
+/**
+ * The sitemap chunks, as `generateSitemaps` returns them, but throwing when
+ * the Store API can't be reached, so a caller that caches the list can tell
+ * an outage from a small catalog.
+ */
+export async function countSitemaps(): Promise<Array<{ id: number }>> {
+  const countryLocales = await resolveCountryLocales();
+  const catalogs = await resolveLocaleCatalogs(countryLocales);
+  const totalUrls = countryLocales.reduce((total, target) => {
+    const catalog = catalogs.get(catalogKey(target));
+    return total + (catalog ? catalogSize(catalog) : 0);
+  }, 0);
+  const sitemapCount = Math.max(1, Math.ceil(totalUrls / URLS_PER_SITEMAP));
+
+  return Array.from({ length: sitemapCount }, (_, id) => ({ id }));
 }
 
 export default async function sitemap(props: {

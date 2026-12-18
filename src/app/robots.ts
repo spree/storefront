@@ -1,19 +1,27 @@
 import type { MetadataRoute } from "next";
 import { cacheLife } from "next/cache";
 import { getStoreUrl } from "@/lib/store";
-import { generateSitemaps } from "./sitemap";
+import { countSitemaps } from "./sitemap";
 
 /** Any later page of a Markdown listing, such as `/us/en/c/men.md?page=2`. */
 const MARKDOWN_PAGINATION_RULE = "/*.md?*page=*";
 
 export default async function robots(): Promise<MetadataRoute.Robots> {
   "use cache";
-  // Regenerated in the background every hour, so the sitemap index follows
-  // catalog growth without freezing the chunk list at deployment time, and
-  // crawlers get robots.txt from the CDN instead of a function each time.
-  cacheLife("hours");
   const baseUrl = (getStoreUrl() || "").replace(/\/$/, "") || undefined;
-  const sitemaps = await generateSitemaps();
+  let sitemaps: Array<{ id: number }>;
+  try {
+    sitemaps = await countSitemaps();
+    // Regenerated in the background every hour, so the sitemap index follows
+    // catalog growth without freezing the chunk list at deployment time, and
+    // crawlers get robots.txt from the CDN instead of a function each time.
+    cacheLife("hours");
+  } catch {
+    // The Store API is down (or unreachable during the build): list the
+    // first chunk, and keep that answer only for minutes, not for an hour.
+    sitemaps = [{ id: 0 }];
+    cacheLife("minutes");
+  }
 
   return {
     rules: [
