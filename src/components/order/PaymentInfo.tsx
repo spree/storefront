@@ -5,10 +5,13 @@ import {
   type Payment,
   type StoreCredit,
 } from "@spree/sdk";
+import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { PaymentIcon } from "react-svg-credit-card-payment-icons";
+import { CreditCard as CreditCardIcon, Wallet } from "@/components/ui/icons";
 import { useFormatMoney } from "@/hooks/useFormatMoney";
 import { getCardIconType, getCardLabel } from "@/lib/utils/credit-card";
+import { paymentSourceDetails } from "@/lib/utils/payment-source";
 
 interface PaymentInfoProps {
   payment: Payment;
@@ -78,14 +81,34 @@ export function PaymentInfo({
     );
   }
 
+  // Any other method (BLIK, Klarna, PayPal…): its logo where there is one,
+  // in the frame card logos use, and otherwise a generic mark for its kind.
+  const { name, logo, isCard } = paymentSourceDetails(payment);
+  const FallbackIcon = isCard ? CreditCardIcon : Wallet;
   return (
-    <div>
-      <p className="text-body font-light text-foreground">
-        {payment.payment_method?.name}
-      </p>
-      <p className="text-body font-light text-muted-foreground">
-        {formatMoney(payment.amount, currency)}
-      </p>
+    <div className="flex items-center gap-3">
+      <span
+        aria-hidden="true"
+        className="relative flex h-[26px] w-10 shrink-0 items-center justify-center overflow-hidden rounded-[3px] border border-border bg-white"
+      >
+        {logo ? (
+          <Image
+            src={logo}
+            alt=""
+            fill
+            unoptimized
+            className="object-contain p-0.5"
+          />
+        ) : (
+          <FallbackIcon className="size-4 text-muted-foreground" />
+        )}
+      </span>
+      <div>
+        <p className="text-body font-light text-foreground">{name}</p>
+        <p className="text-body font-light text-muted-foreground">
+          {formatMoney(payment.amount, currency)}
+        </p>
+      </div>
     </div>
   );
 }

@@ -46,6 +46,7 @@ import {
   TrashIcon as PhTrash,
   TruckIcon as PhTruck,
   UserIcon as PhUser,
+  WalletIcon as PhWallet,
   WarningIcon as PhWarning,
   WarningCircleIcon as PhWarningCircle,
   XIcon as PhX,
@@ -137,3 +138,4 @@ export const ListPlus = light(PhListPlus, "ListPlus");
 export const Heart = light(PhHeart, "Heart");
 export const Menu = light(PhList, "Menu");
 export const Globe = light(PhGlobe, "Globe");
+export const Wallet = light(PhWallet, "Wallet");
