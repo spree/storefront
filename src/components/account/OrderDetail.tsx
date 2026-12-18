@@ -3,6 +3,7 @@ import { formatMoney } from "@spree/sdk";
 import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
+import { Suspense } from "react";
 import { AddressBlock } from "@/components/order/AddressBlock";
 import {
   DeclinedPayment,
@@ -10,6 +11,7 @@ import {
 } from "@/components/order/FailedPayment";
 import { FulfillmentBlock } from "@/components/order/FulfillmentBlock";
 import { LineItemCard } from "@/components/order/LineItemCard";
+import { OrderPaperwork } from "@/components/order/OrderPaperwork";
 import { OrderTotals } from "@/components/order/OrderTotals";
 import { PaymentInfo } from "@/components/order/PaymentInfo";
 import { formatDateTime } from "@/lib/utils/format";
@@ -112,6 +114,19 @@ export async function OrderDetail({
           </div>
         ),
       )}
+
+      {purchase.segments.map((segment) => (
+        <Suspense key={`paperwork-${segment.id}`} fallback={null}>
+          <OrderPaperwork
+            orderId={segment.id}
+            orderNumber={purchase.split ? segment.number : undefined}
+            companyName={segment.company_name}
+            billingAddress={purchase.billing_address}
+            forCompany={segment.company_id !== null}
+            locale={locale}
+          />
+        </Suspense>
+      ))}
 
       {purchase.customer_note && (
         <div className="bg-white rounded-xl border border-gray-200 p-6 mb-4">
