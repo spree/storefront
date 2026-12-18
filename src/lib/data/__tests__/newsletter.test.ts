@@ -29,7 +29,6 @@ describe("subscribeToNewsletter", () => {
 
     await expect(subscribeToNewsletter("  a@example.com ")).resolves.toEqual({
       success: true,
-      verified: false,
     });
     expect(mockClient.newsletterSubscribers.create).toHaveBeenCalledWith(
       { email: "a@example.com" },
@@ -45,7 +44,6 @@ describe("subscribeToNewsletter", () => {
 
     await expect(subscribeToNewsletter("a@example.com")).resolves.toEqual({
       success: true,
-      verified: true,
     });
     expect(mockClient.newsletterSubscribers.create).toHaveBeenCalledWith(
       { email: "a@example.com" },

@@ -5,7 +5,7 @@ import { getBuyerIpOptions, getClient, getLiveAccessToken } from "@/lib/spree";
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export type NewsletterSubscribeResult =
-  | { success: true; verified: boolean }
+  | { success: true }
   | { success: false; error: "invalid_email" | "failed" };
 
 /**
@@ -26,11 +26,13 @@ export async function subscribeToNewsletter(
       getLiveAccessToken(),
       getBuyerIpOptions(),
     ]);
-    const subscriber = await getClient().newsletterSubscribers.create(
+    await getClient().newsletterSubscribers.create(
       { email: address },
       { ...buyerIpOptions, ...(token ? { token } : {}) },
     );
-    return { success: true, verified: subscriber.verified };
+    // Nothing about the subscriber goes back: whether an address is already
+    // confirmed is someone else's business, and this form is public.
+    return { success: true };
   } catch (error) {
     console.error("Newsletter signup failed", error);
     return { success: false, error: "failed" };
