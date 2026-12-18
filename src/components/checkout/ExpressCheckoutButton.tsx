@@ -18,6 +18,10 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  ExpressCheckoutDivider,
+  ExpressCheckoutSpinner,
+} from "@/components/checkout/ExpressCheckoutPlaceholder";
+import {
   STRIPE_APPEARANCE,
   STRIPE_FONTS,
 } from "@/components/checkout/stripe-appearance";
@@ -29,14 +33,13 @@ import {
   expressCheckoutResolveShipping,
   expressCheckoutSelectRates,
 } from "@/lib/data/express-checkout-flow";
-import { awaitsShopperFields } from "@/lib/utils/custom-fields";
 import {
   buildLineItems,
   buildSheetLineItems,
   buildShippingRateMap,
   buildSpreeAddress,
+  canOfferExpressCheckout,
   deliveryRateSelections,
-  hasPayableTotal,
   holdsDeliveryMethod,
   parseName,
   sheetAmount,
@@ -490,18 +493,7 @@ function ExpressCheckoutInner({
         {/* Buttons area — min-h keeps space, content fades out when processing */}
         <div className="relative min-h-12">
           {/* Spinner — overlays the button area, fades out when ready */}
-          <div
-            className={`absolute inset-0 flex items-center justify-center border border-border bg-background transition-opacity duration-300 motion-reduce:transition-none ${
-              available === null && !processing
-                ? "opacity-100"
-                : "opacity-0 pointer-events-none"
-            }`}
-          >
-            <Loader2
-              aria-hidden="true"
-              className="h-4 w-4 animate-spin text-muted-foreground motion-reduce:animate-none"
-            />
-          </div>
+          <ExpressCheckoutSpinner visible={available === null && !processing} />
 
           {/* Buttons — always mounted so Stripe can init, fade in when ready */}
           <div
@@ -552,17 +544,11 @@ function ExpressCheckoutInner({
                 </p>
               </div>
             )}
-            {available && showDivider && (
-              <div className="mt-3 flex items-center gap-3">
-                <span className="h-px flex-1 bg-border" />
-                <span className="text-[0.8125rem] leading-none text-muted-foreground uppercase">
-                  {t("or")}
-                </span>
-                <span className="h-px flex-1 bg-border" />
-              </div>
-            )}
           </div>
         </div>
+        {/* Shown while Stripe checks for wallets too, as the placeholder does,
+            so the form below does not move when the buttons arrive. */}
+        {showDivider && <ExpressCheckoutDivider />}
       </div>
     </div>
   );
@@ -622,22 +608,10 @@ function ExpressCheckoutWithElements({
 export function ExpressCheckoutButton(props: ExpressCheckoutButtonProps) {
   const { onAvailabilityChange, cart } = props;
 
-  // Express Checkout needs a positive payable amount. A prices-hidden cart has
-  // a null total, which would otherwise mount Elements with `amount: 0` and
-  // break the flow — so skip it entirely and report unavailable.
-  const payable = hasPayableTotal(cart);
-  // A Stripe method Spree sends without a publishable key is misconfigured;
-  // Stripe.js cannot load for it, so Express Checkout uses the first Stripe
-  // method that has one, and is unavailable when none does.
   const publishableKey = stripePublishableKey(
     findStripeMethod(cart.payment_methods),
   );
-  // A wallet charges from its own sheet, which cannot ask for the order fields
-  // the merchant requires, so it waits until the cart has them — otherwise the
-  // payment is taken and completion then refuses the order.
-  const available = Boolean(
-    publishableKey && payable && !awaitsShopperFields(cart),
-  );
+  const available = Boolean(publishableKey && canOfferExpressCheckout(cart));
 
   useEffect(() => {
     if (!available) {

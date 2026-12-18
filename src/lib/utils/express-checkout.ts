@@ -5,6 +5,8 @@ import type {
   CurrencyCode,
   Fulfillment,
 } from "@spree/sdk";
+import { awaitsShopperFields } from "@/lib/utils/custom-fields";
+import { findStripeMethod, stripePublishableKey } from "@/lib/utils/stripe";
 
 /**
  * Stripe zero-decimal currencies where the amount is already in the smallest unit.
@@ -66,6 +68,28 @@ export function hasPayableTotal(order: Cart): boolean {
   if (total == null) return false;
   const n = Number(total);
   return Number.isFinite(n) && n > 0;
+}
+
+/**
+ * Whether a cart can be offered Express Checkout at all, before Stripe says
+ * which wallets the browser has. Known on the server, so checkout can hold
+ * the buttons' place from its first paint.
+ */
+export function canOfferExpressCheckout(cart: Cart): boolean {
+  // Express Checkout needs a positive payable amount. A prices-hidden cart has
+  // a null total, which would otherwise mount Elements with `amount: 0` and
+  // break the flow.
+  if (!hasPayableTotal(cart)) return false;
+  // A Stripe method Spree sends without a publishable key is misconfigured;
+  // Stripe.js cannot load for it, so Express Checkout uses the first Stripe
+  // method that has one, and is unavailable when none does.
+  if (!stripePublishableKey(findStripeMethod(cart.payment_methods))) {
+    return false;
+  }
+  // A wallet charges from its own sheet, which cannot ask for the order fields
+  // the merchant requires, so it waits until the cart has them — otherwise the
+  // payment is taken and completion then refuses the order.
+  return !awaitsShopperFields(cart);
 }
 
 /**
