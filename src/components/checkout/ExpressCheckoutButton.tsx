@@ -128,6 +128,28 @@ function ExpressCheckoutInner({
     [],
   );
 
+  // Stripe that never loads never reports ready, and the place held for the
+  // buttons, heading and divider included, would stay on screen for good.
+  const markUnavailable = useCallback(() => {
+    setAvailable(false);
+    onAvailabilityChangeRef.current?.(false);
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    Promise.resolve(getStripe(publishableKey)).then(
+      (instance) => {
+        if (!instance && !cancelled) markUnavailable();
+      },
+      () => {
+        if (!cancelled) markUnavailable();
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [publishableKey, markUnavailable]);
+
   const handleClick = useCallback(
     (event: StripeExpressCheckoutElementClickEvent) => {
       isGooglePayRef.current = event.expressPaymentType === "google_pay";
@@ -527,6 +549,7 @@ function ExpressCheckoutInner({
                 shippingAddressRequired: true,
               }}
               onReady={handleReady}
+              onLoadError={markUnavailable}
               onClick={handleClick}
               onConfirm={handleConfirm}
               onCancel={handleCancel}

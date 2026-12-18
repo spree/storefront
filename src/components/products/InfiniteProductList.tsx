@@ -133,8 +133,11 @@ export function InfiniteProductList({
   const pageSize = listParams.limit ?? initialProducts.length;
   const remaining =
     totalCount === undefined ? pageSize : totalCount - products.length;
+  // At least one while more pages remain: the first placeholder is what
+  // triggers the next load, so a count that runs out before the pages do
+  // (the catalog grew since the first page) must not stop the list.
   const placeholderCount =
-    hasMore && !hasError ? Math.max(0, Math.min(pageSize, remaining)) : 0;
+    hasMore && !hasError ? Math.max(1, Math.min(pageSize, remaining)) : 0;
 
   // Watches the first placeholder, well before it scrolls into view, so the
   // page usually lands before the shopper reaches it. It is keyed by page, so
