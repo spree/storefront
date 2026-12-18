@@ -358,6 +358,36 @@ describe("PaymentSection", () => {
     expect(screen.getByText("savedCardLabel")).toBeInTheDocument();
   });
 
+  it("shows a lone Stripe method's form without its name or a choice", async () => {
+    getCreditCards.mockResolvedValue({ data: [] });
+    createCheckoutPaymentSession.mockResolvedValue(stripeSession);
+    render(section({ ...cart, payment_methods: [stripeMethod] } as Cart));
+
+    expect(await screen.findByTestId("stripe-form")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("radio", { name: "Stripe" }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("Stripe")).not.toBeInTheDocument();
+  });
+
+  it("keeps the name of a lone method that has no form of its own", () => {
+    render(section({ ...cart, payment_methods: [directMethod] } as Cart));
+
+    expect(screen.getByRole("radio", { name: "Check" })).toBeChecked();
+  });
+
+  it("names each method when there is a choice", () => {
+    render(
+      section({
+        ...cart,
+        payment_methods: [directMethod, stripeMethod],
+      } as Cart),
+    );
+
+    expect(screen.getByRole("radio", { name: "Check" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Stripe" })).toBeInTheDocument();
+  });
+
   it("shows a Stripe method sent without a publishable key as unavailable and takes no payment", async () => {
     getCreditCards.mockResolvedValue({ data: [savedCard] });
     createCheckoutPaymentSession.mockResolvedValue(stripeSession);

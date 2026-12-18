@@ -80,6 +80,9 @@ function StripePaymentFormInner({
       <PaymentElement
         options={{
           layout: "tabs",
+          // No Link: its "save my information" sign-up box crowds the
+          // checkout. Express checkout still offers Link as a wallet.
+          wallets: { link: "never" },
         }}
       />
       {error && (
