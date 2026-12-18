@@ -35,7 +35,7 @@ export async function cachedListCollections(
   options: LocaleOptions,
 ): Promise<PaginatedResponse<Collection>> {
   "use cache: remote";
-  cacheLife("tenMinutes");
+  cacheLife("catalog");
   cacheTag("collections");
   return getClient().collections.list(
     { fields: COLLECTION_CARD_FIELDS, ...params },
@@ -90,7 +90,7 @@ export async function cachedGetCollection(
       {},
       options,
     );
-    cacheLife("tenMinutes");
+    cacheLife("catalog");
     return collection;
   } catch (error) {
     if (error instanceof SpreeError && error.status === 404) {
@@ -126,7 +126,7 @@ export async function cachedListCollectionProducts(
   userToken?: string,
 ): Promise<PaginatedResponse<Product>> {
   "use cache: remote";
-  cacheLife("tenMinutes");
+  cacheLife("catalog");
   cacheTag("products", `collection-products:${collectionId}`);
   return getClient().collections.products.list(collectionId, params, {
     ...options,

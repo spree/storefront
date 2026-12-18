@@ -214,10 +214,14 @@ describe("GET product Markdown", () => {
 
     const response = await get("us", "en", "gone");
 
-    expect(api.isMissing).toHaveBeenCalledWith("/products/gone", {
-      country: "US",
-      locale: "en",
-    });
+    expect(api.isMissing).toHaveBeenCalledWith(
+      "/products/gone",
+      {
+        country: "US",
+        locale: "en",
+      },
+      { fresh: true },
+    );
     expect(response.status).toBe(404);
   });
 

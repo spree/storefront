@@ -35,10 +35,11 @@ describe("markdownLoadFailure", () => {
       market,
     );
 
-    expect(api.isMissing).toHaveBeenCalledWith("/c/men/a%20b", {
-      country: "US",
-      locale: "en",
-    });
+    expect(api.isMissing).toHaveBeenCalledWith(
+      "/c/men/a%20b",
+      { country: "US", locale: "en" },
+      { fresh: true },
+    );
     expect(response.status).toBe(404);
   });
 

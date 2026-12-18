@@ -32,7 +32,7 @@ export async function cachedListProducts(
   userToken?: string,
 ) {
   "use cache: remote";
-  cacheLife("tenMinutes");
+  cacheLife("catalog");
   cacheTag(`products${cacheTagSuffix(surface)}`);
   return getClientForSurface(surface).products.list(params, {
     ...options,
@@ -66,7 +66,7 @@ export async function cachedGetProduct(
   userToken?: string,
 ) {
   "use cache: remote";
-  cacheLife("tenMinutes");
+  cacheLife("catalog");
   cacheTag(
     `products${cacheTagSuffix(surface)}`,
     `product:${slugOrId}${cacheTagSuffix(surface)}`,
@@ -104,7 +104,7 @@ async function cachedGetProductFilters(
   userToken?: string,
 ) {
   "use cache: remote";
-  cacheLife("tenMinutes");
+  cacheLife("catalog");
   cacheTag(`product-filters${cacheTagSuffix(surface)}`);
   return getClientForSurface(surface).products.filters(params, {
     ...options,
