@@ -1,11 +1,15 @@
 "use client";
 
-import { ShoppingBag } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
-import { Button } from "@/components/ui/button";
+import {
+  headerCountBadgeClass,
+  headerIconActionClass,
+} from "@/components/layout/link-styles";
+import { ShoppingBag } from "@/components/ui/icons";
 import { useCart } from "@/contexts/CartContext";
 
+/** The cart action: a cart icon with the number of items in a small badge. */
 export function CartButton() {
   const t = useTranslations("header");
   const { itemCount, openCart } = useCart();
@@ -15,20 +19,21 @@ export function CartButton() {
     setMounted(true);
   }, []);
 
+  const count = mounted ? itemCount : 0;
+
   return (
-    <Button
-      variant="ghost"
-      size="icon-lg"
+    <button
+      type="button"
       onClick={openCart}
       aria-label={t("openCart")}
-      className="relative"
+      className={headerIconActionClass}
     >
-      <ShoppingBag className="size-5" />
-      {mounted && itemCount > 0 && (
-        <span className="absolute top-0 right-0 bg-primary text-white text-xs font-medium rounded-full h-5 w-5 flex items-center justify-center">
-          {itemCount}
+      <ShoppingBag aria-hidden="true" className="size-6" />
+      {count > 0 && (
+        <span aria-hidden="true" className={headerCountBadgeClass}>
+          {count}
         </span>
       )}
-    </Button>
+    </button>
   );
 }

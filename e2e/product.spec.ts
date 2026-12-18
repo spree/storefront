@@ -20,6 +20,40 @@ test.describe("product page", () => {
     ).toBeVisible();
   });
 
+  test("the image zoom keeps its size between images and closes", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    // scripts/e2e/bootstrap-spree.sh gives this product two images.
+    await page.goto(`${BASE_PATH}/products/e2e-two-option-tee`);
+
+    // The mobile carousel's image buttons are in the page too, hidden.
+    await page
+      .locator("main button.cursor-zoom-in")
+      .filter({ visible: true })
+      .first()
+      .click();
+    const zoom = page.getByRole("dialog", { name: "Open image zoom" });
+    await expect(zoom).toBeVisible();
+
+    const close = zoom.getByRole("button", { name: "Close lightbox" });
+    await expect(close).toBeInViewport({ ratio: 1 });
+
+    const next = zoom.getByRole("button", { name: "Next image" });
+    await expect(next).toBeInViewport({ ratio: 1 });
+    const image = zoom.locator("img:visible").last();
+    const before = await image.boundingBox();
+    await next.click();
+    await expect(
+      zoom.getByRole("button", { name: "Previous image" }),
+    ).toBeInViewport({ ratio: 1 });
+    // The image fills a fixed box, so a smaller file can't shrink it.
+    expect(await image.boundingBox()).toEqual(before);
+
+    await close.click();
+    await expect(zoom).toBeHidden();
+  });
+
   test("adds the chosen quantity to the cart", async ({ page }) => {
     const name = await openFirstProduct(page, `${BASE_PATH}/products`);
     const quantity = page.getByRole("textbox", { name: "Quantity" });
@@ -62,8 +96,15 @@ test.describe("product page with color and size options", () => {
     await expect(page.getByRole("heading", { level: 1, name })).toBeVisible({
       timeout: 30_000,
     });
-    await expect(detail(page, "Options")).toHaveText("Color: Black, Size: S");
     await waitForHydration(size(page, "M"));
+    // Details is a disclosure; open it if it starts closed.
+    const details = page
+      .getByRole("main")
+      .getByRole("button", { name: "Details", exact: true });
+    if ((await details.getAttribute("aria-expanded")) === "false") {
+      await details.click();
+    }
+    await expect(detail(page, "Options")).toHaveText("Color: Black, Size: S");
   });
 
   test("picking a color and a size adds that combination to the cart", async ({
@@ -84,7 +125,9 @@ test.describe("product page with color and size options", () => {
     await expect(detail(page, "SKU")).toHaveText("E2E-TEE-RED-M");
 
     const drawer = await addToCart(page, name);
-    await expect(drawer.getByText("Color: Red, Size: M")).toBeVisible();
+    // The drawer lists the line's option values, not their names.
+    await expect(drawer.getByText("Red", { exact: true })).toBeVisible();
+    await expect(drawer.getByText("M", { exact: true })).toBeVisible();
   });
 
   test("a discounted variant shows its sale price, and the cart charges it", async ({

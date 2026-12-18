@@ -1,9 +1,9 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { use, useEffect, useRef } from "react";
+import { Loader2 } from "@/components/ui/icons";
 import { confirmPaymentAndCompleteCart } from "@/lib/data/payment";
 import { extractBasePath } from "@/lib/utils/path";
 
@@ -79,9 +79,14 @@ export default function ConfirmPaymentPage({
   }, [cartId, searchParams, basePath, router, t]);
 
   return (
-    <div className="flex flex-col items-center justify-center py-20 gap-4">
-      <Loader2 className="h-8 w-8 animate-spin text-gray-400" />
-      <p className="text-sm text-gray-500">{t("confirmingPayment")}</p>
-    </div>
+    <section className="mx-auto flex w-full max-w-checkout flex-col items-center justify-center py-20 text-center">
+      <Loader2
+        aria-hidden="true"
+        className="h-8 w-8 animate-spin text-muted-foreground motion-reduce:animate-none"
+      />
+      <h1 className="mt-5 text-3xl leading-tight font-light tracking-tight break-words text-foreground md:text-4xl">
+        {t("confirmingPayment")}
+      </h1>
+    </section>
   );
 }

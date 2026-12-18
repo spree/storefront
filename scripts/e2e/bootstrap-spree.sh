@@ -164,7 +164,27 @@ end
 # Saving the product creates a variant without options; the page would open on it.
 product.variants.reject { |variant| variant.option_values.any? }.each(&:destroy!)
 store.channels.each { |channel| product.product_publications.find_or_create_by!(channel: channel) }
-puts "OK: #{product.slug} (#{product.variants.count} variants)"
+
+# Two images, for the specs on a card's hover image and the image zoom: the
+# sample catalog loads none here. Plain PNGs of one colour each, written
+# without an image library.
+require 'zlib'
+png = lambda do |rgb, width = 800, height = 1000|
+  chunk = ->(type, data) { [data.bytesize].pack('N') + type + data + [Zlib.crc32(type + data)].pack('N') }
+  row = "\x00".b + (rgb.pack('C3') * width)
+  "\x89PNG\r\n\x1a\n".b +
+    chunk.call('IHDR', [width, height, 8, 2, 0, 0, 0].pack('N2C5')) +
+    chunk.call('IDAT', Zlib::Deflate.deflate(row * height)) +
+    chunk.call('IEND', '')
+end
+[['e2e-tee-front.png', [32, 32, 32]], ['e2e-tee-back.png', [200, 60, 60]]].each_with_index do |(filename, rgb), index|
+  next if product.media.joins(attachment_attachment: :blob).where(active_storage_blobs: { filename: filename }).exists?
+
+  media = product.media.new(alt: "E2E Two-Option Tee #{index + 1}", position: index + 1)
+  media.attachment.attach(io: StringIO.new(png.call(rgb)), filename: filename, content_type: 'image/png')
+  media.save!
+end
+puts "OK: #{product.slug} (#{product.variants.count} variants, #{product.media.count} images)"
 RUBY
 
 # A basket holding goods from more than one seller completes into an order

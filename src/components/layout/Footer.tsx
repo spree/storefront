@@ -1,7 +1,10 @@
 import type { Category } from "@spree/sdk";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
+import { chromeLinkClass } from "@/components/layout/link-styles";
+import { NewsletterSignup } from "@/components/layout/NewsletterSignup";
 import { POLICY_LINKS } from "@/lib/constants/policies";
 import { getStore } from "@/lib/data/store";
 import { isMarketplaceEnabled, isWholesaleEnabled } from "@/lib/spree";
@@ -12,6 +15,54 @@ const githubUrl = "https://github.com/spree/storefront";
 const quickstartUrl =
   "https://spreecommerce.org/docs/developer/getting-started/quickstart";
 const learnMoreUrl = "https://spreecommerce.org";
+
+const LazyRegionPreferences = dynamic(
+  () =>
+    import("@/components/layout/RegionPreferences").then((mod) => ({
+      default: mod.RegionPreferences,
+    })),
+  {
+    loading: () => (
+      <div
+        aria-hidden="true"
+        className="h-5 w-24 animate-pulse bg-muted motion-reduce:animate-none"
+      />
+    ),
+  },
+);
+
+interface FooterLinkProps {
+  href: string;
+  children: ReactNode;
+  external?: boolean;
+}
+
+function FooterLink({ href, children, external = false }: FooterLinkProps) {
+  return (
+    <Link
+      href={href}
+      className={chromeLinkClass}
+      {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+    >
+      {children}
+    </Link>
+  );
+}
+
+function FooterColumn({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <section>
+      <h2 className="text-body font-normal text-foreground">{title}</h2>
+      <ul className="mt-5 space-y-2.5">{children}</ul>
+    </section>
+  );
+}
 
 interface FooterProps {
   basePath: string;
@@ -30,19 +81,17 @@ export function FooterCategoryLinks({
 }: FooterCategoryLinksProps) {
   return rootCategories.map((category) => (
     <li key={category.id}>
-      <Link
-        href={`${basePath}/c/${category.permalink}`}
-        className="text-sm text-neutral-400 hover:text-neutral-200 transition-colors"
-      >
+      <FooterLink href={`${basePath}/c/${category.permalink}`}>
         {category.name}
-      </Link>
+      </FooterLink>
     </li>
   ));
 }
 
 export async function Footer({ basePath, locale, categoryLinks }: FooterProps) {
-  const [t, tp, { name: storeName }] = await Promise.all([
+  const [t, tn, tp, { name: storeName }] = await Promise.all([
     getTranslations({ locale, namespace: "footer" }),
+    getTranslations({ locale, namespace: "newsletter" }),
     getTranslations({ locale, namespace: "policies" }),
     getStore(locale),
   ]);
@@ -50,154 +99,113 @@ export async function Footer({ basePath, locale, categoryLinks }: FooterProps) {
   const marketplaceEnabled = isMarketplaceEnabled();
 
   return (
-    <footer className="bg-primary text-gray-300">
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="grid grid-cols-1 gap-8 md:grid-cols-5">
-          {/* Demo-only: Remove for production. */}
-          {/* Brand */}
-          <div className="col-span-1 md:col-span-2">
-            <span className="text-xl font-bold text-white">{storeName}</span>
-            <p className="mt-4 text-sm text-neutral-400">{t("description")}</p>
-            {/* Demo-only: Remove for production. */}
-            <div className="mt-4 flex flex-col gap-2">
-              <Link
-                href={githubUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-sm text-white hover:text-neutral-200 transition-colors font-medium"
-              >
-                {t("forkOnGithub")} &rarr;
-              </Link>
-              <Link
-                href={quickstartUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-sm text-neutral-400 hover:text-neutral-200 transition-colors"
-              >
-                {t("quickstartGuide")}
-              </Link>
-              <Link
-                href={learnMoreUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-sm text-neutral-400 hover:text-neutral-200 transition-colors"
-              >
-                {t("learnMore")}
-              </Link>
-            </div>
-          </div>
-
-          {/* Links */}
-          <div>
-            <h3 className="text-sm font-medium text-neutral-300">
-              {t("shop")}
-            </h3>
-            <ul className="mt-4 space-y-3">
+    <footer className="border-t border-border bg-background text-foreground">
+      <div className="w-full px-5 pt-16 pb-10 md:px-8 lg:pt-20 lg:pb-12">
+        <div className="space-y-10 lg:grid lg:grid-cols-[minmax(0,4fr)_minmax(24rem,1.2fr)] lg:gap-x-10 lg:gap-y-10 lg:space-y-0 xl:gap-x-16">
+          <div className="grid grid-cols-2 gap-x-8 gap-y-10 lg:grid-cols-3 lg:gap-x-10 xl:gap-x-16">
+            <FooterColumn title={t("shop")}>
               <li>
-                <Link
-                  href={`${basePath}/products`}
-                  className="text-sm text-neutral-400 hover:text-neutral-200 transition-colors"
-                >
+                <FooterLink href={`${basePath}/products`}>
                   {t("allProducts")}
-                </Link>
+                </FooterLink>
               </li>
               <li>
-                <Link
-                  href={`${basePath}/collections`}
-                  className="text-sm text-neutral-400 hover:text-neutral-200 transition-colors"
-                >
+                <FooterLink href={`${basePath}/collections`}>
                   {t("collections")}
-                </Link>
+                </FooterLink>
               </li>
               {marketplaceEnabled && (
                 <li>
-                  <Link
-                    href={`${basePath}/sellers`}
-                    className="text-sm text-neutral-400 hover:text-neutral-200 transition-colors"
-                  >
+                  <FooterLink href={`${basePath}/sellers`}>
                     {t("sellers")}
-                  </Link>
+                  </FooterLink>
                 </li>
               )}
               {categoryLinks}
-            </ul>
-          </div>
+            </FooterColumn>
 
-          {/* Account */}
-          <div>
-            <h3 className="text-sm font-medium text-neutral-300">
-              {t("account")}
-            </h3>
-            <ul className="mt-4 space-y-3">
+            <FooterColumn title={t("account")}>
               <li>
-                <Link
-                  href={`${basePath}/account`}
-                  className="text-sm text-neutral-400 hover:text-neutral-200 transition-colors"
-                >
+                <FooterLink href={`${basePath}/account`}>
                   {t("myAccount")}
-                </Link>
+                </FooterLink>
               </li>
               <li>
-                <Link
-                  href={`${basePath}/account/orders`}
-                  className="text-sm text-neutral-400 hover:text-neutral-200 transition-colors"
-                >
+                <FooterLink href={`${basePath}/account/orders`}>
                   {t("orderHistory")}
-                </Link>
+                </FooterLink>
               </li>
               <li>
-                <Link
-                  href={`${basePath}/cart`}
-                  className="text-sm text-neutral-400 hover:text-neutral-200 transition-colors"
-                >
-                  {t("cart")}
-                </Link>
+                <FooterLink href={`${basePath}/cart`}>{t("cart")}</FooterLink>
               </li>
               {wholesaleEnabled && (
                 <li>
-                  <Link
-                    href={`${basePath}/wholesale`}
-                    className="text-sm text-neutral-400 hover:text-neutral-200 transition-colors"
-                  >
+                  <FooterLink href={`${basePath}/wholesale`}>
                     {t("wholesale")}
-                  </Link>
+                  </FooterLink>
                 </li>
               )}
-            </ul>
+            </FooterColumn>
+
+            {/* Demo-only: Remove for production. */}
+            <FooterColumn title={t("resources")}>
+              <li>
+                <FooterLink href={githubUrl} external>
+                  {t("forkOnGithub")}
+                </FooterLink>
+              </li>
+              <li>
+                <FooterLink href={quickstartUrl} external>
+                  {t("quickstartGuide")}
+                </FooterLink>
+              </li>
+              <li>
+                <FooterLink href={learnMoreUrl} external>
+                  {t("learnMore")}
+                </FooterLink>
+              </li>
+            </FooterColumn>
           </div>
 
-          {/* Policies */}
-          <div>
-            <h3 className="text-sm font-medium text-neutral-300">
-              {t("policies")}
-            </h3>
-            <ul className="mt-4 space-y-3">
-              {POLICY_LINKS.map((policy) => (
-                <li key={policy.slug}>
-                  <Link
-                    href={`${basePath}/policies/${policy.slug}`}
-                    className="text-sm text-neutral-400 hover:text-neutral-200 transition-colors"
-                  >
-                    {tp(policy.nameKey)}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
+          <section className="lg:pl-2 xl:pl-6">
+            <h2 className="max-w-md text-2xl leading-tight font-light tracking-tight text-foreground">
+              {tn("heading")}
+            </h2>
+            <NewsletterSignup />
+            <p className="mt-5 max-w-md text-sm font-light text-muted-foreground">
+              {tn("consent")}
+            </p>
+          </section>
         </div>
 
-        <div className="mt-8 pt-8 border-t border-neutral-800 text-xs text-neutral-400 text-center">
-          <p>
-            &copy; <CurrentYear /> {storeName}. {t("poweredBy")}{" "}
-            <Link
-              href="https://spreecommerce.org"
-              target="_blank"
-              className="text-neutral-400 hover:text-neutral-200 underline transition-colors"
-            >
-              Spree Commerce
-            </Link>{" "}
-            & Next.js.
-          </p>
+        <div className="mt-16 border-t border-border pt-6">
+          <div className="min-h-5">
+            <LazyRegionPreferences variant="footer" />
+          </div>
+
+          <div className="mt-5 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex flex-wrap gap-x-6 gap-y-3">
+              {POLICY_LINKS.map((policy) => (
+                <span key={policy.slug}>
+                  <FooterLink href={`${basePath}/policies/${policy.slug}`}>
+                    {tp(policy.nameKey)}
+                  </FooterLink>
+                </span>
+              ))}
+            </div>
+
+            <p className="text-sm font-light text-muted-foreground">
+              &copy; <CurrentYear /> {storeName}. {t("poweredBy")}{" "}
+              <Link
+                href="https://spreecommerce.org"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline decoration-1 underline-offset-4 hover:text-foreground"
+              >
+                Spree Commerce
+              </Link>
+            </p>
+          </div>
         </div>
       </div>
     </footer>

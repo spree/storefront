@@ -1,20 +1,26 @@
 "use client";
 
-import type { LucideIcon } from "lucide-react";
-import { ImageIcon } from "lucide-react";
 import Image, { type ImageProps } from "next/image";
 import { useState } from "react";
+import type { StorefrontIcon } from "@/components/ui/icons";
+import { ImageIcon } from "@/components/ui/icons";
 
 type ProductImageProps = Omit<ImageProps, "src"> & {
   src: string | null | undefined;
   iconClassName?: string;
-  icon?: LucideIcon;
+  icon?: StorefrontIcon;
+  /**
+   * Text shown in place of a missing image, as the catalog cards do. Without
+   * it the fallback is the icon.
+   */
+  fallbackLabel?: string;
 };
 
 export function ProductImage({
   src,
   iconClassName = "w-8 h-8",
   icon: Icon = ImageIcon,
+  fallbackLabel,
   onError,
   fetchPriority,
   ...rest
@@ -22,9 +28,19 @@ export function ProductImage({
   const [hasError, setHasError] = useState(false);
 
   if (!src || hasError) {
+    if (fallbackLabel) {
+      return (
+        <div className="absolute inset-0 flex items-center justify-center bg-muted px-2 text-center">
+          <span className="text-sm font-light text-muted-foreground">
+            {fallbackLabel}
+          </span>
+        </div>
+      );
+    }
+
     return (
-      <div className="absolute inset-0 flex items-center justify-center bg-gray-100 text-gray-300">
-        <Icon className={iconClassName} />
+      <div className="absolute inset-0 flex items-center justify-center bg-muted text-muted-foreground/40">
+        <Icon aria-hidden="true" className={iconClassName} />
       </div>
     );
   }

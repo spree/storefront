@@ -1,9 +1,17 @@
-import type { CurrencyCode, LocaleCode } from "@spree/sdk";
+import type { CurrencyCode, LocaleCode, Product } from "@spree/sdk";
+import { getTranslations } from "next-intl/server";
+import { HomeSectionMessage } from "@/components/home/HomeSectionMessage";
 import { LazyProductCarousel } from "@/components/products/LazyProductCarousel";
 import { countryCodeOf, type RouteCountry } from "@/lib/codes";
-import { PRODUCT_CARD_FIELDS } from "@/lib/data/cached";
+import {
+  PRODUCT_CARD_FIELDS,
+  PRODUCT_CARD_SWATCH_EXPAND,
+} from "@/lib/data/cached";
 import { cachedListProducts } from "@/lib/data/products";
 import { getLiveAccessToken } from "@/lib/spree";
+
+/** Two desktop pages of six. */
+const FEATURED_PRODUCTS_LIMIT = 12;
 
 interface FeaturedProductsProps {
   basePath: string;
@@ -18,17 +26,47 @@ export async function FeaturedProducts({
   country,
   currency,
 }: FeaturedProductsProps) {
-  const userToken = await getLiveAccessToken();
-  const productsResponse = await cachedListProducts(
-    { limit: 8, fields: PRODUCT_CARD_FIELDS },
-    { locale, country: countryCodeOf(country) },
-    "dtc",
-    userToken,
-  );
+  const t = await getTranslations({
+    locale: locale as Locale,
+    namespace: "home",
+  });
+
+  let products: Product[];
+  try {
+    const userToken = await getLiveAccessToken();
+    const productsResponse = await cachedListProducts(
+      {
+        limit: FEATURED_PRODUCTS_LIMIT,
+        fields: PRODUCT_CARD_FIELDS,
+        expand: PRODUCT_CARD_SWATCH_EXPAND,
+      },
+      { locale, country: countryCodeOf(country) },
+      "dtc",
+      userToken,
+    );
+    products = productsResponse.data ?? [];
+  } catch (error) {
+    console.error("Home: failed to load featured products", error);
+    return (
+      <HomeSectionMessage
+        title={t("productsLoadFailed")}
+        description={t("productsLoadFailedDescription")}
+      />
+    );
+  }
+
+  if (products.length === 0) {
+    return (
+      <HomeSectionMessage
+        title={t("noProducts")}
+        description={t("noProductsDescription")}
+      />
+    );
+  }
 
   return (
     <LazyProductCarousel
-      products={productsResponse.data ?? []}
+      products={products}
       basePath={basePath}
       currency={currency}
     />

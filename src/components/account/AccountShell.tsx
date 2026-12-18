@@ -1,38 +1,28 @@
 "use client";
 
-import type { LucideIcon } from "lucide-react";
-import {
-  CreditCard,
-  Gift,
-  Home,
-  LogOut,
-  MapPin,
-  ShoppingBag,
-  User,
-} from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { ChevronRight, LogOut } from "@/components/ui/icons";
 import { useAuth } from "@/contexts/AuthContext";
+import { cn } from "@/lib/utils";
 import { extractBasePath } from "@/lib/utils/path";
+import { AccountPageHeader } from "./AccountUi";
 
 function getNavItems(t: ReturnType<typeof useTranslations<"account">>): {
   href: string;
   label: string;
-  icon: LucideIcon;
 }[] {
   return [
-    { href: "/account", label: t("overview"), icon: Home },
-    { href: "/account/orders", label: t("orders"), icon: ShoppingBag },
-    { href: "/account/addresses", label: t("addresses"), icon: MapPin },
-    {
-      href: "/account/credit-cards",
-      label: t("paymentMethods"),
-      icon: CreditCard,
-    },
-    { href: "/account/gift-cards", label: t("giftCards"), icon: Gift },
-    { href: "/account/profile", label: t("profile"), icon: User },
+    { href: "/account", label: t("overview") },
+    { href: "/account/orders", label: t("orders") },
+    { href: "/account/wishlist", label: t("wishlist") },
+    { href: "/account/addresses", label: t("addresses") },
+    { href: "/account/credit-cards", label: t("paymentMethods") },
+    { href: "/account/gift-cards", label: t("giftCards") },
+    { href: "/account/profile", label: t("profile") },
   ];
 }
 
@@ -43,69 +33,72 @@ export function AccountShell({ children }: { children: React.ReactNode }) {
   const basePath = extractBasePath(pathname);
   const { user, logout } = useAuth();
   const navItems = getNavItems(t);
+  const [signingOut, setSigningOut] = useState(false);
 
   const handleLogout = async () => {
-    await logout();
-    router.replace(`${basePath}/account`);
+    setSigningOut(true);
+    try {
+      await logout();
+      router.replace(`${basePath}/account`);
+    } finally {
+      setSigningOut(false);
+    }
   };
 
+  const displayName = user?.first_name
+    ? `${user.first_name} ${user.last_name || ""}`.trim()
+    : t("myAccount");
+
   return (
-    <div className="container mx-auto px-4 sm:px-6 lg:px-8  py-8">
-      <div className="flex flex-col lg:flex-row gap-8">
-        {/* Sidebar Navigation */}
-        <aside className="lg:w-64 flex-shrink-0">
-          <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
-            {/* User Info */}
-            <div className="p-4 border-b border-gray-200">
-              <p className="font-medium text-gray-900">
-                {user?.first_name
-                  ? `${user.first_name} ${user.last_name || ""}`.trim()
-                  : t("myAccount")}
-              </p>
-              <p className="text-sm text-gray-500 truncate">{user?.email}</p>
-            </div>
+    <section className="mx-auto w-full max-w-7xl space-y-8 px-5 py-8 sm:py-12 md:px-8 lg:py-16">
+      <AccountPageHeader
+        label={t("myAccount")}
+        title={displayName}
+        description={user?.email}
+        action={
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={signingOut}
+            onClick={handleLogout}
+          >
+            <LogOut aria-hidden="true" className="h-4 w-4" />
+            {signingOut ? t("signingOut") : t("signOut")}
+          </Button>
+        }
+      />
 
-            {/* Navigation */}
-            <nav className="p-2">
-              <ul className="space-y-1">
-                {navItems.map((item) => {
-                  const href = `${basePath}${item.href}`;
-                  const isActive =
-                    pathname === href ||
-                    (item.href !== "/account" && pathname.startsWith(href));
+      <div className="grid gap-10 lg:grid-cols-4 lg:gap-14">
+        <aside className="h-fit">
+          <nav aria-label={t("myAccount")} className="border-t border-border">
+            {navItems.map((item) => {
+              const href = `${basePath}${item.href}`;
+              const isActive =
+                pathname === href ||
+                (item.href !== "/account" && pathname.startsWith(href));
 
-                  return (
-                    <li key={item.href}>
-                      <Link
-                        href={href}
-                        className={`flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition-colors ${
-                          isActive
-                            ? "bg-gray-50 text-primary"
-                            : "text-gray-700 hover:bg-gray-50"
-                        }`}
-                      >
-                        <item.icon className="w-5 h-5" />
-                        {item.label}
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            </nav>
-
-            {/* Logout */}
-            <div className="p-2 border-t border-gray-200">
-              <Button variant="ghost" onClick={handleLogout}>
-                <LogOut className="w-5 h-5" />
-                {t("signOut")}
-              </Button>
-            </div>
-          </div>
+              return (
+                <Link
+                  key={item.href}
+                  href={href}
+                  aria-current={isActive ? "page" : undefined}
+                  className={cn(
+                    "flex items-center justify-between border-b border-border py-4 text-body font-light transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+                    isActive
+                      ? "text-foreground"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {item.label}
+                  <ChevronRight aria-hidden="true" className="size-4" />
+                </Link>
+              );
+            })}
+          </nav>
         </aside>
 
-        {/* Main Content */}
-        <div className="flex-1 min-w-0">{children}</div>
+        <div className="min-w-0 lg:col-span-3">{children}</div>
       </div>
-    </div>
+    </section>
   );
 }

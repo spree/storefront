@@ -59,3 +59,23 @@ test.describe("cart page", () => {
     ).toBeVisible({ timeout: 30_000 });
   });
 });
+
+test.describe("cart drawer", () => {
+  test("Escape while typing a quantity drops the edit and keeps the drawer open", async ({
+    page,
+  }) => {
+    const name = await openFirstProduct(page, `${BASE_PATH}/products`);
+    const drawer = await addToCart(page, name);
+
+    const quantity = drawer.getByRole("textbox", { name: "Quantity" });
+    await quantity.fill("5");
+    await quantity.press("Escape");
+
+    await expect(drawer).toBeVisible();
+    await expect(quantity).toHaveValue("1");
+
+    // With no edit open, Escape still closes the drawer.
+    await page.keyboard.press("Escape");
+    await expect(drawer).toBeHidden();
+  });
+});

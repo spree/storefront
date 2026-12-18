@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { CollectionHeader } from "@/components/collections/CollectionHeader";
-import { ProductListing } from "@/components/products/ProductListing";
+import {
+  LISTING_SECTION_CLASS_NAME,
+  ListingCount,
+  ProductListing,
+} from "@/components/products/ProductListing";
 import { routeParams } from "@/i18n/route-params";
 import { storeApiOptions } from "@/lib/codes";
 import {
@@ -64,27 +68,32 @@ export default async function CollectionPage({
   const fetchCollectionFilters = getCollectionFilters.bind(null, collection.id);
 
   return (
-    <div className="pb-8">
+    <section className={LISTING_SECTION_CLASS_NAME}>
       <CollectionHeader
         collection={collection}
         basePath={basePath}
         locale={locale as Locale}
+        count={
+          <ListingCount
+            state={listingState}
+            fetchProducts={fetchCollectionProducts}
+            locale={locale as Locale}
+          />
+        }
       />
 
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8 pt-4">
-        <ProductListing
-          state={listingState}
-          basePath={basePath}
-          currency={currency}
-          locale={locale as Locale}
-          listId={`collection-${collection.id}`}
-          listName={`Collection: ${collection.name}`}
-          fetchProducts={fetchCollectionProducts}
-          fetchFilters={fetchCollectionFilters}
-          emptyMessage={t("noProducts")}
-          storeUrl={getStoreUrl()}
-        />
-      </div>
-    </div>
+      <ProductListing
+        state={listingState}
+        basePath={basePath}
+        currency={currency}
+        locale={locale as Locale}
+        listId={`collection-${collection.id}`}
+        listName={`Collection: ${collection.name}`}
+        fetchProducts={fetchCollectionProducts}
+        fetchFilters={fetchCollectionFilters}
+        emptyMessage={t("noProducts")}
+        storeUrl={getStoreUrl()}
+      />
+    </section>
   );
 }

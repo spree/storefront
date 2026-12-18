@@ -1,8 +1,8 @@
 "use client";
 
-import { Lock } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { Lock } from "@/components/ui/icons";
 import { useHiddenPricing } from "@/contexts/HiddenPricingContext";
 import { cn } from "@/lib/utils";
 
@@ -26,10 +26,10 @@ export function HiddenPricePrompt({ className }: { className?: string }) {
         // stretched-link overlay (ProductCard).
         "relative z-10",
         className ??
-          "inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 underline underline-offset-4 hover:text-slate-900",
+          "inline-flex items-center gap-1.5 text-sm font-light text-muted-foreground underline decoration-1 underline-offset-4 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
       )}
     >
-      <Lock className="h-3.5 w-3.5" />
+      <Lock aria-hidden="true" className="h-3 w-3" />
       {t("hiddenPrice.signInForPricing")}
     </Link>
   );

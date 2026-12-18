@@ -1,10 +1,10 @@
 "use client";
 
 import type { CurrencyCode } from "@spree/sdk";
-import { CircleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { CircleAlert, Loader2 } from "@/components/ui/icons";
 
 /**
  * The PayPal buttons a store offers. Each pays through the same PayPal order
@@ -135,7 +135,10 @@ export function PayPalPaymentForm({
   if (!PayPalSDK) {
     return (
       <div className="flex items-center justify-center py-8">
-        <div className="w-5 h-5 border-2 border-gray-300 border-t-gray-600 rounded-full animate-spin" />
+        <Loader2
+          aria-hidden="true"
+          className="h-4 w-4 animate-spin text-muted-foreground motion-reduce:animate-none"
+        />
       </div>
     );
   }
@@ -200,7 +203,7 @@ export function PayPalPaymentForm({
       </PayPalScriptProvider>
 
       {approvedForUI && (
-        <p className="text-sm text-green-600 mt-2 text-center">
+        <p className="mt-3 text-center text-sm font-light text-muted-foreground">
           {t("paypalApproved")}
         </p>
       )}

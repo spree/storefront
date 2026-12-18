@@ -160,3 +160,54 @@ describe("POST /api/webhooks/spree — order events", () => {
     expect(vi.mocked(handleOrderPlaced)).not.toHaveBeenCalled();
   });
 });
+
+describe("POST /api/webhooks/spree — collection events", () => {
+  beforeEach(() => {
+    vi.stubEnv("SPREE_WEBHOOK_SECRET", SECRET);
+  });
+
+  afterEach(() => {
+    vi.clearAllMocks();
+    vi.unstubAllEnvs();
+  });
+
+  const collection = { id: "coll_4kRt8xLq", permalink: "new-arrivals" };
+
+  it.each(["collection.published", "collection.unpublished"])(
+    "expires collection lists and the collection on %s",
+    async (name) => {
+      const response = await POST(signedRequest(name, collection));
+
+      expect(await response.json()).toEqual({ received: true, handled: true });
+      const tags = mockRevalidateTag.mock.calls.map(([tag]) => tag);
+      expect(tags).toEqual([
+        "collections",
+        "collection:coll_4kRt8xLq",
+        "collection:new-arrivals",
+        "collection-products:coll_4kRt8xLq",
+      ]);
+      for (const [, profile] of mockRevalidateTag.mock.calls) {
+        expect(profile).toEqual({ expire: 0 });
+      }
+    },
+  );
+
+  it.each(["product_collection.created", "product_collection.deleted"])(
+    "expires the collection's products and the lists on %s",
+    async (name) => {
+      const response = await POST(
+        signedRequest(name, {
+          id: "pc_1",
+          product_id: "prod_86Rf07xd4z",
+          collection_id: "coll_4kRt8xLq",
+        }),
+      );
+
+      expect(await response.json()).toEqual({ received: true, handled: true });
+      expect(mockRevalidateTag.mock.calls.map(([tag]) => tag)).toEqual([
+        "collections",
+        "collection-products:coll_4kRt8xLq",
+      ]);
+    },
+  );
+});

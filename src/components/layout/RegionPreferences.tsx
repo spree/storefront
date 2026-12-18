@@ -1,61 +1,41 @@
 "use client";
 
 import type { LocaleCode } from "@spree/sdk";
-import Image from "next/image";
 import { useTranslations } from "next-intl";
-import { type FormEvent, useMemo, useState } from "react";
+import { type FormEvent, useId, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
+import { CountryFlag } from "@/components/ui/country-flag";
+import { CountrySelect } from "@/components/ui/country-select";
 import {
   Field,
   FieldError,
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field";
+import { Globe } from "@/components/ui/icons";
 import {
   NativeSelect,
   NativeSelectOption,
 } from "@/components/ui/native-select";
+import {
+  Popover,
+  PopoverContent,
+  PopoverDescription,
+  PopoverTitle,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { type CountryWithMarket, useStore } from "@/contexts/StoreContext";
 import { useCountrySwitch } from "@/hooks/useCountrySwitch";
-import { type RouteCountry, routeCountryOf } from "@/lib/codes";
-import { cn } from "@/lib/utils";
+import { countryCodeOf, routeCountryOf } from "@/lib/codes";
 import { countryName } from "@/lib/utils/format";
 
 interface RegionPreferencesProps {
-  variant: "menu" | "header";
-}
-
-interface CountryFlagProps {
-  country: RouteCountry;
-  className: string;
-  sizes: string;
-}
-
-function CountryFlag({ country, className, sizes }: CountryFlagProps) {
-  return (
-    <span
-      aria-hidden="true"
-      className={cn("relative inline-block overflow-hidden", className)}
-    >
-      <Image
-        src={`/flags/1x1/${country.toLowerCase()}.svg`}
-        alt=""
-        fill
-        sizes={sizes}
-        className="object-cover"
-        unoptimized
-      />
-    </span>
-  );
+  /**
+   * `menu`: a full-width row at the foot of the mobile menu. `footer`: an
+   * underlined text control. `header`: the country name and a globe, for the
+   * announcement bar.
+   */
+  variant: "menu" | "footer" | "header";
 }
 
 function getCountry(
@@ -80,6 +60,8 @@ export function RegionPreferences({ variant }: RegionPreferencesProps) {
   const [draftCountry, setDraftCountry] = useState(country);
   const [draftLocale, setDraftLocale] = useState(locale);
   const [switchError, setSwitchError] = useState(false);
+  const titleId = useId();
+  const descriptionId = useId();
   const { isCartLoading, isCountryNavigating, handleCountrySelect } =
     useCountrySwitch({
       currentCountry: country,
@@ -115,10 +97,12 @@ export function RegionPreferences({ variant }: RegionPreferencesProps) {
 
     const supportedLocales = getSupportedLocales(entry);
     setDraftCountry(routeCountryOf(entry.iso));
-    setDraftLocale((currentLocale) =>
-      supportedLocales.includes(currentLocale)
-        ? currentLocale
-        : entry.default_locale || supportedLocales[0],
+    // A new country starts in its market's own language; the shopper can
+    // still pick another the market supports.
+    setDraftLocale(
+      supportedLocales.includes(entry.default_locale)
+        ? entry.default_locale
+        : supportedLocales[0],
     );
     setSwitchError(false);
   }
@@ -141,71 +125,82 @@ export function RegionPreferences({ variant }: RegionPreferencesProps) {
     }
   }
 
-  const isHeaderVariant = variant === "header";
+  const trigger = (
+    <span className="flex cursor-pointer items-center gap-2 text-sm leading-none font-light text-foreground">
+      <CountryFlag country={country} />
+      <span>{countryName(countryCodeOf(country), locale)}</span>
+      <span aria-hidden="true" className="h-3 w-px bg-border" />
+      <span>{locale.toUpperCase()}</span>
+      <span aria-hidden="true" className="h-3 w-px bg-border" />
+      <span>{currency}</span>
+    </span>
+  );
 
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogTrigger asChild>
-        {isHeaderVariant ? (
-          <Button variant="ghost" size="icon-lg" aria-label={t("title")}>
-            <CountryFlag
-              country={country}
-              className="size-4.5 rounded-full shadow-sm ring-1 ring-black/10"
-              sizes="16px"
-            />
-          </Button>
+    <Popover open={open} onOpenChange={handleOpenChange}>
+      <PopoverTrigger asChild>
+        {variant === "header" ? (
+          <button
+            type="button"
+            aria-label={t("title")}
+            className="relative inline-flex h-9 cursor-pointer items-center gap-2 text-sm font-light text-foreground transition-colors outline-none hover:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+          >
+            <span>{countryName(countryCodeOf(country), locale)}</span>
+            <Globe aria-hidden="true" className="size-5" />
+          </button>
         ) : (
           <button
             type="button"
             aria-label={t("title")}
-            className={cn(
-              "relative flex w-fit items-center gap-2 pb-1 text-left font-semibold uppercase tracking-wide outline-none transition-colors after:absolute after:bottom-0 after:left-0 after:h-px after:w-full after:origin-right after:scale-x-0 after:bg-current after:transition-transform after:duration-500 after:ease-in-out hover:after:origin-left hover:after:scale-x-100 focus-visible:after:origin-left focus-visible:after:scale-x-100 motion-reduce:after:transition-none",
-              "text-sm text-foreground hover:text-foreground focus-visible:text-foreground",
-            )}
+            className={
+              variant === "menu"
+                ? "flex w-full items-center justify-center border-t border-border px-6 py-5 text-center transition-opacity outline-none hover:opacity-70 focus-visible:ring-2 focus-visible:ring-ring/50"
+                : "relative inline-flex items-center pb-0.5 text-left outline-none after:absolute after:bottom-0 after:left-0 after:h-px after:w-full after:origin-right after:scale-x-0 after:bg-current after:content-[''] after:transition-transform after:duration-500 after:ease-in-out hover:after:origin-left hover:after:scale-x-100 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:after:origin-left focus-visible:after:scale-x-100 motion-reduce:after:transition-none"
+            }
           >
-            <CountryFlag
-              country={country}
-              className={cn(
-                "size-3.5 shrink-0 rounded-full shadow-sm ring-1",
-                "ring-black/10",
-              )}
-              sizes="16px"
-            />
-            <span aria-hidden="true" className={cn("h-4 w-px", "bg-border")} />
-            <span>{locale.toUpperCase()}</span>
-            <span aria-hidden="true" className={cn("h-4 w-px", "bg-border")} />
-            <span>{currency}</span>
+            {trigger}
           </button>
         )}
-      </DialogTrigger>
+      </PopoverTrigger>
 
-      <DialogContent className="sm:max-w-md">
+      {/* A dropdown under its trigger: the header's sits below it, aligned
+          right; the footer's and the mobile menu's open upwards. Radix gives
+          it role="dialog", named by its title. */}
+      <PopoverContent
+        align={
+          variant === "header" ? "end" : variant === "menu" ? "center" : "start"
+        }
+        side={variant === "header" ? "bottom" : "top"}
+        sideOffset={8}
+        collisionPadding={16}
+        aria-labelledby={titleId}
+        aria-describedby={descriptionId}
+        className="w-[22rem] max-w-[calc(100vw-2rem)] gap-0 rounded-md p-6 shadow-lg"
+      >
         <form onSubmit={handleSubmit}>
-          <DialogHeader>
-            <DialogTitle>{t("title")}</DialogTitle>
-            <DialogDescription>{t("description")}</DialogDescription>
-          </DialogHeader>
+          <div className="flex flex-col gap-1">
+            <PopoverTitle id={titleId} className="text-base">
+              {t("title")}
+            </PopoverTitle>
+            <PopoverDescription id={descriptionId}>
+              {t("description")}
+            </PopoverDescription>
+          </div>
 
-          <FieldGroup className="mt-6">
+          <FieldGroup className="mt-6 gap-5">
             <Field>
               <FieldLabel htmlFor="region-preferences-country">
                 {t("region")}
               </FieldLabel>
-              <NativeSelect
+              <CountrySelect
                 id="region-preferences-country"
-                className="w-full"
                 value={draftCountry}
-                onChange={(event) => handleCountryChange(event.target.value)}
-              >
-                {countries.map((entry) => (
-                  <NativeSelectOption
-                    key={entry.iso}
-                    value={entry.iso.toLowerCase()}
-                  >
-                    {countryName(entry.iso, locale)} ({entry.currency})
-                  </NativeSelectOption>
-                ))}
-              </NativeSelect>
+                onValueChange={handleCountryChange}
+                options={countries.map((entry) => ({
+                  code: entry.iso,
+                  label: `${countryName(entry.iso, locale)} (${entry.currency})`,
+                }))}
+              />
             </Field>
 
             <Field>
@@ -239,7 +234,7 @@ export function RegionPreferences({ variant }: RegionPreferencesProps) {
             ) : null}
           </FieldGroup>
 
-          <DialogFooter className="mt-6 sm:justify-stretch">
+          <div className="mt-6">
             <Button
               type="submit"
               className="w-full"
@@ -251,9 +246,9 @@ export function RegionPreferences({ variant }: RegionPreferencesProps) {
                 ? t("updatingPreferences")
                 : t("updatePreferences")}
             </Button>
-          </DialogFooter>
+          </div>
         </form>
-      </DialogContent>
-    </Dialog>
+      </PopoverContent>
+    </Popover>
   );
 }

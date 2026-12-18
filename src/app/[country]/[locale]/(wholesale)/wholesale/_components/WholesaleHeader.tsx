@@ -1,12 +1,25 @@
 "use client";
 
-import { ArrowLeft, LogOut, ShoppingCart } from "lucide-react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import {
+  headerCountBadgeClass,
+  headerDesktopActionClass,
+  headerMobileActionClass,
+} from "@/components/layout/link-styles";
+import {
+  ArrowLeft,
+  LayoutGrid,
+  ListPlus,
+  LogOut,
+  ShoppingBag,
+  User,
+} from "@/components/ui/icons";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCart } from "@/contexts/CartContext";
+import { useStore } from "@/contexts/StoreContext";
+import { cn } from "@/lib/utils";
 import { wholesaleSignInHref } from "@/lib/wholesale";
 
 interface WholesaleHeaderProps {
@@ -24,11 +37,12 @@ interface WholesaleHeaderProps {
 }
 
 /**
- * Portal chrome for the wholesale surface. Distinct slate trade dress with a
- * "Wholesale" badge and a link back to the DTC store. For a signed-in buyer it
- * also shows the wholesale cart, their name, and sign-out; for a guest browsing
- * a prices-hidden catalog it shows a sign-in link instead. The cart count comes
- * from the wholesale-bound <CartProvider> the layout wraps this in.
+ * Portal chrome for the wholesale surface, built like the storefront header:
+ * light sentence-case text links from `xl`, icon actions below it, and the store name as
+ * the brand with a "Wholesale" label. For a signed-in buyer it shows the
+ * wholesale cart, their name, and sign-out; for a guest browsing a
+ * prices-hidden catalog it shows a sign-in link instead. The cart count comes
+ * from the wholesale-bound <CartProvider> the gate wraps this in.
  */
 export function WholesaleHeader({
   basePath,
@@ -37,99 +51,158 @@ export function WholesaleHeader({
   signInHref,
 }: WholesaleHeaderProps) {
   const t = useTranslations("wholesale");
+  const th = useTranslations("header");
   const { itemCount } = useCart();
   const { logout } = useAuth();
+  const { storeName } = useStore();
+  const pathname = usePathname();
 
   const wholesaleBase = `${basePath}/wholesale`;
+  const quickOrderHref = `${wholesaleBase}/quick-order`;
+  const cartHref = `${wholesaleBase}/cart`;
+  const guestSignInHref = signInHref ?? wholesaleSignInHref(basePath);
+
+  const catalogActive =
+    pathname === wholesaleBase ||
+    pathname.startsWith(`${wholesaleBase}/products`);
+  const quickOrderActive = pathname.startsWith(quickOrderHref);
 
   return (
-    <header className="border-b border-slate-700 bg-slate-900 text-slate-100">
-      <div className="container mx-auto flex flex-wrap items-center gap-4 px-4 py-3 sm:px-6 lg:px-8">
-        <Link
-          href={wholesaleBase}
-          className="flex items-center gap-2 font-semibold"
-        >
-          {t("portalName")}
-          <Badge variant="secondary" className="uppercase tracking-wide">
-            {t("badge")}
-          </Badge>
-        </Link>
-
-        <nav className="hidden items-center gap-4 text-sm md:flex">
-          <Link href={wholesaleBase} className="hover:text-white">
-            {t("nav.catalog")}
-          </Link>
-          {/* Quick Order is an ordering surface — hidden from guests, who are
-              walled off it and have no wholesale cart. */}
-          {authenticated && (
+    <header className="sticky top-0 z-30 bg-background">
+      <div className="border-b border-border bg-background">
+        <div className="relative flex h-16 w-full items-center gap-6 px-4 xl:grid xl:h-18 xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] xl:gap-8">
+          <nav className="flex h-full min-w-0 items-center gap-6 xl:gap-8">
             <Link
-              href={`${wholesaleBase}/quick-order`}
-              className="hover:text-white"
+              href={wholesaleBase}
+              data-underline-active={catalogActive}
+              aria-current={catalogActive ? "page" : undefined}
+              className={headerDesktopActionClass}
             >
-              {t("nav.quickOrder")}
+              {t("nav.catalog")}
             </Link>
-          )}
-        </nav>
+            <Link
+              href={wholesaleBase}
+              aria-label={t("nav.catalog")}
+              aria-current={catalogActive ? "page" : undefined}
+              className={headerMobileActionClass}
+            >
+              <LayoutGrid aria-hidden="true" className="size-6" />
+            </Link>
+            {/* Quick Order is an ordering surface — hidden from guests, who are
+                walled off it and have no wholesale cart. */}
+            {authenticated && (
+              <>
+                <Link
+                  href={quickOrderHref}
+                  data-underline-active={quickOrderActive}
+                  aria-current={quickOrderActive ? "page" : undefined}
+                  className={headerDesktopActionClass}
+                >
+                  {t("nav.quickOrder")}
+                </Link>
+                <Link
+                  href={quickOrderHref}
+                  aria-label={t("nav.quickOrder")}
+                  aria-current={quickOrderActive ? "page" : undefined}
+                  className={headerMobileActionClass}
+                >
+                  <ListPlus aria-hidden="true" className="size-6" />
+                </Link>
+              </>
+            )}
+          </nav>
 
-        <div className="ml-auto flex items-center gap-2">
-          {authenticated && customerName && (
-            <span className="hidden text-sm text-slate-300 sm:inline">
-              {customerName}
-            </span>
-          )}
-
-          <Button
-            asChild
-            variant="ghost"
-            size="sm"
-            className="text-slate-200 hover:bg-slate-800 hover:text-white"
+          <Link
+            href={wholesaleBase}
+            className="absolute left-1/2 flex max-w-[40%] -translate-x-1/2 flex-col items-center gap-1 text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 xl:static xl:max-w-none xl:translate-x-0 xl:justify-self-center"
           >
-            <Link href={basePath}>
-              <ArrowLeft className="h-4 w-4" />
-              <span className="hidden sm:inline">{t("nav.backToStore")}</span>
-            </Link>
-          </Button>
+            <span className="max-w-full truncate text-xl leading-none font-normal uppercase tracking-tight text-foreground">
+              {storeName || t("portalName")}
+            </span>
+            <span className="text-sm leading-none font-light text-muted-foreground">
+              {t("badge")}
+            </span>
+          </Link>
 
-          {authenticated ? (
-            <>
-              <Button
-                asChild
-                variant="ghost"
-                size="sm"
-                className="relative text-slate-200 hover:bg-slate-800 hover:text-white"
-              >
-                <Link href={`${wholesaleBase}/cart`} aria-label={t("nav.cart")}>
-                  <ShoppingCart className="h-5 w-5" />
+          <div className="ml-auto flex min-w-0 items-center justify-end gap-6 xl:ml-0 xl:gap-0 xl:justify-self-end">
+            {authenticated && customerName && (
+              <span className="hidden max-w-48 truncate text-body font-light text-muted-foreground xl:inline">
+                {customerName}
+              </span>
+            )}
+
+            <Link
+              href={basePath}
+              className={cn(headerDesktopActionClass, "ml-5")}
+            >
+              {t("nav.backToStore")}
+            </Link>
+            <Link
+              href={basePath}
+              aria-label={t("nav.backToStore")}
+              className={headerMobileActionClass}
+            >
+              <ArrowLeft aria-hidden="true" className="size-6" />
+            </Link>
+
+            {authenticated ? (
+              <>
+                <Link
+                  href={cartHref}
+                  aria-label={t("nav.cart")}
+                  className={cn(headerDesktopActionClass, "ml-5")}
+                >
+                  {itemCount > 0
+                    ? th("cartWithCount", { count: itemCount })
+                    : th("cart")}
+                </Link>
+                <Link
+                  href={cartHref}
+                  aria-label={t("nav.cart")}
+                  className={headerMobileActionClass}
+                >
+                  <ShoppingBag aria-hidden="true" className="size-6" />
                   {itemCount > 0 && (
-                    <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1 text-xs font-semibold text-slate-900">
+                    <span aria-hidden="true" className={headerCountBadgeClass}>
                       {itemCount}
                     </span>
                   )}
                 </Link>
-              </Button>
 
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => logout()}
-                className="text-slate-200 hover:bg-slate-800 hover:text-white"
-              >
-                <LogOut className="h-4 w-4" />
-                <span className="hidden sm:inline">{t("nav.signOut")}</span>
-              </Button>
-            </>
-          ) : (
-            <Button
-              asChild
-              variant="secondary"
-              size="sm"
-              className="bg-white text-slate-900 hover:bg-slate-100"
-            >
-              <Link href={signInHref ?? wholesaleSignInHref(basePath)}>
-                {t("nav.signIn")}
-              </Link>
-            </Button>
-          )}
+                <button
+                  type="button"
+                  onClick={() => logout()}
+                  className={cn(headerDesktopActionClass, "ml-5")}
+                >
+                  {t("nav.signOut")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => logout()}
+                  aria-label={t("nav.signOut")}
+                  className={headerMobileActionClass}
+                >
+                  <LogOut aria-hidden="true" className="size-6" />
+                </button>
+              </>
+            ) : (
+              <>
+                <Link
+                  href={guestSignInHref}
+                  className={cn(headerDesktopActionClass, "ml-5")}
+                >
+                  {t("nav.signIn")}
+                </Link>
+                <Link
+                  href={guestSignInHref}
+                  aria-label={t("nav.signIn")}
+                  className={headerMobileActionClass}
+                >
+                  <User aria-hidden="true" className="size-6" />
+                </Link>
+              </>
+            )}
+          </div>
         </div>
       </div>
     </header>

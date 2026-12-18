@@ -1,38 +1,30 @@
 "use client";
 
-import { CircleAlert, CircleCheck, Eye, EyeOff } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { accountInlineLinkClassName } from "@/components/account/AccountUi";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Field, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+  AuthMessage,
+  AuthShell,
+  AuthStatus,
+  AuthSubmitButton,
+} from "@/components/account/AuthShell";
+import { PasswordField } from "@/components/account/PasswordField";
+import { Button } from "@/components/ui/button";
 import { resetPassword } from "@/lib/data/customer";
 import { extractBasePath } from "@/lib/utils/path";
 
 export default function ResetPasswordPage() {
   const t = useTranslations("resetPassword");
-  const ta = useTranslations("account");
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const basePath = extractBasePath(pathname);
   const token = searchParams.get("token");
 
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
   const [passwordConfirmation, setPasswordConfirmation] = useState("");
-  const [showPasswordConfirmation, setShowPasswordConfirmation] =
-    useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
@@ -40,23 +32,16 @@ export default function ResetPasswordPage() {
   // No token = invalid link
   if (!token) {
     return (
-      <div className="max-w-md mx-auto px-4 sm:px-6 lg:px-8 py-16">
-        <Card>
-          <CardHeader className="text-center">
-            <CardTitle>{t("invalidLink")}</CardTitle>
-            <CardDescription>{t("invalidLinkDescription")}</CardDescription>
-          </CardHeader>
-
-          <CardFooter className="justify-center">
-            <Link
-              href={`${basePath}/account/forgot-password`}
-              className="text-sm text-primary hover:text-primary/70 font-medium"
-            >
-              {t("requestNewLink")}
-            </Link>
-          </CardFooter>
-        </Card>
-      </div>
+      <AuthShell title={t("invalidLink")}>
+        <AuthStatus tone="error" description={t("invalidLinkDescription")}>
+          <Link
+            href={`${basePath}/account/forgot-password`}
+            className={accountInlineLinkClassName}
+          >
+            {t("requestNewLink")}
+          </Link>
+        </AuthStatus>
+      </AuthShell>
     );
   }
 
@@ -92,139 +77,60 @@ export default function ResetPasswordPage() {
 
   if (success) {
     return (
-      <div className="max-w-md mx-auto px-4 sm:px-6 lg:px-8 py-16">
-        <Card>
-          <CardHeader className="text-center">
-            <div className="mx-auto w-12 h-12 bg-green-100 rounded-full flex items-center justify-center mb-2">
-              <CircleCheck className="w-6 h-6 text-green-600" />
-            </div>
-            <CardTitle>{t("success")}</CardTitle>
-            <CardDescription>{t("successDescription")}</CardDescription>
-          </CardHeader>
-
-          <CardContent>
-            <Button size="lg" className="w-full" asChild>
-              <Link href={`${basePath}/account`}>{t("signIn")}</Link>
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
+      <AuthShell title={t("success")}>
+        <AuthStatus tone="success" description={t("successDescription")}>
+          <Button className="w-full" asChild>
+            <Link href={`${basePath}/account`}>{t("signIn")}</Link>
+          </Button>
+        </AuthStatus>
+      </AuthShell>
     );
   }
 
   return (
-    <div className="max-w-md mx-auto px-4 sm:px-6 lg:px-8 py-16">
-      <Card>
-        <CardHeader className="text-center">
-          <CardTitle>{t("title")}</CardTitle>
-          <CardDescription>{t("description")}</CardDescription>
-        </CardHeader>
+    <AuthShell
+      title={t("title")}
+      description={t("description")}
+      supportingContent={
+        <Link
+          href={`${basePath}/account`}
+          className={accountInlineLinkClassName}
+        >
+          {t("backToSignIn")}
+        </Link>
+      }
+    >
+      <form onSubmit={handleSubmit} className="space-y-5">
+        {error && <AuthMessage tone="error">{error}</AuthMessage>}
 
-        <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            {error && (
-              <Alert variant="destructive">
-                <CircleAlert />
-                <AlertDescription>{error}</AlertDescription>
-              </Alert>
-            )}
+        <PasswordField
+          id="password"
+          autoComplete="new-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          required
+          minLength={6}
+          disabled={submitting}
+          placeholder="••••••••"
+          label={t("newPassword")}
+        />
 
-            <Field>
-              <FieldLabel htmlFor="password">{t("newPassword")}</FieldLabel>
-              <div className="relative">
-                <Input
-                  type={showPassword ? "text" : "password"}
-                  id="password"
-                  autoComplete="new-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                  minLength={6}
-                  placeholder="••••••••"
-                  className="pr-10"
-                />
-                <div className="absolute right-1 top-1/2 -translate-y-1/2">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    onClick={() => setShowPassword(!showPassword)}
-                    aria-label={
-                      showPassword ? ta("hidePassword") : ta("showPassword")
-                    }
-                  >
-                    {showPassword ? (
-                      <EyeOff className="w-5 h-5" />
-                    ) : (
-                      <Eye className="w-5 h-5" />
-                    )}
-                  </Button>
-                </div>
-              </div>
-            </Field>
+        <PasswordField
+          id="passwordConfirmation"
+          autoComplete="new-password"
+          value={passwordConfirmation}
+          onChange={(e) => setPasswordConfirmation(e.target.value)}
+          required
+          minLength={6}
+          disabled={submitting}
+          placeholder="••••••••"
+          label={t("confirmPassword")}
+        />
 
-            <Field>
-              <FieldLabel htmlFor="passwordConfirmation">
-                {t("confirmPassword")}
-              </FieldLabel>
-              <div className="relative">
-                <Input
-                  type={showPasswordConfirmation ? "text" : "password"}
-                  id="passwordConfirmation"
-                  autoComplete="new-password"
-                  value={passwordConfirmation}
-                  onChange={(e) => setPasswordConfirmation(e.target.value)}
-                  required
-                  minLength={6}
-                  placeholder="••••••••"
-                  className="pr-10"
-                />
-                <div className="absolute right-1 top-1/2 -translate-y-1/2">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    onClick={() =>
-                      setShowPasswordConfirmation(!showPasswordConfirmation)
-                    }
-                    aria-label={
-                      showPasswordConfirmation
-                        ? ta("hidePassword")
-                        : ta("showPassword")
-                    }
-                  >
-                    {showPasswordConfirmation ? (
-                      <EyeOff className="w-5 h-5" />
-                    ) : (
-                      <Eye className="w-5 h-5" />
-                    )}
-                  </Button>
-                </div>
-              </div>
-            </Field>
-
-            <div className="w-full">
-              <Button
-                type="submit"
-                disabled={submitting}
-                size="lg"
-                className="w-full"
-              >
-                {submitting ? t("resetting") : t("resetPassword")}
-              </Button>
-            </div>
-          </form>
-        </CardContent>
-
-        <CardFooter className="justify-center">
-          <Link
-            href={`${basePath}/account`}
-            className="text-sm text-primary hover:text-primary/70 font-medium"
-          >
-            {t("backToSignIn")}
-          </Link>
-        </CardFooter>
-      </Card>
-    </div>
+        <AuthSubmitButton disabled={submitting}>
+          {submitting ? t("resetting") : t("resetPassword")}
+        </AuthSubmitButton>
+      </form>
+    </AuthShell>
   );
 }

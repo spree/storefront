@@ -1,15 +1,19 @@
 /**
- * Skeleton matching the horizontal FilterBar's desktop layout (filter
- * chips on the left, sort on the right). Rendered by FilterBar's own
- * loading state and by the PLP Suspense fallback.
+ * Skeleton matching the filter toolbar: filter buttons on the left and
+ * the sort menu on the right. Rendered by the PLP Suspense fallback.
  */
 export function FilterBarSkeleton() {
   return (
-    <div className="flex items-center gap-3 mb-4 pb-4 border-b border-gray-200">
-      <div className="h-9 w-20 bg-gray-200 rounded-lg animate-pulse" />
-      <div className="h-9 w-16 bg-gray-200 rounded-lg animate-pulse" />
-      <div className="h-9 w-24 bg-gray-200 rounded-lg animate-pulse" />
-      <div className="ml-auto h-9 w-16 bg-gray-200 rounded-lg animate-pulse" />
+    <div
+      aria-hidden="true"
+      className="-mx-5 flex items-center justify-between gap-4 px-5 py-4 md:-mx-8 md:px-8"
+    >
+      <div className="flex gap-2">
+        <div className="h-10 w-28 animate-pulse bg-muted motion-reduce:animate-none md:h-10 md:w-24" />
+        <div className="hidden h-10 w-20 animate-pulse bg-muted motion-reduce:animate-none md:block" />
+        <div className="hidden h-10 w-24 animate-pulse bg-muted motion-reduce:animate-none md:block" />
+      </div>
+      <div className="h-10 w-40 animate-pulse bg-muted motion-reduce:animate-none" />
     </div>
   );
 }

@@ -10,7 +10,6 @@ import type { ActiveFilters } from "@/types/filters";
 interface ListingFilterBarProps {
   filtersData: ProductFiltersResponse | null;
   activeFilters: ActiveFilters;
-  totalCount: number;
 }
 
 /**
@@ -21,7 +20,6 @@ interface ListingFilterBarProps {
 export function ListingFilterBar({
   filtersData,
   activeFilters,
-  totalCount,
 }: ListingFilterBarProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -48,12 +46,13 @@ export function ListingFilterBar({
   );
 
   return (
-    <div aria-busy={isPending}>
+    // `contents`: a box of its own would be only as tall as the bar, and a
+    // sticky bar can't leave its parent, so it would scroll away.
+    <div aria-busy={isPending} className="contents">
       <FilterBar
         filtersData={filtersData}
         filtersLoading={false}
         activeFilters={activeFilters}
-        totalCount={totalCount}
         onFilterChange={handleFilterChange}
       />
     </div>

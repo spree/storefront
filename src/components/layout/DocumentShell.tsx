@@ -2,7 +2,7 @@ import { GoogleTagManager } from "@next/third-parties/google";
 import type { LocaleCode } from "@spree/sdk";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
-import { Geist } from "next/font/google";
+import { Inter_Tight } from "next/font/google";
 import Script from "next/script";
 import { Suspense } from "react";
 import { localeDirection } from "@/i18n/locales";
@@ -56,8 +56,8 @@ export function vercelAnalyticsEnabled(): boolean {
   return process.env.VERCEL === "1";
 }
 
-const geist = Geist({
-  variable: "--font-geist",
+const interTight = Inter_Tight({
+  variable: "--font-inter-tight",
   subsets: ["latin"],
   display: "swap",
 });
@@ -70,7 +70,12 @@ interface DocumentShellProps {
 /** Shared document markup for each root layout. */
 export function DocumentShell({ children, locale }: DocumentShellProps) {
   return (
-    <html lang={locale} dir={localeDirection(locale)} suppressHydrationWarning>
+    <html
+      lang={locale}
+      dir={localeDirection(locale)}
+      className={interTight.variable}
+      suppressHydrationWarning
+    >
       {/* biome-ignore lint/style/noHeadElement: this shell is used only by Next.js root layouts */}
       <head>
         {spreeApiOrigin && (
@@ -82,9 +87,7 @@ export function DocumentShell({ children, locale }: DocumentShellProps) {
       </head>
       {gtmId && <GoogleTagManager gtmId={gtmId} />}
       <KlaviyoScript />
-      <body
-        className={`${geist.variable} antialiased min-h-screen flex flex-col`}
-      >
+      <body className="antialiased min-h-screen flex flex-col">
         <Suspense fallback={null}>{children}</Suspense>
         {vercelAnalyticsEnabled() && (
           <>

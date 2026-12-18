@@ -6,9 +6,13 @@ import {
   useElements,
   useStripe,
 } from "@stripe/react-stripe-js";
-import { CircleAlert } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import {
+  STRIPE_APPEARANCE,
+  STRIPE_FONTS,
+} from "@/components/checkout/stripe-appearance";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { CircleAlert } from "@/components/ui/icons";
 import { getStripe } from "@/lib/utils/stripe";
 
 export interface StripePaymentFormHandle {
@@ -76,6 +80,9 @@ function StripePaymentFormInner({
       <PaymentElement
         options={{
           layout: "tabs",
+          // No Link: its "save my information" sign-up box crowds the
+          // checkout. Express checkout still offers Link as a wallet.
+          wallets: { link: "never" },
         }}
       />
       {error && (
@@ -98,23 +105,8 @@ export function StripePaymentForm({
       stripe={getStripe(publishableKey)}
       options={{
         clientSecret,
-        appearance: {
-          theme: "stripe",
-          variables: {
-            fontFamily: 'Geist, "Geist Fallback", system-ui, sans-serif',
-            fontSizeBase: "14px",
-            colorPrimary: "#171717",
-            borderRadius: "6px",
-            focusBoxShadow: "0 0 0 1px #171717",
-          },
-          rules: {
-            ".Input": {
-              paddingTop: "13px",
-              paddingBottom: "13px",
-              boxShadow: "",
-            },
-          },
-        },
+        appearance: STRIPE_APPEARANCE,
+        fonts: STRIPE_FONTS,
       }}
     >
       <StripePaymentFormInner onReady={onReady} />

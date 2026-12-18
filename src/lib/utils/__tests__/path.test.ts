@@ -21,6 +21,10 @@ describe("resolveLocalPath", () => {
   it.each([
     "https://example.com/us/en/wholesale",
     "//example.com/us/en/wholesale",
+    // Dot segments the parser folds into a leading "//".
+    "/.//example.com/us/en/wholesale",
+    "/..//example.com/us/en/wholesale",
+    "/%2e%2e//example.com/us/en/wholesale",
     "/\\example.com/us/en/wholesale",
     "/us/en/wholesale%2f%2fexample.com",
     "us/en/wholesale",

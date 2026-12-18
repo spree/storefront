@@ -1,15 +1,13 @@
 import { type Address, formatMoney } from "@spree/sdk";
-import { Clock, Download, FileText } from "lucide-react";
 import { getTranslations } from "next-intl/server";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+  AccountMessage,
+  AccountPill,
+  AccountSectionHeader,
+  AccountSurface,
+} from "@/components/account/AccountUi";
+import { Button } from "@/components/ui/button";
+import { Clock, Download, FileText } from "@/components/ui/icons";
 import { getCountries } from "@/lib/data/countries";
 import { getOrderPaperwork } from "@/lib/data/invoices";
 import { withFallback } from "@/lib/data/utils";
@@ -85,56 +83,50 @@ export async function OrderPaperwork({
   ];
 
   return (
-    <Card className="mb-4 gap-4 shadow-none">
-      <CardHeader>
-        <CardTitle className="text-base font-semibold">
-          {/* CardTitle is a div: the heading keeps the section in the outline. */}
-          <h3>
-            {orderNumber
-              ? t("documentsFor", { number: orderNumber })
-              : t("documents")}
-          </h3>
-        </CardTitle>
-        <CardDescription>{t("documentsDescription")}</CardDescription>
-      </CardHeader>
+    <AccountSurface>
+      <AccountSectionHeader
+        title={
+          orderNumber
+            ? t("documentsFor", { number: orderNumber })
+            : t("documents")
+        }
+        description={t("documentsDescription")}
+      />
 
-      <CardContent className="flex flex-col gap-4">
+      <div className="mt-6 flex flex-col gap-4">
         {files.length === 0 ? (
-          <p className="rounded-lg border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
+          <p className="border border-dashed border-border px-4 py-6 text-center text-body font-light text-muted-foreground">
             {t("noDocuments")}
           </p>
         ) : (
-          <ul className="divide-y rounded-lg border">
+          <ul className="divide-y divide-border border border-border">
             {files.map((file) => (
-              <li key={file.id} className="flex items-center gap-3 px-3 py-2.5">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted">
-                  <FileText
-                    className="size-4 text-muted-foreground"
-                    aria-hidden
-                  />
+              <li key={file.id} className="flex items-center gap-4 px-4 py-3">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center border border-border text-muted-foreground">
+                  <FileText className="h-4 w-4" aria-hidden />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">{file.name}</p>
+                  <p className="truncate text-body font-light text-foreground">
+                    {file.name}
+                  </p>
                   {file.detail && (
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-body font-light text-muted-foreground">
                       {file.detail}
                     </p>
                   )}
                 </div>
                 {file.href ? (
-                  <Button asChild variant="outline" size="sm">
+                  <Button asChild variant="secondary" size="sm">
                     <a
                       href={file.href}
                       aria-label={t("downloadFile", { name: file.name })}
                     >
-                      <Download aria-hidden />
+                      <Download aria-hidden className="h-3.5 w-3.5" />
                       <span className="hidden sm:inline">{t("download")}</span>
                     </a>
                   </Button>
                 ) : (
-                  <span className="text-xs text-muted-foreground">
-                    {t("fileNotReady")}
-                  </span>
+                  <AccountPill>{t("fileNotReady")}</AccountPill>
                 )}
               </li>
             ))}
@@ -142,11 +134,15 @@ export async function OrderPaperwork({
         )}
 
         {openRequest && (
-          <Alert role="status">
-            <Clock aria-hidden />
-            <AlertTitle>{t("invoiceRequestedTitle")}</AlertTitle>
-            <AlertDescription>{t("invoiceRequested")}</AlertDescription>
-          </Alert>
+          <AccountMessage role="status">
+            <Clock aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />
+            <div>
+              <p className="font-normal text-foreground">
+                {t("invoiceRequestedTitle")}
+              </p>
+              <p className="mt-2">{t("invoiceRequested")}</p>
+            </div>
+          </AccountMessage>
         )}
 
         <div className="flex flex-wrap gap-2 empty:hidden">
@@ -160,7 +156,7 @@ export async function OrderPaperwork({
           )}
           {forCompany && <DocumentUploadForm orderId={orderId} />}
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </AccountSurface>
   );
 }

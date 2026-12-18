@@ -1,13 +1,17 @@
 "use client";
 
 import type { Media } from "@spree/sdk";
-import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useRef } from "react";
-
-const SWIPE_THRESHOLD_PX = 50;
-const SWIPE_MAX_VERTICAL_PX = 75;
+import { useEffect, useLayoutEffect, useRef } from "react";
+import {
+  GalleryProgress,
+  getGalleryImageUrl,
+  useSnapScroller,
+} from "@/components/products/MediaGallery";
+import { CloseIcon } from "@/components/ui/close-icon";
+import { ChevronLeft, ChevronRight } from "@/components/ui/icons";
+import { cn } from "@/lib/utils";
 
 interface MediaLightboxProps {
   images: Media[];
@@ -17,15 +21,21 @@ interface MediaLightboxProps {
   onNavigate: (nextIndex: number) => void;
 }
 
+// The icon sets the layout size; a transparent pseudo-element gives the
+// control a 44px pointer target without padding. Merge placement classes in
+// with cn(): `absolute` must replace this `relative`, which a plain string
+// would leave winning.
+const ICON_BUTTON_CLASS =
+  "relative inline-flex h-fit w-fit shrink-0 cursor-pointer items-center justify-center rounded-none border-0 bg-transparent p-0 text-foreground transition-colors before:absolute before:top-1/2 before:left-1/2 before:h-full before:min-h-11 before:w-full before:min-w-11 before:-translate-x-1/2 before:-translate-y-1/2 before:content-[''] hover:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 [&>svg]:pointer-events-none [&>svg]:block [&>svg]:shrink-0";
+
 /**
- * Fullscreen image lightbox. Lazy-loaded from MediaGallery so its
- * keyboard handlers, navigation UI, and next/image full-size render
- * don't ship in the initial product page bundle.
+ * Fullscreen image preview. Lazy-loaded from MediaGallery so its keyboard
+ * handlers, navigation UI, and full-size images don't ship in the initial
+ * product page bundle.
  *
  * Exposed as a real modal dialog (role="dialog", aria-modal="true") with
- * focus moved to the close button on open and restored on close so
- * screen-reader and keyboard users can't get stuck in the page behind
- * the overlay.
+ * focus moved to the close button on open and restored on close, and the
+ * page behind it locked from scrolling.
  */
 export function MediaLightbox({
   images,
@@ -36,67 +46,35 @@ export function MediaLightbox({
 }: MediaLightboxProps): React.ReactElement | null {
   const t = useTranslations("products");
   const current = images[activeIndex];
-  const src =
-    current?.xlarge_url || current?.large_url || current?.original_url || null;
+  const src = getGalleryImageUrl(current);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
-  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
-  // Tracks whether a pointerdown happened on the backdrop itself (vs.
-  // bubbled up from a child). Without this, the synthetic click fired
-  // by the opening tap on the parent <button> in MediaGallery lands on
-  // the freshly-mounted backdrop and immediately closes the lightbox
-  // on mobile.
-  const pressedOnBackdropRef = useRef(false);
+  const previewLabel = t("openImageZoom");
+  const imageCount = images.length;
+  const hasPrevious = activeIndex > 0;
+  const hasNext = activeIndex < imageCount - 1;
 
-  const goPrev = useCallback(() => {
-    onNavigate(activeIndex === 0 ? images.length - 1 : activeIndex - 1);
-  }, [activeIndex, images.length, onNavigate]);
-
-  const goNext = useCallback(() => {
-    onNavigate(activeIndex === images.length - 1 ? 0 : activeIndex + 1);
-  }, [activeIndex, images.length, onNavigate]);
-
-  const handleTouchStart = useCallback((e: React.TouchEvent) => {
-    const touch = e.touches[0];
-    if (!touch) return;
-    touchStartRef.current = { x: touch.clientX, y: touch.clientY };
-  }, []);
-
-  const handleTouchEnd = useCallback(
-    (e: React.TouchEvent) => {
-      const start = touchStartRef.current;
-      touchStartRef.current = null;
-      if (!start || images.length <= 1) return;
-      const touch = e.changedTouches[0];
-      if (!touch) return;
-      const dx = touch.clientX - start.x;
-      const dy = touch.clientY - start.y;
-      if (
-        Math.abs(dx) < SWIPE_THRESHOLD_PX ||
-        Math.abs(dy) > SWIPE_MAX_VERTICAL_PX
-      ) {
-        return;
-      }
-      // Swallow the synthetic backdrop click that follows touchend so a
-      // swipe navigates without also dismissing the lightbox.
-      pressedOnBackdropRef.current = false;
-      if (dx < 0) {
-        goNext();
-      } else {
-        goPrev();
-      }
-    },
-    [goNext, goPrev, images.length],
-  );
+  const { handleScroll, scrollerRef } = useSnapScroller<HTMLElement>({
+    imageCount,
+    imagesKey: images.map((image) => image.id).join("\u0000"),
+    onSelect: onNavigate,
+    selectedIndex: activeIndex,
+  });
 
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
-      if (e.key === "ArrowLeft") goPrev();
-      if (e.key === "ArrowRight") goNext();
+      if (e.key === "ArrowLeft" && hasPrevious) {
+        e.preventDefault();
+        onNavigate(activeIndex - 1);
+      }
+      if (e.key === "ArrowRight" && hasNext) {
+        e.preventDefault();
+        onNavigate(activeIndex + 1);
+      }
     };
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
-  }, [onClose, goPrev, goNext]);
+  }, [onClose, onNavigate, activeIndex, hasPrevious, hasNext]);
 
   // Focus management: capture the previously focused element when the
   // lightbox mounts, move focus into the dialog, then restore it on
@@ -109,81 +87,141 @@ export function MediaLightbox({
     };
   }, []);
 
+  useLayoutEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, []);
+
   if (!src) return null;
 
   return (
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={t("openImageZoom")}
-      className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center touch-pan-y"
-      onPointerDown={(e) => {
-        pressedOnBackdropRef.current = e.target === e.currentTarget;
-      }}
-      onClick={(e) => {
-        if (e.target === e.currentTarget && pressedOnBackdropRef.current) {
-          onClose();
-        }
-        pressedOnBackdropRef.current = false;
-      }}
-      onTouchStart={handleTouchStart}
-      onTouchEnd={handleTouchEnd}
+      aria-label={previewLabel}
+      className="fixed inset-0 z-50 h-dvh w-screen overflow-hidden bg-background text-foreground"
     >
       <button
         ref={closeButtonRef}
         type="button"
-        className="absolute top-4 right-4 z-10 text-white p-3 hover:bg-white/10 rounded-lg transition-colors"
-        onClick={(e) => {
-          e.stopPropagation();
-          onClose();
-        }}
+        className={cn(
+          ICON_BUTTON_CLASS,
+          "absolute top-[max(1rem,env(safe-area-inset-top))] right-4 z-30 sm:right-6",
+        )}
+        onClick={onClose}
         aria-label={t("lightboxClose")}
       >
-        <X className="w-8 h-8" />
+        <CloseIcon className="size-4" />
       </button>
 
-      {images.length > 1 && (
-        <>
-          <button
-            type="button"
-            className="absolute left-4 top-1/2 -translate-y-1/2 z-10 text-white p-3 hover:bg-white/10 rounded-lg transition-colors"
-            onClick={(e) => {
-              e.stopPropagation();
-              goPrev();
-            }}
-            aria-label={t("lightboxPrev")}
-          >
-            <ChevronLeft className="w-8 h-8" />
-          </button>
-          <button
-            type="button"
-            className="absolute right-4 top-1/2 -translate-y-1/2 z-10 text-white p-3 hover:bg-white/10 rounded-lg transition-colors"
-            onClick={(e) => {
-              e.stopPropagation();
-              goNext();
-            }}
-            aria-label={t("lightboxNext")}
-          >
-            <ChevronRight className="w-8 h-8" />
-          </button>
-        </>
-      )}
+      {/* Mobile: swipe between full-height images. */}
+      <div className="relative h-full w-full lg:hidden">
+        <section
+          aria-label={previewLabel}
+          aria-roledescription="carousel"
+          className="flex h-full w-full touch-pan-x snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          onScroll={handleScroll}
+          ref={scrollerRef}
+        >
+          {images.map((image, index) => {
+            const imageSrc = getGalleryImageUrl(image);
+            return (
+              // biome-ignore lint/a11y/useSemanticElements: an ARIA carousel slide is a group, not a form fieldset
+              <div
+                aria-current={index === activeIndex ? "true" : undefined}
+                aria-label={`${image.alt || productName} ${index + 1} / ${imageCount}`}
+                aria-roledescription="slide"
+                className="flex h-full w-full shrink-0 snap-center snap-always items-center justify-center px-4 pt-[max(4.5rem,calc(env(safe-area-inset-top)+3.5rem))] pb-[max(3.5rem,calc(env(safe-area-inset-bottom)+2.5rem))] sm:px-8"
+                key={image.id}
+                role="group"
+              >
+                {imageSrc ? (
+                  <div className="relative h-full w-full">
+                    <Image
+                      src={imageSrc}
+                      alt={image.alt || productName}
+                      fill
+                      className="object-contain select-none"
+                      draggable={false}
+                      loading={index === activeIndex ? "eager" : "lazy"}
+                      sizes="100vw"
+                    />
+                  </div>
+                ) : null}
+              </div>
+            );
+          })}
+        </section>
 
-      <div className="relative max-w-4xl max-h-[90vh] w-full h-full m-4">
-        <Image
-          src={src}
-          alt={current?.alt || productName}
-          fill
-          className="object-contain pointer-events-none"
-          sizes="100vw"
+        <GalleryProgress
+          ariaLabel={`${previewLabel}: ${activeIndex + 1} / ${imageCount}`}
+          className="absolute right-4 bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-4 sm:right-8 sm:left-8"
+          imageCount={imageCount}
+          selectedIndex={activeIndex}
         />
       </div>
 
-      {images.length > 1 && (
-        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 text-white bg-black/50 px-3 py-1 rounded-lg text-sm">
-          {activeIndex + 1} / {images.length}
-        </div>
-      )}
+      {/* Desktop: one image with arrows beside it. */}
+      <div className="hidden h-full w-full items-center justify-center px-24 py-14 lg:flex">
+        <figure className="flex max-h-full min-h-0 max-w-full flex-col items-center gap-3">
+          {/* A fixed box the image fills, so every image shows at the same
+              size whatever its own pixel dimensions. */}
+          <div className="relative h-[calc(100dvh-7rem)] w-[min(68vw,48rem)]">
+            {hasPrevious ? (
+              <button
+                type="button"
+                className={cn(
+                  ICON_BUTTON_CLASS,
+                  "absolute top-1/2 right-full z-10 mr-8 -translate-y-1/2",
+                )}
+                onClick={() => onNavigate(activeIndex - 1)}
+                aria-label={t("lightboxPrev")}
+              >
+                <ChevronLeft aria-hidden="true" className="size-6" />
+              </button>
+            ) : null}
+
+            <Image
+              key={current?.id}
+              src={src}
+              alt={current?.alt || productName}
+              fill
+              className="object-contain select-none"
+              draggable={false}
+              sizes="(min-width: 1024px) 48rem, 100vw"
+            />
+
+            {hasNext ? (
+              <button
+                type="button"
+                className={cn(
+                  ICON_BUTTON_CLASS,
+                  "absolute top-1/2 left-full z-10 ml-8 -translate-y-1/2",
+                )}
+                onClick={() => onNavigate(activeIndex + 1)}
+                aria-label={t("lightboxNext")}
+              >
+                <ChevronRight aria-hidden="true" className="size-6" />
+              </button>
+            ) : null}
+          </div>
+
+          <div
+            aria-hidden={imageCount > 1 ? undefined : "true"}
+            className="h-0.5 w-72 shrink-0"
+          >
+            <GalleryProgress
+              ariaLabel={`${previewLabel}: ${activeIndex + 1} / ${imageCount}`}
+              className="w-full"
+              imageCount={imageCount}
+              selectedIndex={activeIndex}
+            />
+          </div>
+        </figure>
+      </div>
     </div>
   );
 }

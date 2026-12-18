@@ -94,7 +94,7 @@ export function GiftCardRecipientFields({
   const sendOn = sendOnBounds(new Date());
 
   return (
-    <div className="space-y-4 rounded-lg border border-gray-200 p-4">
+    <div className="space-y-4 border border-border p-4">
       <div className="flex items-center gap-3">
         <Checkbox
           id="gift-card-send-to-someone-else"
@@ -110,7 +110,7 @@ export function GiftCardRecipientFields({
 
       {draft.sendToSomeoneElse ? (
         <div className="space-y-4">
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label htmlFor="gift-card-recipient-email">
               {t("recipientEmail")}
             </Label>
@@ -123,7 +123,7 @@ export function GiftCardRecipientFields({
               onChange={(event) => update({ email: event.target.value })}
             />
           </div>
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label htmlFor="gift-card-recipient-name">
               {t("recipientName")}
             </Label>
@@ -134,7 +134,7 @@ export function GiftCardRecipientFields({
               onChange={(event) => update({ name: event.target.value })}
             />
           </div>
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label htmlFor="gift-card-message">{t("message")}</Label>
             <Textarea
               id="gift-card-message"
@@ -143,7 +143,7 @@ export function GiftCardRecipientFields({
               onChange={(event) => update({ message: event.target.value })}
             />
           </div>
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label htmlFor="gift-card-send-on">{t("sendOn")}</Label>
             <Input
               id="gift-card-send-on"
@@ -153,11 +153,15 @@ export function GiftCardRecipientFields({
               value={draft.sendOn}
               onChange={(event) => update({ sendOn: event.target.value })}
             />
-            <p className="text-xs text-gray-500">{t("sendOnHelp")}</p>
+            <p className="text-xs leading-6 text-muted-foreground">
+              {t("sendOnHelp")}
+            </p>
           </div>
         </div>
       ) : (
-        <p className="text-sm text-gray-500">{t("sentToYou")}</p>
+        <p className="text-xs leading-6 text-muted-foreground">
+          {t("sentToYou")}
+        </p>
       )}
     </div>
   );

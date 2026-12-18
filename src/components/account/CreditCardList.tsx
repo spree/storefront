@@ -3,7 +3,6 @@
 import type { CreditCard as SpreeCreditCard } from "@spree/sdk";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { PaymentIcon } from "react-svg-credit-card-payment-icons";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -16,8 +15,10 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { CreditCard, Trash2 } from "@/components/ui/icons";
 import { deleteCreditCard } from "@/lib/data/credit-cards";
-import { getCardIconType, getCardLabel } from "@/lib/utils/credit-card";
+import { getCardLabel } from "@/lib/utils/credit-card";
+import { AccountPill, AccountSurface } from "./AccountUi";
 
 function CreditCardItem({
   card,
@@ -39,67 +40,69 @@ function CreditCardItem({
   };
 
   return (
-    <div className="bg-white rounded-xl border border-gray-200 p-6">
-      <div className="flex justify-between items-start">
-        <div className="flex items-center gap-4">
-          <PaymentIcon
-            type={getCardIconType(card.brand)}
-            format="flatRounded"
-            width={48}
-          />
-          <div>
-            <p className="text-sm font-medium text-gray-900">
-              {t("cardEndingIn", {
-                label: getCardLabel(card.brand),
-                digits: card.last4,
-              })}
-            </p>
-            <p className="text-xs text-gray-500">
+    <AccountSurface>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex items-start gap-4">
+          <div className="mt-1 shrink-0 text-muted-foreground">
+            <CreditCard aria-hidden="true" className="h-5 w-5" />
+          </div>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-body font-light text-foreground">
+                {t("cardEndingIn", {
+                  label: getCardLabel(card.brand),
+                  digits: card.last4,
+                })}
+              </h2>
+              {card.default && <AccountPill>{t("default")}</AccountPill>}
+            </div>
+            <p className="mt-2 text-body font-light text-muted-foreground">
               {t("cardExpires", {
                 month: String(card.month).padStart(2, "0"),
                 year: String(card.year),
               })}
             </p>
             {card.name && (
-              <p className="text-sm text-gray-500 mt-1">{card.name}</p>
+              <p className="mt-1 text-body font-light text-muted-foreground">
+                {card.name}
+              </p>
             )}
           </div>
         </div>
-        <div className="flex items-center gap-3">
-          {card.default && (
-            <span className="text-[11px] font-medium text-gray-500 bg-gray-100 px-1.5 py-0.5 rounded">
-              {t("default")}
-            </span>
-          )}
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button variant="destructive" size="sm" disabled={deleting}>
-                {deleting ? t("removing") : t("remove")}
-              </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>
-                  {t("removePaymentMethodTitle")}
-                </AlertDialogTitle>
-                <AlertDialogDescription>
-                  {t("confirmRemoveDescription", {
-                    label: getCardLabel(card.brand),
-                    digits: card.last4,
-                  })}
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
-                <AlertDialogAction variant="destructive" onClick={handleDelete}>
-                  {t("remove")}
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
-        </div>
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
+            <Button
+              type="button"
+              variant="destructive"
+              size="sm"
+              disabled={deleting}
+            >
+              <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
+              {deleting ? t("removing") : t("remove")}
+            </Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>
+                {t("removePaymentMethodTitle")}
+              </AlertDialogTitle>
+              <AlertDialogDescription>
+                {t("confirmRemoveDescription", {
+                  label: getCardLabel(card.brand),
+                  digits: card.last4,
+                })}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
+              <AlertDialogAction variant="destructive" onClick={handleDelete}>
+                {t("remove")}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
-    </div>
+    </AccountSurface>
   );
 }
 

@@ -1,6 +1,10 @@
 import type { CurrencyCode, Product } from "@spree/sdk";
 import { ProductCard } from "./ProductCard";
 
+/** The listing grid: two columns on phones, three from md, four from xl. */
+export const PRODUCT_GRID_CLASS_NAME =
+  "grid items-stretch grid-cols-2 gap-x-3 gap-y-10 md:grid-cols-3 md:gap-x-5 md:gap-y-14 xl:grid-cols-4";
+
 interface ProductGridProps {
   products: Product[];
   basePath?: string;
@@ -25,14 +29,16 @@ export function ProductGrid({
 }: ProductGridProps) {
   if (products.length === 0 && emptyMessage) {
     return (
-      <div className="text-center py-12">
-        <p className="text-gray-500">{emptyMessage}</p>
+      <div className="bg-muted p-8 md:p-12">
+        <p className="max-w-2xl text-body text-muted-foreground">
+          {emptyMessage}
+        </p>
       </div>
     );
   }
 
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-3 gap-6">
+    <div className={PRODUCT_GRID_CLASS_NAME}>
       {products.map((product, index) => (
         <ProductCard
           key={product.id}
@@ -44,6 +50,7 @@ export function ProductGrid({
           listName={listName}
           fetchPriority={index < priorityCount ? "high" : undefined}
           currency={currency}
+          variant="listing"
         />
       ))}
     </div>

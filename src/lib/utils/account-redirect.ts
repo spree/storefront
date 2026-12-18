@@ -4,21 +4,14 @@ function isAllowedLocalizedDestination(
   pathname: string,
   basePath: string,
 ): boolean {
-  const accountPath = `${basePath}/account`;
-  const checkoutPath = `${basePath}/checkout`;
-
-  return (
-    pathname === accountPath ||
-    pathname.startsWith(`${accountPath}/`) ||
-    pathname === checkoutPath ||
-    pathname.startsWith(`${checkoutPath}/`)
-  );
+  return pathname === basePath || pathname.startsWith(`${basePath}/`);
 }
 
 /**
  * Resolve a login return target without allowing cross-origin or cross-market
- * navigation: a safe local path, narrowed to the destinations that send users
- * through the account sign-in page. Account and checkout are the only two today.
+ * navigation: a safe local path inside the current market's base path, such
+ * as an account page, checkout, or the product page a guest tried to save to
+ * their wishlist.
  */
 export function resolveAccountRedirect(
   redirect: string | null | undefined,
@@ -44,7 +37,7 @@ export function buildAccountLoginHref(
 }
 
 /**
- * Move a validated localized account/checkout target to a new market prefix.
+ * Move a validated localized return target to a new market prefix.
  * The page suffix, query string, and hash belong to the target and must stay
  * intact when the storefront country or locale changes.
  */

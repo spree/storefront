@@ -13,6 +13,9 @@ const PENDING = Symbol("pending");
 interface CheckoutContextValue {
   summaryContent: ReactNode | typeof PENDING;
   setSummaryContent: (content: ReactNode) => void;
+  /** The order total shown on the mobile summary toggle, once known. */
+  summaryTotal: string | null;
+  setSummaryTotal: (total: string | null) => void;
 }
 
 const CheckoutContext = createContext<CheckoutContextValue | undefined>(
@@ -23,10 +26,16 @@ export function CheckoutProvider({ children }: { children: ReactNode }) {
   const [summaryContent, setSummaryContent] = useState<
     ReactNode | typeof PENDING
   >(PENDING);
+  const [summaryTotal, setSummaryTotal] = useState<string | null>(null);
 
   const value = useMemo<CheckoutContextValue>(
-    () => ({ summaryContent, setSummaryContent }),
-    [summaryContent],
+    () => ({
+      summaryContent,
+      setSummaryContent,
+      summaryTotal,
+      setSummaryTotal,
+    }),
+    [summaryContent, summaryTotal],
   );
 
   return (

@@ -16,7 +16,13 @@ vi.mock("next-intl", () => ({
       wholesale: "Wholesale",
       sellers: "Sellers",
       collections: "Collections",
+      categories: "Categories",
+      back: "Back",
     })[key] ?? key,
+}));
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/us/en",
 }));
 
 vi.mock("@/components/layout/RegionPreferences", () => ({
@@ -32,7 +38,7 @@ describe("MobileMenu", () => {
     vi.clearAllMocks();
   });
 
-  it("places My Account below Wholesale and centers Region and language", async () => {
+  it("places My Account below Wholesale and Region and language at the foot", async () => {
     const user = userEvent.setup();
 
     render(
@@ -46,13 +52,15 @@ describe("MobileMenu", () => {
     const regionPreferences = within(menu).getByRole("button", {
       name: "Region and language",
     });
-    const footer = regionPreferences.closest('[data-slot="sheet-footer"]');
 
     expect(
       wholesale.compareDocumentPosition(myAccount) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
-    expect(footer).toHaveClass("items-center");
+    expect(
+      myAccount.compareDocumentPosition(regionPreferences) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it("keeps the wholesale entry hidden when the addon is disabled", async () => {
@@ -136,7 +144,7 @@ describe("MobileMenu", () => {
       within(menu).getByRole("link", { name: "New Arrivals" }),
     ).toHaveAttribute("href", "/us/en/collections/new-arrivals");
     expect(
-      within(menu).getByRole("link", { name: "viewAllCategory" }),
+      within(menu).getByRole("link", { name: "allInCategory" }),
     ).toHaveAttribute("href", "/us/en/collections");
   });
 
@@ -157,5 +165,47 @@ describe("MobileMenu", () => {
         name: "Collections",
       }),
     ).toHaveAttribute("href", "/us/en/collections");
+  });
+});
+
+describe("MobileMenu category panels", () => {
+  it("opens a category's panel with a link to all of it and its children", async () => {
+    const user = userEvent.setup();
+
+    render(
+      <MobileMenu
+        rootCategories={[
+          {
+            id: "cat_1",
+            name: "Women",
+            permalink: "women",
+            image_url: null,
+            children: [
+              {
+                id: "cat_2",
+                name: "Dresses",
+                permalink: "women/dresses",
+                image_url: null,
+                children: [],
+              },
+            ],
+          },
+        ]}
+        basePath="/us/en"
+        wholesaleEnabled={false}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Open menu" }));
+    const menu = screen.getByRole("dialog", { name: "Menu" });
+    await user.click(within(menu).getByRole("button", { name: "Women" }));
+
+    const panel = within(menu).getByRole("navigation", { name: "Women" });
+    expect(
+      within(panel).getByRole("link", { name: "allInCategory" }),
+    ).toHaveAttribute("href", "/us/en/c/women");
+    expect(
+      within(panel).getByRole("link", { name: "Dresses" }),
+    ).toHaveAttribute("href", "/us/en/c/women/dresses");
+    expect(within(menu).getByRole("button", { name: "Back" })).toBeVisible();
   });
 });

@@ -1,7 +1,6 @@
 "use client";
 
 import type { Cart } from "@spree/sdk";
-import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
   type Ref,
@@ -10,6 +9,11 @@ import {
   useRef,
   useState,
 } from "react";
+import {
+  CheckoutSectionHeader,
+  checkoutFieldClassName,
+} from "@/components/checkout/CheckoutSection";
+import { Loader2 } from "@/components/ui/icons";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
@@ -114,56 +118,62 @@ export function PurchaseOrderSection({
   const describedBy = invalid ? `${ERROR_ID} ${HINT_ID}` : HINT_ID;
 
   return (
-    <div>
-      <div className="flex items-center justify-between mb-3">
-        <h2 className="text-lg font-bold text-gray-900">
-          {t("purchaseOrder")}
-        </h2>
-        {saving && (
-          <span className="flex items-center gap-1.5 text-xs text-gray-400">
-            <Loader2 className="h-3 w-3 animate-spin" />
-            {tc("saving")}
-          </span>
-        )}
-      </div>
+    <section className="space-y-5">
+      <CheckoutSectionHeader
+        title={t("purchaseOrder")}
+        action={
+          saving && (
+            <span className="flex items-center gap-1.5 text-sm font-light text-muted-foreground">
+              <Loader2
+                aria-hidden="true"
+                className="h-3 w-3 animate-spin motion-reduce:animate-none"
+              />
+              {tc("saving")}
+            </span>
+          )
+        }
+      />
 
       {invalid && (
         <div
           id={ERROR_ID}
-          className="rounded-sm border border-red-300 bg-red-50 px-4 py-3 mb-3"
+          className="border border-destructive bg-muted px-4 py-3"
         >
           {errors.map((error, index) => (
-            <p key={index} className="text-sm text-red-700">
+            <p key={index} className="text-body font-light text-destructive">
               {error}
             </p>
           ))}
         </div>
       )}
 
-      <Label htmlFor={FIELD_ID} className="mb-1.5 text-gray-700">
-        {required ? t("poNumberRequiredLabel") : t("poNumberOptionalLabel")}
-      </Label>
-      <Input
-        id={FIELD_ID}
-        name="po_number"
-        autoComplete="off"
-        spellCheck={false}
-        required={required}
-        disabled={processing}
-        aria-invalid={invalid || undefined}
-        aria-describedby={describedBy}
-        value={poNumber}
-        onChange={(e) => setPoNumber(e.target.value)}
-        onBlur={save}
-        placeholder={t("poNumberPlaceholder")}
-      />
-      <p id={HINT_ID} className="text-xs text-gray-500 mt-1.5">
-        {required
-          ? cart.company_name
-            ? t("poNumberRequiredByCompany", { company: cart.company_name })
-            : t("poNumberRequiredHint")
-          : t("poNumberOptionalHint")}
-      </p>
-    </div>
+      <div className="space-y-2">
+        <Label htmlFor={FIELD_ID}>
+          {required ? t("poNumberRequiredLabel") : t("poNumberOptionalLabel")}
+        </Label>
+        <Input
+          id={FIELD_ID}
+          name="po_number"
+          autoComplete="off"
+          spellCheck={false}
+          required={required}
+          disabled={processing}
+          aria-invalid={invalid || undefined}
+          aria-describedby={describedBy}
+          value={poNumber}
+          onChange={(e) => setPoNumber(e.target.value)}
+          onBlur={save}
+          placeholder={t("poNumberPlaceholder")}
+          className={checkoutFieldClassName}
+        />
+        <p id={HINT_ID} className="text-sm font-light text-muted-foreground">
+          {required
+            ? cart.company_name
+              ? t("poNumberRequiredByCompany", { company: cart.company_name })
+              : t("poNumberRequiredHint")
+            : t("poNumberOptionalHint")}
+        </p>
+      </div>
+    </section>
   );
 }

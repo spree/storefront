@@ -1,16 +1,11 @@
 "use client";
 
-import { ArrowLeft, Clock, LogOut, Mail } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { accountEyebrowClassName } from "@/components/account/AccountUi";
+import { AuthShell } from "@/components/account/AuthShell";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { ArrowLeft, Clock, LogOut, Mail } from "@/components/ui/icons";
 import { useAuth } from "@/contexts/AuthContext";
 
 interface WholesaleApplicationPendingProps {
@@ -33,49 +28,55 @@ export function WholesaleApplicationPending({
   const { logout } = useAuth();
 
   return (
-    <div className="mx-auto max-w-xl px-4 py-16 sm:px-6 lg:px-8">
-      <Card>
-        <CardHeader className="text-center">
-          <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-slate-100">
-            <Clock className="h-6 w-6 text-slate-700" />
+    <AuthShell
+      label={t("badge")}
+      title={t("pending.title")}
+      description={t("pending.description")}
+    >
+      <div className="space-y-8">
+        <dl className="divide-y divide-border border-y border-border text-body font-light">
+          <div className="flex justify-between gap-4 py-3">
+            <dt className={accountEyebrowClassName}>
+              {t("pending.nameLabel")}
+            </dt>
+            <dd className="min-w-0 break-words text-right text-foreground">
+              {customerName}
+            </dd>
           </div>
-          <CardTitle>{t("pending.title")}</CardTitle>
-          <CardDescription>{t("pending.description")}</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          <dl className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm">
-            <div className="flex justify-between gap-4">
-              <dt className="text-slate-500">{t("pending.nameLabel")}</dt>
-              <dd className="font-medium text-slate-900">{customerName}</dd>
-            </div>
-            <div className="flex justify-between gap-4">
-              <dt className="text-slate-500">{t("pending.emailLabel")}</dt>
-              <dd className="font-medium text-slate-900">{email}</dd>
-            </div>
-          </dl>
+          <div className="flex justify-between gap-4 py-3">
+            <dt className={accountEyebrowClassName}>
+              {t("pending.emailLabel")}
+            </dt>
+            <dd className="min-w-0 break-words text-right text-foreground">
+              {email}
+            </dd>
+          </div>
+        </dl>
 
-          <div className="space-y-2 text-sm text-slate-600">
-            <p>{t("pending.whatNext")}</p>
-            <p className="flex items-center gap-2">
-              <Mail className="h-4 w-4 text-slate-400" />
-              {t("pending.support")}
-            </p>
-          </div>
+        <div className="space-y-3 text-body font-light text-muted-foreground">
+          <p className="flex gap-3">
+            <Clock aria-hidden="true" className="mt-1 h-4 w-4 shrink-0" />
+            {t("pending.whatNext")}
+          </p>
+          <p className="flex gap-3">
+            <Mail aria-hidden="true" className="mt-1 h-4 w-4 shrink-0" />
+            {t("pending.support")}
+          </p>
+        </div>
 
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <Button asChild variant="outline" className="flex-1">
-              <Link href={basePath}>
-                <ArrowLeft className="h-4 w-4" />
-                {t("nav.backToStore")}
-              </Link>
-            </Button>
-            <Button variant="ghost" className="flex-1" onClick={() => logout()}>
-              <LogOut className="h-4 w-4" />
-              {t("nav.signOut")}
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <Button asChild variant="outline" className="flex-1">
+            <Link href={basePath}>
+              <ArrowLeft aria-hidden="true" />
+              {t("nav.backToStore")}
+            </Link>
+          </Button>
+          <Button variant="ghost" className="flex-1" onClick={() => logout()}>
+            <LogOut aria-hidden="true" />
+            {t("nav.signOut")}
+          </Button>
+        </div>
+      </div>
+    </AuthShell>
   );
 }

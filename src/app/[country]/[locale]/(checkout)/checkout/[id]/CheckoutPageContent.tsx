@@ -8,7 +8,6 @@ import type {
   Country,
   CountryCode,
 } from "@spree/sdk";
-import { CircleAlert, Loader2 } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -43,7 +42,8 @@ import {
   type PurchaseOrderSectionHandle,
 } from "@/components/checkout/PurchaseOrderSection";
 import { PolicyConsent } from "@/components/policy/PolicyConsent";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { CircleAlert, Loader2 } from "@/components/ui/icons";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCart } from "@/contexts/CartContext";
 import { useCheckout } from "@/contexts/CheckoutContext";
@@ -80,6 +80,7 @@ import {
   completeCheckoutOrder,
   completeCheckoutPaymentSession,
 } from "@/lib/data/payment";
+import { cn } from "@/lib/utils";
 import {
   CUSTOM_FIELD_REQUIRED,
   isPaymentRequirement,
@@ -150,7 +151,7 @@ function CheckoutPageContentInner({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const basePath = extractBasePath(pathname);
-  const { setSummaryContent } = useCheckout();
+  const { setSummaryContent, setSummaryTotal } = useCheckout();
   const { cart: contextCart } = useCart();
   const t = useTranslations("checkout");
   const tc = useTranslations("common");
@@ -313,12 +314,15 @@ function CheckoutPageContentInner({
           onRemoveGiftCard={handleRemoveGiftCard}
         />,
       );
+      setSummaryTotal(cart.display_total);
     } else {
       setSummaryContent(null);
+      setSummaryTotal(null);
     }
   }, [
     cart,
     setSummaryContent,
+    setSummaryTotal,
     handleApplyCode,
     handleRemoveDiscount,
     handleRemoveGiftCard,
@@ -1024,13 +1028,16 @@ function CheckoutPageContentInner({
   // we already know isAuthenticated from the server.
   if (loading || (!initialData && authLoading)) {
     return (
-      <div className="animate-pulse space-y-6">
-        <div className="h-8 bg-gray-200 rounded w-1/3" />
-        <div className="h-4 bg-gray-200 rounded w-1/4" />
-        <div className="space-y-4 mt-8">
-          <div className="h-12 bg-gray-200 rounded" />
-          <div className="h-12 bg-gray-200 rounded" />
-          <div className="h-12 bg-gray-200 rounded" />
+      <div className="animate-pulse space-y-9 motion-reduce:animate-none">
+        <div className="space-y-5">
+          <div className="h-6 w-1/3 bg-muted" />
+          <div className="h-12 bg-muted" />
+        </div>
+        <div className="space-y-4">
+          <div className="h-6 w-1/4 bg-muted" />
+          <div className="h-12 bg-muted" />
+          <div className="h-12 bg-muted" />
+          <div className="h-12 bg-muted" />
         </div>
       </div>
     );
@@ -1039,18 +1046,17 @@ function CheckoutPageContentInner({
   // Error state (no cart loaded)
   if (error && !cart) {
     return (
-      <div className="text-center py-12">
-        <h1 className="text-2xl font-bold text-gray-900 mb-4">
+      <section className="flex flex-col items-center justify-center py-12 text-center">
+        <h1 className="mt-4 text-3xl leading-tight font-light tracking-tight break-words text-foreground md:text-4xl">
           {t("checkoutError")}
         </h1>
-        <p className="text-gray-600 mb-6">{error}</p>
-        <Link
-          href={`${basePath}/cart`}
-          className="inline-flex items-center px-4 py-2 bg-primary text-white rounded-xl hover:bg-primary-700"
-        >
-          {t("returnToCart")}
-        </Link>
-      </div>
+        <p className="mx-auto mt-4 max-w-md text-body font-light text-muted-foreground">
+          {error}
+        </p>
+        <Button className="mt-7 min-w-52 px-8" asChild>
+          <Link href={`${basePath}/cart`}>{t("returnToCart")}</Link>
+        </Button>
+      </section>
     );
   }
 
@@ -1059,42 +1065,45 @@ function CheckoutPageContentInner({
   // Empty cart
   if (!cart.items || cart.items.length === 0) {
     return (
-      <div className="text-center py-12">
-        <h1 className="text-2xl font-bold text-gray-900 mb-4">
+      <section className="flex flex-col items-center justify-center py-12 text-center">
+        <h1 className="mt-4 text-3xl leading-tight font-light tracking-tight break-words text-foreground md:text-4xl">
           {t("emptyCart")}
         </h1>
-        <p className="text-gray-600 mb-6">{t("emptyCartDescription")}</p>
-        <Link
-          href={`${basePath}/products`}
-          className="inline-flex items-center px-4 py-2 bg-primary text-white rounded-xl hover:bg-primary-700"
-        >
-          {tc("continueShopping")}
-        </Link>
-      </div>
+        <p className="mx-auto mt-4 max-w-md text-body font-light text-muted-foreground">
+          {t("emptyCartDescription")}
+        </p>
+        <Button className="mt-7 min-w-56 px-8" asChild>
+          <Link href={`${basePath}/products`}>{tc("continueShopping")}</Link>
+        </Button>
+      </section>
     );
   }
 
   return (
-    <div>
+    <div className="space-y-9">
       {/* Error banner */}
       {error && (
-        <Alert
+        <div
           ref={errorBannerRef}
-          variant="destructive"
-          className="mb-6 scroll-mt-6"
+          role="alert"
+          className="scroll-mt-6 border border-destructive bg-muted px-4 py-3"
         >
-          <CircleAlert />
-          <AlertDescription>{error}</AlertDescription>
-        </Alert>
+          <p className="flex items-center gap-2 text-body font-light text-destructive">
+            <CircleAlert aria-hidden="true" className="h-4 w-4 shrink-0" />
+            {error}
+          </p>
+        </div>
       )}
 
       {/* Express checkout for guests */}
       {!isAuthenticated && parseFloat(cart.total ?? "0") > 0 && (
-        <div className={expressAvailable ? "mb-4" : ""}>
+        // Stays mounted while no express method is available, so it can detect
+        // one; `contents` keeps the empty wrapper out of the section spacing.
+        <div className={expressAvailable ? "space-y-3" : "contents"}>
           {expressAvailable && (
-            <h2 className="text-lg font-bold text-gray-900 mb-3">
-              Express checkout
-            </h2>
+            <p className="text-center text-sm font-light text-muted-foreground">
+              {t("expressCheckout")}
+            </p>
           )}
           <ExpressCheckoutButton
             cart={cart}
@@ -1114,16 +1123,14 @@ function CheckoutPageContentInner({
           processing. A step the shopper must complete in the payment form
           keeps the rest locked but undimmed, and only that form takes input. */}
       <div
-        className={
-          processing
-            ? shopperAction
-              ? "relative pointer-events-none select-none"
-              : "relative opacity-50 pointer-events-none select-none"
-            : "relative"
-        }
+        className={cn(
+          "relative space-y-9",
+          processing && "pointer-events-none select-none",
+          processing && !shopperAction && "opacity-50",
+        )}
       >
         {/* Contact + Delivery */}
-        <div id="checkout-section-address">
+        <div id="checkout-section-address" className="scroll-mt-8">
           <AddressSection
             ref={addressRef}
             cart={cart}
@@ -1150,7 +1157,7 @@ function CheckoutPageContentInner({
         {/* Purchase order — company buyers only, and mandatory for a company
             that requires one. */}
         {(cart.company_id || cart.po_number_required) && (
-          <div id="checkout-section-po" className="mt-6">
+          <div id="checkout-section-po" className="scroll-mt-8">
             <PurchaseOrderSection
               ref={purchaseOrderRef}
               cart={cart}
@@ -1162,7 +1169,7 @@ function CheckoutPageContentInner({
         )}
 
         {/* Shipping method */}
-        <div id="checkout-section-shipping" className="mt-6">
+        <div id="checkout-section-shipping" className="scroll-mt-8">
           <DeliveryMethodSection
             fulfillments={fulfillments}
             currency={cart.currency}
@@ -1174,7 +1181,7 @@ function CheckoutPageContentInner({
 
         {/* Order fields the merchant asks shoppers to fill in */}
         {orderFields.failed && (
-          <div id="checkout-section-order-fields" className="mt-6">
+          <div id="checkout-section-order-fields" className="scroll-mt-8">
             <OrderFieldsUnavailable
               errors={sectionErrors["order-fields"]}
               onRetry={retryOrderFields}
@@ -1182,7 +1189,7 @@ function CheckoutPageContentInner({
           </div>
         )}
         {orderFields.definitions.length > 0 && (
-          <div id="checkout-section-order-fields" className="mt-6">
+          <div id="checkout-section-order-fields" className="scroll-mt-8">
             <OrderFieldsSection
               key={cart.id}
               ref={orderFieldsRef}
@@ -1196,7 +1203,7 @@ function CheckoutPageContentInner({
         )}
 
         {/* Payment */}
-        <div id="checkout-section-payment" className="mt-6">
+        <div id="checkout-section-payment" className="scroll-mt-8">
           <PaymentSection
             ref={paymentRef}
             cart={cart}
@@ -1215,9 +1222,10 @@ function CheckoutPageContentInner({
           />
         </div>
 
-        {/* Policy consent — guests only, authenticated users accepted at registration */}
-        {!isAuthenticated && (
-          <div className="mt-6">
+        <div className="space-y-4">
+          {/* Policy consent — guests only, authenticated users accepted at
+              registration */}
+          {!isAuthenticated && (
             <PolicyConsent
               checked={policyConsent}
               onCheckedChange={(checked) => {
@@ -1226,36 +1234,39 @@ function CheckoutPageContentInner({
               }}
               error={policyError}
             />
-          </div>
-        )}
-
-        {/* Pay now button */}
-        <button
-          type="button"
-          onPointerDown={(e) => {
-            if (e.button === 0) shownCartRef.current = cart;
-          }}
-          onPointerLeave={() => {
-            shownCartRef.current = null;
-          }}
-          onPointerCancel={() => {
-            shownCartRef.current = null;
-          }}
-          onClick={validateAndPay}
-          disabled={processing}
-          className="w-full mt-8 h-[54px] bg-black text-white text-sm font-bold rounded-sm hover:bg-gray-900 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
-        >
-          {processing ? (
-            <>
-              <Loader2 className="h-4 w-4 animate-spin" />
-              {tc("processing")}
-            </>
-          ) : isSessionPayment ? (
-            t("payNow")
-          ) : (
-            t("placeOrder")
           )}
-        </button>
+
+          {/* Pay now button */}
+          <Button
+            type="button"
+            onPointerDown={(e) => {
+              if (e.button === 0) shownCartRef.current = cart;
+            }}
+            onPointerLeave={() => {
+              shownCartRef.current = null;
+            }}
+            onPointerCancel={() => {
+              shownCartRef.current = null;
+            }}
+            onClick={validateAndPay}
+            disabled={processing}
+            className="w-full"
+          >
+            {processing ? (
+              <>
+                <Loader2
+                  aria-hidden="true"
+                  className="h-4 w-4 animate-spin motion-reduce:animate-none"
+                />
+                {tc("processing")}
+              </>
+            ) : isSessionPayment ? (
+              t("payNow")
+            ) : (
+              t("placeOrder")
+            )}
+          </Button>
+        </div>
       </div>
     </div>
   );

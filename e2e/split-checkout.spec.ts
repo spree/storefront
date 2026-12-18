@@ -51,7 +51,7 @@ test("a checkout spanning two sellers confirms as one order, also after a reload
   }).toPass({ timeout: 30_000 });
   await page.goto(checkoutHref ?? "");
 
-  const email = page.getByPlaceholder(/email address/i);
+  const email = page.getByRole("textbox", { name: /email address/i });
   await expect(email).toHaveCount(1, { timeout: 20_000 });
   await waitForHydration(email);
   await email.fill(`e2e-split-${Date.now()}@example.com`);

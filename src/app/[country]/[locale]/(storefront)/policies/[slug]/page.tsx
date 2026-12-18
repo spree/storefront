@@ -108,21 +108,34 @@ export default async function PolicyPage({
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-      <h1 className="text-3xl font-bold text-gray-900 mb-8">{policy.name}</h1>
-      {policy.body_html ? (
-        <div
-          className="prose prose-gray"
-          dangerouslySetInnerHTML={{ __html: policy.body_html }}
-        />
-      ) : policy.body ? (
-        <div className="prose prose-gray whitespace-pre-wrap">
-          {policy.body}
+    <>
+      <header className="mx-auto w-full max-w-7xl px-5 py-16 md:px-8 md:py-24">
+        <p className="text-[0.8125rem] leading-4 font-normal uppercase text-muted-foreground">
+          {t("eyebrow")}
+        </p>
+        <h1 className="mt-6 text-display break-words text-foreground">
+          {policy.name}
+        </h1>
+      </header>
+      <section className="mx-auto w-full max-w-7xl px-5 pb-16 md:px-8 md:pb-24">
+        <div className="max-w-3xl border-t border-border pt-8">
+          {policy.body_html ? (
+            <div
+              className="prose max-w-none text-body font-light text-muted-foreground"
+              dangerouslySetInnerHTML={{ __html: policy.body_html }}
+            />
+          ) : policy.body ? (
+            <div className="prose max-w-none text-body font-light whitespace-pre-wrap text-muted-foreground">
+              {policy.body}
+            </div>
+          ) : (
+            <p className="text-body font-light text-muted-foreground">
+              {t("noContent")}
+            </p>
+          )}
         </div>
-      ) : (
-        <p className="text-gray-500">{t("noContent")}</p>
-      )}
-    </div>
+      </section>
+    </>
   );
 }
 

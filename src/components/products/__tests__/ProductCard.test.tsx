@@ -1,11 +1,28 @@
 import type { Product } from "@spree/sdk";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { ProductCard } from "@/components/products/ProductCard";
+import { getVariantSwatchStyle } from "@/components/products/ProductVariantSwatches";
 
 vi.mock("next-intl", () => ({
-  useTranslations: () => (key: string) => key,
+  useTranslations: () => (key: string, values?: Record<string, unknown>) =>
+    values ? `${key}:${JSON.stringify(values)}` : key,
   useLocale: () => "en",
+}));
+
+// The real heart reads the wishlist context; the card only places it.
+vi.mock("@/components/wishlist/WishlistButton", () => ({
+  WishlistButton: ({
+    productName,
+    variantId,
+  }: {
+    productName: string;
+    variantId: string;
+  }) => (
+    <button type="button" data-variant-id={variantId}>
+      {`wishlist:${productName}`}
+    </button>
+  ),
 }));
 
 vi.mock("@/contexts/StoreContext", () => ({
@@ -96,10 +113,11 @@ describe("ProductCard", () => {
     expect(link).toHaveAttribute("href", "/us/en/products/classic-t-shirt");
   });
 
-  it("shows Sale badge when on sale", () => {
+  it("shows the discount badge when on sale", () => {
     render(<ProductCard product={saleProduct} basePath="/us/en" />);
 
-    expect(screen.getByText("sale")).toBeInTheDocument();
+    // 15.00 against 25.00 is 40% off.
+    expect(screen.getByText('discount:{"percent":40}')).toBeInTheDocument();
   });
 
   it("shows strikethrough price when on sale", () => {
@@ -114,6 +132,7 @@ describe("ProductCard", () => {
   it("does not show Sale badge for regular price products", () => {
     render(<ProductCard product={baseProduct} basePath="/us/en" />);
 
+    expect(screen.queryByText(/^discount/)).not.toBeInTheDocument();
     expect(screen.queryByText("sale")).not.toBeInTheDocument();
   });
 
@@ -131,12 +150,22 @@ describe("ProductCard", () => {
     expect(img).toHaveAttribute("alt", "Classic T-Shirt");
   });
 
-  it("renders placeholder when no thumbnail", () => {
+  it("renders the no-image label when there is no thumbnail", () => {
     render(<ProductCard product={noImageProduct} basePath="/us/en" />);
 
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
-    const svg = document.querySelector("svg");
-    expect(svg).toBeInTheDocument();
+    expect(screen.getByText("noImageAvailable")).toBeInTheDocument();
+  });
+
+  it("renders the listing variant with the compare-at price at text-sm", () => {
+    render(
+      <ProductCard product={saleProduct} basePath="/us/en" variant="listing" />,
+    );
+
+    expect(screen.getByRole("heading", { level: 3 })).toHaveTextContent(
+      "Sale T-Shirt",
+    );
+    expect(screen.getByText("$25.00")).toHaveClass("line-through", "text-sm");
   });
 
   it("uses empty basePath by default", () => {
@@ -144,5 +173,178 @@ describe("ProductCard", () => {
 
     const link = screen.getByRole("link");
     expect(link).toHaveAttribute("href", "/products/classic-t-shirt");
+  });
+
+  describe("colour swatches", () => {
+    function colorValue(name: string, colorCode: string | null) {
+      return {
+        id: `optval_${name}`,
+        option_type_id: "opt_color",
+        name: name.toLowerCase(),
+        label: name,
+        position: 1,
+        color_code: colorCode,
+        option_type_name: "color",
+        option_type_label: "Color",
+        image_url: null,
+      };
+    }
+
+    const swatchProduct = {
+      ...baseProduct,
+      default_variant_id: "var-black",
+      variants: [
+        {
+          id: "var-black",
+          purchasable: true,
+          thumbnail_url: "https://example.com/black.jpg",
+          price: { amount: "25.00", currency: "USD", compare_at_amount: null },
+          original_price: null,
+          option_values: [colorValue("Black", "#000000")],
+        },
+        {
+          id: "var-red",
+          purchasable: false,
+          thumbnail_url: "https://example.com/red.jpg",
+          price: { amount: "30.00", currency: "USD", compare_at_amount: null },
+          original_price: null,
+          option_values: [colorValue("Red", null)],
+        },
+      ],
+    } as unknown as Product;
+
+    it("renders one swatch per colour on listing cards", () => {
+      render(<ProductCard product={swatchProduct} variant="listing" />);
+
+      const group = screen.getByRole("group", { name: "productColors" });
+      expect(group).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Black" })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      expect(screen.getByRole("button", { name: "Red" })).toHaveAttribute(
+        "aria-pressed",
+        "false",
+      );
+      // The card keeps its heading and stretched link.
+      expect(screen.getByRole("heading", { level: 3 })).toHaveTextContent(
+        "Classic T-Shirt",
+      );
+      expect(screen.getByRole("link")).toHaveAttribute(
+        "href",
+        "/products/classic-t-shirt",
+      );
+    });
+
+    it("shows the default variant first, then the hovered colour's variant", () => {
+      render(<ProductCard product={swatchProduct} variant="listing" />);
+
+      expect(screen.getByRole("img")).toHaveAttribute(
+        "src",
+        "https://example.com/black.jpg",
+      );
+      expect(screen.getByText("$25.00")).toBeInTheDocument();
+      expect(screen.queryByText("outOfStock")).not.toBeInTheDocument();
+
+      fireEvent.mouseEnter(screen.getByRole("button", { name: "Red" }));
+
+      expect(screen.getByRole("img")).toHaveAttribute(
+        "src",
+        "https://example.com/red.jpg",
+      );
+      expect(screen.getByText("$30.00")).toBeInTheDocument();
+      expect(screen.getByText("outOfStock")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Red" })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+    });
+
+    it("shows the same swatches on the carousel card as in a grid", () => {
+      render(<ProductCard product={swatchProduct} />);
+
+      expect(screen.getByRole("button", { name: "Black" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Red" })).toBeInTheDocument();
+    });
+
+    it("puts the wishlist heart on the tile for the shown variant", () => {
+      render(<ProductCard product={swatchProduct} variant="listing" />);
+
+      const heart = screen.getByRole("button", {
+        name: `wishlist:${swatchProduct.name}`,
+      });
+      expect(heart).toHaveAttribute("data-variant-id", "var-black");
+      fireEvent.mouseEnter(screen.getByRole("button", { name: "Red" }));
+      expect(heart).toHaveAttribute("data-variant-id", "var-red");
+    });
+
+    it("renders no swatches when no option is a colour", () => {
+      const sizedProduct = {
+        ...baseProduct,
+        default_variant_id: "var-s",
+        variants: [
+          {
+            id: "var-s",
+            purchasable: true,
+            thumbnail_url: null,
+            price: { amount: "25.00", currency: "USD" },
+            original_price: null,
+            option_values: [
+              {
+                ...colorValue("S", null),
+                option_type_name: "size",
+                option_type_label: "Size",
+              },
+            ],
+          },
+        ],
+      } as unknown as Product;
+
+      render(<ProductCard product={sizedProduct} variant="listing" />);
+
+      expect(screen.queryByRole("group")).not.toBeInTheDocument();
+    });
+
+    it("renders no swatches when the variants were not expanded", () => {
+      render(<ProductCard product={baseProduct} variant="listing" />);
+
+      expect(screen.queryByRole("group")).not.toBeInTheDocument();
+    });
+  });
+});
+
+describe("getVariantSwatchStyle", () => {
+  it("prefers the option value's image", () => {
+    expect(
+      getVariantSwatchStyle({
+        color_code: "#ff0000",
+        image_url: "https://example.com/swatch.png",
+      }),
+    ).toEqual({
+      backgroundImage: 'url("https://example.com/swatch.png")',
+      backgroundPosition: "center",
+      backgroundSize: "cover",
+    });
+  });
+
+  it("percent-encodes quotes so the URL cannot close the CSS string", () => {
+    expect(
+      getVariantSwatchStyle({
+        color_code: null,
+        image_url: 'https://example.com/a"b.png',
+      })?.backgroundImage,
+    ).toBe('url("https://example.com/a%22b.png")');
+  });
+
+  it("falls back to the colour code", () => {
+    expect(
+      getVariantSwatchStyle({ color_code: "#ff0000", image_url: null }),
+    ).toEqual({ backgroundColor: "#ff0000" });
+  });
+
+  it("leaves the muted fill when there is neither", () => {
+    expect(
+      getVariantSwatchStyle({ color_code: null, image_url: null }),
+    ).toBeUndefined();
   });
 });

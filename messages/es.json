@@ -44,7 +44,35 @@
     "closeSearch": "Cerrar busqueda",
     "myAccount": "Mi cuenta",
     "wholesale": "Mayorista",
-    "sellers": "Vendedores"
+    "sellers": "Vendedores",
+    "search": "Buscar",
+    "cart": "Carrito",
+    "cartWithCount": "Carrito ({count})",
+    "mainNavigation": "Navegación principal",
+    "back": "Volver",
+    "allInCategory": "Todo {category}",
+    "shopCategory": "Comprar {category}",
+    "storeHome": "Inicio de {store}",
+    "wishlist": "Lista de deseos"
+  },
+  "announcement": {
+    "label": "Avisos de la tienda",
+    "newArrivals": "Acaban de llegar novedades."
+  },
+  "search": {
+    "categories": "Categorías",
+    "resultsFor": "Resultados para «{query}»",
+    "viewSearchResults": "Ver resultados de búsqueda"
+  },
+  "newsletter": {
+    "heading": "Entérate de las novedades, selecciones especiales y noticias de la tienda.",
+    "consent": "Al suscribirte, aceptas recibir correos de marketing de nuestra tienda.",
+    "emailLabel": "Correo electrónico",
+    "submit": "Suscribirme",
+    "subscribing": "Suscribiendo…",
+    "success": "Gracias por suscribirte. Si hace falta confirmar, revisa tu correo.",
+    "failed": "No se pudo completar la suscripción. Inténtalo de nuevo.",
+    "invalidEmail": "Introduce un correo electrónico válido."
   },
   "regionPreferences": {
     "title": "Región e idioma",
@@ -70,24 +98,28 @@
     "cart": "Carrito",
     "policies": "Politicas",
     "poweredBy": "Impulsado por",
+    "resources": "Recursos",
     "copyright": "© {year} {storeName}. Impulsado por Spree Commerce.",
     "wholesale": "Comercio y venta al por mayor",
     "sellers": "Vendedores"
   },
   "home": {
-    "welcome": "{storeName} Storefront",
-    "heroDescription": "Un storefront de código abierto listo para producción, construido con Next.js, React y el SDK TypeScript de Spree. Alójalo tú mismo. Tu stack. Sin dependencia de proveedores. Sin comisiones de plataforma.",
-    "shopNow": "Ver todo",
-    "forkOnGithub": "Fork en GitHub",
-    "quickstartGuide": "Guía de inicio rápido",
+    "heroEyebrow": "Novedades",
+    "heroTitle": "Moldeado por la luz",
+    "heroDescription": "Una selección sencilla de capas refinadas, siluetas limpias y prendas para cada día que se sienten más ligeras en cuanto te las pones.",
+    "heroCta": "Comprar la colección",
     "featuredProducts": "Productos destacados",
     "viewAll": "Ver todo",
-    "qualityProducts": "Productos de calidad",
-    "qualityDescription": "Una seleccion cuidadosamente curada de los mejores productos.",
-    "fastShipping": "Envio rapido",
-    "shippingDescription": "Entrega rapida y fiable hasta tu puerta.",
-    "support": "Soporte 24/7",
-    "supportDescription": "Nuestro equipo esta aqui para ayudarte en cualquier momento.",
+    "noProducts": "Aún no hay productos",
+    "noProductsDescription": "Los nuevos productos aparecerán aquí en cuanto estén disponibles.",
+    "productsLoadFailed": "No se pudieron cargar los productos",
+    "productsLoadFailedDescription": "Los productos no están disponibles en este momento. Vuelve a intentarlo más tarde.",
+    "featuredCategories": "Categorías destacadas",
+    "shopAll": "Comprar todo",
+    "noCategories": "Aún no hay categorías destacadas",
+    "noCategoriesDescription": "Explora todos los productos mientras preparamos esta selección.",
+    "categoriesLoadFailed": "No se pudieron cargar las categorías destacadas",
+    "categoriesLoadFailedDescription": "Las categorías destacadas no están disponibles en este momento. Vuelve a intentarlo más tarde.",
     "wholesaleBadge": "Comercio y venta al por mayor",
     "wholesaleTitle": "¿Compras para tu empresa?",
     "wholesaleDescription": "Los compradores mayoristas aprobados obtienen precios al por mayor en todo el catálogo, pedidos rápidos por lotes mediante SKU y su propio historial de pedidos. Solicítalo una vez: lo revisaremos y activaremos tu cuenta.",
@@ -119,7 +151,9 @@
     "amountDue": "Importe pendiente",
     "failedToAddItem": "No se pudo agregar este articulo a tu carrito. Por favor, intentalo de nuevo.",
     "failedToUpdateItem": "No se pudo actualizar tu carrito. Por favor, intentalo de nuevo.",
-    "failedToRemoveItem": "No se pudo eliminar este articulo de tu carrito. Por favor, intentalo de nuevo."
+    "failedToRemoveItem": "No se pudo eliminar este articulo de tu carrito. Por favor, intentalo de nuevo.",
+    "loadingCart": "Cargando carrito...",
+    "secureCheckout": "Pago seguro"
   },
   "products": {
     "allProducts": "Todos los productos",
@@ -192,6 +226,8 @@
     "priceLabel": "Precio: {value}",
     "clearFilter": "Limpiar {label}",
     "openImageZoom": "Abrir zoom de imagen",
+    "galleryLabel": "Imágenes",
+    "noAdditionalDetails": "No hay más detalles.",
     "priceUnder": "Menos de {price}",
     "priceAbove": "{price}+",
     "priceRangeBucket": "{min} – {max}",
@@ -199,6 +235,10 @@
     "yes": "Si",
     "no": "No",
     "optionFilterChip": "{filter}: {value}",
+    "discount": "{percent}% de descuento",
+    "anyPrice": "Cualquier precio",
+    "backToHome": "Volver al inicio",
+    "filtersUnavailable": "Los filtros no están disponibles en este momento. Recarga la página para intentarlo de nuevo.",
     "giftCard": {
       "sendToSomeoneElse": "Enviar esta tarjeta regalo a otra persona",
       "sentToYou": "Te enviaremos la tarjeta regalo por correo cuando se pague tu pedido.",
@@ -209,7 +249,9 @@
       "sendOnHelp": "Déjalo vacío para enviarla en cuanto se pague tu pedido. Hasta 90 días de antelación.",
       "forRecipient": "Para {recipient}",
       "forYou": "Enviada a ti"
-    }
+    },
+    "relatedProducts": "Productos relacionados",
+    "productColors": "Colores del producto"
   },
   "navigation": {
     "home": "Inicio",
@@ -226,14 +268,14 @@
     "stepShipping": "Envio",
     "stepDelivery": "Entrega",
     "stepPayment": "Pago",
-    "contactInformation": "Informacion de contacto",
+    "contactInformation": "Contacto",
     "emailAddress": "Correo electronico",
     "emailPlaceholder": "tu@ejemplo.com",
     "usingAccountEmail": "Usando el correo electronico de tu cuenta",
     "signInPrompt": "¿Ya tienes una cuenta?",
     "signIn": "Iniciar sesion",
     "signInDescription": "para acceder a tus direcciones guardadas e historial de pedidos.",
-    "shippingAddress": "Direccion de envio",
+    "shippingAddress": "Entrega",
     "purchaseOrder": "Orden de compra",
     "poNumberRequiredLabel": "Número de orden de compra",
     "poNumberOptionalLabel": "Número de orden de compra (opcional)",
@@ -242,7 +284,7 @@
     "poNumberRequiredHint": "Tu empresa requiere un número de orden de compra en cada pedido.",
     "poNumberOptionalHint": "Tu propia referencia, para que tu contabilidad pueda conciliar este pedido.",
     "continueToDelivery": "Continuar a entrega",
-    "shippingMethod": "Metodo de envio",
+    "shippingMethod": "Método de envío",
     "loadingShippingOptions": "Cargando opciones de envio…",
     "enterShippingAddressForMethods": "Ingresa tu direccion de envio para ver los metodos de envio disponibles.",
     "chooseDeliveryMethod": "Elige un metodo de envio y vuelve a realizar tu pedido.",
@@ -250,9 +292,12 @@
     "shipmentOf": "Envio {current} de {total}",
     "shipsFrom": "Se envia desde {location}",
     "phone": "Telefono: {phone}",
-    "billingAddress": "Direccion de facturacion",
+    "billingAddress": "Dirección de facturación",
     "sameAsShipping": "Igual que la direccion de envio",
-    "paymentMethod": "Metodo de pago",
+    "useDifferentBillingAddress": "Usar una dirección de facturación diferente",
+    "savedAddresses": "Direcciones guardadas",
+    "expressCheckout": "Pago exprés",
+    "paymentMethod": "Pago",
     "loadingPaymentForm": "Cargando formulario de pago…",
     "addNewPaymentMethod": "Agregar nuevo metodo de pago",
     "endingIn": "terminada en",
@@ -308,7 +353,8 @@
     "policyConsentRequired": "Debes aceptar las politicas de la tienda antes de realizar tu pedido",
     "iAgreeToThe": "Acepto las",
     "policySeparatorComma": ", ",
-    "policySeparatorAnd": " y "
+    "policySeparatorAnd": " y ",
+    "deliveryDescription": "Introduce tus datos de envío para ver los métodos disponibles."
   },
   "address": {
     "firstName": "Nombre",
@@ -374,7 +420,11 @@
     "showPassword": "Mostrar contrasena",
     "hidePassword": "Ocultar contrasena",
     "forgotPassword": "¿Olvidaste tu contrasena?",
-    "policyConsentRequired": "Debes aceptar las politicas de la tienda para crear una cuenta"
+    "signingOut": "Cerrando sesión…",
+    "name": "Nombre",
+    "notProvided": "No indicado",
+    "policyConsentRequired": "Debes aceptar las politicas de la tienda para crear una cuenta",
+    "wishlist": "Lista de deseos"
   },
   "register": {
     "createAccount": "Crear cuenta",
@@ -410,6 +460,13 @@
     "orderItems": "Articulos del pedido",
     "qty": "Cant.: {quantity}",
     "orderAgain": "Pedir de nuevo",
+    "items": "Artículos",
+    "shipments": "Envíos",
+    "shippingCost": "Coste de envío",
+    "trackingNumber": "Número de seguimiento",
+    "itemsInShipment": "Artículos en el envío",
+    "fulfilledOn": "Enviado el",
+    "noShipmentsYet": "Aún no hay envíos.",
     "deliveryAddress": "Direccion de entrega",
     "shippingMethod": "Metodo de envio",
     "shippedFrom": "Enviado desde {location}",
@@ -525,7 +582,10 @@
     "standardShipping": "Envio estandar",
     "payment": "Pago",
     "giftCard": "Tarjeta regalo",
-    "confirmationSentTo": "Confirmacion enviada a"
+    "confirmationSentTo": "Confirmacion enviada a",
+    "orderDetails": "Detalles del pedido",
+    "orderSummary": "Resumen del pedido",
+    "backToStorefront": "Volver a la tienda"
   },
   "coupon": {
     "placeholder": "Tarjeta regalo o codigo de descuento",
@@ -543,9 +603,8 @@
   },
   "checkoutLayout": {
     "backToStore": "Volver a la tienda",
-    "showOrderSummary": "Mostrar resumen del pedido",
-    "hideOrderSummary": "Ocultar resumen del pedido",
-    "allRightsReserved": "© {year} {storeName}. Todos los derechos reservados."
+    "allRightsReserved": "© {year} {storeName}. Todos los derechos reservados.",
+    "orderSummary": "Resumen del pedido"
   },
   "profile": {
     "profile": "Perfil",
@@ -679,7 +738,8 @@
     "shippingPolicy": "Politica de envio",
     "privacyPolicy": "Politica de privacidad",
     "returnsPolicy": "Politica de devoluciones",
-    "termsOfService": "Terminos de servicio"
+    "termsOfService": "Terminos de servicio",
+    "eyebrow": "Políticas de la tienda"
   },
   "expressCheckout": {
     "shipping": "Envio",
@@ -774,7 +834,8 @@
     "title": "Página no encontrada",
     "description": "La página que buscas no existe o ya no está disponible.",
     "backHome": "Ir a la página de inicio",
-    "browseProducts": "Ver todos los productos"
+    "browseProducts": "Ver todos los productos",
+    "eyebrow": "No encontrado"
   },
   "collections": {
     "title": "Colecciones",
@@ -819,5 +880,19 @@
     "logoAlt": "Logotipo de {name}",
     "pageOutOfRange": "No existe la página {page} de vendedores.",
     "backToFirstPage": "Volver a la primera página"
+  },
+  "wishlist": {
+    "title": "Lista de deseos",
+    "save": "Guardar {name} en la lista de deseos",
+    "remove": "Quitar {name} de la lista de deseos",
+    "removeShort": "Quitar",
+    "signInTitle": "Inicia sesión para guardar artículos en tu lista de deseos",
+    "signInDescription": "Tu lista de deseos se guarda en tu cuenta, así la tienes en cualquier dispositivo.",
+    "signIn": "Iniciar sesión",
+    "createAccount": "Crear cuenta",
+    "emptyTitle": "Tu lista de deseos está vacía",
+    "emptyDescription": "Toca el corazón de cualquier producto para guardarlo aquí.",
+    "browseProducts": "Ver productos",
+    "updateFailed": "No pudimos actualizar tu lista de deseos. Inténtalo de nuevo."
   }
 }

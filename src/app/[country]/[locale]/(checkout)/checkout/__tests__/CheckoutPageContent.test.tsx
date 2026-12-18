@@ -27,7 +27,7 @@ vi.mock("@/contexts/CartContext", () => ({
   useCart: () => ({ cart: null }),
 }));
 vi.mock("@/contexts/CheckoutContext", () => ({
-  useCheckout: () => ({ setSummaryContent: vi.fn() }),
+  useCheckout: () => ({ setSummaryContent: vi.fn(), setSummaryTotal: vi.fn() }),
 }));
 
 vi.mock("@/components/checkout/AddressSection", () => ({

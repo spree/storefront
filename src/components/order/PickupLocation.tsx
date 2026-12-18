@@ -15,18 +15,16 @@ export function PickupLocation({ location }: PickupLocationProps) {
     .join(", ");
 
   return (
-    <div className="mt-2 text-sm text-gray-600 space-y-0.5">
-      <p className="text-xs font-semibold text-gray-900">
+    <div className="mt-2 space-y-1 text-body font-light text-muted-foreground">
+      <p className="text-[0.8125rem] leading-4 font-normal text-muted-foreground uppercase">
         {t("pickupLocation")}
       </p>
-      <p className="font-medium text-gray-800">{location.name}</p>
+      <p className="font-normal text-foreground">{location.name}</p>
       {location.address1 && <p>{location.address1}</p>}
       {cityLine && <p>{cityLine}</p>}
       {location.country_name && <p>{location.country_name}</p>}
       {location.pickup_instructions && (
-        <p className="mt-1 text-xs text-gray-500">
-          {location.pickup_instructions}
-        </p>
+        <p className="text-muted-foreground">{location.pickup_instructions}</p>
       )}
     </div>
   );

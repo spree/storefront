@@ -44,7 +44,7 @@ const countries = [
     iso: "CA",
     name: "Canada",
     currency: "USD",
-    default_locale: "en",
+    default_locale: "fr",
     supported_locales: ["en", "fr"],
     marketId: "market-ca",
   },
@@ -74,9 +74,10 @@ describe("RegionPreferences", () => {
 
     render(<RegionPreferences variant="header" />);
 
-    const flag = document.querySelector('img[src="/flags/1x1/us.svg"]');
-    expect(flag).toHaveAttribute("src", "/flags/1x1/us.svg");
-    expect(flag?.parentElement).toHaveClass("inline-block");
+    // The announcement bar names the current country.
+    expect(
+      screen.getByRole("button", { name: "Region and language" }),
+    ).toHaveTextContent("United States");
 
     await user.click(
       screen.getByRole("button", { name: "Region and language" }),
@@ -86,10 +87,37 @@ describe("RegionPreferences", () => {
       screen.getByRole("dialog", { name: "Region and language" }),
     ).toBeInTheDocument();
 
-    await user.selectOptions(screen.getByLabelText("Region"), "ca");
-    expect(screen.getByLabelText("Region")).toHaveValue("ca");
-    expect(screen.getByLabelText("Language")).toHaveValue("en");
+    const region = screen.getByRole("combobox", { name: "Region" });
+    expect(region).toHaveTextContent("United States (USD)");
+    await user.click(region);
+    await user.click(screen.getByRole("option", { name: "Canada (USD)" }));
+    expect(region).toHaveTextContent("Canada (USD)");
+    // A new country switches to its market's default language.
+    expect(screen.getByLabelText("Language")).toHaveValue("fr");
 
+    await user.click(
+      screen.getByRole("button", { name: "Update preferences" }),
+    );
+
+    expect(handleCountrySelect).toHaveBeenCalledWith(countries[1], "fr");
+  });
+
+  it("keeps a language the shopper picks after choosing a country", async () => {
+    const user = userEvent.setup();
+    const handleCountrySelect = vi.fn().mockResolvedValue(true);
+    mockUseCountrySwitch.mockReturnValue({
+      handleCountrySelect,
+      isCartLoading: false,
+      isCountryNavigating: false,
+    });
+
+    render(<RegionPreferences variant="header" />);
+    await user.click(
+      screen.getByRole("button", { name: "Region and language" }),
+    );
+    await user.click(screen.getByRole("combobox", { name: "Region" }));
+    await user.click(screen.getByRole("option", { name: "Canada (USD)" }));
+    await user.selectOptions(screen.getByLabelText("Language"), "en");
     await user.click(
       screen.getByRole("button", { name: "Update preferences" }),
     );

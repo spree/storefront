@@ -44,7 +44,10 @@ export function resolveLocalPath(
     ) {
       return null;
     }
-    return `${url.pathname}${url.search}${url.hash}`;
+    const path = `${url.pathname}${url.search}${url.hash}`;
+    // The parser folds dot segments, so "/.//evil.com/x" comes out as
+    // "//evil.com/x": a path that, followed, leaves the site.
+    return path.startsWith("//") ? null : path;
   } catch {
     return null;
   }

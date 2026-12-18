@@ -1,7 +1,6 @@
 "use client";
 
 import type { Address, Country, CountryCode } from "@spree/sdk";
-import { FilePlus, Loader2, ReceiptText } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useId, useRef, useState, useTransition } from "react";
 import { AddressFormFields } from "@/components/checkout/AddressFormFields";
@@ -14,6 +13,7 @@ import {
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field";
+import { FilePlus, Loader2, ReceiptText } from "@/components/ui/icons";
 import { Input } from "@/components/ui/input";
 import { useCountryStates } from "@/hooks/useCountryStates";
 import { MAX_ORDER_DOCUMENT_BYTES } from "@/lib/constants/order-documents";
@@ -56,7 +56,7 @@ function Disclosure({
             button.focus();
           }
         }}
-        variant="outline"
+        variant="secondary"
         size="sm"
         aria-expanded={false}
         aria-controls={panelId}
@@ -70,7 +70,10 @@ function Disclosure({
 
   return (
     // basis-full: an open panel takes its own row among the triggers.
-    <div id={panelId} className="basis-full rounded-lg border bg-muted/40 p-4">
+    <div
+      id={panelId}
+      className="basis-full border border-border bg-muted p-4 sm:p-5"
+    >
       {children(() => {
         returnFocus.current = true;
         setOpen(false);
@@ -270,7 +273,7 @@ function InvoiceRequestFields({
           </SubmitButton>
           <Button
             type="button"
-            variant="ghost"
+            variant="secondary"
             size="sm"
             disabled={pending}
             onClick={onClose}
@@ -363,7 +366,7 @@ function DocumentUploadFields({
           <SubmitButton pending={pending}>{t("addDocument")}</SubmitButton>
           <Button
             type="button"
-            variant="ghost"
+            variant="secondary"
             size="sm"
             disabled={pending}
             onClick={onClose}

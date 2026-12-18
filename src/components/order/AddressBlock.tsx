@@ -2,12 +2,16 @@ import type { Address } from "@spree/sdk";
 
 interface AddressBlockProps {
   address: Address;
+  /** Leave out the name, when a heading beside the block already shows it. */
+  hideName?: boolean;
 }
 
-export function AddressBlock({ address }: AddressBlockProps) {
+export function AddressBlock({ address, hideName }: AddressBlockProps) {
   return (
-    <div className="text-sm text-gray-600 space-y-0.5">
-      <p className="font-medium text-gray-800">{address.full_name}</p>
+    <div className="space-y-1.5 text-body font-light text-muted-foreground">
+      {!hideName && (
+        <p className="font-normal text-foreground">{address.full_name}</p>
+      )}
       {address.company && <p>{address.company}</p>}
       <p>{address.address1}</p>
       {address.address2 && <p>{address.address2}</p>}
@@ -20,7 +24,7 @@ export function AddressBlock({ address }: AddressBlockProps) {
           .join(", ")}
       </p>
       <p>{address.country_name}</p>
-      {address.phone && <p className="mt-1">{address.phone}</p>}
+      {address.phone && <p>{address.phone}</p>}
     </div>
   );
 }

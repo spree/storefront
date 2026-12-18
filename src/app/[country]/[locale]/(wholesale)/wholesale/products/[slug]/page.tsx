@@ -66,12 +66,16 @@ async function WholesaleProductContent({
 
   return (
     <>
-      <div className="container mx-auto px-4 pt-8 sm:px-6 lg:px-8">
-        <p className="inline-block rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-600">
+      <div className="mx-auto w-full max-w-screen-2xl px-4 pt-6 lg:px-8">
+        <p className="inline-block border border-border bg-muted px-3 py-2 text-body font-light text-foreground">
           {t("pdp.tradePriceHint", { min: WHOLESALE_MIN_QUANTITY })}
         </p>
       </div>
-      <ProductDetails product={product} basePath={basePath} />
+      <ProductDetails
+        product={product}
+        basePath={basePath}
+        showWishlist={false}
+      />
     </>
   );
 }

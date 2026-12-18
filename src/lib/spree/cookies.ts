@@ -1,7 +1,9 @@
+import type { LocaleCode } from "@spree/sdk";
 import { cookies } from "next/headers";
 import { getBuyerIpOptions } from "./buyer-ip";
 import { getConfig } from "./config";
 import { liveAccessToken } from "./jwt";
+import { getLocaleOptions } from "./locale";
 import {
   cartCookieBaseName,
   DEFAULT_SURFACE,
@@ -193,10 +195,15 @@ export async function getCartOptions(
   spreeToken: string | undefined;
   token: string | undefined;
   buyerIp?: string;
+  locale?: LocaleCode;
 }> {
   const spreeToken = await getCartToken(surface);
   const token = await getAccessToken();
-  return { ...(await getBuyerIpOptions()), spreeToken, token };
+  // The shopper's language, so the messages Spree writes (checkout
+  // requirements, errors) and line item names come back translated. Not the
+  // country: on a cart it would pick the market and currency.
+  const { locale } = await getLocaleOptions();
+  return { ...(await getBuyerIpOptions()), spreeToken, token, locale };
 }
 
 // --- Cart ID (required) ---

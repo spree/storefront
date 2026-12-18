@@ -3,13 +3,21 @@
 import type { Country, State } from "@spree/sdk";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo } from "react";
+import { checkoutFieldClassName } from "@/components/checkout/CheckoutSection";
 import { Input } from "@/components/ui/input";
 import {
   NativeSelect,
   NativeSelectOption,
 } from "@/components/ui/native-select";
+import { cn } from "@/lib/utils";
 import type { AddressFormData } from "@/lib/utils/address";
 import { countryName, sortByCountryName } from "@/lib/utils/format";
+
+/** Address selects take the field height and the input's type size. */
+const selectClassName = cn(
+  "w-full",
+  "[&_select]:h-12 [&_select]:px-4 [&_select]:pr-11 [&_select]:text-body [&_select]:font-light [&_select]:normal-case",
+);
 
 interface AddressFormFieldsProps {
   address: AddressFormData;
@@ -46,15 +54,15 @@ export function AddressFormFields({
   const hasStates = states.length > 0;
 
   return (
-    <div className="flex flex-col gap-3">
-      {/* Country — full width, floating label style */}
+    <div className="space-y-4">
+      {/* Country — full width */}
       <div className="relative">
         <NativeSelect
           id={`${idPrefix}-country`}
           name="country"
           autoComplete={autoComplete("country")}
           aria-label={t("country")}
-          className="w-full"
+          className={selectClassName}
           value={address.country_code}
           onChange={(e) => onChange("country_code", e.target.value)}
           required
@@ -71,8 +79,9 @@ export function AddressFormFields({
       </div>
 
       {/* First name / Last name */}
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid gap-4 sm:grid-cols-2">
         <Input
+          className={checkoutFieldClassName}
           type="text"
           id={`${idPrefix}-first_name`}
           name="first_name"
@@ -83,6 +92,7 @@ export function AddressFormFields({
           placeholder={t("firstName")}
         />
         <Input
+          className={checkoutFieldClassName}
           type="text"
           id={`${idPrefix}-last_name`}
           name="last_name"
@@ -97,6 +107,7 @@ export function AddressFormFields({
 
       {/* Company */}
       <Input
+        className={checkoutFieldClassName}
         type="text"
         id={`${idPrefix}-company`}
         name="company"
@@ -109,6 +120,7 @@ export function AddressFormFields({
 
       {/* Address */}
       <Input
+        className={checkoutFieldClassName}
         type="text"
         id={`${idPrefix}-address1`}
         name="address1"
@@ -122,6 +134,7 @@ export function AddressFormFields({
 
       {/* Apartment */}
       <Input
+        className={checkoutFieldClassName}
         type="text"
         id={`${idPrefix}-address2`}
         name="address2"
@@ -132,9 +145,10 @@ export function AddressFormFields({
         placeholder={t("apartment")}
       />
 
-      {/* City / State / ZIP — 3 columns */}
-      <div className="grid grid-cols-3 gap-3">
+      {/* City / State / ZIP — 3 columns from sm */}
+      <div className="grid gap-4 sm:grid-cols-3">
         <Input
+          className={checkoutFieldClassName}
           type="text"
           id={`${idPrefix}-city`}
           name="city"
@@ -151,7 +165,7 @@ export function AddressFormFields({
             name="state"
             autoComplete={autoComplete("address-level1")}
             aria-label={t("stateProvince")}
-            className="w-full"
+            className={selectClassName}
             disabled
           >
             <NativeSelectOption value="">{tc("loading")}</NativeSelectOption>
@@ -162,7 +176,7 @@ export function AddressFormFields({
             name="state"
             autoComplete={autoComplete("address-level1")}
             aria-label={t("stateProvince")}
-            className="w-full"
+            className={selectClassName}
             value={address.state_code}
             onChange={(e) => onChange("state_code", e.target.value)}
             required
@@ -178,6 +192,7 @@ export function AddressFormFields({
           </NativeSelect>
         ) : (
           <Input
+            className={checkoutFieldClassName}
             type="text"
             id={`${idPrefix}-state`}
             name="state"
@@ -189,6 +204,7 @@ export function AddressFormFields({
           />
         )}
         <Input
+          className={checkoutFieldClassName}
           type="text"
           id={`${idPrefix}-postal_code`}
           name="postal_code"
@@ -203,6 +219,7 @@ export function AddressFormFields({
 
       {/* Phone */}
       <Input
+        className={checkoutFieldClassName}
         type="tel"
         id={`${idPrefix}-phone`}
         name="phone"

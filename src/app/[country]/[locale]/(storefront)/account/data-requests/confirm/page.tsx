@@ -1,21 +1,17 @@
 "use client";
 
 import type { DataRequest } from "@spree/sdk";
-import { CircleAlert, CircleCheck } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { accountInlineLinkClassName } from "@/components/account/AccountUi";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+  AuthMessage,
+  AuthShell,
+  AuthStatus,
+} from "@/components/account/AuthShell";
+import { Button } from "@/components/ui/button";
 import { confirmDataRequest, getDataRequest } from "@/lib/data/data-requests";
 import { extractBasePath } from "@/lib/utils/path";
 
@@ -24,14 +20,6 @@ type PageState =
   | { step: "invalid" }
   | { step: "error" }
   | { step: "ready"; dataRequest: DataRequest };
-
-function PageCard({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="max-w-md mx-auto px-4 sm:px-6 lg:px-8 py-16">
-      <Card>{children}</Card>
-    </div>
-  );
-}
 
 // The request is confirmed only when the person presses the button, never on
 // load: some mail scanners open links and run the page's scripts, and an
@@ -94,52 +82,36 @@ export default function ConfirmDataRequestPage() {
   };
 
   const backToStore = (
-    <CardFooter className="justify-center">
-      <Link
-        href={basePath || "/"}
-        className="text-sm text-primary hover:text-primary/70 font-medium"
-      >
-        {t("backToStore")}
-      </Link>
-    </CardFooter>
+    <Link href={basePath || "/"} className={accountInlineLinkClassName}>
+      {t("backToStore")}
+    </Link>
   );
 
   if (state.step === "loading") {
-    return (
-      <PageCard>
-        <CardHeader className="text-center">
-          <CardDescription>{t("loading")}</CardDescription>
-        </CardHeader>
-      </PageCard>
-    );
+    return <AuthShell title={t("loading")} />;
   }
 
   if (state.step === "invalid") {
     return (
-      <PageCard>
-        <CardHeader className="text-center">
-          <CardTitle>{t("invalidLink")}</CardTitle>
-          <CardDescription>{t("invalidLinkDescription")}</CardDescription>
-        </CardHeader>
-        {backToStore}
-      </PageCard>
+      <AuthShell
+        title={t("invalidLink")}
+        description={t("invalidLinkDescription")}
+        footer={backToStore}
+      />
     );
   }
 
   if (state.step === "error") {
     return (
-      <PageCard>
-        <CardHeader className="text-center">
-          <CardTitle>{t("loadError")}</CardTitle>
-          <CardDescription>{t("loadErrorDescription")}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Button size="lg" className="w-full" onClick={load}>
-            {t("retry")}
-          </Button>
-        </CardContent>
-        {backToStore}
-      </PageCard>
+      <AuthShell
+        title={t("loadError")}
+        description={t("loadErrorDescription")}
+        footer={backToStore}
+      >
+        <Button className="w-full" onClick={load}>
+          {t("retry")}
+        </Button>
+      </AuthShell>
     );
   }
 
@@ -149,13 +121,11 @@ export default function ConfirmDataRequestPage() {
 
   if (dataRequest.status === "failed") {
     return (
-      <PageCard>
-        <CardHeader className="text-center">
-          <CardTitle>{t("failed")}</CardTitle>
-          <CardDescription>{t("failedDescription")}</CardDescription>
-        </CardHeader>
-        {backToStore}
-      </PageCard>
+      <AuthShell
+        title={t("failed")}
+        description={t("failedDescription")}
+        footer={backToStore}
+      />
     );
   }
 
@@ -170,54 +140,39 @@ export default function ConfirmDataRequestPage() {
           : t("access.expiredDescription");
 
     return (
-      <PageCard>
-        <CardHeader className="text-center">
-          <div className="mx-auto w-12 h-12 bg-green-100 rounded-full flex items-center justify-center mb-2">
-            <CircleCheck className="w-6 h-6 text-green-600" />
-          </div>
-          <CardTitle>
-            {completed && kind === "access" && dataRequest.download_url
-              ? t("access.readyTitle")
-              : t("confirmed")}
-          </CardTitle>
-          <CardDescription>{description}</CardDescription>
-        </CardHeader>
-        {completed && kind === "access" && dataRequest.download_url && (
-          <CardContent>
-            <Button asChild size="lg" className="w-full">
+      <AuthShell
+        title={
+          completed && kind === "access" && dataRequest.download_url
+            ? t("access.readyTitle")
+            : t("confirmed")
+        }
+        footer={backToStore}
+      >
+        <AuthStatus tone="success" description={description}>
+          {completed && kind === "access" && dataRequest.download_url && (
+            <Button asChild className="w-full">
               <a href={dataRequest.download_url}>{t("access.download")}</a>
             </Button>
-          </CardContent>
-        )}
-        {backToStore}
-      </PageCard>
+          )}
+        </AuthStatus>
+      </AuthShell>
     );
   }
 
   return (
-    <PageCard>
-      <CardHeader className="text-center">
-        <CardTitle>{t(`${kind}.title`)}</CardTitle>
-        <CardDescription>{t(`${kind}.description`)}</CardDescription>
-      </CardHeader>
-
-      <CardContent className="space-y-4">
+    <AuthShell
+      title={t(`${kind}.title`)}
+      description={t(`${kind}.description`)}
+      footer={backToStore}
+    >
+      <div className="space-y-5">
         {kind === "erasure" && (
-          <Alert variant="destructive">
-            <CircleAlert />
-            <AlertDescription>{t("erasure.warning")}</AlertDescription>
-          </Alert>
+          <AuthMessage tone="error">{t("erasure.warning")}</AuthMessage>
         )}
 
-        {error && (
-          <Alert variant="destructive">
-            <CircleAlert />
-            <AlertDescription>{error}</AlertDescription>
-          </Alert>
-        )}
+        {error && <AuthMessage tone="error">{error}</AuthMessage>}
 
         <Button
-          size="lg"
           className="w-full"
           variant={kind === "erasure" ? "destructive" : "default"}
           disabled={submitting}
@@ -226,12 +181,10 @@ export default function ConfirmDataRequestPage() {
           {submitting ? t("confirming") : t(`${kind}.confirm`)}
         </Button>
 
-        <p className="text-sm text-muted-foreground text-center">
+        <p className="text-center text-body font-light text-muted-foreground">
           {t("ignore")}
         </p>
-      </CardContent>
-
-      {backToStore}
-    </PageCard>
+      </div>
+    </AuthShell>
   );
 }

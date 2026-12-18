@@ -1,9 +1,12 @@
 import { ProductCardSkeleton } from "./ProductCardSkeleton";
+import { PRODUCT_GRID_CLASS_NAME } from "./ProductGrid";
+
+const SKELETON_CARDS = Array.from({ length: 8 }, (_, i) => i);
 
 export function ProductGridSkeleton() {
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-3 gap-6">
-      {[...Array(6)].map((_, i) => (
+    <div className={PRODUCT_GRID_CLASS_NAME}>
+      {SKELETON_CARDS.map((i) => (
         <ProductCardSkeleton key={i} />
       ))}
     </div>

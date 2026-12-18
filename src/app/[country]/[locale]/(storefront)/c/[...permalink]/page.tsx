@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { ProductListing } from "@/components/products/ProductListing";
+import {
+  LISTING_SECTION_CLASS_NAME,
+  ListingCount,
+  ProductListing,
+} from "@/components/products/ProductListing";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { routeParams } from "@/i18n/route-params";
 import { CATEGORY_PAGE_EXPAND } from "@/lib/data/cached";
@@ -71,28 +75,38 @@ export default async function CategoryPage({
   const fetchCategoryProducts = getCategoryProducts.bind(null, category.id);
 
   return (
-    <div>
+    <section className={LISTING_SECTION_CLASS_NAME}>
       {storeUrl && (
         <JsonLd data={buildBreadcrumbJsonLd(category, basePath, storeUrl)} />
       )}
 
-      <CategoryBanner category={category} basePath={basePath} locale={locale} />
+      <CategoryBanner
+        category={category}
+        basePath={basePath}
+        locale={locale}
+        count={
+          <ListingCount
+            state={listingState}
+            baseParams={{ in_category: category.id }}
+            fetchProducts={fetchCategoryProducts}
+            locale={locale as Locale}
+          />
+        }
+      />
 
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8 pt-4">
-        <ProductListing
-          state={listingState}
-          basePath={basePath}
-          currency={currency}
-          locale={locale as Locale}
-          listId={`category-${category.id}`}
-          listName={`Category: ${category.name}`}
-          categoryId={category.id}
-          baseParams={{ in_category: category.id }}
-          fetchProducts={fetchCategoryProducts}
-          fetchFilters={getProductFilters}
-          storeUrl={storeUrl}
-        />
-      </div>
-    </div>
+      <ProductListing
+        state={listingState}
+        basePath={basePath}
+        currency={currency}
+        locale={locale as Locale}
+        listId={`category-${category.id}`}
+        listName={`Category: ${category.name}`}
+        categoryId={category.id}
+        baseParams={{ in_category: category.id }}
+        fetchProducts={fetchCategoryProducts}
+        fetchFilters={getProductFilters}
+        storeUrl={storeUrl}
+      />
+    </section>
   );
 }

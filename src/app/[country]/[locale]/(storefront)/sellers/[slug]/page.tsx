@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { ProductListing } from "@/components/products/ProductListing";
+import {
+  LISTING_SECTION_CLASS_NAME,
+  ProductListing,
+} from "@/components/products/ProductListing";
 import { SellerHeader } from "@/components/sellers/SellerHeader";
 import { routeParams } from "@/i18n/route-params";
 import { storeApiOptions } from "@/lib/codes";
@@ -110,20 +113,17 @@ export default async function SellerPage({
   const fetchSellerProducts = getSellerProducts.bind(null, seller.id);
 
   return (
-    <div className="pb-8">
+    <div className={`${LISTING_SECTION_CLASS_NAME} pt-0`}>
       <SellerHeader
         seller={seller}
         basePath={basePath}
         locale={locale as Locale}
       />
 
-      <section
-        aria-labelledby="seller-products"
-        className="container mx-auto px-4 sm:px-6 lg:px-8 mt-10"
-      >
+      <section aria-labelledby="seller-products" className="mt-10">
         <h2
           id="seller-products"
-          className="mb-4 text-xl font-semibold text-gray-900"
+          className="mb-4 text-lg text-foreground md:text-xl"
         >
           {t("products")}
         </h2>

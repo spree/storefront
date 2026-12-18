@@ -1,11 +1,13 @@
 "use client";
 
 import type { CurrencyCode } from "@spree/sdk";
-import { CircleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { CircleAlert } from "@/components/ui/icons";
+import { cn } from "@/lib/utils";
 import "@adyen/adyen-web/styles/adyen.css";
+import { ADYEN_CARD_FIELD_STYLES } from "@/components/checkout/payment-theme";
 import {
   adyenClientKey,
   resolveAdyenEnvironment,
@@ -269,6 +271,11 @@ export function AdyenPaymentForm({
         const dropin = new Dropin(checkout, {
           openFirstPaymentMethod: true,
           paymentMethodComponents: components,
+          // The card fields sit in Adyen's iframes; the rest of the form is
+          // themed by .adyen-theme in globals.css.
+          paymentMethodsConfiguration: {
+            card: { styles: ADYEN_CARD_FIELD_STYLES },
+          },
         });
 
         // Mount into a non-React-managed DOM node to avoid Preact/React conflicts
@@ -321,9 +328,10 @@ export function AdyenPaymentForm({
     <div>
       <div
         ref={containerRef}
-        className={
-          shopperAction ? "pointer-events-auto select-auto" : undefined
-        }
+        className={cn(
+          "adyen-theme",
+          shopperAction && "pointer-events-auto select-auto",
+        )}
       />
       {error && (
         <Alert variant="destructive" className="mt-3">

@@ -1,8 +1,8 @@
 import type { CurrencyCode, Payment } from "@spree/sdk";
-import { CircleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { PaymentInfo } from "@/components/order/PaymentInfo";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { CircleAlert } from "@/components/ui/icons";
+import { cn } from "@/lib/utils";
 
 /**
  * The translation key for why a payment failed, or null when no reason was
@@ -39,13 +39,23 @@ export function FailedPaymentNotice({
   const key = failureKey(payment);
 
   return (
-    <Alert variant="destructive" className={className}>
-      <CircleAlert />
-      <AlertTitle>{t("paymentFailedTitle")}</AlertTitle>
-      <AlertDescription>
-        {key ? t(`paymentFailureReason.${key}`) : t("paymentFailedDescription")}
-      </AlertDescription>
-    </Alert>
+    <div
+      role="alert"
+      className={cn(
+        "flex gap-3 border border-destructive/35 bg-destructive/5 p-4 text-body font-light text-destructive",
+        className,
+      )}
+    >
+      <CircleAlert aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
+      <div>
+        <p className="font-normal">{t("paymentFailedTitle")}</p>
+        <p className="mt-2">
+          {key
+            ? t(`paymentFailureReason.${key}`)
+            : t("paymentFailedDescription")}
+        </p>
+      </div>
+    </div>
   );
 }
 
@@ -63,7 +73,7 @@ export function DeclinedPayment({
   return (
     <div className="mb-3 last:mb-0">
       <PaymentInfo payment={payment} currency={currency} />
-      <p className="text-xs font-medium text-red-700 mt-1">
+      <p className="mt-1 text-body font-light text-destructive">
         {key ? t(`paymentFailureLabel.${key}`) : t("paymentDeclined")}
       </p>
     </div>

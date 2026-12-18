@@ -15,6 +15,8 @@ export interface CountryWithMarket extends Country {
 
 interface StoreContextValue {
   storeName: string;
+  /** The store's uploaded logo, if any. */
+  storeLogoUrl?: string | null;
   country: RouteCountry;
   locale: LocaleCode;
   currency: CurrencyCode;
@@ -31,6 +33,8 @@ interface StoreProviderProps {
   initialMarkets: Market[];
   /** The store's name from the Store API, in the request locale. */
   storeName: string;
+  /** The store's logo from the Store API, if one is uploaded. */
+  storeLogoUrl?: string | null;
 }
 
 /** Build a flat country list from markets, enriching each country with market info. */
@@ -78,6 +82,7 @@ export function StoreProvider({
   initialLocale,
   initialMarkets,
   storeName,
+  storeLogoUrl = null,
 }: StoreProviderProps) {
   const countries = useMemo(
     () => buildCountriesFromMarkets(initialMarkets, initialLocale),
@@ -102,13 +107,14 @@ export function StoreProvider({
   const value = useMemo<StoreContextValue>(
     () => ({
       storeName,
+      storeLogoUrl,
       country,
       locale,
       currency,
       countries,
       loading: false,
     }),
-    [storeName, country, locale, currency, countries],
+    [storeName, storeLogoUrl, country, locale, currency, countries],
   );
 
   return (

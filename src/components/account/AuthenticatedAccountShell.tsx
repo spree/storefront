@@ -5,26 +5,12 @@ import { useTranslations } from "next-intl";
 import { useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { AccountShell } from "./AccountShell";
+import { AccountShellSkeleton } from "./AccountSkeletons";
 
 function SessionFallback() {
   const t = useTranslations("common");
 
-  return (
-    <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-16">
-      <div className="mx-auto max-w-md space-y-4 animate-pulse motion-reduce:animate-none">
-        <span className="sr-only">{t("loading")}</span>
-        <div
-          aria-hidden="true"
-          className="h-8 w-1/2 mx-auto rounded bg-gray-200"
-        />
-        <div
-          aria-hidden="true"
-          className="h-4 w-3/4 mx-auto rounded bg-gray-200"
-        />
-        <div aria-hidden="true" className="h-32 rounded bg-gray-200" />
-      </div>
-    </div>
-  );
+  return <AccountShellSkeleton label={t("loading")} />;
 }
 
 interface AuthenticatedAccountShellProps {
@@ -48,7 +34,19 @@ export function AuthenticatedAccountShell({
     if (!loading && !isAuthenticated) router.replace(loginHref);
   }, [isAuthenticated, loading, loginHref, router]);
 
-  if (loading || !isAuthenticated) return <SessionFallback />;
+  // A rejected session never renders the account.
+  if (!loading && !isAuthenticated) return <SessionFallback />;
 
-  return <AccountShell>{children}</AccountShell>;
+  // While the session is checked, the page renders hidden behind the
+  // skeleton rather than not at all: Next.js has to render every segment to
+  // validate instant navigation, and the server already rendered the page
+  // with the customer's data, so leaving it out hides nothing.
+  return (
+    <>
+      {loading && <SessionFallback />}
+      <div hidden={loading}>
+        <AccountShell>{children}</AccountShell>
+      </div>
+    </>
+  );
 }

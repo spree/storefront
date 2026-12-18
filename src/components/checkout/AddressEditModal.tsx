@@ -1,12 +1,12 @@
 "use client";
 
 import type { Country, CountryCode, State } from "@spree/sdk";
-import { CircleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { CircleAlert } from "@/components/ui/icons";
 import type { User } from "@/contexts/AuthContext";
 import { useCountryStates } from "@/hooks/useCountryStates";
 import {
@@ -101,8 +101,8 @@ export function AddressEditModal({
     >
       <DialogContent className="sm:max-w-lg p-0 gap-0" showCloseButton={false}>
         <form onSubmit={handleSubmit}>
-          <div className="px-4 pt-5 pb-4 sm:p-6">
-            <DialogTitle className="text-lg font-medium text-gray-900 mb-4">
+          <div className="space-y-5 px-6 pt-6 pb-6">
+            <DialogTitle className="text-xl font-light tracking-tight text-foreground">
               {modalTitle}
             </DialogTitle>
 
@@ -123,11 +123,11 @@ export function AddressEditModal({
             />
           </div>
 
-          <div className="border-t border-gray-200 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse gap-3">
+          <div className="flex flex-col gap-3 border-t border-border px-6 py-4 sm:flex-row-reverse">
             <Button type="submit" disabled={saving}>
               {saving ? tc("saving") : t("saveAddress")}
             </Button>
-            <Button type="button" variant="outline" onClick={onClose}>
+            <Button type="button" variant="secondary" onClick={onClose}>
               {tc("cancel")}
             </Button>
           </div>

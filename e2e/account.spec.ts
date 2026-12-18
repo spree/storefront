@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { signUp, waitForHydration } from "./support";
+import { BASE_PATH, signUp, waitForHydration } from "./support";
 
 test.describe("customer account", () => {
   test.beforeEach(async ({ page }) => {
@@ -104,4 +104,36 @@ test.describe("customer account", () => {
       { timeout: 30_000 },
     );
   });
+});
+
+test("account pages render each section without blocking navigation", async ({
+  page,
+}) => {
+  await signUp(page);
+  const errors: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+
+  for (const section of [
+    "orders",
+    "wishlist",
+    "addresses",
+    "credit-cards",
+    "gift-cards",
+    "profile",
+  ]) {
+    await page.goto(`${BASE_PATH}/account/${section}`);
+    await expect(
+      page.getByRole("main").getByRole("heading", { level: 1 }),
+    ).toBeVisible({
+      timeout: 30_000,
+    });
+  }
+
+  // Next.js reports, in development, a page it can't show at once on a
+  // navigation: data read outside a loading boundary, or a page left out.
+  expect(errors.filter((error) => /instant|prerender/i.test(error))).toEqual(
+    [],
+  );
 });

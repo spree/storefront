@@ -24,16 +24,20 @@ export function PolicyConsent({
   const t = useTranslations("checkout");
   const tp = useTranslations("policies");
   return (
-    <div className="flex items-start gap-2.5">
+    <div className="grid grid-cols-[auto_1fr] gap-3 text-xs leading-6 text-foreground">
       <Checkbox
         id="policy-consent"
         checked={checked}
         onCheckedChange={(value) => onCheckedChange(value === true)}
-        className={cn("mt-0.5", error && "border-red-500")}
+        aria-invalid={error ? true : undefined}
+        className={cn("mt-0.5", error && "border-destructive")}
       />
       <label
         htmlFor="policy-consent"
-        className={cn("text-sm", error ? "text-red-500" : "text-gray-900")}
+        className={cn(
+          "cursor-pointer",
+          error ? "text-destructive" : "text-foreground",
+        )}
       >
         {t("iAgreeToThe")}{" "}
         {CONSENT_POLICIES.map((policy, index) => (
@@ -48,10 +52,10 @@ export function PolicyConsent({
               href={`${basePath}/policies/${policy.slug}`}
               target="_blank"
               className={cn(
-                "underline",
+                "underline underline-offset-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
                 error
-                  ? "text-red-500 hover:text-red-700"
-                  : "text-primary hover:text-primary/70",
+                  ? "decoration-destructive/50 hover:decoration-destructive"
+                  : "decoration-border hover:decoration-foreground",
               )}
             >
               {tp(policy.nameKey)}

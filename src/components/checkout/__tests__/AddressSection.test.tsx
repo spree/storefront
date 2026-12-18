@@ -83,7 +83,7 @@ describe("AddressSection email for a signed-in customer", () => {
   it("shows the account email once it loads on a fresh render of checkout", () => {
     // Reload: the cart has no email yet and the account arrives after mount.
     const { rerenderWith } = renderSection({ user: null });
-    const input = screen.getByPlaceholderText("emailAddress");
+    const input = screen.getByRole("textbox", { name: "emailAddress" });
     expect(input).toHaveValue("");
     expect(input).not.toBeDisabled();
 
@@ -153,7 +153,7 @@ describe("AddressSection email for a signed-in customer", () => {
 
   it("lets a guest type their own email", () => {
     renderSection({ isAuthenticated: false });
-    const input = screen.getByPlaceholderText("emailAddress");
+    const input = screen.getByRole("textbox", { name: "emailAddress" });
     fireEvent.change(input, { target: { value: "guest@example.com" } });
 
     expect(input).toHaveValue("guest@example.com");

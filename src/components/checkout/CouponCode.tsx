@@ -1,10 +1,10 @@
 "use client";
 
 import type { Cart } from "@spree/sdk";
-import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Tag, X } from "@/components/ui/icons";
 import { Input } from "@/components/ui/input";
 import { useFormatMoney } from "@/hooks/useFormatMoney";
 
@@ -95,88 +95,125 @@ export function CouponCode({
 
   // Hide the input only when both a coupon and a gift card are applied
   const hasAllCodesApplied = couponPromotions.length > 0 && !!appliedGiftCard;
+  const hasAppliedCodes = couponPromotions.length > 0 || !!appliedGiftCard;
 
   return (
-    <div>
-      {/* Applied discount codes */}
-      {couponPromotions.length > 0 && (
-        <div className="space-y-2 mb-3">
-          {couponPromotions.map((promotion) => (
-            <div
-              key={promotion.id}
-              className="flex items-center justify-between rounded-sm border border-gray-200 bg-gray-50 px-3 py-2"
-            >
-              <div className="flex items-center gap-2 text-sm">
-                <span className="font-medium text-gray-900">
-                  {promotion.code || promotion.name}
-                </span>
-                <span className="text-gray-500">
-                  {formatMoney(promotion.amount, cart.currency)}
-                </span>
-              </div>
-              {promotion.code && (
-                <button
-                  onClick={() => handleRemoveDiscount(promotion.code)}
-                  disabled={removing === promotion.code}
-                  aria-label={t("removeCoupon", {
-                    code: promotion.code || promotion.name,
-                  })}
-                  className="text-gray-400 hover:text-gray-600 cursor-pointer p-0.5"
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* Applied gift card */}
-      {appliedGiftCard && (
-        <div className="space-y-2 mb-3">
-          <div className="flex items-center justify-between rounded-sm border border-gray-200 bg-gray-50 px-3 py-2">
-            <div className="flex items-center gap-2 text-sm">
-              <span className="font-medium text-gray-900">
-                {t("giftCardCode", { code: appliedGiftCard.code })}
-              </span>
-              <span className="text-gray-500">
-                -{formatMoney(cart.gift_card_total, cart.currency)}
-              </span>
-            </div>
-            <button
-              onClick={handleRemoveGiftCard}
-              disabled={removing === appliedGiftCard.id}
-              aria-label={t("removeGiftCard")}
-              className="text-gray-400 hover:text-gray-600 cursor-pointer p-0.5"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        </div>
-      )}
-
+    <div className="space-y-3">
       {/* Apply new code — single input for discount codes and gift cards */}
       {!hasAllCodesApplied && (
-        <form onSubmit={handleApply} className="flex gap-2">
-          <Input
-            type="text"
-            value={code}
-            onChange={(e) => {
-              setCode(e.target.value);
-              setError(null);
-            }}
-            placeholder={t("placeholder")}
-            aria-label={t("placeholder")}
-            aria-invalid={!!error}
-            className="flex-1"
-          />
-          <Button type="submit" disabled={applying || !code.trim()}>
+        <form onSubmit={handleApply} className="flex gap-3">
+          <div className="min-w-0 flex-1">
+            <Input
+              type="text"
+              value={code}
+              onChange={(e) => {
+                setCode(e.target.value);
+                setError(null);
+              }}
+              placeholder={t("placeholder")}
+              aria-label={t("placeholder")}
+              aria-invalid={!!error}
+              aria-describedby={error ? "checkout-code-error" : undefined}
+              className="bg-background px-4"
+            />
+          </div>
+          <Button
+            type="submit"
+            variant="secondary"
+            className="px-5"
+            disabled={applying || !code.trim()}
+          >
             {applying ? t("applying") : t("apply")}
           </Button>
         </form>
       )}
 
-      {error && <p className="text-xs text-red-600 mt-1.5">{error}</p>}
+      {error && (
+        <p
+          id="checkout-code-error"
+          className="text-sm font-light text-destructive"
+        >
+          {error}
+        </p>
+      )}
+
+      {/* Applied discount codes and gift card */}
+      {hasAppliedCodes && (
+        <div className="flex flex-wrap items-center gap-3">
+          {couponPromotions.map((promotion) => (
+            <div
+              key={promotion.id}
+              className="inline-flex max-w-full items-center gap-2 rounded-full border border-border bg-background px-3 py-1.5"
+            >
+              <div className="flex min-w-0 items-center gap-2 text-sm font-light">
+                <Tag
+                  aria-hidden="true"
+                  className="h-3.5 w-3.5 text-muted-foreground"
+                />
+                <span className="truncate font-normal text-foreground">
+                  {promotion.code || promotion.name}
+                </span>
+                <span className="shrink-0 text-muted-foreground">
+                  {formatMoney(promotion.amount, cart.currency)}
+                </span>
+              </div>
+              {promotion.code && (
+                <RemoveCodeButton
+                  onClick={() => handleRemoveDiscount(promotion.code)}
+                  disabled={removing === promotion.code}
+                  label={t("removeCoupon", {
+                    code: promotion.code || promotion.name,
+                  })}
+                />
+              )}
+            </div>
+          ))}
+
+          {appliedGiftCard && (
+            <div className="inline-flex max-w-full items-center gap-2 rounded-full border border-border bg-background px-3 py-1.5">
+              <div className="flex min-w-0 items-center gap-2 text-sm font-light">
+                <Tag
+                  aria-hidden="true"
+                  className="h-3.5 w-3.5 text-muted-foreground"
+                />
+                <span className="truncate font-normal text-foreground">
+                  {t("giftCardCode", { code: appliedGiftCard.code })}
+                </span>
+                <span className="shrink-0 text-muted-foreground">
+                  -{formatMoney(cart.gift_card_total, cart.currency)}
+                </span>
+              </div>
+              <RemoveCodeButton
+                onClick={handleRemoveGiftCard}
+                disabled={removing === appliedGiftCard.id}
+                label={t("removeGiftCard")}
+              />
+            </div>
+          )}
+        </div>
+      )}
     </div>
+  );
+}
+
+function RemoveCodeButton({
+  onClick,
+  disabled,
+  label,
+}: {
+  onClick: () => void;
+  disabled: boolean;
+  label: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={label}
+      className="relative inline-flex shrink-0 cursor-pointer items-center justify-center text-muted-foreground transition-colors before:absolute before:top-1/2 before:left-1/2 before:size-11 before:-translate-x-1/2 before:-translate-y-1/2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-55"
+    >
+      <X aria-hidden="true" className="size-3.5" />
+    </button>
   );
 }

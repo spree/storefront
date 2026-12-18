@@ -9,7 +9,6 @@ import type {
   CreditCard as SpreeCreditCard,
   State,
 } from "@spree/sdk";
-import { CircleAlert, CreditCard, Info, Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
   type Ref,
@@ -29,6 +28,13 @@ import {
   type AdyenPaymentFormHandle,
 } from "@/components/checkout/AdyenPaymentForm";
 import {
+  CheckoutErrors,
+  CheckoutNotice,
+  CheckoutRadioOption,
+  CheckoutSectionHeader,
+  checkoutOptionRowClassName,
+} from "@/components/checkout/CheckoutSection";
+import {
   type PayPalApprovalOutcome,
   PayPalPaymentForm,
   type PayPalPaymentFormHandle,
@@ -38,8 +44,8 @@ import {
   StripePaymentForm,
   type StripePaymentFormHandle,
 } from "@/components/checkout/StripePaymentForm";
-import { Checkbox } from "@/components/ui/checkbox";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { CircleAlert, CreditCard, Loader2 } from "@/components/ui/icons";
+import { RadioGroup } from "@/components/ui/radio-group";
 import { useCountryStates } from "@/hooks/useCountryStates";
 import { getCreditCards } from "@/lib/data/credit-cards";
 import {
@@ -48,6 +54,7 @@ import {
   getCheckoutPaymentSession,
   updateCheckoutPaymentSession,
 } from "@/lib/data/payment";
+import { cn } from "@/lib/utils";
 import {
   type AddressFormData,
   addressToFormData,
@@ -193,6 +200,11 @@ export function PaymentSection({
   // ── Payment methods from Spree ──────────────────────────────────────
   const paymentMethods = cart.payment_methods ?? [];
   const hasMultipleMethods = paymentMethods.length > 1;
+  // A lone method that brings its own form (Stripe's card form shows its own
+  // tabs) needs no name row or box around it; a lone plain method, such as
+  // Check, keeps its name so the step still says how the order is paid.
+  const showMethodHeaders =
+    hasMultipleMethods || !paymentMethods[0]?.session_required;
 
   // Default to the first method; fall back if the stored ID becomes stale
   // (e.g. cart.payment_methods changes after a shipping update).
@@ -1105,413 +1117,352 @@ export function PaymentSection({
 
   const isAddingNew = selectedCardId === null;
 
+  const billingSection = (
+    <div className="space-y-4">
+      <h3 className="text-lg font-light text-foreground">
+        {t("billingAddress")}
+      </h3>
+      <RadioGroup
+        value={useShippingForBilling ? "same" : "different"}
+        onValueChange={(value) => handleUseShippingChange(value === "same")}
+        className="gap-0 overflow-hidden rounded-none border border-border"
+      >
+        <CheckoutRadioOption
+          value="same"
+          label={t("sameAsShipping")}
+          className={cn(
+            "px-4 py-3",
+            checkoutOptionRowClassName(useShippingForBilling, 0),
+          )}
+        />
+        <CheckoutRadioOption
+          value="different"
+          label={t("useDifferentBillingAddress")}
+          className={cn(
+            "px-4 py-3",
+            checkoutOptionRowClassName(!useShippingForBilling, 1),
+          )}
+        />
+      </RadioGroup>
+      {!useShippingForBilling && (
+        <div className="-mt-4 border-x border-b border-border px-4 pt-5 pb-4">
+          <AddressFormFields
+            address={billAddress}
+            countries={countries}
+            states={billStates}
+            loadingStates={isPendingBill}
+            onChange={updateBillAddress}
+            idPrefix="bill"
+            autoCompleteSection="billing"
+          />
+        </div>
+      )}
+    </div>
+  );
+
   // ── Zero amount: no payment required ────────────────────────────────
   if (isZeroAmount) {
     return (
-      <div>
-        <h2 className="text-lg font-bold text-gray-900">
-          {t("paymentMethod")}
-        </h2>
-        {totalNotice && (
-          <div className="mt-2 rounded-sm border border-red-300 bg-red-50 px-4 py-3">
-            <p className="text-sm text-red-700 flex items-center gap-2">
-              <CircleAlert className="h-4 w-4 flex-shrink-0" />
-              {totalNotice}
-            </p>
-          </div>
-        )}
-        <div className="mt-2 rounded-sm border bg-gray-50 px-4 py-6 text-center">
-          <Info
-            className="w-8 h-8 text-gray-300 mx-auto mb-2"
-            strokeWidth={1.5}
-          />
-          <p className="text-sm text-gray-600">{t("noPaymentRequired")}</p>
-        </div>
-
-        {/* Billing address */}
-        <div className="mt-4">
-          <label className="flex items-center gap-2.5 cursor-pointer">
-            <Checkbox
-              checked={useShippingForBilling}
-              onCheckedChange={(checked) =>
-                handleUseShippingChange(checked === true)
-              }
-            />
-            <span className="text-sm text-gray-900">{t("sameAsShipping")}</span>
-          </label>
-          {!useShippingForBilling && (
-            <div className="mt-4">
-              <AddressFormFields
-                address={billAddress}
-                countries={countries}
-                states={billStates}
-                loadingStates={isPendingBill}
-                onChange={updateBillAddress}
-                idPrefix="bill"
-                autoCompleteSection="billing"
-              />
-            </div>
-          )}
-        </div>
-      </div>
+      <section className="scroll-mt-8 space-y-5">
+        <CheckoutSectionHeader title={t("paymentMethod")} />
+        {totalNotice && <PaymentAlert>{totalNotice}</PaymentAlert>}
+        <CheckoutNotice>
+          <p>{t("noPaymentRequired")}</p>
+        </CheckoutNotice>
+        {billingSection}
+      </section>
     );
   }
 
   // ── No payment methods available ────────────────────────────────────
   if (paymentMethods.length === 0) {
     return (
-      <div>
-        <h2 className="text-lg font-bold text-gray-900">
-          {t("paymentMethod")}
-        </h2>
-        <div className="mt-2 rounded-sm border bg-gray-50 px-4 py-8 text-center">
-          <CreditCard
-            className="w-10 h-10 text-gray-300 mx-auto mb-3"
-            strokeWidth={1.5}
-          />
-          <p className="text-sm text-gray-500">{t("noPaymentMethods")}</p>
-        </div>
-      </div>
+      <section className="scroll-mt-8 space-y-5">
+        <CheckoutSectionHeader title={t("paymentMethod")} />
+        <CheckoutNotice>
+          <p>{t("noPaymentMethods")}</p>
+        </CheckoutNotice>
+      </section>
     );
   }
 
   // ── Render ──────────────────────────────────────────────────────────
-  return (
-    <div>
-      {/* Section Header */}
-      <h2 className="text-lg font-bold text-gray-900">{t("paymentMethod")}</h2>
-      <p className="text-sm text-gray-500 mt-0.5">{t("secureTransactions")}</p>
+  const methodItems = paymentMethods.map((pm, index) => {
+    const isSelected = pm.id === effectiveSelectedMethodId;
+    const pmGatewayId = pm.session_required ? methodGatewayId(pm) : null;
 
-      {totalNotice && (
-        <div className="rounded-sm border border-red-300 bg-red-50 px-4 py-3 mt-2">
-          <p className="text-sm text-red-700 flex items-center gap-2">
-            <CircleAlert className="h-4 w-4 flex-shrink-0" />
-            {totalNotice}
-          </p>
-        </div>
-      )}
+    return (
+      <div key={pm.id} className={cn(index > 0 && "border-t border-border")}>
+        {/* Method header row — a lone method shows selected */}
+        {showMethodHeaders && (
+          <CheckoutRadioOption
+            value={pm.id}
+            label={pm.name}
+            className={cn(
+              "bg-muted px-4 py-3",
+              !hasMultipleMethods && "cursor-default",
+            )}
+          />
+        )}
 
-      {/* Inline requirement errors from parent */}
-      {errors && errors.length > 0 && (
-        <div className="rounded-sm border border-red-300 bg-red-50 px-4 py-3 mb-3 mt-2">
-          {errors.map((err, i) => (
-            <p key={i} className="text-sm text-red-700">
-              {err}
-            </p>
-          ))}
-        </div>
-      )}
+        {/* Sub-form for the selected method */}
+        {isSelected && (
+          <div
+            className={cn(
+              showMethodHeaders &&
+                "border-t border-border bg-background px-4 py-4",
+            )}
+          >
+            {pm.session_required ? (
+              <div className="space-y-4">
+                {/* Stripe: saved cards selector */}
+                {pmGatewayId === "stripe" && (
+                  <>
+                    {/* Demo-only test card note */}
+                    <p className="text-sm font-light text-muted-foreground">
+                      {t("testCardNote", {
+                        testCard: "4242 4242 4242 4242",
+                      })}
+                    </p>
 
-      {/* Payment methods */}
-      <RadioGroup
-        value={effectiveSelectedMethodId}
-        onValueChange={handleMethodSelect}
-        className="rounded-sm border overflow-hidden gap-0 mt-3"
-      >
-        {paymentMethods.map((pm, index) => {
-          const isSelected = pm.id === effectiveSelectedMethodId;
-          const pmGatewayId = pm.session_required ? methodGatewayId(pm) : null;
+                    {savedCards.length > 0 && (
+                      <RadioGroup
+                        value={selectedCardId ?? "__new__"}
+                        onValueChange={(val) =>
+                          handleCardSelect(val === "__new__" ? null : val)
+                        }
+                        className="gap-0 overflow-hidden rounded-none border border-border bg-background"
+                      >
+                        {savedCards.map((card, cardIndex) => (
+                          <CheckoutRadioOption
+                            key={card.id}
+                            value={card.gateway_payment_profile_id ?? card.id}
+                            label={
+                              <span className="inline-flex items-center gap-2">
+                                <PaymentIcon
+                                  type={getCardIconType(card.brand)}
+                                  format="flatRounded"
+                                  width={28}
+                                />
+                                {t("savedCardLabel", {
+                                  brand: getCardLabel(card.brand),
+                                  digits: card.last4,
+                                })}
+                              </span>
+                            }
+                            description={t("cardExpiry", {
+                              month: String(card.month).padStart(2, "0"),
+                              year: String(card.year),
+                            })}
+                            trailing={
+                              card.default && (
+                                <span className="text-[0.8125rem] leading-4 font-normal text-muted-foreground uppercase">
+                                  {t("default")}
+                                </span>
+                              )
+                            }
+                            className={cn(
+                              "px-4 py-3",
+                              cardIndex > 0 && "border-t border-border",
+                            )}
+                          />
+                        ))}
 
-          return (
-            <div key={pm.id}>
-              {/* Method header row */}
-              {hasMultipleMethods && (
-                <label
-                  className={`flex items-center gap-3 px-4 py-3.5 cursor-pointer transition-colors ${
-                    isSelected ? "bg-blue-50" : "bg-white hover:bg-gray-50"
-                  } ${index > 0 ? "border-t" : ""}`}
-                >
-                  <RadioGroupItem value={pm.id} />
-                  <span className="text-sm font-medium text-gray-900">
-                    {pm.name}
-                  </span>
-                </label>
-              )}
+                        {/* Add new card */}
+                        <CheckoutRadioOption
+                          value="__new__"
+                          label={
+                            <span className="inline-flex items-center gap-2">
+                              <CreditCard
+                                aria-hidden="true"
+                                className="h-4 w-4"
+                              />
+                              {t("addNewPaymentMethod")}
+                            </span>
+                          }
+                          className="border-t border-border px-4 py-3"
+                        />
+                      </RadioGroup>
+                    )}
+                  </>
+                )}
 
-              {/* Single method header (no radio, like current behavior) */}
-              {!hasMultipleMethods && (
-                <div className="flex items-center justify-between px-4 py-3.5 bg-blue-50">
-                  <div className="flex items-center gap-3">
-                    <RadioGroupItem value={pm.id} />
-                    <span className="text-sm font-medium text-gray-900">
-                      {pm.name}
+                {/* Shared: loading spinner */}
+                {loading && (
+                  <div className="flex items-center justify-center gap-2 py-8">
+                    <Loader2
+                      aria-hidden="true"
+                      className="h-4 w-4 animate-spin text-muted-foreground motion-reduce:animate-none"
+                    />
+                    <span className="text-sm font-light text-muted-foreground">
+                      {t("loadingPaymentForm")}
                     </span>
                   </div>
-                </div>
-              )}
+                )}
 
-              {/* Sub-form for the selected method */}
-              {isSelected && (
-                <div className="border-t bg-gray-50">
-                  {pm.session_required ? (
-                    <>
-                      {/* Stripe: saved cards selector */}
-                      {pmGatewayId === "stripe" && (
-                        <>
-                          {/* Demo-only test card note */}
-                          <p className="text-xs text-gray-400 px-4 pt-3">
-                            {t("testCardNote", {
-                              testCard: "4242 4242 4242 4242",
-                            })}
-                          </p>
+                {/* Shared: gateway error */}
+                {gatewayError && !loading && (
+                  <PaymentAlert>{gatewayError}</PaymentAlert>
+                )}
 
-                          {savedCards.length > 0 && (
-                            <div className="px-4 pt-3">
-                              <RadioGroup
-                                value={selectedCardId ?? "__new__"}
-                                onValueChange={(val) =>
-                                  handleCardSelect(
-                                    val === "__new__" ? null : val,
-                                  )
-                                }
-                                className="gap-0 rounded-sm border overflow-hidden"
-                              >
-                                {savedCards.map((card, cardIndex) => (
-                                  <label
-                                    key={card.id}
-                                    className={`flex items-center gap-3 px-4 py-3 cursor-pointer transition-colors ${
-                                      selectedCardId ===
-                                      card.gateway_payment_profile_id
-                                        ? "bg-white"
-                                        : "bg-white hover:bg-gray-50"
-                                    } ${cardIndex > 0 ? "border-t" : ""}`}
-                                  >
-                                    <RadioGroupItem
-                                      value={
-                                        card.gateway_payment_profile_id ??
-                                        card.id
-                                      }
-                                    />
-                                    <PaymentIcon
-                                      type={getCardIconType(card.brand)}
-                                      format="flatRounded"
-                                      width={34}
-                                    />
-                                    <span className="text-sm text-gray-900 flex-1">
-                                      {t("savedCardLabel", {
-                                        brand: getCardLabel(card.brand),
-                                        digits: card.last4,
-                                      })}
-                                    </span>
-                                    <span className="text-xs text-gray-500">
-                                      {t("cardExpiry", {
-                                        month: String(card.month).padStart(
-                                          2,
-                                          "0",
-                                        ),
-                                        year: String(card.year),
-                                      })}
-                                    </span>
-                                    {card.default && (
-                                      <span className="text-[11px] font-medium text-gray-500 bg-gray-100 px-1.5 py-0.5 rounded">
-                                        {t("default")}
-                                      </span>
-                                    )}
-                                  </label>
-                                ))}
-
-                                {/* Add new card */}
-                                <label
-                                  className={`flex items-center gap-3 px-4 py-3 cursor-pointer border-t transition-colors ${
-                                    isAddingNew
-                                      ? "bg-white"
-                                      : "bg-white hover:bg-gray-50"
-                                  }`}
-                                >
-                                  <RadioGroupItem value="__new__" />
-                                  <CreditCard
-                                    className="w-5 h-5 text-gray-400"
-                                    strokeWidth={1.5}
-                                  />
-                                  <span className="text-sm text-gray-900">
-                                    {t("addNewPaymentMethod")}
-                                  </span>
-                                </label>
-                              </RadioGroup>
+                {/* Gateway-specific payment form */}
+                {!loading &&
+                  sessionExternalData &&
+                  (() => {
+                    const ext = sessionExternalData;
+                    switch (pmGatewayId) {
+                      case "stripe": {
+                        const secret = ext.client_secret as string | undefined;
+                        return (
+                          secret &&
+                          isAddingNew && (
+                            <div>
+                              <StripePaymentForm
+                                key={secret}
+                                clientSecret={secret}
+                                publishableKey={stripePublishableKey(pm)}
+                                onReady={handleGatewayReady}
+                              />
                             </div>
-                          )}
-                        </>
-                      )}
-
-                      {/* Shared: loading spinner */}
-                      {loading && (
-                        <div className="flex items-center justify-center py-10">
-                          <Loader2 className="animate-spin h-5 w-5 text-gray-400" />
-                          <span className="ml-2 text-sm text-gray-500">
-                            {t("loadingPaymentForm")}
-                          </span>
-                        </div>
-                      )}
-
-                      {/* Shared: gateway error */}
-                      {gatewayError && !loading && (
-                        <div className="px-4 py-3">
-                          <div className="rounded-sm border border-red-300 bg-red-50 px-4 py-3">
-                            <p className="text-sm text-red-700 flex items-center gap-2">
-                              <CircleAlert className="h-4 w-4 flex-shrink-0" />
-                              {gatewayError}
+                          )
+                        );
+                      }
+                      case "adyen": {
+                        const sid = ext._external_id as string | undefined;
+                        const sdata = ext.session_data as string | undefined;
+                        return sid && sdata ? (
+                          <div>
+                            <AdyenPaymentForm
+                              key={sid}
+                              sessionId={sid}
+                              sessionData={sdata}
+                              clientKey={ext.client_key as string | undefined}
+                              environment={ext.environment}
+                              amount={
+                                rawAmountDue
+                                  ? {
+                                      value: adyenMinorUnits(
+                                        rawAmountDue,
+                                        cart.currency,
+                                      ),
+                                      currency: cart.currency,
+                                    }
+                                  : undefined
+                              }
+                              onReady={handleGatewayReady}
+                              onBeforeSubmit={handleAdyenBeforeSubmit}
+                              onApproved={handleAdyenApproved}
+                              onFailed={handleAdyenFailed}
+                              onShopperAction={onShopperActionChange}
+                            />
+                          </div>
+                        ) : null;
+                      }
+                      case "paypal": {
+                        const orderId = ext._external_id as string | undefined;
+                        // The client id that created the order; the
+                        // environment variable only covers older
+                        // backends that do not send one.
+                        const clientId =
+                          (ext.client_id as string | undefined) ||
+                          paypalClientId;
+                        const intent =
+                          (ext.intent as string | undefined) ?? "CAPTURE";
+                        return orderId && clientId ? (
+                          <div>
+                            <PayPalPaymentForm
+                              key={orderId}
+                              paypalOrderId={orderId}
+                              clientId={clientId}
+                              intent={intent}
+                              currency={cart.currency}
+                              onReady={handleGatewayReady}
+                              onOpen={handlePayPalOpen}
+                              onApproved={handlePayPalApproved}
+                            />
+                          </div>
+                        ) : null;
+                      }
+                      default:
+                        return (
+                          <div className="border border-border px-4 py-3">
+                            <p className="text-body font-light text-muted-foreground">
+                              {t("unsupportedGateway")}
                             </p>
                           </div>
-                        </div>
-                      )}
-
-                      {/* Gateway-specific payment form */}
-                      {!loading &&
-                        sessionExternalData &&
-                        (() => {
-                          const ext = sessionExternalData;
-                          switch (pmGatewayId) {
-                            case "stripe": {
-                              const secret = ext.client_secret as
-                                | string
-                                | undefined;
-                              return (
-                                secret &&
-                                isAddingNew && (
-                                  <div className="p-4">
-                                    <StripePaymentForm
-                                      key={secret}
-                                      clientSecret={secret}
-                                      publishableKey={stripePublishableKey(pm)}
-                                      onReady={handleGatewayReady}
-                                    />
-                                  </div>
-                                )
-                              );
-                            }
-                            case "adyen": {
-                              const sid = ext._external_id as
-                                | string
-                                | undefined;
-                              const sdata = ext.session_data as
-                                | string
-                                | undefined;
-                              return sid && sdata ? (
-                                <div className="p-4">
-                                  <AdyenPaymentForm
-                                    key={sid}
-                                    sessionId={sid}
-                                    sessionData={sdata}
-                                    clientKey={
-                                      ext.client_key as string | undefined
-                                    }
-                                    environment={ext.environment}
-                                    amount={
-                                      rawAmountDue
-                                        ? {
-                                            value: adyenMinorUnits(
-                                              rawAmountDue,
-                                              cart.currency,
-                                            ),
-                                            currency: cart.currency,
-                                          }
-                                        : undefined
-                                    }
-                                    onReady={handleGatewayReady}
-                                    onBeforeSubmit={handleAdyenBeforeSubmit}
-                                    onApproved={handleAdyenApproved}
-                                    onFailed={handleAdyenFailed}
-                                    onShopperAction={onShopperActionChange}
-                                  />
-                                </div>
-                              ) : null;
-                            }
-                            case "paypal": {
-                              const orderId = ext._external_id as
-                                | string
-                                | undefined;
-                              // The client id that created the order; the
-                              // environment variable only covers older
-                              // backends that do not send one.
-                              const clientId =
-                                (ext.client_id as string | undefined) ||
-                                paypalClientId;
-                              const intent =
-                                (ext.intent as string | undefined) ?? "CAPTURE";
-                              return orderId && clientId ? (
-                                <div className="p-4">
-                                  <PayPalPaymentForm
-                                    key={orderId}
-                                    paypalOrderId={orderId}
-                                    clientId={clientId}
-                                    intent={intent}
-                                    currency={cart.currency}
-                                    onReady={handleGatewayReady}
-                                    onOpen={handlePayPalOpen}
-                                    onApproved={handlePayPalApproved}
-                                  />
-                                </div>
-                              ) : null;
-                            }
-                            default:
-                              return (
-                                <div className="px-4 py-6 text-center">
-                                  <Info
-                                    className="w-8 h-8 text-gray-300 mx-auto mb-2"
-                                    strokeWidth={1.5}
-                                  />
-                                  <p className="text-sm text-gray-500">
-                                    {t("unsupportedGateway")}
-                                  </p>
-                                </div>
-                              );
-                          }
-                        })()}
-                    </>
-                  ) : (
-                    /* ── Direct/manual payment ── */
-                    <div className="px-4 py-4">
-                      {pm.description && (
-                        <p className="text-sm text-gray-600 mb-2">
-                          {pm.description}
-                        </p>
-                      )}
-                      <p className="text-sm text-gray-500">
-                        {t("manualPaymentInfo")}
-                      </p>
-                      {gatewayError && (
-                        <div className="mt-3 rounded-sm border border-red-300 bg-red-50 px-4 py-3">
-                          <p className="text-sm text-red-700 flex items-center gap-2">
-                            <CircleAlert className="h-4 w-4 flex-shrink-0" />
-                            {gatewayError}
-                          </p>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </RadioGroup>
-
-      {/* Billing address — below payment box */}
-      <div className="mt-4">
-        <label className="flex items-center gap-2.5 cursor-pointer">
-          <Checkbox
-            checked={useShippingForBilling}
-            onCheckedChange={(checked) =>
-              handleUseShippingChange(checked === true)
-            }
-          />
-          <span className="text-sm text-gray-900">{t("sameAsShipping")}</span>
-        </label>
-
-        {!useShippingForBilling && (
-          <div className="mt-4">
-            <AddressFormFields
-              address={billAddress}
-              countries={countries}
-              states={billStates}
-              loadingStates={isPendingBill}
-              onChange={updateBillAddress}
-              idPrefix="bill"
-              autoCompleteSection="billing"
-            />
+                        );
+                    }
+                  })()}
+              </div>
+            ) : (
+              /* ── Direct/manual payment ── */
+              <div className="space-y-2">
+                {pm.description && (
+                  <p className="text-body font-light text-foreground">
+                    {pm.description}
+                  </p>
+                )}
+                <p className="text-sm font-light text-muted-foreground">
+                  {t("manualPaymentInfo")}
+                </p>
+                {gatewayError && (
+                  <PaymentAlert className="mt-3">{gatewayError}</PaymentAlert>
+                )}
+              </div>
+            )}
           </div>
         )}
       </div>
+    );
+  });
+
+  return (
+    <section className="scroll-mt-8 space-y-5">
+      <CheckoutSectionHeader
+        title={t("paymentMethod")}
+        description={t("secureTransactions")}
+      />
+
+      {totalNotice && <PaymentAlert>{totalNotice}</PaymentAlert>}
+
+      {/* Inline requirement errors from parent */}
+      <CheckoutErrors errors={errors} />
+
+      {/* Payment methods */}
+      {showMethodHeaders ? (
+        <RadioGroup
+          value={effectiveSelectedMethodId}
+          onValueChange={handleMethodSelect}
+          className="gap-0 overflow-hidden rounded-none border border-border bg-muted"
+        >
+          {methodItems}
+        </RadioGroup>
+      ) : (
+        <div>{methodItems}</div>
+      )}
+
+      {/* Billing address — below payment box */}
+      {billingSection}
+    </section>
+  );
+}
+
+/** A payment problem the shopper has to act on. */
+function PaymentAlert({
+  children,
+  className,
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <div
+      className={cn("border border-destructive bg-muted px-4 py-3", className)}
+    >
+      <p className="flex items-center gap-2 text-sm font-light text-destructive">
+        <CircleAlert aria-hidden="true" className="h-4 w-4 shrink-0" />
+        {children}
+      </p>
     </div>
   );
 }

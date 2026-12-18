@@ -1,7 +1,6 @@
 "use client";
 
 import type { CustomFieldDefinition } from "@spree/sdk";
-import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
   type ReactNode,
@@ -13,8 +12,13 @@ import {
   useSyncExternalStore,
   useTransition,
 } from "react";
+import {
+  CheckoutSectionHeader,
+  checkoutFieldClassName,
+} from "@/components/checkout/CheckoutSection";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Loader2 } from "@/components/ui/icons";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -184,16 +188,21 @@ export function OrderFieldsSection({
   };
 
   return (
-    <div>
-      <div className="flex items-center justify-between mb-3">
-        <h2 className="text-lg font-bold text-gray-900">{t("orderDetails")}</h2>
-        {saving && (
-          <span className="flex items-center gap-1.5 text-xs text-gray-400">
-            <Loader2 className="h-3 w-3 animate-spin" />
-            {tc("saving")}
-          </span>
-        )}
-      </div>
+    <section className="space-y-5">
+      <CheckoutSectionHeader
+        title={t("orderDetails")}
+        action={
+          saving && (
+            <span className="flex items-center gap-1.5 text-sm font-light text-muted-foreground">
+              <Loader2
+                aria-hidden="true"
+                className="h-3 w-3 animate-spin motion-reduce:animate-none"
+              />
+              {tc("saving")}
+            </span>
+          )
+        }
+      />
 
       <div className="space-y-4">
         {definitions.map((definition) => {
@@ -219,7 +228,7 @@ export function OrderFieldsSection({
           );
         })}
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -274,9 +283,9 @@ function OrderField({
     onChange(isDateTime ? fromDateTimeLocal(next) : next);
 
   const errorList = invalid && (
-    <div id={errorId} className="mt-1.5">
+    <div id={errorId} className="mt-2">
       {errors.map((error, index) => (
-        <p key={index} className="text-sm text-red-700">
+        <p key={index} className="text-sm font-light text-destructive">
           {error}
         </p>
       ))}
@@ -286,7 +295,7 @@ function OrderField({
   if (definition.field_type === "boolean") {
     return (
       <div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3">
           <Checkbox
             id={id}
             checked={value === true}
@@ -295,7 +304,10 @@ function OrderField({
             required={required}
             {...a11y}
           />
-          <Label htmlFor={id} className="text-gray-700">
+          <Label
+            htmlFor={id}
+            className="text-sm leading-5 normal-case text-foreground"
+          >
             {label}
           </Label>
         </div>
@@ -308,14 +320,14 @@ function OrderField({
     const chosen = Array.isArray(value) ? value : [];
     return (
       <fieldset {...a11y}>
-        <legend className="mb-1.5 text-sm font-medium text-gray-700">
+        <legend className="mb-2 text-sm font-normal text-foreground">
           {label}
         </legend>
-        <div className="space-y-2">
+        <div className="space-y-3">
           {choices.map((choice) => {
             const choiceId = `${id}-${choice.value}`;
             return (
-              <div key={choice.value} className="flex items-center gap-2">
+              <div key={choice.value} className="flex items-center gap-3">
                 <Checkbox
                   id={choiceId}
                   checked={chosen.includes(choice.value)}
@@ -328,7 +340,10 @@ function OrderField({
                   }
                   disabled={disabled}
                 />
-                <Label htmlFor={choiceId} className="text-gray-700">
+                <Label
+                  htmlFor={choiceId}
+                  className="text-sm leading-5 normal-case text-foreground"
+                >
                   {choice.label || choice.value}
                 </Label>
               </div>
@@ -346,7 +361,7 @@ function OrderField({
       control = (
         <NativeSelect
           id={id}
-          className="w-full"
+          className="w-full [&_select]:text-base [&_select]:leading-5 [&_select]:normal-case"
           value={text}
           onChange={(e) => onCommit(e.target.value)}
           disabled={disabled}
@@ -367,6 +382,7 @@ function OrderField({
         <Textarea
           id={id}
           rows={3}
+          className="bg-background px-4 py-3"
           value={text}
           onChange={(e) => onChange(e.target.value)}
           onBlur={onBlur}
@@ -402,6 +418,7 @@ function OrderField({
       control = (
         <Input
           id={id}
+          className={checkoutFieldClassName}
           type={inputType}
           inputMode={inputType === "number" ? "decimal" : undefined}
           step={inputType === "number" ? "any" : undefined}
@@ -419,10 +436,8 @@ function OrderField({
   }
 
   return (
-    <div>
-      <Label htmlFor={id} className="mb-1.5 text-gray-700">
-        {label}
-      </Label>
+    <div className="space-y-2">
+      <Label htmlFor={id}>{label}</Label>
       {control}
       {errorList}
     </div>
@@ -447,23 +462,19 @@ export function OrderFieldsUnavailable({
   const [retrying, startRetry] = useTransition();
 
   return (
-    <div>
-      <h2 className="text-lg font-bold text-gray-900 mb-3">
-        {t("orderDetails")}
-      </h2>
+    <section className="space-y-5">
+      <CheckoutSectionHeader title={t("orderDetails")} />
       <div
         role="alert"
-        className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+        className="border border-destructive bg-muted px-4 py-3 text-body font-light text-destructive"
       >
         <p>{t("orderDetailsLoadFailed")}</p>
         {errors?.map((error, index) => (
-          <p key={index} className="mt-1">
-            {error}
-          </p>
+          <p key={index}>{error}</p>
         ))}
         <Button
           type="button"
-          variant="outline"
+          variant="secondary"
           size="sm"
           className="mt-3"
           disabled={retrying}
@@ -473,6 +484,6 @@ export function OrderFieldsUnavailable({
           {t("tryAgain")}
         </Button>
       </div>
-    </div>
+    </section>
   );
 }

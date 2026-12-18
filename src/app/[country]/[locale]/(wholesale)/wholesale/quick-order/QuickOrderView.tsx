@@ -1,11 +1,18 @@
 "use client";
 
-import { CheckCircle2, CircleAlert, Loader2, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useId, useState } from "react";
+import { accountIconButtonClassName } from "@/components/account/AccountUi";
 import { Button } from "@/components/ui/button";
+import {
+  CheckCircle2,
+  CircleAlert,
+  Loader2,
+  Plus,
+  Trash2,
+} from "@/components/ui/icons";
 import { Input } from "@/components/ui/input";
 import { useCart } from "@/contexts/CartContext";
 import {
@@ -140,25 +147,27 @@ export function QuickOrderView() {
   };
 
   return (
-    <div className="container mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:px-8">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-slate-900">
+    <section className="mx-auto w-full max-w-3xl px-4 py-6 lg:px-8 lg:py-8">
+      <header className="mb-6 space-y-3 lg:mb-8">
+        <h1 className="text-3xl leading-tight font-light tracking-tight break-words text-foreground md:text-4xl">
           {t("quickOrder.title")}
         </h1>
-        <p className="mt-2 text-slate-500">{t("quickOrder.subtitle")}</p>
-      </div>
+        <p className="max-w-2xl text-body font-light text-muted-foreground">
+          {t("quickOrder.subtitle")}
+        </p>
+      </header>
 
-      <div className="rounded-xl border border-slate-200 bg-white">
-        <div className="grid grid-cols-[1fr_7rem_auto] gap-3 border-b border-slate-200 px-4 py-3 text-xs font-medium uppercase tracking-wide text-slate-500">
+      <div className="border border-border bg-background">
+        <div className="grid grid-cols-[1fr_6rem_2.75rem] gap-3 border-b border-border bg-muted px-4 py-3 text-[0.8125rem] leading-4 font-normal uppercase text-muted-foreground sm:grid-cols-[1fr_7rem_2.75rem]">
           <span>{t("quickOrder.skuHeader")}</span>
           <span>{t("quickOrder.qtyHeader")}</span>
           <span className="sr-only">{t("quickOrder.actionsHeader")}</span>
         </div>
 
-        <div className="divide-y divide-slate-100">
+        <div className="divide-y divide-border">
           {rows.map((row) => (
             <div key={row.id} className="px-4 py-3">
-              <div className="grid grid-cols-[1fr_7rem_auto] items-start gap-3">
+              <div className="grid grid-cols-[1fr_6rem_2.75rem] items-start gap-3 sm:grid-cols-[1fr_7rem_2.75rem]">
                 <SkuCombobox
                   value={row.sku}
                   onValueChange={(next) =>
@@ -213,33 +222,37 @@ export function QuickOrderView() {
                   }
                   aria-label={t("quickOrder.qtyHeader")}
                 />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => removeRow(row.id)}
-                  aria-label={t("quickOrder.removeRow")}
-                  disabled={rows.length === 1}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
+                <div className="flex h-11 items-center justify-center">
+                  <button
+                    type="button"
+                    onClick={() => removeRow(row.id)}
+                    aria-label={t("quickOrder.removeRow")}
+                    disabled={rows.length === 1}
+                    className={accountIconButtonClassName}
+                  >
+                    <Trash2 aria-hidden="true" className="h-4 w-4" />
+                  </button>
+                </div>
               </div>
 
               {row.status.kind === "adding" && (
-                <p className="mt-1 flex items-center gap-1.5 text-sm text-slate-500">
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <p className="mt-2 flex items-center gap-1.5 text-sm font-light text-muted-foreground">
+                  <Loader2
+                    aria-hidden="true"
+                    className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none"
+                  />
                   {t("quickOrder.adding")}
                 </p>
               )}
               {row.status.kind === "added" && (
-                <p className="mt-1 flex items-center gap-1.5 text-sm text-green-600">
-                  <CheckCircle2 className="h-3.5 w-3.5" />
+                <p className="mt-2 flex items-center gap-1.5 text-body font-light text-foreground">
+                  <CheckCircle2 aria-hidden="true" className="h-3.5 w-3.5" />
                   {t("quickOrder.added", { name: row.status.productName })}
                 </p>
               )}
               {row.status.kind === "error" && (
-                <p className="mt-1 flex items-center gap-1.5 text-sm text-red-600">
-                  <CircleAlert className="h-3.5 w-3.5" />
+                <p className="mt-2 flex items-center gap-1.5 text-sm font-light text-destructive">
+                  <CircleAlert aria-hidden="true" className="h-3.5 w-3.5" />
                   {row.status.message}
                 </p>
               )}
@@ -247,24 +260,26 @@ export function QuickOrderView() {
           ))}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border px-4 py-4">
           <Button type="button" variant="outline" onClick={addRow}>
-            <Plus className="h-4 w-4" />
+            <Plus aria-hidden="true" />
             {t("quickOrder.addRow")}
           </Button>
 
-          <div className="flex items-center gap-3">
-            <Button variant="link" asChild>
-              <Link href={wholesaleBase}>{t("cart.browseCatalog")}</Link>
-            </Button>
-            <Button
-              onClick={handleAddAll}
-              disabled={submitting}
-              className="bg-slate-900 hover:bg-slate-800"
+          <div className="flex flex-wrap items-center gap-5">
+            <Link
+              href={wholesaleBase}
+              className="text-sm font-light text-muted-foreground underline decoration-1 underline-offset-4 transition hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
             >
+              {t("cart.browseCatalog")}
+            </Link>
+            <Button onClick={handleAddAll} disabled={submitting}>
               {submitting ? (
                 <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Loader2
+                    aria-hidden="true"
+                    className="animate-spin motion-reduce:animate-none"
+                  />
                   {t("quickOrder.adding")}
                 </>
               ) : (
@@ -274,6 +289,6 @@ export function QuickOrderView() {
           </div>
         </div>
       </div>
-    </div>
+    </section>
   );
 }

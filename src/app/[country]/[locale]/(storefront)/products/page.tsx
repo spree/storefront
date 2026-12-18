@@ -1,6 +1,11 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { ProductListing } from "@/components/products/ProductListing";
+import {
+  LISTING_SECTION_CLASS_NAME,
+  ListingCount,
+  ListingHeader,
+  ProductListing,
+} from "@/components/products/ProductListing";
 import { routeParams } from "@/i18n/route-params";
 import { resolveCurrency } from "@/lib/data/markets";
 import { getProductFilters, getProducts } from "@/lib/data/products";
@@ -43,21 +48,19 @@ export default async function ProductsPage({
   const listName = query ? "Search Results" : "All Products";
 
   return (
-    <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <div className="mb-8">
-        {query ? (
-          <h1 className="text-3xl font-bold text-gray-900">
-            {t("searchResultsFor", { query })}
-          </h1>
-        ) : (
-          <>
-            <h1 className="text-3xl font-bold text-gray-900">
-              {t("allProducts")}
-            </h1>
-            <p className="mt-2 text-gray-500">{t("browseCollection")}</p>
-          </>
-        )}
-      </div>
+    <section className={LISTING_SECTION_CLASS_NAME}>
+      <ListingHeader
+        title={query ? t("searchResultsFor", { query }) : t("allProducts")}
+        description={query ? undefined : t("browseCollection")}
+        count={
+          <ListingCount
+            state={listingState}
+            fetchProducts={getProducts}
+            locale={locale as Locale}
+          />
+        }
+        className="mb-4 md:mb-6"
+      />
 
       <ProductListing
         state={listingState}
@@ -72,6 +75,6 @@ export default async function ProductsPage({
           query ? t("noMatchingProducts", { query }) : t("tryAdjustingFilters")
         }
       />
-    </div>
+    </section>
   );
 }

@@ -14,20 +14,33 @@ export function NotFoundContent({
   const t = useTranslations("notFound");
 
   return (
-    <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-24 text-center">
-      <p className="text-sm font-semibold text-gray-500">404</p>
-      <h1 className="mt-2 text-3xl font-bold text-gray-900 sm:text-4xl">
-        {t("title")}
-      </h1>
-      <p className="mt-4 text-gray-600">{t("description")}</p>
-      <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
-        <Button asChild>
-          <Link href={basePath}>{t("backHome")}</Link>
-        </Button>
-        <Button variant="outline" asChild>
-          <Link href={`${basePath}/products`}>{t("browseProducts")}</Link>
-        </Button>
+    <section className="mx-auto flex min-h-[calc(100vh-12rem)] w-full max-w-checkout items-center px-6 py-12 lg:px-14">
+      <div className="w-full space-y-7 text-center">
+        <div className="space-y-4">
+          <p className="text-xs leading-4 font-normal uppercase text-muted-foreground">
+            {t("eyebrow")}
+          </p>
+          <h1 className="text-2xl leading-tight font-normal break-words text-foreground md:text-3xl">
+            {t("title")}
+          </h1>
+          <p className="mx-auto max-w-md text-xs leading-6 text-muted-foreground">
+            {t("description")}
+          </p>
+        </div>
+        <div className="flex flex-col justify-center gap-3 sm:flex-row">
+          <Button asChild size="lg" className="min-h-12 min-w-52 px-8">
+            <Link href={basePath}>{t("backHome")}</Link>
+          </Button>
+          <Button
+            asChild
+            size="lg"
+            variant="secondary"
+            className="min-h-12 min-w-52 px-8"
+          >
+            <Link href={`${basePath}/products`}>{t("browseProducts")}</Link>
+          </Button>
+        </div>
       </div>
-    </div>
+    </section>
   );
 }

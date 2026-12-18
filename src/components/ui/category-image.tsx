@@ -1,7 +1,7 @@
 "use client";
 
-import { LayoutGrid } from "lucide-react";
 import type { ImageProps } from "next/image";
+import { LayoutGrid } from "@/components/ui/icons";
 import { ProductImage } from "./product-image";
 
 type CategoryImageProps = Omit<ImageProps, "src"> & {

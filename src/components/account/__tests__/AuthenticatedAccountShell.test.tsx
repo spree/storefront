@@ -33,17 +33,16 @@ describe("AuthenticatedAccountShell", () => {
     mocks.auth.loading = true;
   });
 
-  it("does not reveal account chrome while the session is loading", () => {
+  it("keeps account chrome hidden behind the skeleton while the session is loading", () => {
     render(
       <AuthenticatedAccountShell loginHref="/us/en/account">
         Protected account content
       </AuthenticatedAccountShell>,
     );
 
-    expect(screen.queryByTestId("account-shell")).not.toBeInTheDocument();
-    expect(
-      screen.queryByText("Protected account content"),
-    ).not.toBeInTheDocument();
+    expect(screen.getByText("loading")).toBeInTheDocument();
+    expect(screen.getByTestId("account-shell")).not.toBeVisible();
+    expect(screen.getByText("Protected account content")).not.toBeVisible();
     expect(mocks.replace).not.toHaveBeenCalled();
   });
 
@@ -74,7 +73,8 @@ describe("AuthenticatedAccountShell", () => {
       </AuthenticatedAccountShell>,
     );
 
-    expect(screen.getByTestId("account-shell")).toBeInTheDocument();
-    expect(screen.getByText("Protected account content")).toBeInTheDocument();
+    expect(screen.getByTestId("account-shell")).toBeVisible();
+    expect(screen.getByText("Protected account content")).toBeVisible();
+    expect(screen.queryByText("loading")).not.toBeInTheDocument();
   });
 });
