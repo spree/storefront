@@ -70,6 +70,19 @@ test.describe("product page", () => {
   });
 });
 
+// Created by scripts/e2e/bootstrap-spree.sh with Color and Size assigned, but
+// variants in S and M only.
+test("the variant picker leaves out an option no variant uses", async ({
+  page,
+}) => {
+  await page.goto(`${BASE_PATH}/products/e2e-size-only-tee`);
+  const main = page.getByRole("main");
+  await expect(main.getByRole("group", { name: /^Size/ })).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(main.getByRole("group", { name: /^Color/ })).toHaveCount(0);
+});
+
 // Created by scripts/e2e/bootstrap-spree.sh: black in S, M and L, red in S and
 // M only. Everything is $20 except red M, on sale at $15 instead of $25, and
 // black L is sold out.

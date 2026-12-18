@@ -351,4 +351,29 @@ describe("ProductDetails", () => {
       expect(screen.getByText("Size: S")).toBeInTheDocument();
     });
   });
+
+  it("leaves out an option type no variant has a value for", () => {
+    const sized = (id: string, name: string) => ({
+      ...productWithoutCustomVariants.default_variant,
+      id,
+      option_values: [
+        { id: `ov-${name}`, option_type_id: "ot-size", name, label: name },
+      ],
+    });
+    const small = sized("variant-s", "S");
+    const product = {
+      ...productWithoutCustomVariants,
+      default_variant: small,
+      variants: [small, sized("variant-m", "M")],
+      option_types: [
+        { id: "ot-color", name: "color", label: "Color", kind: "color_swatch" },
+        { id: "ot-size", name: "size", label: "Size", kind: "buttons" },
+      ],
+    } as unknown as Product;
+
+    render(<ProductDetails product={product} basePath="/us/en" />);
+
+    expect(screen.getByRole("group", { name: /^Size/ })).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: /^Color/ })).toBeNull();
+  });
 });

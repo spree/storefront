@@ -74,7 +74,15 @@ export function ProductDetails({
   const variants = (product.variants || []).filter(Boolean);
 
   const hasVariants = variants.length > 0;
-  const optionTypes = product.option_types || [];
+  // An option type no variant has a value for, such as a Color assigned to a
+  // product sold in one color, offers nothing to pick: leave it out.
+  const optionTypes = (product.option_types || []).filter((optionType) =>
+    variants.some((variant) =>
+      variant.option_values.some(
+        (optionValue) => optionValue.option_type_id === optionType.id,
+      ),
+    ),
+  );
 
   const [selectedVariant, setSelectedVariant] = useState<Variant | null>(() =>
     initialVariant(product, initialVariantId),
