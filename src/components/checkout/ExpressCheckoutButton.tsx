@@ -17,6 +17,10 @@ import type {
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  STRIPE_APPEARANCE,
+  STRIPE_FONTS,
+} from "@/components/checkout/stripe-appearance";
 import { CircleAlert, Loader2 } from "@/components/ui/icons";
 import {
   expressCheckoutCreateSession,
@@ -524,6 +528,8 @@ function ExpressCheckoutInner({
                   maxColumns,
                   maxRows: 2,
                 },
+                // h-12, like the storefront's buttons.
+                buttonHeight: 48,
                 emailRequired: true,
                 phoneNumberRequired: true,
                 shippingAddressRequired: true,
@@ -591,6 +597,8 @@ function ExpressCheckoutWithElements({
       amount: initialAmountRef.current(),
       currency: initialCurrencyRef.current,
       paymentMethodCreation: "manual" as const,
+      appearance: STRIPE_APPEARANCE,
+      fonts: STRIPE_FONTS,
     }),
     [],
   );

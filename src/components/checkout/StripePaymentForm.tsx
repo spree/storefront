@@ -7,6 +7,10 @@ import {
   useStripe,
 } from "@stripe/react-stripe-js";
 import { useCallback, useEffect, useState } from "react";
+import {
+  STRIPE_APPEARANCE,
+  STRIPE_FONTS,
+} from "@/components/checkout/stripe-appearance";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { CircleAlert } from "@/components/ui/icons";
 import { getStripe } from "@/lib/utils/stripe";
@@ -98,23 +102,8 @@ export function StripePaymentForm({
       stripe={getStripe(publishableKey)}
       options={{
         clientSecret,
-        appearance: {
-          theme: "stripe",
-          variables: {
-            fontFamily: '"Inter Tight", system-ui, sans-serif',
-            fontSizeBase: "14px",
-            colorPrimary: "#101010",
-            borderRadius: "6px",
-            focusBoxShadow: "0 0 0 1px #101010",
-          },
-          rules: {
-            ".Input": {
-              paddingTop: "13px",
-              paddingBottom: "13px",
-              boxShadow: "",
-            },
-          },
-        },
+        appearance: STRIPE_APPEARANCE,
+        fonts: STRIPE_FONTS,
       }}
     >
       <StripePaymentFormInner onReady={onReady} />
