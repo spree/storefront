@@ -1,5 +1,6 @@
 import type { Category, Collection, LocaleCode } from "@spree/sdk";
 import Link from "next/link";
+import { unstable_rethrow } from "next/navigation";
 import { connection } from "next/server";
 import { cache, Suspense } from "react";
 import { Footer, FooterCategoryLinks } from "@/components/layout/Footer";
@@ -72,6 +73,7 @@ const getRootCategories = cache(
     )
       .then((res) => res.data)
       .catch((error) => {
+        unstable_rethrow(error);
         console.error("StorefrontLayout: failed to load categories", error);
         return EMPTY_CATEGORIES;
       });
@@ -97,6 +99,7 @@ const getNavCollections = cache(
     )
       .then((res) => res.data)
       .catch((error) => {
+        unstable_rethrow(error);
         console.error("StorefrontLayout: failed to load collections", error);
         return EMPTY_COLLECTIONS;
       });

@@ -129,6 +129,19 @@ describe("customer server actions", () => {
       const { clearAuthCookies } = await import("@/lib/spree");
       expect(clearAuthCookies).not.toHaveBeenCalled();
     });
+
+    it("rethrows a prerender's abort instead of reading as a guest", async () => {
+      const { withAuthRefresh, clearAuthCookies } = await import("@/lib/spree");
+      const abort = Object.assign(new Error("prerender ended"), {
+        digest: "HANGING_PROMISE_REJECTION",
+      });
+      (withAuthRefresh as ReturnType<typeof vi.fn>).mockRejectedValueOnce(
+        abort,
+      );
+
+      await expect(getCustomer()).rejects.toBe(abort);
+      expect(clearAuthCookies).not.toHaveBeenCalled();
+    });
   });
 
   describe("syncSession", () => {

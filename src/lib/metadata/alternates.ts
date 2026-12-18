@@ -1,4 +1,5 @@
 import type { LocaleCode, Market } from "@spree/sdk";
+import { unstable_rethrow } from "next/navigation";
 import {
   resolveRenderableLocale,
   resolveSupportedLocale,
@@ -189,7 +190,8 @@ export async function buildLocalizedAlternates({
     if (currentLocale) {
       cluster = getStoreHreflangCluster(markets, country, currentLocale);
     }
-  } catch {
+  } catch (error) {
+    unstable_rethrow(error);
     // Keep self-referencing metadata available during Store API outages.
   }
 
@@ -229,7 +231,10 @@ export async function buildLocalizedAlternates({
 
     const pendingResource = Promise.resolve()
       .then(() => resolvePath(target))
-      .catch(() => null);
+      .catch((error) => {
+        unstable_rethrow(error);
+        return null;
+      });
     resolvedResources.set(key, pendingResource);
     return pendingResource;
   };

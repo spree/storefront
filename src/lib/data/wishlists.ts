@@ -2,6 +2,7 @@
 
 import type { RequestOptions, Wishlist, WishlistItem } from "@spree/sdk";
 import { updateTag } from "next/cache";
+import { unstable_rethrow } from "next/navigation";
 import {
   getAccessToken,
   getClient,
@@ -91,6 +92,7 @@ export async function getDefaultWishlist(): Promise<Wishlist | null> {
       );
     });
   } catch (error) {
+    unstable_rethrow(error);
     if (!isAuthError(error)) console.error(error);
     return null;
   }
@@ -116,6 +118,7 @@ export async function getWishlistEntries(): Promise<WishlistEntry[] | null> {
       return items.map(toEntry);
     });
   } catch (error) {
+    unstable_rethrow(error);
     if (isAuthError(error)) return [];
     console.error(error);
     return null;

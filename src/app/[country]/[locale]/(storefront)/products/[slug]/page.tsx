@@ -1,7 +1,7 @@
 import type { Category } from "@spree/sdk";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, unstable_rethrow } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { JsonLd } from "@/components/seo/JsonLd";
@@ -133,7 +133,8 @@ export default async function ProductPage({
         ? MARKETPLACE_PRODUCT_PAGE_EXPAND
         : PRODUCT_PAGE_EXPAND,
     );
-  } catch {
+  } catch (error) {
+    unstable_rethrow(error);
     notFound();
   }
 

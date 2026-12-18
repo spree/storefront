@@ -7,6 +7,7 @@ import type {
 } from "@spree/sdk";
 import Image from "next/image";
 import Link from "next/link";
+import { unstable_rethrow } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { type ReactElement, type ReactNode, Suspense } from "react";
 import { InfiniteProductList } from "@/components/products/InfiniteProductList";
@@ -146,6 +147,7 @@ async function ProductListingInner({
   const [productsResponse, filtersResponse] = await Promise.all([
     fetchProducts({ ...listParams, page: 1 }),
     fetchFilters(filterFetchParams).catch((error) => {
+      unstable_rethrow(error);
       console.error("ProductListing: filters fetch failed", error);
       return null;
     }),
@@ -260,7 +262,10 @@ export async function ListingCount({
   const [t, response] = await Promise.all([
     getTranslations({ locale, namespace: "products" }),
     fetchProducts({ ...buildListingParams(state, baseParams), page: 1 }).catch(
-      () => null,
+      (error) => {
+        unstable_rethrow(error);
+        return null;
+      },
     ),
   ]);
   if (!response) return null;

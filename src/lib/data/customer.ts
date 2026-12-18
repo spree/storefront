@@ -2,6 +2,7 @@
 
 import type { Customer } from "@spree/sdk";
 import { updateTag } from "next/cache";
+import { unstable_rethrow } from "next/navigation";
 import {
   cacheTagSuffix,
   clearAccessToken,
@@ -69,6 +70,7 @@ export async function getCustomer(): Promise<Customer | null> {
   try {
     return await fetchCustomer();
   } catch (error) {
+    unstable_rethrow(error);
     // Only clear tokens on confirmed auth failures — transient errors (network,
     // 5xx) must not log users out.
     if (isAuthError(error)) {

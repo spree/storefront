@@ -1,5 +1,6 @@
 import type { LocaleCode } from "@spree/sdk";
 import type { Metadata } from "next";
+import { unstable_rethrow } from "next/navigation";
 import { countryCodeOf, type RouteCountry } from "@/lib/codes";
 import { getCachedProduct, PRODUCT_METADATA_EXPAND } from "@/lib/data/cached";
 import { cachedGetProduct } from "@/lib/data/products";
@@ -27,7 +28,8 @@ export async function generateProductMetadata({
   let product;
   try {
     product = await getCachedProduct(slug, PRODUCT_METADATA_EXPAND);
-  } catch {
+  } catch (error) {
+    unstable_rethrow(error);
     return { title: "Product Not Found" };
   }
 

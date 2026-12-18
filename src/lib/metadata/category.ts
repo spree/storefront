@@ -1,5 +1,6 @@
 import type { LocaleCode } from "@spree/sdk";
 import type { Metadata } from "next";
+import { unstable_rethrow } from "next/navigation";
 import { countryCodeOf, type RouteCountry } from "@/lib/codes";
 import { CATEGORY_PAGE_EXPAND, getCachedCategory } from "@/lib/data/cached";
 import { cachedGetCategory } from "@/lib/data/categories";
@@ -27,7 +28,8 @@ export async function generateCategoryMetadata({
   let category;
   try {
     category = await getCachedCategory(fullPermalink, CATEGORY_PAGE_EXPAND);
-  } catch {
+  } catch (error) {
+    unstable_rethrow(error);
     return { title: "Category Not Found" };
   }
 

@@ -1,5 +1,6 @@
 import type { CountryCode, LocaleCode } from "@spree/sdk";
 import { cookies } from "next/headers";
+import { unstable_rethrow } from "next/navigation";
 import { isLocaleCode, toCountryCode } from "@/lib/codes";
 import { getConfig } from "./config";
 
@@ -32,8 +33,11 @@ export async function getLocaleOptions(): Promise<{
       locale: isLocaleCode(locale) ? locale : config.defaultLocale,
       country: toCountryCode(country) ?? config.defaultCountry,
     };
-  } catch {
-    // During prerendering, cookies() rejects — fall back to config defaults
+  } catch (error) {
+    // A prerender's hanging cookies() rejects when the prerender ends: let it
+    // through rather than carry on with defaults. cookies() outside a request
+    // (build-time callers) throws a plain error and gets the config defaults.
+    unstable_rethrow(error);
     return {
       locale: config.defaultLocale,
       country: config.defaultCountry,

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, unstable_rethrow } from "next/navigation";
 import {
   LISTING_SECTION_CLASS_NAME,
   ListingCount,
@@ -49,6 +49,7 @@ export default async function CategoryPage({
       expand: CATEGORY_PAGE_EXPAND,
     });
   } catch (error) {
+    unstable_rethrow(error);
     console.error("Failed to fetch category:", error);
     notFound();
   }

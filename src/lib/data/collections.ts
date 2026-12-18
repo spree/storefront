@@ -11,6 +11,7 @@ import {
   SpreeError,
 } from "@spree/sdk";
 import { cacheLife, cacheTag } from "next/cache";
+import { unstable_rethrow } from "next/navigation";
 import { getProductFilters } from "@/lib/data/products";
 import { getClient, getLiveAccessToken, getLocaleOptions } from "@/lib/spree";
 
@@ -65,6 +66,7 @@ export async function getHeroCollection(
     );
     return data[0] ?? null;
   } catch (error) {
+    unstable_rethrow(error);
     console.error("getHeroCollection: failed to load collections", error);
     return null;
   }
