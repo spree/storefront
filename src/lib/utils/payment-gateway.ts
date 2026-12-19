@@ -60,27 +60,69 @@ export function resolveGatewayId(paymentMethodType: string): GatewayId {
   return GATEWAY_TYPE_MAP[paymentMethodType] ?? "unknown";
 }
 
-/**
- * PayPal client ID for backends that do not send one with the payment
- * session. The session's own client ID is preferred: it always matches the
- * credentials that created the order.
- */
-export const paypalClientId = process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID ?? "";
+function sessionString(
+  data: Record<string, unknown>,
+  key: string,
+): string | undefined {
+  const value = data[key];
+  return typeof value === "string" && value !== "" ? value : undefined;
+}
+
+/** What PayPal's JS SDK loads with, from a PayPal payment session. */
+export interface PayPalSessionOptions {
+  orderId: string;
+  /** The client id that created the order; the SDK must load with it. */
+  clientId: string;
+  /** The order's own intent; the SDK refuses an order of another one. */
+  intent: "CAPTURE" | "AUTHORIZE";
+}
 
 /**
- * Adyen client key for backends that do not send one with the payment
- * session. The session's own client key is preferred: it belongs to the
- * credential that created the session.
+ * A PayPal session's SDK options. Spree writes the client id and intent on
+ * every session, so one without them is a misconfigured backend: the method
+ * shows as unavailable rather than loading PayPal with guessed values.
+ *
+ * @param data the session's external data, with `_external_id` added
  */
-export const adyenClientKey = process.env.NEXT_PUBLIC_ADYEN_CLIENT_KEY ?? "";
+export function paypalSessionOptions(
+  data: Record<string, unknown>,
+): PayPalSessionOptions | undefined {
+  const orderId = sessionString(data, "_external_id");
+  const clientId = sessionString(data, "client_id");
+  const intent = data.intent;
+  if (!orderId || !clientId) return undefined;
+  if (intent !== "CAPTURE" && intent !== "AUTHORIZE") return undefined;
+  return { orderId, clientId, intent };
+}
+
+/** What Adyen Drop-in loads with, from an Adyen payment session. */
+export interface AdyenSessionOptions {
+  sessionId: string;
+  sessionData: string;
+  /** The client key of the credential that created the session. */
+  clientKey: string;
+  environment: "test" | "live";
+}
 
 /**
- * The session's Adyen environment, falling back to the configured one for
- * backends that do not send it.
+ * An Adyen session's Drop-in options. Spree writes the client key and
+ * environment on every session, so one without them is a misconfigured
+ * backend (a client key is blank until the gateway's setup has run): the
+ * method shows as unavailable rather than loading Drop-in in a guessed
+ * environment.
+ *
+ * @param data the session's external data, with `_external_id` added
  */
-export function resolveAdyenEnvironment(value: unknown): "test" | "live" {
-  if (value === "live" || value === "test") return value;
-  return process.env.NEXT_PUBLIC_ADYEN_ENVIRONMENT === "live" ? "live" : "test";
+export function adyenSessionOptions(
+  data: Record<string, unknown>,
+): AdyenSessionOptions | undefined {
+  const sessionId = sessionString(data, "_external_id");
+  const sessionData = sessionString(data, "session_data");
+  const clientKey = sessionString(data, "client_key");
+  const environment = data.environment;
+  if (!sessionId || !sessionData || !clientKey) return undefined;
+  if (environment !== "test" && environment !== "live") return undefined;
+  return { sessionId, sessionData, clientKey, environment };
 }
 
 // Adyen's currency table is leading over ISO 4217 for these

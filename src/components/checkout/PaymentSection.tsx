@@ -65,8 +65,9 @@ import { getCardIconType, getCardLabel } from "@/lib/utils/credit-card";
 import { extractBasePath } from "@/lib/utils/path";
 import {
   adyenMinorUnits,
+  adyenSessionOptions,
   type GatewayId,
-  paypalClientId,
+  paypalSessionOptions,
   resolveGatewayId,
 } from "@/lib/utils/payment-gateway";
 import { stripePublishableKey } from "@/lib/utils/stripe";
@@ -1312,6 +1313,17 @@ export function PaymentSection({
                   sessionExternalData &&
                   (() => {
                     const ext = sessionExternalData;
+                    // A method Spree sent without what its form needs
+                    // (a Stripe key, a session's PayPal client id or
+                    // Adyen client key) is misconfigured and takes no
+                    // payment.
+                    const unavailable = (
+                      <div className="border border-border px-4 py-3">
+                        <p className="text-body font-light text-muted-foreground">
+                          {t("unsupportedGateway")}
+                        </p>
+                      </div>
+                    );
                     switch (pmGatewayId) {
                       case "stripe": {
                         const secret = ext.client_secret as string | undefined;
@@ -1330,16 +1342,15 @@ export function PaymentSection({
                         );
                       }
                       case "adyen": {
-                        const sid = ext._external_id as string | undefined;
-                        const sdata = ext.session_data as string | undefined;
-                        return sid && sdata ? (
+                        const adyen = adyenSessionOptions(ext);
+                        return adyen ? (
                           <div>
                             <AdyenPaymentForm
-                              key={sid}
-                              sessionId={sid}
-                              sessionData={sdata}
-                              clientKey={ext.client_key as string | undefined}
-                              environment={ext.environment}
+                              key={adyen.sessionId}
+                              sessionId={adyen.sessionId}
+                              sessionData={adyen.sessionData}
+                              clientKey={adyen.clientKey}
+                              environment={adyen.environment}
                               amount={
                                 rawAmountDue
                                   ? {
@@ -1358,41 +1369,31 @@ export function PaymentSection({
                               onShopperAction={onShopperActionChange}
                             />
                           </div>
-                        ) : null;
+                        ) : (
+                          unavailable
+                        );
                       }
                       case "paypal": {
-                        const orderId = ext._external_id as string | undefined;
-                        // The client id that created the order; the
-                        // environment variable only covers older
-                        // backends that do not send one.
-                        const clientId =
-                          (ext.client_id as string | undefined) ||
-                          paypalClientId;
-                        const intent =
-                          (ext.intent as string | undefined) ?? "CAPTURE";
-                        return orderId && clientId ? (
+                        const paypal = paypalSessionOptions(ext);
+                        return paypal ? (
                           <div>
                             <PayPalPaymentForm
-                              key={orderId}
-                              paypalOrderId={orderId}
-                              clientId={clientId}
-                              intent={intent}
+                              key={paypal.orderId}
+                              paypalOrderId={paypal.orderId}
+                              clientId={paypal.clientId}
+                              intent={paypal.intent}
                               currency={cart.currency}
                               onReady={handleGatewayReady}
                               onOpen={handlePayPalOpen}
                               onApproved={handlePayPalApproved}
                             />
                           </div>
-                        ) : null;
+                        ) : (
+                          unavailable
+                        );
                       }
                       default:
-                        return (
-                          <div className="border border-border px-4 py-3">
-                            <p className="text-body font-light text-muted-foreground">
-                              {t("unsupportedGateway")}
-                            </p>
-                          </div>
-                        );
+                        return unavailable;
                     }
                   })()}
               </div>

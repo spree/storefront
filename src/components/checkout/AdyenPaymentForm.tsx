@@ -8,10 +8,6 @@ import { CircleAlert } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 import "@adyen/adyen-web/styles/adyen.css";
 import { ADYEN_CARD_FIELD_STYLES } from "@/components/checkout/payment-theme";
-import {
-  adyenClientKey,
-  resolveAdyenEnvironment,
-} from "@/lib/utils/payment-gateway";
 
 /**
  * The Drop-in components the storefront registers. No gift card: a session
@@ -42,10 +38,10 @@ export interface AdyenPaymentFormHandle {
 interface AdyenPaymentFormProps {
   sessionId: string;
   sessionData: string;
-  /** The session's client key; the environment variable is the fallback. */
-  clientKey?: string;
-  /** The session's environment, "test" or "live". */
-  environment?: unknown;
+  /** The session's client key. */
+  clientKey: string;
+  /** The session's environment. */
+  environment: "test" | "live";
   /** The amount due, which Drop-in shows; updated in place. */
   amount?: { value: number; currency: CurrencyCode };
   onReady: (handle: AdyenPaymentFormHandle) => void;
@@ -111,9 +107,6 @@ export function AdyenPaymentForm({
     setShopperAction(shown);
     onShopperActionRef.current?.(shown);
   }, []);
-
-  const resolvedClientKey = clientKey || adyenClientKey;
-  const resolvedEnvironment = resolveAdyenEnvironment(environment);
 
   // Adyen sessions flow handles payment internally — the Drop-in
   // calls onPaymentCompleted when done. confirmPayment just checks
@@ -205,8 +198,8 @@ export function AdyenPaymentForm({
         };
 
         const checkout = await AdyenCheckout({
-          clientKey: resolvedClientKey,
-          environment: resolvedEnvironment,
+          clientKey,
+          environment,
           session: {
             id: sessionId,
             sessionData,
@@ -315,8 +308,8 @@ export function AdyenPaymentForm({
   }, [
     sessionId,
     sessionData,
-    resolvedClientKey,
-    resolvedEnvironment,
+    clientKey,
+    environment,
     onReady,
     confirmPayment,
     fetchUpdates,
