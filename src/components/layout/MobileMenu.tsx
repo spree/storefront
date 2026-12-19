@@ -267,12 +267,16 @@ export function MobileMenu({
 
         <div className="flex flex-1 flex-col overflow-hidden bg-popover">
           <div className="relative flex-1 overflow-hidden">
+            {/* A panel at rest uses translate-none, not translate-x-0: any
+                translate makes it a transformed ancestor of the region
+                popover, and Chrome then opens the language <select>'s
+                native picker away from the select. */}
             <div
               className={cn(
                 panelClass,
                 (animatedIndex === 0 && !isNestedPanel) ||
                   (isPopping && animatedIndex === 0)
-                  ? "translate-x-0"
+                  ? "translate-none"
                   : "-translate-x-full",
               )}
             >
@@ -357,10 +361,10 @@ export function MobileMenu({
               if (isAnimatedIn && stackIndex < lastStackIndex) {
                 translateClass = "-translate-x-full";
               } else if (isAnimatedIn) {
-                translateClass = "translate-x-0";
+                translateClass = "translate-none";
               }
               if (isPopping && stackIndex === animatedIndex) {
-                translateClass = "translate-x-0";
+                translateClass = "translate-none";
               } else if (isPopping && stackIndex === lastStackIndex) {
                 translateClass = "translate-x-full";
               }
