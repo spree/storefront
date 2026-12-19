@@ -189,48 +189,52 @@ export function AddressManagement({
   const isEmpty = addresses.length === 0;
 
   return (
-    <div className="space-y-6">
-      <AccountSurface>
-        <AccountSectionHeader
-          as="h1"
-          title={labels.title}
-          description={labels.description}
-          action={
-            isEmpty ? undefined : (
+    <>
+      <div className="space-y-6">
+        <AccountSurface>
+          <AccountSectionHeader
+            as="h1"
+            title={labels.title}
+            description={labels.description}
+            action={
+              isEmpty ? undefined : (
+                <Button type="button" onClick={handleAdd}>
+                  <Plus aria-hidden="true" className="h-4 w-4" />
+                  {t("addAddress")}
+                </Button>
+              )
+            }
+          />
+        </AccountSurface>
+
+        {isEmpty ? (
+          <AccountEmptyState
+            icon={<MapPin aria-hidden="true" className="h-5 w-5" />}
+            title={labels.emptyTitle}
+            description={labels.emptyDescription}
+            action={
               <Button type="button" onClick={handleAdd}>
                 <Plus aria-hidden="true" className="h-4 w-4" />
-                {t("addAddress")}
+                {t("addFirstAddress")}
               </Button>
-            )
-          }
-        />
-      </AccountSurface>
+            }
+          />
+        ) : (
+          <div className="grid gap-5 lg:grid-cols-2">
+            {addresses.map((address) => (
+              <AddressCard
+                key={address.id}
+                address={address}
+                onEdit={() => handleEdit(address)}
+                onDelete={() => handleDelete(address.id)}
+              />
+            ))}
+          </div>
+        )}
+      </div>
 
-      {isEmpty ? (
-        <AccountEmptyState
-          icon={<MapPin aria-hidden="true" className="h-5 w-5" />}
-          title={labels.emptyTitle}
-          description={labels.emptyDescription}
-          action={
-            <Button type="button" onClick={handleAdd}>
-              <Plus aria-hidden="true" className="h-4 w-4" />
-              {t("addFirstAddress")}
-            </Button>
-          }
-        />
-      ) : (
-        <div className="grid gap-5 lg:grid-cols-2">
-          {addresses.map((address) => (
-            <AddressCard
-              key={address.id}
-              address={address}
-              onEdit={() => handleEdit(address)}
-              onDelete={() => handleDelete(address.id)}
-            />
-          ))}
-        </div>
-      )}
-
+      {/* Outside the space-y wrapper: the dialog renders in place, and
+          space-y would give its backdrop a bottom margin. */}
       {modalOpen && (
         <AddressEditModal
           address={editingAddress}
@@ -241,6 +245,6 @@ export function AddressManagement({
           user={!editingAddress ? user : undefined}
         />
       )}
-    </div>
+    </>
   );
 }
