@@ -186,6 +186,7 @@ export function AddressSelector({
             {tco("savedAddresses")}
           </div>
           <RadioGroup
+            aria-label={tco("savedAddresses")}
             value={selectedAddressId}
             onValueChange={handleSelectAddress}
             className="gap-0 overflow-hidden rounded-none border border-border"

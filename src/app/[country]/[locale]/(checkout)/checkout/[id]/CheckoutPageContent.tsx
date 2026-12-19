@@ -1258,6 +1258,10 @@ function CheckoutPageContentInner({
             }}
             onClick={validateAndPay}
             disabled={processing}
+            // Paying is the shopper's call: a browser agent may not press it.
+            data-agent-confirm={
+              isSessionPayment ? t("payNow") : t("placeOrder")
+            }
             className="w-full"
           >
             {processing ? (
