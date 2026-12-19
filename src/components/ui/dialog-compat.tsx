@@ -87,12 +87,18 @@ export function closeAutoFocusTarget(
   onCloseAutoFocus: ((event: Event) => void) | undefined,
 ) {
   if (!onCloseAutoFocus) return undefined;
-  return () => {
+  return (): HTMLElement | undefined => {
     const event = new Event("closeautofocus", { cancelable: true });
     const before = document.activeElement;
     onCloseAutoFocus(event);
     const after = document.activeElement;
     if (after instanceof HTMLElement && after !== before) return after;
-    return event.defaultPrevented ? null : undefined;
+    if (!event.defaultPrevented) return undefined;
+    // ui-sdk calls this function as one focus target among others and falls
+    // back to the trigger when it returns nothing; its "none" setting only
+    // applies as a plain string. Hand it the page itself instead: with the
+    // dialog's focus dropped, the body is already active and counts as taken.
+    if (after instanceof HTMLElement) after.blur();
+    return document.body;
   };
 }

@@ -103,6 +103,26 @@ describe("Button", () => {
 });
 
 describe("Dialog", () => {
+  it("leaves focus alone when onCloseAutoFocus prevents it", async () => {
+    const user = userEvent.setup();
+    render(
+      <Dialog>
+        <DialogTrigger>Open</DialogTrigger>
+        <DialogContent onCloseAutoFocus={(event) => event.preventDefault()}>
+          <DialogTitle>Notice</DialogTitle>
+        </DialogContent>
+      </Dialog>,
+    );
+
+    const trigger = screen.getByRole("button", { name: "Open" });
+    await user.click(trigger);
+    await flush();
+    await user.keyboard("{Escape}");
+    await flush();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(trigger).not.toHaveFocus();
+  });
+
   it("opens, closes with Escape and returns focus to the trigger", async () => {
     const user = userEvent.setup();
     render(
