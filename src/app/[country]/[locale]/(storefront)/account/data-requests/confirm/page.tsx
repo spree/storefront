@@ -175,6 +175,9 @@ export default function ConfirmDataRequestPage() {
         <Button
           className="w-full"
           variant={kind === "erasure" ? "destructive" : "default"}
+          // Erasure can't be undone, and access exposes all the shopper's
+          // data: the agent bridge leaves both to the shopper.
+          data-agent-confirm={t(`${kind}.confirm`)}
           disabled={submitting}
           onClick={handleConfirm}
         >
