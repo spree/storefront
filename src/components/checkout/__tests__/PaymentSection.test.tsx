@@ -9,6 +9,13 @@ import {
 import { createRef, type Ref } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+// Set before the checkout loads, so a fallback to them would show.
+vi.hoisted(() => {
+  process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID = "env_paypal_client";
+  process.env.NEXT_PUBLIC_ADYEN_CLIENT_KEY = "env_adyen_key";
+  process.env.NEXT_PUBLIC_ADYEN_ENVIRONMENT = "live";
+});
+
 vi.mock("next-intl", () => ({
   useTranslations: () => (key: string) => key,
 }));
@@ -21,19 +28,25 @@ vi.mock("@/components/checkout/StripePaymentForm", () => ({
 }));
 
 const adyenForm: {
+  keys?: { clientKey: string; environment: string };
   onBeforeSubmit?: () => Promise<string>;
   onFailed?: (reason: "invalid" | "ended") => void;
 } = {};
 vi.mock("@/components/checkout/AdyenPaymentForm", () => ({
   AdyenPaymentForm: ({
     sessionId,
+    clientKey,
+    environment,
     onBeforeSubmit,
     onFailed,
   }: {
     sessionId: string;
+    clientKey: string;
+    environment: string;
     onBeforeSubmit: () => Promise<string>;
     onFailed: (reason: "invalid" | "ended") => void;
   }) => {
+    adyenForm.keys = { clientKey, environment };
     adyenForm.onBeforeSubmit = onBeforeSubmit;
     adyenForm.onFailed = onFailed;
     return <div data-testid="adyen-form">{sessionId}</div>;
@@ -41,19 +54,25 @@ vi.mock("@/components/checkout/AdyenPaymentForm", () => ({
 }));
 
 const paypalForm: {
+  keys?: { clientId: string; intent: string };
   onOpen?: () => void;
   onApproved?: () => Promise<string>;
 } = {};
 vi.mock("@/components/checkout/PayPalPaymentForm", () => ({
   PayPalPaymentForm: ({
     paypalOrderId,
+    clientId,
+    intent,
     onOpen,
     onApproved,
   }: {
     paypalOrderId: string;
+    clientId: string;
+    intent: string;
     onOpen?: () => void;
     onApproved: () => Promise<string>;
   }) => {
+    paypalForm.keys = { clientId, intent };
     paypalForm.onOpen = onOpen;
     paypalForm.onApproved = onApproved;
     return <div data-testid="paypal-form">{paypalOrderId}</div>;
@@ -188,12 +207,17 @@ const stripeSession = {
     external_data: { client_secret: "stripe_secret" },
   },
 };
+const adyenData = {
+  session_data: "adyen_data",
+  client_key: "test_SESSIONKEY",
+  environment: "test",
+};
 const adyenSession = {
   success: true,
   session: {
     id: "ps_adyen",
     external_id: "adyen_session",
-    external_data: { session_data: "adyen_data" },
+    external_data: adyenData,
   },
 };
 
@@ -217,7 +241,7 @@ describe("PaymentSection", () => {
               session: {
                 id: "ps_adyen",
                 external_id: "adyen_session",
-                external_data: { session_data: "adyen_data" },
+                external_data: adyenData,
               },
             }
           : {
@@ -421,6 +445,98 @@ describe("PaymentSection", () => {
     expect(onPaymentComplete).not.toHaveBeenCalled();
   });
 
+  describe("a session sent without what its form needs", () => {
+    const paypalData = { client_id: "paypal_client", intent: "CAPTURE" };
+
+    it("loads PayPal and Adyen with the session's own keys", async () => {
+      getCreditCards.mockResolvedValue({ data: [] });
+      createCheckoutPaymentSession.mockImplementation(
+        async (_cartId: string, methodId: string) => ({
+          success: true,
+          session:
+            methodId === paypalMethod.id
+              ? {
+                  id: "ps_paypal",
+                  external_id: "paypal_order",
+                  external_data: { ...paypalData, intent: "AUTHORIZE" },
+                }
+              : adyenSession.session,
+        }),
+      );
+      renderSection();
+
+      fireEvent.click(screen.getByRole("radio", { name: "PayPal" }));
+      await screen.findByTestId("paypal-form");
+      expect(paypalForm.keys).toEqual({
+        clientId: "paypal_client",
+        intent: "AUTHORIZE",
+      });
+
+      fireEvent.click(screen.getByRole("radio", { name: "Adyen" }));
+      await screen.findByTestId("adyen-form");
+      expect(adyenForm.keys).toEqual({
+        clientKey: "test_SESSIONKEY",
+        environment: "test",
+      });
+    });
+
+    async function payWith(
+      method: PaymentMethod,
+      externalData: Record<string, unknown>,
+    ) {
+      getCreditCards.mockResolvedValue({ data: [] });
+      createCheckoutPaymentSession.mockResolvedValue({
+        success: true,
+        session: {
+          id: "ps_1",
+          external_id: "external_1",
+          external_data: externalData,
+        },
+      });
+      const ref = createRef<PaymentSectionHandle>();
+      const onPaymentComplete = vi.fn().mockResolvedValue(true);
+      render(
+        section(
+          { ...cart, payment_methods: [directMethod, method] } as Cart,
+          vi.fn(),
+          { ref, onPaymentComplete },
+        ),
+      );
+      fireEvent.click(screen.getByRole("radio", { name: method.name }));
+      await screen.findByText("unsupportedGateway");
+
+      let result: { error?: string } | undefined;
+      await act(async () => {
+        result = await ref.current?.submit();
+      });
+      return { result, onPaymentComplete };
+    }
+
+    it.each([
+      ["a client id", { intent: "CAPTURE" }],
+      ["an intent", { client_id: "paypal_client" }],
+      ["a known intent", { ...paypalData, intent: "SALE" }],
+    ])("shows a PayPal session without %s as unavailable", async (_, data) => {
+      const { result, onPaymentComplete } = await payWith(paypalMethod, data);
+
+      expect(screen.queryByTestId("paypal-form")).not.toBeInTheDocument();
+      expect(result).toEqual({ error: "failedToInitPayment" });
+      expect(onPaymentComplete).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ["a client key", { ...adyenData, client_key: undefined }],
+      ["an environment", { ...adyenData, environment: undefined }],
+      ["a known environment", { ...adyenData, environment: "production" }],
+    ])("shows an Adyen session without %s as unavailable", async (_, data) => {
+      const { result, onPaymentComplete } = await payWith(adyenMethod, data);
+
+      expect(screen.queryByTestId("adyen-form")).not.toBeInTheDocument();
+      expect(result).toEqual({ error: "failedToInitPayment" });
+      expect(onPaymentComplete).not.toHaveBeenCalled();
+    });
+  });
+
   describe("an Adyen attempt that ends without a payment", () => {
     async function endAttempt(reason: "invalid" | "ended", status?: string) {
       getCreditCards.mockResolvedValue({ data: [] });
@@ -481,7 +597,7 @@ describe("PaymentSection", () => {
                 success: true,
                 session: {
                   ...adyenSession.session,
-                  external_data: { session_data: "payable_data" },
+                  external_data: { ...adyenData, session_data: "payable_data" },
                 },
               },
       );
