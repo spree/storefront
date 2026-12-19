@@ -95,6 +95,24 @@ describe("storeApiFetch", () => {
     await expect(request).rejects.toMatchObject({ name: "AbortError" });
   });
 
+  it("drops a Request's signal when init passes signal: null", async () => {
+    const deadline = new AbortController();
+    vi.spyOn(AbortSignal, "timeout").mockReturnValue(deadline.signal);
+    const anySpy = vi.spyOn(AbortSignal, "any");
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(new Response("{}"));
+    const caller = new AbortController();
+
+    await storeApiFetch(
+      new Request("https://api.example/products", { signal: caller.signal }),
+      { signal: null },
+    );
+
+    expect(anySpy).not.toHaveBeenCalled();
+    expect(fetchSpy.mock.calls[0][1]?.signal).toBe(deadline.signal);
+  });
+
   it("cancels a read whose body stalls after the headers", async () => {
     const deadline = new AbortController();
     vi.spyOn(AbortSignal, "timeout").mockReturnValue(deadline.signal);

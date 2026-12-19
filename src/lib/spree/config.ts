@@ -38,9 +38,14 @@ export const storeApiFetch: typeof fetch = async (input, init) => {
   ).toUpperCase();
   if (method !== "GET" && method !== "HEAD") return fetch(input, init);
 
-  // Like fetch itself, a signal in `init` overrides one on a Request.
+  // Like fetch itself, a signal in `init` overrides one on a Request, and an
+  // explicit `signal: null` drops the Request's.
   const callerSignal =
-    init?.signal ?? (input instanceof Request ? input.signal : undefined);
+    init?.signal !== undefined
+      ? init.signal
+      : input instanceof Request
+        ? input.signal
+        : null;
   const timeout = AbortSignal.timeout(STORE_API_READ_TIMEOUT_MS);
   const signal = callerSignal
     ? AbortSignal.any([callerSignal, timeout])
