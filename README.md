@@ -58,7 +58,7 @@ No external performance plugins. No edge-side rendering hacks. The architecture 
 | **Google Tag Manager** and **Google Analytics 4 Ecommerce events** | tracking supported natively |
 | **Store Policies** | Policy pages fetched from Spree API, with consent checkboxes on registration and guest checkout |
 | **SEO-ready** | meta tags, JSON-LD, OpenGraph — all built in |
-| **AI agent-ready** | `/llms.txt`, Markdown versions of product and category pages, and schema.org JSON-LD with per-variant offers. See [AI Agents](#ai-agents) |
+| **AI agent-ready** | `/llms.txt`, Markdown versions of product and category pages, schema.org JSON-LD with per-variant offers, and in-page tools for browser agents through WebMCP. See [AI Agents](#ai-agents) |
 | **Error Tracking** | Sentry integration for both server-side and client-side error monitoring with source maps |
 
 ## Technology
@@ -68,6 +68,7 @@ No external performance plugins. No edge-side rendering hacks. The architecture 
 | **Next.js 16** | App Router, Server Actions, Turbopack |
 | **React 19** | Latest React with improved Server Components |
 | **Tailwind CSS 4** | Utility-first styling |
+| [UI SDK](https://github.com/vercel-labs/ui) | Accessible UI primitives (dialogs, menus, selects, popovers) with keyboard, focus and ARIA built in, wrapped in `src/components/ui/` |
 | **TypeScript** | Full type safety |
 | **Sentry** | Error tracking and performance monitoring with source maps |
 | [@spree/sdk](https://spreecommerce.org/docs/developer/sdk/quickstart) | Official Spree Commerce SDK |
@@ -171,7 +172,7 @@ Multiple countries, currencies, and languages from one deployment via `/{country
 
 ## Customization
 
-The storefront ships in your project — restyle with Tailwind CSS, swap components in `src/components/`, and adjust the server actions in `src/lib/data/`. See the [Customization guide](https://spreecommerce.org/docs/developer/storefront/nextjs/customization).
+The storefront ships in your project — restyle with Tailwind CSS, swap components in `src/components/` (the UI primitives in `src/components/ui/` are thin wrappers around [UI SDK](https://github.com/vercel-labs/ui) and render no styles of their own), and adjust the server actions in `src/lib/data/`. See the [Customization guide](https://spreecommerce.org/docs/developer/storefront/nextjs/customization).
 
 ## Transactional Emails
 
@@ -198,7 +199,9 @@ Shoppers increasingly send an AI agent to look at a shop for them. The storefron
 
 Agents see what a guest sees: prices and stock for the country and language in the URL, never a signed-in customer's prices or the wholesale portal. Store-provided text is escaped in the Markdown pages and in JSON-LD, so a product name or description cannot inject markup. Markdown responses name the HTML page as canonical in a `Link` header, which tells search engines to prefer the HTML page over the Markdown copy.
 
-Working on the storefront with a coding agent? [AGENTS.md](AGENTS.md) holds the project's conventions and the Spree 6 patterns to follow.
+**Browser agents.** A shopper's own browser agent works in their session, signed in or not. In a browser that supports [WebMCP](https://developer.chrome.com/docs/ai/webmcp), the storefront registers UI SDK's agent tools (`snapshot`, `query` and `act`), so the browser's built-in agent reads and uses the page's controls directly instead of clicking through screenshots. Every control has an accessible name. Actions that spend money or delete data (placing an order, paying, deleting an address, removing a saved card) are marked with `data-agent-confirm`, and the agent leaves them to the shopper. In other browsers nothing is registered. The bridge lives in `src/components/agent/`.
+
+Working on the storefront with a coding agent? [AGENTS.md](AGENTS.md) holds the project's conventions and the Spree 6 patterns to follow, and `.agents/skills/ui-sdk` links to the UI SDK skill for the installed version (available after `pnpm install`).
 
 ## Rate Limits per Shopper
 
