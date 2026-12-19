@@ -7,6 +7,38 @@ let _config: SpreeNextConfig | null = null;
 let _wholesaleClient: Client | null = null;
 
 /**
+ * How long one Store API read attempt may take, response body included.
+ *
+ * Next.js fails a prerender or background revalidation when a `"use cache"`
+ * function runs longer than `experimental.useCacheTimeout` (90% of
+ * `staticPageGenerationTimeout`, so 54s by default), even when the page
+ * catches the error. With no limit, a single stalled request held the whole
+ * page until then. The SDK makes up to three attempts with short backoffs, so
+ * three timed-out attempts still finish well inside that budget.
+ */
+export const STORE_API_READ_TIMEOUT_MS = 12_000;
+
+/**
+ * `fetch` for the shared clients: reads (GET and HEAD) are cancelled after
+ * {@link STORE_API_READ_TIMEOUT_MS}, and the SDK retries them like any other
+ * network error. Writes keep running, because cancelling one mid-flight (a
+ * cart completion waiting on a payment gateway, for example) would leave the
+ * shopper unsure whether it went through.
+ */
+export const storeApiFetch: typeof fetch = (input, init) => {
+  const method = (
+    init?.method ?? (input instanceof Request ? input.method : "GET")
+  ).toUpperCase();
+  if (method !== "GET" && method !== "HEAD") return fetch(input, init);
+
+  const timeout = AbortSignal.timeout(STORE_API_READ_TIMEOUT_MS);
+  const signal = init?.signal
+    ? AbortSignal.any([init.signal, timeout])
+    : timeout;
+  return fetch(input, { ...init, signal });
+};
+
+/**
  * Initialize the Spree Next.js integration.
  * Call this once in your app (e.g., in `lib/storefront.ts`).
  * If not called, the client will auto-initialize from SPREE_API_URL and SPREE_PUBLISHABLE_KEY env vars.
@@ -16,6 +48,7 @@ export function initSpreeNext(config: SpreeNextConfig): void {
   _client = createClient({
     baseUrl: config.baseUrl,
     publishableKey: config.publishableKey,
+    fetch: storeApiFetch,
   });
 }
 
@@ -111,6 +144,7 @@ export function getWholesaleClient(): Client {
     baseUrl: config.baseUrl,
     publishableKey,
     channel,
+    fetch: storeApiFetch,
   });
   return _wholesaleClient;
 }
