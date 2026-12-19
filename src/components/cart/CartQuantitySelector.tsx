@@ -87,6 +87,9 @@ export function CartQuantitySelector({
           } else if (event.key === "Escape" && draft !== null) {
             // While editing, Escape cancels the edit and nothing else: the
             // stepper sits inside the cart drawer, which would close too.
+            // ui-sdk ignores an Escape whose default is prevented; React
+            // handles this one first, both listening on the document.
+            event.preventDefault();
             event.stopPropagation();
             setDraft(null);
           }

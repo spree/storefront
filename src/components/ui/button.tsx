@@ -1,7 +1,7 @@
+import { Button as ButtonPrimitive } from "@ui-sdk/react/button";
 import { cva, type VariantProps } from "class-variance-authority";
-import { Slot } from "radix-ui";
 import type * as React from "react";
-
+import { asChildProps } from "@/components/ui/slot";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
@@ -39,25 +39,63 @@ const buttonVariants = cva(
   },
 );
 
+type ButtonClick = React.ComponentProps<typeof ButtonPrimitive>["onClick"];
+
+function reportUncaught(error: unknown) {
+  if (typeof globalThis.reportError === "function") {
+    globalThis.reportError(error);
+  } else {
+    setTimeout(() => {
+      throw error;
+    });
+  }
+}
+
+/**
+ * ui-sdk catches what a press throws or rejects with and keeps it in the
+ * button's `error` state, so it would never reach the console or Sentry.
+ * Report it as an uncaught error, as a plain button's handler did.
+ */
+function reportingErrors(onClick: ButtonClick): ButtonClick {
+  if (!onClick) return undefined;
+  return (event, details) => {
+    let result: unknown;
+    try {
+      result = onClick(event, details);
+    } catch (error) {
+      reportUncaught(error);
+      throw error;
+    }
+    if (
+      typeof (result as PromiseLike<unknown> | undefined)?.then === "function"
+    ) {
+      Promise.resolve(result).catch(reportUncaught);
+    }
+    return result;
+  };
+}
+
 function Button({
   className,
   variant = "default",
   size = "default",
   asChild = false,
+  children,
+  onClick,
   ...props
-}: React.ComponentProps<"button"> &
+}: Omit<React.ComponentProps<"button">, "onClick"> &
+  Pick<React.ComponentProps<typeof ButtonPrimitive>, "onClick"> &
   VariantProps<typeof buttonVariants> & {
     asChild?: boolean;
   }) {
-  const Comp = asChild ? Slot.Root : "button";
-
   return (
-    <Comp
-      data-slot="button"
+    <ButtonPrimitive
       data-variant={variant}
       data-size={size}
       className={cn(buttonVariants({ variant, size, className }))}
+      onClick={reportingErrors(onClick)}
       {...props}
+      {...asChildProps(asChild, children)}
     />
   );
 }

@@ -73,6 +73,11 @@ export function DeliveryMethodSection({
                   </p>
                 )}
                 <RadioGroup
+                  aria-label={
+                    fulfillments.length > 1
+                      ? `${t("shippingMethod")}: ${t("shipmentOf", { current: index + 1, total: fulfillments.length })}`
+                      : t("shippingMethod")
+                  }
                   value={selectedRate?.id ?? ""}
                   onValueChange={(rateId) =>
                     onDeliveryRateSelect(fulfillment.id, rateId)

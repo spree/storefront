@@ -164,8 +164,8 @@ export function RegionPreferences({ variant }: RegionPreferencesProps) {
       </PopoverTrigger>
 
       {/* A dropdown under its trigger: the header's sits below it, aligned
-          right; the footer's and the mobile menu's open upwards. Radix gives
-          it role="dialog", named by its title. */}
+          right; the footer's and the mobile menu's open upwards. The popover has
+          role="dialog", named by its title. */}
       <PopoverContent
         align={
           variant === "header" ? "end" : variant === "menu" ? "center" : "start"

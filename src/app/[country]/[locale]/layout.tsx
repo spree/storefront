@@ -5,6 +5,7 @@ import { notFound, redirect, unstable_rethrow } from "next/navigation";
 import { NextIntlClientProvider } from "next-intl";
 import { Suspense } from "react";
 import "../../globals.css";
+import { AgentBridge } from "@/components/agent/AgentBridge";
 import { CartDrawer } from "@/components/cart/CartDrawer";
 import { DocumentShell } from "@/components/layout/DocumentShell";
 import { JsonLd } from "@/components/seo/JsonLd";
@@ -223,6 +224,7 @@ export function CountryLocaleProviders({
               {children}
               <CartDrawer />
               <Toaster />
+              <AgentBridge />
             </WishlistProvider>
           </CartProvider>
         </AuthProvider>

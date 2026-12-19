@@ -63,10 +63,29 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-// jsdom has no pointer capture or scrollIntoView; Radix Select calls both.
-// Some suites run in the node environment, where there is no Element.
+// jsdom lacks the browser APIs ui-sdk's popups use: the top layer,
+// animations, layout and observers. Assigned rather than `??=`, since jsdom
+// has some of them without the parts that matter. Some suites run in the
+// node environment, where there is no Element.
 if (typeof Element !== "undefined") {
+  HTMLElement.prototype.showPopover = () => {};
+  HTMLElement.prototype.hidePopover = () => {};
+  Element.prototype.getAnimations = () => [];
+  Element.prototype.scrollIntoView = () => {};
+  Element.prototype.checkVisibility = () => true;
+  Element.prototype.getClientRects = () => [] as unknown as DOMRectList;
   Element.prototype.hasPointerCapture ??= () => false;
   Element.prototype.releasePointerCapture ??= () => {};
-  Element.prototype.scrollIntoView ??= () => {};
+  document.elementFromPoint = () => null;
+  document.elementsFromPoint = () => [];
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+  document.head.append(
+    Object.assign(document.createElement("style"), {
+      textContent: "[popover] { display: block !important }",
+    }),
+  );
 }

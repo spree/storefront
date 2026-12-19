@@ -92,7 +92,9 @@ export function QuantityPicker({
           } else if (e.key === "Escape" && draft !== null) {
             // While editing, Escape cancels the edit and nothing else — the
             // picker can sit inside a dialog (the cart drawer) that would
-            // otherwise dismiss on the same keypress.
+            // otherwise dismiss on the same keypress. ui-sdk leaves a popup
+            // open when an element inside it prevents the key's default.
+            e.preventDefault();
             e.stopPropagation();
             setDraft(null);
           }

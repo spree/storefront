@@ -47,20 +47,10 @@ describe("RegisterPage", () => {
     vi.clearAllMocks();
     mocks.register.mockResolvedValue({ success: true });
     Element.prototype.scrollIntoView = vi.fn();
-    // Radix Checkbox measures itself; jsdom has no ResizeObserver.
-    vi.stubGlobal(
-      "ResizeObserver",
-      class {
-        observe() {}
-        unobserve() {}
-        disconnect() {}
-      },
-    );
   });
 
   afterEach(() => {
     Element.prototype.scrollIntoView = originalScrollIntoView;
-    vi.unstubAllGlobals();
   });
 
   it("does not create the account until the policy box is ticked", async () => {

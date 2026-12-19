@@ -59,9 +59,11 @@ describe("CartQuantitySelector", () => {
     const input = screen.getByRole("textbox", { name: "Quantity" });
 
     fireEvent.change(input, { target: { value: "7" } });
-    fireEvent.keyDown(input, { key: "Escape" });
+    // The cart drawer closes on any Escape whose default is not prevented.
+    const passedThrough = fireEvent.keyDown(input, { key: "Escape" });
     fireEvent.blur(input);
 
+    expect(passedThrough).toBe(false);
     expect(input).toHaveValue("1");
     expect(onKeyDown).not.toHaveBeenCalled();
     expect(onQuantityChange).not.toHaveBeenCalled();

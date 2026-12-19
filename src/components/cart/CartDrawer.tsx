@@ -102,8 +102,7 @@ export function CartDrawer() {
         overlayClassName="bg-black/45"
         showCloseButton={false}
         aria-describedby={undefined}
-        // Radix hears Escape on the document before the quantity field does,
-        // so an Escape that cancels a typed quantity must not close the cart.
+        // An Escape that cancels a typed quantity must not close the cart.
         onEscapeKeyDown={(event) => {
           if (
             event.target instanceof Element &&

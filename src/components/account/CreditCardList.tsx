@@ -95,7 +95,11 @@ function CreditCardItem({
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
-              <AlertDialogAction variant="destructive" onClick={handleDelete}>
+              <AlertDialogAction
+                variant="destructive"
+                onClick={handleDelete}
+                data-agent-confirm={t("removePaymentMethodTitle")}
+              >
                 {t("remove")}
               </AlertDialogAction>
             </AlertDialogFooter>

@@ -1,39 +1,75 @@
 "use client";
 
-import { Dialog as SheetPrimitive } from "radix-ui";
+import {
+  DialogBackdrop as SheetBackdropPrimitive,
+  DialogClose as SheetClosePrimitive,
+  DialogContent as SheetContentPrimitive,
+  DialogDescription as SheetDescriptionPrimitive,
+  Dialog as SheetPrimitive,
+  DialogTitle as SheetTitlePrimitive,
+  DialogTrigger as SheetTriggerPrimitive,
+} from "@ui-sdk/react/dialog";
 import type * as React from "react";
 import { CloseIcon, iconButtonClass } from "@/components/ui/close-icon";
+import {
+  closeAutoFocusTarget,
+  EscapeGuardProvider,
+  useEscapeGuard,
+  useEscapeHandler,
+} from "@/components/ui/dialog-compat";
+import { asChildProps } from "@/components/ui/slot";
 import { cn } from "@/lib/utils";
 
-function Sheet({ ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) {
-  return <SheetPrimitive.Root data-slot="sheet" {...props} />;
+// A sheet is a modal dialog pinned to an edge. ui-sdk's Drawer moves its
+// content itself with spring physics; Dialog keeps our slide animations.
+function Sheet({
+  onOpenChange,
+  children,
+  ...props
+}: React.ComponentProps<typeof SheetPrimitive>) {
+  const { handleOpenChange, handlerRef } = useEscapeGuard(onOpenChange);
+  return (
+    <EscapeGuardProvider handlerRef={handlerRef}>
+      <SheetPrimitive onOpenChange={handleOpenChange} {...props}>
+        {children}
+      </SheetPrimitive>
+    </EscapeGuardProvider>
+  );
 }
 
 function SheetTrigger({
+  asChild,
+  children,
   ...props
-}: React.ComponentProps<typeof SheetPrimitive.Trigger>) {
-  return <SheetPrimitive.Trigger data-slot="sheet-trigger" {...props} />;
+}: React.ComponentProps<typeof SheetTriggerPrimitive> & {
+  asChild?: boolean;
+}) {
+  return (
+    <SheetTriggerPrimitive {...props} {...asChildProps(asChild, children)} />
+  );
 }
 
 function SheetClose({
+  asChild,
+  children,
   ...props
-}: React.ComponentProps<typeof SheetPrimitive.Close>) {
-  return <SheetPrimitive.Close data-slot="sheet-close" {...props} />;
+}: React.ComponentProps<typeof SheetClosePrimitive> & { asChild?: boolean }) {
+  return (
+    <SheetClosePrimitive {...props} {...asChildProps(asChild, children)} />
+  );
 }
 
-function SheetPortal({
-  ...props
-}: React.ComponentProps<typeof SheetPrimitive.Portal>) {
-  return <SheetPrimitive.Portal data-slot="sheet-portal" {...props} />;
+/** ui-sdk renders dialogs in the top layer where they are: no portal. */
+function SheetPortal({ children }: { children?: React.ReactNode }) {
+  return children;
 }
 
 function SheetOverlay({
   className,
   ...props
-}: React.ComponentProps<typeof SheetPrimitive.Overlay>) {
+}: React.ComponentProps<typeof SheetBackdropPrimitive>) {
   return (
-    <SheetPrimitive.Overlay
-      data-slot="sheet-overlay"
+    <SheetBackdropPrimitive
       className={cn(
         "fixed inset-0 z-50 bg-black/45 duration-200 ease-out data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 motion-reduce:animate-none",
         className,
@@ -58,16 +94,15 @@ function SheetCloseButton({
   children,
   "aria-label": ariaLabel = "Close",
   ...props
-}: React.ComponentProps<typeof SheetPrimitive.Close>) {
+}: React.ComponentProps<typeof SheetClosePrimitive>) {
   return (
-    <SheetPrimitive.Close
-      data-slot="sheet-close"
+    <SheetClosePrimitive
       aria-label={ariaLabel}
       className={cn(iconButtonClass, className)}
       {...props}
     >
       {children ?? <CloseIcon className="size-3.5" />}
-    </SheetPrimitive.Close>
+    </SheetClosePrimitive>
   );
 }
 
@@ -77,32 +112,41 @@ function SheetContent({
   side = "right",
   showCloseButton = true,
   overlayClassName,
+  onEscapeKeyDown,
+  onCloseAutoFocus,
+  finalFocus,
   ...props
-}: React.ComponentProps<typeof SheetPrimitive.Content> & {
+}: React.ComponentProps<typeof SheetContentPrimitive> & {
   side?: "top" | "right" | "bottom" | "left";
   showCloseButton?: boolean;
   overlayClassName?: string;
+  onEscapeKeyDown?: (event: KeyboardEvent) => void;
+  onCloseAutoFocus?: (event: Event) => void;
 }) {
+  useEscapeHandler(onEscapeKeyDown);
   return (
-    <SheetPortal>
+    <>
       <SheetOverlay className={overlayClassName} />
-      <SheetPrimitive.Content
-        data-slot="sheet-content"
+      <SheetContentPrimitive
         data-side={side}
-        aria-describedby={undefined}
         className={cn(
           "fixed z-50 flex min-h-0 flex-col overflow-hidden rounded-none bg-popover text-popover-foreground outline-none duration-300 ease-out data-open:animate-in data-closed:animate-out data-closed:duration-200 data-closed:ease-in motion-reduce:animate-none",
           sheetSideClasses[side],
           className,
         )}
+        finalFocus={finalFocus ?? closeAutoFocusTarget(onCloseAutoFocus)}
         {...props}
       >
-        {children}
-        {showCloseButton && (
-          <SheetCloseButton className="absolute top-6 right-6" />
+        {(state) => (
+          <>
+            {typeof children === "function" ? children(state) : children}
+            {showCloseButton && (
+              <SheetCloseButton className="absolute top-6 right-6" />
+            )}
+          </>
         )}
-      </SheetPrimitive.Content>
-    </SheetPortal>
+      </SheetContentPrimitive>
+    </>
   );
 }
 
@@ -129,10 +173,9 @@ function SheetFooter({ className, ...props }: React.ComponentProps<"div">) {
 function SheetTitle({
   className,
   ...props
-}: React.ComponentProps<typeof SheetPrimitive.Title>) {
+}: React.ComponentProps<typeof SheetTitlePrimitive>) {
   return (
-    <SheetPrimitive.Title
-      data-slot="sheet-title"
+    <SheetTitlePrimitive
       className={cn(
         "text-2xl leading-tight font-light tracking-tight text-foreground",
         className,
@@ -145,10 +188,9 @@ function SheetTitle({
 function SheetDescription({
   className,
   ...props
-}: React.ComponentProps<typeof SheetPrimitive.Description>) {
+}: React.ComponentProps<typeof SheetDescriptionPrimitive>) {
   return (
-    <SheetPrimitive.Description
-      data-slot="sheet-description"
+    <SheetDescriptionPrimitive
       className={cn(
         "text-sm leading-6 font-light text-muted-foreground",
         className,

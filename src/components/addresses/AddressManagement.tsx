@@ -91,7 +91,11 @@ function AddressCard({ address, onEdit, onDelete }: AddressCardProps) {
               </div>
               <AlertDialogFooter>
                 <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
-                <AlertDialogAction variant="destructive" onClick={handleDelete}>
+                <AlertDialogAction
+                  variant="destructive"
+                  onClick={handleDelete}
+                  data-agent-confirm={t("deleteAddressTitle")}
+                >
                   {t("delete")}
                 </AlertDialogAction>
               </AlertDialogFooter>

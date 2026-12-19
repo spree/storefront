@@ -1,6 +1,7 @@
 "use client";
 
 import type { OptionType, Variant } from "@spree/sdk";
+import { Toggle } from "@ui-sdk/react/toggle";
 import { useTranslations } from "next-intl";
 import { useMemo } from "react";
 import { cn } from "@/lib/utils";
@@ -182,8 +183,9 @@ export function VariantPicker({
                     );
 
                     return (
-                      <button
-                        type="button"
+                      // A Toggle, not a plain button, so the agent bridge
+                      // lists each option with its pressed state.
+                      <Toggle
                         key={value}
                         aria-label={
                           isColor
@@ -192,9 +194,11 @@ export function VariantPicker({
                               : `${label} ${t("outOfStockVariant")}`
                             : undefined
                         }
-                        aria-pressed={isSelected}
+                        pressed={isSelected}
                         title={isColor ? label : undefined}
-                        onClick={() => handleOptionSelect(optionType.id, value)}
+                        onPressedChange={() =>
+                          handleOptionSelect(optionType.id, value)
+                        }
                         disabled={!isAvailable}
                         className={cn(
                           "relative cursor-pointer transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-foreground disabled:cursor-not-allowed disabled:opacity-35",
@@ -251,7 +255,7 @@ export function VariantPicker({
                             )}
                           />
                         )}
-                      </button>
+                      </Toggle>
                     );
                   })}
                 </div>

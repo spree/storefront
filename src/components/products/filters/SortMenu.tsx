@@ -47,14 +47,14 @@ export function SortMenu({
         <span>{label}</span>
         <ChevronDown
           aria-hidden="true"
-          className="size-4 transition-transform group-data-[state=open]:rotate-180 motion-reduce:transition-none"
+          className="size-4 transition-transform group-data-[open]:rotate-180 motion-reduce:transition-none"
         />
       </DropdownMenuTrigger>
 
       <DropdownMenuContent
         align="end"
         sideOffset={8}
-        className="w-auto max-h-[min(24rem,var(--radix-dropdown-menu-content-available-height))] min-w-56 rounded-none border border-foreground p-1 shadow-sm ring-0"
+        className="w-auto max-h-[min(24rem,var(--available-height))] min-w-56 rounded-none border border-foreground p-1 shadow-sm ring-0"
       >
         <DropdownMenuRadioGroup
           aria-label={t("sortBy")}
@@ -65,7 +65,7 @@ export function SortMenu({
             <DropdownMenuRadioItem
               key={option.id}
               value={option.id}
-              className="rounded-none py-2.5 pr-8 pl-3 text-sm font-light text-muted-foreground focus:bg-muted focus:text-foreground data-[state=checked]:text-foreground"
+              className="rounded-none py-2.5 pr-8 pl-3 text-sm font-light text-muted-foreground data-highlighted:bg-muted data-highlighted:text-foreground data-checked:text-foreground"
             >
               {getSortOptionLabel(option, t)}
             </DropdownMenuRadioItem>

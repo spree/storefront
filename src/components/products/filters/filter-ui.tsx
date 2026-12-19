@@ -8,11 +8,11 @@ export function getFilterButtonClassName(
   sizeClassName = "h-10 px-3",
 ): string {
   return cn(
-    "inline-flex items-center gap-2 rounded-none border text-sm font-light transition-colors motion-reduce:transition-none focus-visible:border-foreground data-[state=open]:border-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-40",
+    "inline-flex items-center gap-2 rounded-none border text-sm font-light transition-colors motion-reduce:transition-none focus-visible:border-foreground data-[open]:border-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-40",
     sizeClassName,
     isActive
       ? "border-foreground bg-foreground text-background"
-      : "border-foreground/80 bg-background text-foreground enabled:hover:not-focus-visible:not-data-[state=open]:border-foreground/40",
+      : "border-foreground/80 bg-background text-foreground enabled:hover:not-focus-visible:not-data-[open]:border-foreground/40",
   );
 }
 

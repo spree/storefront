@@ -37,7 +37,7 @@ Checks run for you. Claude Code formats each file it edits with Biome and runs B
 - Unit tests are Vitest with jsdom (`vitest.config.ts`, setup in `src/__tests__/setup.tsx`). They live next to the code or in a `__tests__` folder beside it, named `*.test.ts` or `*.test.tsx` under `src/`. Use React Testing Library for components, and test Server Actions directly with the SDK client mocked, as `src/lib/data/__tests__/` does.
 - Before pushing, run `pnpm test:changed`; CI runs the whole suite.
 - E2E specs are Playwright, in `e2e/`. They need the Docker Spree backend: `pnpm e2e:up` starts it and writes `.env.e2e`, and Playwright then boots `next dev` on port 3001 with that file. Run one spec with `pnpm test:e2e e2e/cart.spec.ts`. Full E2E runs are mostly CI's job: push and watch `gh pr checks --watch`.
-- A change a shopper can see ships with a Playwright spec.
+- A change a shopper can see ships with a Playwright spec, except changes to visual design. Don't add E2E specs for layout, sizes, positions, spacing or styling; check those in the browser.
 - UI strings live in `messages/<locale>.json`, read through next-intl. Add every new key to all locale files; `pnpm run check:locales` fails when their keys differ from `en.json`.
 
 ## Working in parallel (worktrees)
@@ -79,9 +79,26 @@ Where to look things up:
 - **Framework:** Next.js 16 (App Router), with the React Compiler on (`reactCompiler: true` in `next.config.ts`)
 - **React:** 19
 - **Styling:** Tailwind CSS
+- **UI primitives:** UI SDK (`@ui-sdk/react`, `@ui-sdk/core`), wrapped in `src/components/ui/`
 - **API Client:** `@spree/sdk`
 - **Language:** TypeScript
 - **Tooling:** pnpm, Biome, Vitest, Playwright, lefthook
+
+## UI primitives
+
+The components in `src/components/ui/` are built on [UI SDK](https://github.com/vercel-labs/ui). Pages import those wrappers, never `@ui-sdk/react` directly. UI SDK is in beta and pinned to an exact version. Don't write it from memory: read the docs shipped with the installed version.
+
+- `node_modules/@ui-sdk/react/docs/llms.txt` — the index of the React docs, one Markdown file per component
+- `node_modules/@ui-sdk/core/skills/ui-sdk/SKILL.md` — the agent skill: composition, styling, testing and the agent bridge. `.agents/skills/ui-sdk` links to it, so agents that read `.agents/skills` load the skill for the installed version (after `pnpm install`); `.claude/skills/ui-sdk` links there for Claude Code. Follow it before changing a primitive
+
+| Gone | Use instead |
+| --- | --- |
+| `radix-ui` and `@radix-ui/*` | `@ui-sdk/react/<component>`, through the wrappers in `src/components/ui/` |
+| Radix `asChild` on a primitive | `render={<Link … />}`. The wrappers still take `asChild` and turn it into `render` (`src/components/ui/slot.ts`) |
+| Portals (`DialogPortal`, `--radix-*` CSS variables) | Popups open in the browser's top layer. Use `--anchor-width`, `--available-height` and `--transform-origin` |
+| `data-state="open"` / `"checked"` | `data-open`, `data-closed`, `data-checked`, `data-highlighted`, `data-selected` |
+
+`AgentBridge` (`src/components/agent/`) registers UI SDK's agent tools with WebMCP when the browser supports it. Give every control an accessible name the agent can use. Mark actions that spend money or delete data with `data-agent-confirm="<what it does>"` so the agent leaves them to the shopper.
 
 ## Project Structure
 
