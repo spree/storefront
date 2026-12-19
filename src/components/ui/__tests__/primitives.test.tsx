@@ -43,6 +43,21 @@ function Cart() {
   );
 }
 
+function Drawer({
+  onEscapeKeyDown,
+}: {
+  onEscapeKeyDown: (event: KeyboardEvent) => void;
+}) {
+  const [open, setOpen] = useState(true);
+  return (
+    <Sheet open={open} onOpenChange={setOpen}>
+      <SheetContent onEscapeKeyDown={onEscapeKeyDown}>
+        <SheetTitle>Cart</SheetTitle>
+      </SheetContent>
+    </Sheet>
+  );
+}
+
 function Delivery() {
   const [value, setValue] = useState("standard");
   return (
@@ -130,6 +145,17 @@ describe("Dialog", () => {
 });
 
 describe("Sheet", () => {
+  it("closes with Escape when onEscapeKeyDown lets it through", async () => {
+    const user = userEvent.setup();
+    const onEscapeKeyDown = vi.fn();
+    render(<Drawer onEscapeKeyDown={onEscapeKeyDown} />);
+    await flush();
+    await user.keyboard("{Escape}");
+    await flush();
+    expect(onEscapeKeyDown).toHaveBeenCalledOnce();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
   it("stays open when onEscapeKeyDown prevents the Escape", async () => {
     const user = userEvent.setup();
     render(<Cart />);

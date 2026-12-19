@@ -32,8 +32,19 @@ export function useEscapeGuard(onOpenChange: OpenChange | undefined) {
       handlerRef.current &&
       event instanceof KeyboardEvent
     ) {
-      handlerRef.current(event);
-      if (event.defaultPrevented) {
+      // ui-sdk has already called preventDefault() on this Escape, so
+      // `defaultPrevented` is always true here: watch the handler's own call.
+      let prevented = false;
+      event.preventDefault = () => {
+        prevented = true;
+        KeyboardEvent.prototype.preventDefault.call(event);
+      };
+      try {
+        handlerRef.current(event);
+      } finally {
+        Reflect.deleteProperty(event, "preventDefault");
+      }
+      if (prevented) {
         details.cancel();
         return;
       }

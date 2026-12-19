@@ -102,6 +102,7 @@ function DropdownMenuCheckboxItem({
   children,
   inset,
   value,
+  closeOnSelect = true,
   ...props
 }: Omit<ComponentProps<typeof MenuCheckboxItemPrimitive>, "value"> & {
   value?: string;
@@ -109,9 +110,11 @@ function DropdownMenuCheckboxItem({
 }) {
   const fallbackValue = useId();
   return (
+    // Closes on select as Radix's did; ui-sdk keeps checkbox items open.
     <MenuCheckboxItemPrimitive
       data-inset={inset}
       value={value ?? fallbackValue}
+      closeOnSelect={closeOnSelect}
       className={cn(
         "relative flex cursor-default items-center gap-1.5 py-2 pl-4 pr-8 text-body font-light outline-hidden select-none data-highlighted:bg-muted data-highlighted:text-foreground data-highlighted:**:text-foreground data-inset:pl-7 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         className,
@@ -148,13 +151,16 @@ function DropdownMenuRadioItem({
   className,
   children,
   inset,
+  closeOnSelect = true,
   ...props
 }: ComponentProps<typeof MenuRadioItemPrimitive> & {
   inset?: boolean;
 }) {
   return (
+    // Closes on select as Radix's did; ui-sdk keeps radio items open.
     <MenuRadioItemPrimitive
       data-inset={inset}
+      closeOnSelect={closeOnSelect}
       className={cn(
         "relative flex cursor-default items-center gap-1.5 py-2 pl-4 pr-8 text-body font-light outline-hidden select-none data-highlighted:bg-muted data-highlighted:text-foreground data-highlighted:**:text-foreground data-inset:pl-7 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         className,
