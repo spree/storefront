@@ -1123,6 +1123,7 @@ export function PaymentSection({
         {t("billingAddress")}
       </h3>
       <RadioGroup
+        aria-label={t("billingAddress")}
         value={useShippingForBilling ? "same" : "different"}
         onValueChange={(value) => handleUseShippingChange(value === "same")}
         className="gap-0 overflow-hidden rounded-none border border-border"
@@ -1227,6 +1228,7 @@ export function PaymentSection({
 
                     {savedCards.length > 0 && (
                       <RadioGroup
+                        aria-label={t("creditCard")}
                         value={selectedCardId ?? "__new__"}
                         onValueChange={(val) =>
                           handleCardSelect(val === "__new__" ? null : val)
@@ -1431,6 +1433,7 @@ export function PaymentSection({
       {/* Payment methods */}
       {showMethodHeaders ? (
         <RadioGroup
+          aria-label={t("paymentMethod")}
           value={effectiveSelectedMethodId}
           onValueChange={handleMethodSelect}
           className="gap-0 overflow-hidden rounded-none border border-border bg-muted"

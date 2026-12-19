@@ -56,7 +56,7 @@ export function FilterBar({
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [draft, setDraft] = useState<ActiveFilters>(activeFilters);
   const [expandedSection, setExpandedSection] = useState<string | null>(null);
-  // The drawer has no Radix trigger (each filter button opens it at its own
+  // The drawer has no dialog trigger (each filter button opens it at its own
   // section), so focus goes back to whichever button opened it.
   const openerRef = useRef<HTMLElement | null>(null);
 
