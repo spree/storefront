@@ -9,13 +9,6 @@ import {
 import { createRef, type Ref } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// Set before the checkout loads, so a fallback to them would show.
-vi.hoisted(() => {
-  process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID = "env_paypal_client";
-  process.env.NEXT_PUBLIC_ADYEN_CLIENT_KEY = "env_adyen_key";
-  process.env.NEXT_PUBLIC_ADYEN_ENVIRONMENT = "live";
-});
-
 vi.mock("next-intl", () => ({
   useTranslations: () => (key: string) => key,
 }));

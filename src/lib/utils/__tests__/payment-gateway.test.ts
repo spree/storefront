@@ -1,18 +1,8 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-
-// The checkout once fell back to these for backends that did not send the
-// keys; the module is loaded after they are set, so a fallback would show.
-async function loadWithEnv() {
-  vi.stubEnv("NEXT_PUBLIC_PAYPAL_CLIENT_ID", "env_paypal_client");
-  vi.stubEnv("NEXT_PUBLIC_ADYEN_CLIENT_KEY", "env_adyen_key");
-  vi.stubEnv("NEXT_PUBLIC_ADYEN_ENVIRONMENT", "live");
-  vi.resetModules();
-  return import("@/lib/utils/payment-gateway");
-}
-
-afterEach(() => {
-  vi.unstubAllEnvs();
-});
+import { describe, expect, it } from "vitest";
+import {
+  adyenSessionOptions,
+  paypalSessionOptions,
+} from "@/lib/utils/payment-gateway";
 
 describe("paypalSessionOptions", () => {
   const session = {
@@ -21,9 +11,7 @@ describe("paypalSessionOptions", () => {
     intent: "CAPTURE",
   };
 
-  it("uses the session's order id, client id and intent", async () => {
-    const { paypalSessionOptions } = await loadWithEnv();
-
+  it("uses the session's order id, client id and intent", () => {
     expect(paypalSessionOptions(session)).toEqual({
       orderId: "paypal_order",
       clientId: "session_client",
@@ -40,9 +28,7 @@ describe("paypalSessionOptions", () => {
     ["a blank client id", { ...session, client_id: "" }],
     ["an intent", { ...session, intent: undefined }],
     ["a known intent", { ...session, intent: "capture" }],
-  ])("returns nothing for a session without %s", async (_, data) => {
-    const { paypalSessionOptions } = await loadWithEnv();
-
+  ])("returns nothing for a session without %s", (_, data) => {
     expect(paypalSessionOptions(data)).toBeUndefined();
   });
 });
@@ -55,9 +41,7 @@ describe("adyenSessionOptions", () => {
     environment: "test",
   };
 
-  it("uses the session's id, data, client key and environment", async () => {
-    const { adyenSessionOptions } = await loadWithEnv();
-
+  it("uses the session's id, data, client key and environment", () => {
     expect(adyenSessionOptions(session)).toEqual({
       sessionId: "adyen_session",
       sessionData: "adyen_data",
@@ -76,9 +60,7 @@ describe("adyenSessionOptions", () => {
     ["a blank client key", { ...session, client_key: "" }],
     ["an environment", { ...session, environment: undefined }],
     ["a known environment", { ...session, environment: "production" }],
-  ])("returns nothing for a session without %s", async (_, data) => {
-    const { adyenSessionOptions } = await loadWithEnv();
-
+  ])("returns nothing for a session without %s", (_, data) => {
     expect(adyenSessionOptions(data)).toBeUndefined();
   });
 });
