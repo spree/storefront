@@ -89,7 +89,7 @@ Where to look things up:
 The components in `src/components/ui/` are built on [UI SDK](https://github.com/vercel-labs/ui). Pages import those wrappers, never `@ui-sdk/react` directly. UI SDK is in beta and pinned to an exact version. Don't write it from memory: read the docs shipped with the installed version.
 
 - `node_modules/@ui-sdk/react/docs/llms.txt` — the index of the React docs, one Markdown file per component
-- `node_modules/@ui-sdk/core/skills/ui-sdk/SKILL.md` — the agent skill: composition, styling, testing and the agent bridge. `.claude/skills/ui-sdk` links to it, so Claude Code loads the skill for the installed version (after `pnpm install`). Follow it before changing a primitive
+- `node_modules/@ui-sdk/core/skills/ui-sdk/SKILL.md` — the agent skill: composition, styling, testing and the agent bridge. `.agents/skills/ui-sdk` links to it, so agents that read `.agents/skills` load the skill for the installed version (after `pnpm install`); `.claude/skills/ui-sdk` links there for Claude Code. Follow it before changing a primitive
 
 | Gone | Use instead |
 | --- | --- |
