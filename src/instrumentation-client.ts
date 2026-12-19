@@ -1,5 +1,10 @@
 import * as Sentry from "@sentry/nextjs";
+import { guardAgainstBrowserTranslation } from "@/lib/browser-translation-guard";
 import { PRIVATE_DATA_COLLECTION } from "@/lib/sentry-data-collection";
+
+// Runs before React hydrates, so the first commit after Google Translate
+// rewrites the page already goes through the guard.
+guardAgainstBrowserTranslation();
 
 const dsn = process.env.NEXT_PUBLIC_SENTRY_DSN;
 
