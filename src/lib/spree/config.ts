@@ -7,6 +7,63 @@ let _config: SpreeNextConfig | null = null;
 let _wholesaleClient: Client | null = null;
 
 /**
+ * How long one Store API read attempt may take, response body included.
+ *
+ * Next.js fails a prerender or background revalidation when a `"use cache"`
+ * function runs longer than `experimental.useCacheTimeout` (90% of
+ * `staticPageGenerationTimeout`, so 54s by default), even when the page
+ * catches the error. With no limit, a single stalled request held the whole
+ * page until then. The SDK makes up to three attempts with short backoffs, so
+ * three timed-out attempts still finish well inside that budget.
+ */
+export const STORE_API_READ_TIMEOUT_MS = 12_000;
+
+/** Statuses whose response may not carry a body (Fetch's "null body status"). */
+const NULL_BODY_STATUSES = new Set([101, 103, 204, 205, 304]);
+
+/**
+ * `fetch` for the shared clients: reads (GET and HEAD) are cancelled after
+ * {@link STORE_API_READ_TIMEOUT_MS}, and the SDK retries them like any other
+ * network error. Writes keep running, because cancelling one mid-flight (a
+ * cart completion waiting on a payment gateway, for example) would leave the
+ * shopper unsure whether it went through.
+ *
+ * A read's body is read here, inside the deadline, rather than by the SDK:
+ * the SDK parses the body after its retry loop, so a response whose headers
+ * arrive but whose body stalls would otherwise fail on its first attempt.
+ */
+export const storeApiFetch: typeof fetch = async (input, init) => {
+  const method = (
+    init?.method ?? (input instanceof Request ? input.method : "GET")
+  ).toUpperCase();
+  if (method !== "GET" && method !== "HEAD") return fetch(input, init);
+
+  // Like fetch itself, a signal in `init` overrides one on a Request, and an
+  // explicit `signal: null` drops the Request's.
+  const callerSignal =
+    init?.signal !== undefined
+      ? init.signal
+      : input instanceof Request
+        ? input.signal
+        : null;
+  const timeout = AbortSignal.timeout(STORE_API_READ_TIMEOUT_MS);
+  const signal = callerSignal
+    ? AbortSignal.any([callerSignal, timeout])
+    : timeout;
+
+  const response = await fetch(input, { ...init, signal });
+  const body =
+    method === "HEAD" || NULL_BODY_STATUSES.has(response.status)
+      ? null
+      : await response.arrayBuffer();
+  return new Response(body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers: response.headers,
+  });
+};
+
+/**
  * Initialize the Spree Next.js integration.
  * Call this once in your app (e.g., in `lib/storefront.ts`).
  * If not called, the client will auto-initialize from SPREE_API_URL and SPREE_PUBLISHABLE_KEY env vars.
@@ -16,6 +73,7 @@ export function initSpreeNext(config: SpreeNextConfig): void {
   _client = createClient({
     baseUrl: config.baseUrl,
     publishableKey: config.publishableKey,
+    fetch: storeApiFetch,
   });
 }
 
@@ -111,6 +169,7 @@ export function getWholesaleClient(): Client {
     baseUrl: config.baseUrl,
     publishableKey,
     channel,
+    fetch: storeApiFetch,
   });
   return _wholesaleClient;
 }
