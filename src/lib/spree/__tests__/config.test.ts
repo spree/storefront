@@ -19,6 +19,26 @@ function stallingFetch() {
   );
 }
 
+/**
+ * A Store API that sends its headers and then stalls on the body: the body
+ * errors only when the request is aborted.
+ */
+function stallingBodyFetch() {
+  return vi.spyOn(globalThis, "fetch").mockImplementation(
+    async (_input, init) =>
+      new Response(
+        new ReadableStream({
+          start(controller) {
+            init?.signal?.addEventListener("abort", () =>
+              controller.error(init.signal?.reason),
+            );
+          },
+        }),
+        { status: 200 },
+      ),
+  );
+}
+
 describe("storeApiFetch", () => {
   afterEach(() => {
     vi.restoreAllMocks();
@@ -63,6 +83,60 @@ describe("storeApiFetch", () => {
     await expect(request).rejects.toMatchObject({ name: "AbortError" });
   });
 
+  it("honours the signal of a Request passed as input", async () => {
+    stallingFetch();
+    const caller = new AbortController();
+
+    const request = storeApiFetch(
+      new Request("https://api.example/products", { signal: caller.signal }),
+    );
+    caller.abort(new DOMException("cancelled", "AbortError"));
+
+    await expect(request).rejects.toMatchObject({ name: "AbortError" });
+  });
+
+  it("cancels a read whose body stalls after the headers", async () => {
+    const deadline = new AbortController();
+    vi.spyOn(AbortSignal, "timeout").mockReturnValue(deadline.signal);
+    stallingBodyFetch();
+
+    const request = storeApiFetch("https://api.example/products");
+    deadline.abort(new DOMException("timed out", "TimeoutError"));
+
+    await expect(request).rejects.toMatchObject({ name: "TimeoutError" });
+  });
+
+  it("passes the status, headers and body of a read through", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response('{"data":[]}', {
+        status: 404,
+        statusText: "Not Found",
+        headers: { "x-request-id": "req_1" },
+      }),
+    );
+
+    const response = await storeApiFetch("https://api.example/products/x");
+
+    expect(response.status).toBe(404);
+    expect(response.ok).toBe(false);
+    expect(response.statusText).toBe("Not Found");
+    expect(response.headers.get("x-request-id")).toBe("req_1");
+    await expect(response.json()).resolves.toEqual({ data: [] });
+  });
+
+  it("passes a bodiless read through", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(null, { status: 204 }),
+    );
+
+    const response = await storeApiFetch("https://api.example/products", {
+      method: "HEAD",
+    });
+
+    expect(response.status).toBe(204);
+    expect(response.body).toBeNull();
+  });
+
   it.each(["POST", "PATCH", "DELETE"])(
     "leaves a %s to run to completion",
     async (method) => {
@@ -99,11 +173,13 @@ describe("shared clients", () => {
   });
 
   it.each([
-    ["storefront", getClient],
-    ["wholesale", getWholesaleClient],
-  ])(
-    "the %s client retries a stalled read, then gives up",
-    async (_name, client) => {
+    ["storefront", getClient, "headers", stallingFetch],
+    ["wholesale", getWholesaleClient, "headers", stallingFetch],
+    ["storefront", getClient, "body", stallingBodyFetch],
+    ["wholesale", getWholesaleClient, "body", stallingBodyFetch],
+  ] as const)(
+    "the %s client retries a read stalled before its %s, then gives up",
+    async (_name, client, _stage, stall) => {
       vi.useFakeTimers();
       // Node's AbortSignal.timeout runs outside the fake clock; rebuild it on
       // setTimeout so the test can step past each attempt's deadline.
@@ -115,7 +191,7 @@ describe("shared clients", () => {
         );
         return controller.signal;
       });
-      const fetchSpy = stallingFetch();
+      const fetchSpy = stall();
 
       const request = client().products.list({ limit: 1 });
       const settled = expect(request).rejects.toMatchObject({

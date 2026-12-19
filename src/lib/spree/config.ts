@@ -18,24 +18,44 @@ let _wholesaleClient: Client | null = null;
  */
 export const STORE_API_READ_TIMEOUT_MS = 12_000;
 
+/** Statuses whose response may not carry a body (Fetch's "null body status"). */
+const NULL_BODY_STATUSES = new Set([101, 103, 204, 205, 304]);
+
 /**
  * `fetch` for the shared clients: reads (GET and HEAD) are cancelled after
  * {@link STORE_API_READ_TIMEOUT_MS}, and the SDK retries them like any other
  * network error. Writes keep running, because cancelling one mid-flight (a
  * cart completion waiting on a payment gateway, for example) would leave the
  * shopper unsure whether it went through.
+ *
+ * A read's body is read here, inside the deadline, rather than by the SDK:
+ * the SDK parses the body after its retry loop, so a response whose headers
+ * arrive but whose body stalls would otherwise fail on its first attempt.
  */
-export const storeApiFetch: typeof fetch = (input, init) => {
+export const storeApiFetch: typeof fetch = async (input, init) => {
   const method = (
     init?.method ?? (input instanceof Request ? input.method : "GET")
   ).toUpperCase();
   if (method !== "GET" && method !== "HEAD") return fetch(input, init);
 
+  // Like fetch itself, a signal in `init` overrides one on a Request.
+  const callerSignal =
+    init?.signal ?? (input instanceof Request ? input.signal : undefined);
   const timeout = AbortSignal.timeout(STORE_API_READ_TIMEOUT_MS);
-  const signal = init?.signal
-    ? AbortSignal.any([init.signal, timeout])
+  const signal = callerSignal
+    ? AbortSignal.any([callerSignal, timeout])
     : timeout;
-  return fetch(input, { ...init, signal });
+
+  const response = await fetch(input, { ...init, signal });
+  const body =
+    method === "HEAD" || NULL_BODY_STATUSES.has(response.status)
+      ? null
+      : await response.arrayBuffer();
+  return new Response(body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers: response.headers,
+  });
 };
 
 /**
