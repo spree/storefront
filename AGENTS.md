@@ -37,7 +37,7 @@ Checks run for you. Claude Code formats each file it edits with Biome and runs B
 - Unit tests are Vitest with jsdom (`vitest.config.ts`, setup in `src/__tests__/setup.tsx`). They live next to the code or in a `__tests__` folder beside it, named `*.test.ts` or `*.test.tsx` under `src/`. Use React Testing Library for components, and test Server Actions directly with the SDK client mocked, as `src/lib/data/__tests__/` does.
 - Before pushing, run `pnpm test:changed`; CI runs the whole suite.
 - E2E specs are Playwright, in `e2e/`. They need the Docker Spree backend: `pnpm e2e:up` starts it and writes `.env.e2e`, and Playwright then boots `next dev` on port 3001 with that file. Run one spec with `pnpm test:e2e e2e/cart.spec.ts`. Full E2E runs are mostly CI's job: push and watch `gh pr checks --watch`.
-- A change a shopper can see ships with a Playwright spec.
+- A change a shopper can see ships with a Playwright spec, except changes to visual design. Don't add E2E specs for layout, sizes, positions, spacing or styling; check those in the browser.
 - UI strings live in `messages/<locale>.json`, read through next-intl. Add every new key to all locale files; `pnpm run check:locales` fails when their keys differ from `en.json`.
 
 ## Working in parallel (worktrees)
