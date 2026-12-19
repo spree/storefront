@@ -1,10 +1,16 @@
 "use client";
 
 import type { Collection } from "@spree/sdk";
+import {
+  Dialog,
+  DialogBackdrop,
+  DialogContent,
+  DialogTitle,
+  DialogTrigger,
+} from "@ui-sdk/react/dialog";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Dialog } from "radix-ui";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import {
@@ -242,8 +248,8 @@ export function MobileMenu({
   const lastStackIndex = panelStack.length - 1;
 
   return (
-    <Dialog.Root open={open} onOpenChange={handleOpenChange}>
-      <Dialog.Trigger
+    <Dialog open={open} onOpenChange={handleOpenChange}>
+      <DialogTrigger
         type="button"
         aria-label={open ? t("closeMenu") : t("openMenu")}
         className={cn(iconButtonClass, "z-[60] xl:hidden")}
@@ -253,133 +259,124 @@ export function MobileMenu({
         ) : (
           <Menu aria-hidden="true" className="size-6" />
         )}
-      </Dialog.Trigger>
+      </DialogTrigger>
 
-      <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-x-0 top-25 bottom-0 z-40 bg-black/30 duration-300 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 motion-reduce:animate-none xl:hidden" />
-        <Dialog.Content
-          aria-describedby={undefined}
-          className="fixed top-25 right-0 bottom-0 z-50 flex w-[min(26.5rem,calc(100vw-2.25rem))] flex-col rounded-none border-t border-l border-border bg-popover text-popover-foreground outline-none duration-300 ease-out data-open:animate-in data-open:slide-in-from-right data-closed:animate-out data-closed:slide-out-to-right motion-reduce:animate-none xl:hidden"
-        >
-          <Dialog.Title className="sr-only">{t("menu")}</Dialog.Title>
+      <DialogBackdrop className="fixed inset-x-0 top-25 bottom-0 z-40 bg-black/30 duration-300 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 motion-reduce:animate-none xl:hidden" />
+      <DialogContent className="fixed top-25 right-0 bottom-0 z-50 flex w-[min(26.5rem,calc(100vw-2.25rem))] flex-col rounded-none border-t border-l border-border bg-popover text-popover-foreground outline-none duration-300 ease-out data-open:animate-in data-open:slide-in-from-right data-closed:animate-out data-closed:slide-out-to-right motion-reduce:animate-none xl:hidden">
+        <DialogTitle className="sr-only">{t("menu")}</DialogTitle>
 
-          <div className="flex flex-1 flex-col overflow-hidden bg-popover">
-            <div className="relative flex-1 overflow-hidden">
-              <div
-                className={cn(
-                  panelClass,
-                  (animatedIndex === 0 && !isNestedPanel) ||
-                    (isPopping && animatedIndex === 0)
-                    ? "translate-x-0"
-                    : "-translate-x-full",
-                )}
-              >
-                <div className="flex flex-1 flex-col overflow-y-auto px-8 pt-5 pb-8">
-                  <nav aria-label={t("categories")} className="space-y-0.5">
-                    {rootCategories.map((category) =>
-                      renderCategory(
-                        category,
-                        isSaleCategory(category) ? "sale" : "default",
-                      ),
-                    )}
-                    {collections.length > 0 ? (
-                      <button
-                        type="button"
-                        onClick={() => pushPanel({ kind: "collections" })}
-                        className={actionClass}
-                      >
-                        <ActionContent hasChevron>
-                          {t("collections")}
-                        </ActionContent>
-                      </button>
-                    ) : (
-                      renderLink(
-                        "collections",
-                        `${basePath}/collections`,
-                        t("collections"),
-                      )
-                    )}
-                    {marketplaceEnabled &&
-                      renderLink(
-                        "sellers",
-                        `${basePath}/sellers`,
-                        t("sellers"),
-                      )}
-                  </nav>
+        <div className="flex flex-1 flex-col overflow-hidden bg-popover">
+          <div className="relative flex-1 overflow-hidden">
+            <div
+              className={cn(
+                panelClass,
+                (animatedIndex === 0 && !isNestedPanel) ||
+                  (isPopping && animatedIndex === 0)
+                  ? "translate-x-0"
+                  : "-translate-x-full",
+              )}
+            >
+              <div className="flex flex-1 flex-col overflow-y-auto px-8 pt-5 pb-8">
+                <nav aria-label={t("categories")} className="space-y-0.5">
+                  {rootCategories.map((category) =>
+                    renderCategory(
+                      category,
+                      isSaleCategory(category) ? "sale" : "default",
+                    ),
+                  )}
+                  {collections.length > 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => pushPanel({ kind: "collections" })}
+                      className={actionClass}
+                    >
+                      <ActionContent hasChevron>
+                        {t("collections")}
+                      </ActionContent>
+                    </button>
+                  ) : (
+                    renderLink(
+                      "collections",
+                      `${basePath}/collections`,
+                      t("collections"),
+                    )
+                  )}
+                  {marketplaceEnabled &&
+                    renderLink("sellers", `${basePath}/sellers`, t("sellers"))}
+                </nav>
 
-                  <div className="mt-8 space-y-0.5 pt-2">
+                <div className="mt-8 space-y-0.5 pt-2">
+                  <Link
+                    href={`${basePath}/products`}
+                    onClick={close}
+                    className={secondaryLinkClass}
+                  >
+                    {t("allProducts")}
+                  </Link>
+                  {wholesaleEnabled && (
                     <Link
-                      href={`${basePath}/products`}
+                      href={`${basePath}/wholesale`}
                       onClick={close}
                       className={secondaryLinkClass}
                     >
-                      {t("allProducts")}
+                      {t("wholesale")}
                     </Link>
-                    {wholesaleEnabled && (
-                      <Link
-                        href={`${basePath}/wholesale`}
-                        onClick={close}
-                        className={secondaryLinkClass}
-                      >
-                        {t("wholesale")}
-                      </Link>
-                    )}
-                    <Link
-                      href={`${basePath}/account`}
-                      onClick={close}
-                      className={secondaryLinkClass}
-                    >
-                      {t("myAccount")}
-                    </Link>
-                    <Link
-                      href={`${basePath}/account/wishlist`}
-                      onClick={close}
-                      className={secondaryLinkClass}
-                    >
-                      {t("wishlist")}
-                    </Link>
-                    <Link
-                      href={`${basePath}/#contact`}
-                      onClick={close}
-                      className={secondaryLinkClass}
-                    >
-                      {t("contact")}
-                    </Link>
-                  </div>
-                </div>
-                <div className="min-h-14">
-                  <RegionPreferences variant="menu" />
+                  )}
+                  <Link
+                    href={`${basePath}/account`}
+                    onClick={close}
+                    className={secondaryLinkClass}
+                  >
+                    {t("myAccount")}
+                  </Link>
+                  <Link
+                    href={`${basePath}/account/wishlist`}
+                    onClick={close}
+                    className={secondaryLinkClass}
+                  >
+                    {t("wishlist")}
+                  </Link>
+                  <Link
+                    href={`${basePath}/#contact`}
+                    onClick={close}
+                    className={secondaryLinkClass}
+                  >
+                    {t("contact")}
+                  </Link>
                 </div>
               </div>
-
-              {panelStack.map((panel, stackIndex) => {
-                if (panel.kind === "main") return null;
-                const isAnimatedIn = stackIndex <= animatedIndex;
-                let translateClass = "translate-x-full";
-                if (isAnimatedIn && stackIndex < lastStackIndex) {
-                  translateClass = "-translate-x-full";
-                } else if (isAnimatedIn) {
-                  translateClass = "translate-x-0";
-                }
-                if (isPopping && stackIndex === animatedIndex) {
-                  translateClass = "translate-x-0";
-                } else if (isPopping && stackIndex === lastStackIndex) {
-                  translateClass = "translate-x-full";
-                }
-
-                return (
-                  <div
-                    key={`${panel.kind}-${panel.kind === "category" ? panel.category.id : "all"}-${stackIndex}`}
-                    className={cn(panelClass, translateClass)}
-                  >
-                    {renderNestedPanel(panel)}
-                  </div>
-                );
-              })}
+              <div className="min-h-14">
+                <RegionPreferences variant="menu" />
+              </div>
             </div>
+
+            {panelStack.map((panel, stackIndex) => {
+              if (panel.kind === "main") return null;
+              const isAnimatedIn = stackIndex <= animatedIndex;
+              let translateClass = "translate-x-full";
+              if (isAnimatedIn && stackIndex < lastStackIndex) {
+                translateClass = "-translate-x-full";
+              } else if (isAnimatedIn) {
+                translateClass = "translate-x-0";
+              }
+              if (isPopping && stackIndex === animatedIndex) {
+                translateClass = "translate-x-0";
+              } else if (isPopping && stackIndex === lastStackIndex) {
+                translateClass = "translate-x-full";
+              }
+
+              return (
+                <div
+                  key={`${panel.kind}-${panel.kind === "category" ? panel.category.id : "all"}-${stackIndex}`}
+                  className={cn(panelClass, translateClass)}
+                >
+                  {renderNestedPanel(panel)}
+                </div>
+              );
+            })}
           </div>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }
