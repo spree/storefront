@@ -85,9 +85,22 @@ export type WithoutCartTokens<T> = T extends unknown
   : never;
 
 /**
+ * Blanks a cart's guest token. It is the same token the httpOnly cart cookie
+ * holds, so a cart must never reach the browser with it. The SDK types it as
+ * a required string, hence blank rather than removed.
+ */
+export function withoutGuestToken<T>(cart: T): T {
+  if (cart && typeof cart === "object" && "token" in cart && cart.token) {
+    return { ...cart, token: "" };
+  }
+  return cart;
+}
+
+/**
  * Persists the token change a package result carries and returns the result
- * without it. The cart token is an httpOnly cookie, so it must never reach
- * the browser in an action's response.
+ * without it, and without the guest token on its cart. The cart token is an
+ * httpOnly cookie, so it must never reach the browser in an action's response
+ * or a Server Component's props.
  */
 export async function settleCartTokens<T extends WithCartTokens>(
   surface: Surface,
@@ -96,5 +109,10 @@ export async function settleCartTokens<T extends WithCartTokens>(
 ): Promise<WithoutCartTokens<T>> {
   const { tokens, ...rest } = result;
   await persistCartTokens(surface, tokens, options);
-  return rest as WithoutCartTokens<T>;
+  const settled = rest as WithoutCartTokens<T>;
+  // `rest` is a fresh copy, so blanking its cart leaves the caller's alone.
+  if ("cart" in settled) {
+    Object.assign(settled, { cart: withoutGuestToken(settled.cart) });
+  }
+  return settled;
 }

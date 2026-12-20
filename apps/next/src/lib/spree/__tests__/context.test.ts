@@ -127,5 +127,22 @@ describe("storefront context", () => {
       );
       expect(result).toEqual({ cart: { id: "cart-2" } });
     });
+
+    it("blanks the guest token on the cart it returns", async () => {
+      const result = await settleCartTokens("dtc", {
+        cart: { id: "cart-2", token: "secret" },
+        tokens: undefined,
+      });
+
+      expect(result).toEqual({ cart: { id: "cart-2", token: "" } });
+    });
+
+    it("passes a missing cart through", async () => {
+      await expect(
+        settleCartTokens("dtc", { cart: null, tokens: undefined }),
+      ).resolves.toEqual({
+        cart: null,
+      });
+    });
   });
 });
