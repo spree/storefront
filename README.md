@@ -89,6 +89,10 @@ Browser → Server Action → @spree/sdk → Spree API
 
 Project structure, the `src/lib/data/` server actions, and the JWT-in-httpOnly-cookie auth flow are covered in the [Architecture guide](https://spreecommerce.org/docs/developer/storefront/nextjs/architecture).
 
+### This repository
+
+This repository is a pnpm workspace. The storefront app is in `apps/next`. The `@spree/storefront-*` packages in `packages/` hold the logic that ships on npm (commerce, wholesale, payment gateways, analytics integrations), and `packages/ui` holds the components. A project made with `create-spree-app` is a plain Next.js app: `scripts/build-template.mjs` writes it from `apps/next` and `packages/ui`, and it installs the packages from npm.
+
 ## Getting Started
 
 ### Prerequisites
@@ -106,21 +110,21 @@ npx create-spree-app my-store
 
 The storefront lands in `apps/storefront/`.
 
-**Standalone.** To run the storefront on its own against an existing Spree backend, or to work on this repo directly
+**From this repository.** To work on the storefront itself, or to run it against an existing Spree backend:
 
-1. Install dependencies:
+1. Install dependencies from the repository root. This links the `packages/` into the app, so they run from their TypeScript source with no build step:
 
     ```bash
     pnpm install
     ```
 
-2. Copy the environment file and configure:
+2. Copy the app's environment file and configure it:
 
     ```bash
-    cp .env.local.example .env.local
+    cp apps/next/.env.local.example apps/next/.env.local
     ```
 
-3. Update `.env.local` with your Spree API credentials:
+3. Update `apps/next/.env.local` with your Spree API credentials:
 
     ```env
     SPREE_API_URL=http://localhost:3000
@@ -129,7 +133,7 @@ The storefront lands in `apps/storefront/`.
 
 > Note: These are server-side only variables (no `NEXT_PUBLIC_` prefix needed).
 
-These two are all you need to boot. Optional variables cover analytics, error tracking, the wholesale portal, transactional emails, and SEO — see the [Environment Variables reference](https://spreecommerce.org/docs/developer/storefront/nextjs/environment-variables), or copy `.env.example`, which lists them all with inline comments.
+These two are all you need to boot. Optional variables cover analytics, error tracking, the wholesale portal, transactional emails, and SEO — see the [Environment Variables reference](https://spreecommerce.org/docs/developer/storefront/nextjs/environment-variables), or copy `apps/next/.env.example`, which lists them all with inline comments.
 
 ### Development
 
@@ -137,7 +141,7 @@ These two are all you need to boot. Optional variables cover analytics, error tr
 pnpm run dev
 ```
 
-Open [http://localhost:3001](http://localhost:3001) in your browser.
+Run it from the repository root. Open [http://localhost:3001](http://localhost:3001) in your browser. An edit in `apps/next` or in any package under `packages/` reloads the page; nothing needs rebuilding. To use another port, pass it on: `pnpm dev -p 3002`.
 
 #### Working against a local SDK
 
@@ -147,7 +151,7 @@ To develop against unreleased Store API features, point the storefront at a `@sp
 SPREE_SDK_PATH=/path/to/spree/packages/sdk pnpm install --no-frozen-lockfile
 ```
 
-`.pnpmfile.cjs` redirects the dependency at the local path only when `SPREE_SDK_PATH` is set, so the default install is unaffected and nothing local ever reaches `package.json`. Two things follow from it copying the package rather than symlinking it (this project pins module resolution to its own directory, so a symlink outside it would not resolve): build the SDK first (`pnpm build` in the monorepo), and re-run the install above after each rebuild to pick the new build up. The install also rewrites `pnpm-lock.yaml` with the local path — do not commit that change.
+`.pnpmfile.cjs` redirects the dependency at the local path only when `SPREE_SDK_PATH` is set, so the default install is unaffected and nothing local ever reaches `package.json`. Two things follow from it copying the package rather than symlinking it (the app pins module resolution to this workspace, so a symlink outside it would not resolve): build the SDK first (`pnpm build` in the monorepo), and re-run the install above after each rebuild to pick the new build up. The install also rewrites `pnpm-lock.yaml` with the local path — do not commit that change.
 
 From a Spree monorepo worktree, `pnpm wt:storefront` does all of this for you, including the API URL and publishable key.
 
@@ -164,7 +168,7 @@ pnpm start
 
 ### Testing
 
-Unit and integration tests run through Vitest (`pnpm test`); end-to-end tests run through Playwright against a real Spree backend in Docker (`pnpm run e2e:up && pnpm run test:e2e`). See the [Testing guide](https://spreecommerce.org/docs/developer/storefront/nextjs/testing) for the full E2E setup, Stripe test keys, CI, and running against your own backend.
+Unit and integration tests run through Vitest (`pnpm test`, for every workspace package); end-to-end tests run through Playwright against a real Spree backend in Docker (`pnpm run e2e:up && pnpm run test:e2e`). Run both from the repository root. See the [Testing guide](https://spreecommerce.org/docs/developer/storefront/nextjs/testing) for the full E2E setup, Stripe test keys, CI, and running against your own backend.
 
 ## Multi-Region
 
@@ -172,7 +176,7 @@ Multiple countries, currencies, and languages from one deployment via `/{country
 
 ## Customization
 
-The storefront ships in your project — restyle with Tailwind CSS, swap components in `src/components/` (the UI primitives in `src/components/ui/` are thin wrappers around [UI SDK](https://github.com/vercel-labs/ui) and render no styles of their own), and adjust the server actions in `src/lib/data/`. See the [Customization guide](https://spreecommerce.org/docs/developer/storefront/nextjs/customization).
+The storefront ships in your project — restyle with Tailwind CSS, swap components in `src/components/` (`apps/next/src/components/` in this repository; the UI primitives in `src/components/ui/` are thin wrappers around [UI SDK](https://github.com/vercel-labs/ui) and render no styles of their own), and adjust the server actions in `src/lib/data/`. See the [Customization guide](https://spreecommerce.org/docs/developer/storefront/nextjs/customization).
 
 ## Transactional Emails
 
@@ -201,7 +205,7 @@ Agents see what a guest sees: prices and stock for the country and language in t
 
 **Browser agents.** A shopper's own browser agent works in their session, signed in or not. In a browser that supports [WebMCP](https://developer.chrome.com/docs/ai/webmcp), the storefront registers UI SDK's agent tools (`snapshot`, `query` and `act`), so the browser's built-in agent reads and uses the page's controls directly instead of clicking through screenshots. Every control has an accessible name. Actions that spend money or delete data (placing an order, paying, deleting an address, removing a saved card, confirming a request to export or erase personal data) are marked with `data-agent-confirm`, and the agent leaves them to the shopper. In other browsers nothing is registered. The bridge lives in `src/components/agent/`.
 
-Working on the storefront with a coding agent? [AGENTS.md](AGENTS.md) holds the project's conventions and the Spree 6 patterns to follow, and `.agents/skills/ui-sdk` links to the UI SDK skill for the installed version (available after `pnpm install`).
+Working on the storefront with a coding agent? [AGENTS.md](AGENTS.md) holds the project's conventions and the Spree 6 patterns to follow, and `.agents/skills/ui-sdk` links to the UI SDK skill for the version installed in `apps/next` (available after `pnpm install`).
 
 ## Rate Limits per Shopper
 
@@ -209,7 +213,7 @@ Every Store API call leaves from the storefront's server, so Spree would count a
 
 ## Deployment
 
-Deploy to Vercel, Docker (a multi-stage `Dockerfile` ships at the repo root), or any Node.js host. See the [Deployment guide](https://spreecommerce.org/docs/developer/storefront/nextjs/deployment).
+Deploy to Vercel (with the project's Root Directory set to `apps/next`), Docker (a multi-stage `Dockerfile` at the repo root builds the app from the workspace: run `docker build` from the root), or any Node.js host. See the [Deployment guide](https://spreecommerce.org/docs/developer/storefront/nextjs/deployment).
 
 ## License
 
