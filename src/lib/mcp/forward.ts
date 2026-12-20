@@ -25,14 +25,37 @@ const FORWARDED_REQUEST_HEADERS = [
   "accept",
   "user-agent",
   "mcp-protocol-version",
+  "authorization",
   "signature",
   "signature-input",
+  "signature-agent",
   "content-digest",
   "ucp-agent",
-  "authorization",
+  "idempotency-key",
 ] as const;
 
-const RETURNED_RESPONSE_HEADERS = ["content-type", "www-authenticate"] as const;
+/** The API's headers passed back, with every `X-RateLimit-*` header. */
+const RETURNED_RESPONSE_HEADERS = new Set([
+  "content-type",
+  "www-authenticate",
+  "retry-after",
+]);
+
+function isReturnedHeader(name: string): boolean {
+  return RETURNED_RESPONSE_HEADERS.has(name) || name.startsWith("x-ratelimit-");
+}
+
+/**
+ * Whether the API refused the storefront's own key rather than the agent:
+ * every 403, and a 401 that is not a sign-in challenge. The agent cannot fix
+ * either, and a chat app reads a bare 401 as "sign in".
+ */
+function refusedStorefrontKey(response: Response): boolean {
+  return (
+    response.status === 403 ||
+    (response.status === 401 && !response.headers.has("www-authenticate"))
+  );
+}
 
 /** Statuses whose response may not carry a body (Fetch's "null body status"). */
 const NULL_BODY_STATUSES = new Set([101, 103, 204, 205, 304]);
@@ -97,8 +120,9 @@ async function outgoingHeaders(request: Request): Promise<Headers> {
     if (value !== null) headers.set(name, value);
   }
 
-  // The DTC client sends no channel, so neither does the forward: the API
-  // resolves the channel from the key, as for the storefront's own calls.
+  // The key a guest on the default surface uses, never a gated surface's
+  // (wholesale). That client sends no channel, so neither does the forward:
+  // the API resolves it from the key, as for the storefront's own calls.
   headers.set("X-Spree-Api-Key", getConfig().publishableKey);
   const buyerIp = await getBuyerIp();
   if (buyerIp) headers.set("X-Spree-Buyer-IP", buyerIp);
@@ -108,7 +132,7 @@ async function outgoingHeaders(request: Request): Promise<Headers> {
 /**
  * Forwards an agent's MCP call to the Store API's `POST /api/v3/store/mcp`
  * with the storefront's own key and the agent's address, and returns the
- * API's answer as it came. It reads no tool call and holds no protocol rule.
+ * API's answer as it came, unless the API refused the storefront's key. It reads no tool call and holds no protocol rule.
  */
 export async function forwardMcp(request: Request): Promise<Response> {
   let body: Uint8Array<ArrayBuffer>;
@@ -135,16 +159,25 @@ export async function forwardMcp(request: Request): Promise<Response> {
       redirect: "manual",
       signal,
     });
+    if (refusedStorefrontKey(response)) {
+      await response.body?.cancel();
+      console.error(
+        `MCP forward: the Store API refused the storefront's key (${response.status})`,
+      );
+      return errorResponse(
+        502,
+        "The store's MCP server is not set up correctly",
+      );
+    }
     // Read inside the deadline, so an answer whose body stalls is cut off too.
     const responseBody = NULL_BODY_STATUSES.has(response.status)
       ? null
       : await response.arrayBuffer();
 
     const headers = new Headers(NO_STORE);
-    for (const name of RETURNED_RESPONSE_HEADERS) {
-      const value = response.headers.get(name);
-      if (value !== null) headers.set(name, value);
-    }
+    response.headers.forEach((value, name) => {
+      if (isReturnedHeader(name)) headers.set(name, value);
+    });
     return new Response(
       responseBody && responseBody.byteLength > 0 ? responseBody : null,
       { status: response.status, headers },

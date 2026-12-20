@@ -203,9 +203,10 @@ Agents see what a guest sees: prices and stock for the country and language in t
 
 **MCP server.** A shopper's AI agent reaches the store's [MCP](https://modelcontextprotocol.io) server at `/mcp` on the storefront's own domain, such as `https://shop.example/mcp`, and `/llms.txt` links it. The storefront forwards each call to the Spree Store API's `POST /api/v3/store/mcp`, so agents never hold a Spree key and never see the API's address. The route is `src/app/mcp/route.ts`, with the forward in `src/lib/mcp/forward.ts`. It reads no tool call:
 
-- It sends the storefront's own `SPREE_PUBLISHABLE_KEY` in `X-Spree-Api-Key`, and the agent's IP address in `X-Spree-Buyer-IP`, read as for a shopper (see [Rate Limits per Shopper](#rate-limits-per-shopper)). The key must be a server-side key; Spree refuses any other at this endpoint.
-- It passes on the body byte for byte, so a signed request still verifies, and these headers unchanged: `Content-Type`, `Accept`, `User-Agent`, `MCP-Protocol-Version`, `Signature`, `Signature-Input`, `Content-Digest`, `UCP-Agent` and `Authorization`. It drops every other header, cookies and any `X-Spree-*` header the agent sent included.
-- It returns the API's status and body with `Content-Type` and `WWW-Authenticate`, and is never cached.
+- It sends `SPREE_PUBLISHABLE_KEY`, the key a guest uses on the public storefront (never the wholesale portal's), in `X-Spree-Api-Key`, and the agent's IP address in `X-Spree-Buyer-IP`, read as for a shopper (see [Rate Limits per Shopper](#rate-limits-per-shopper)). The key must be a server-side key; Spree refuses any other at this endpoint.
+- It passes on the body byte for byte, so a signed request still verifies, and these headers unchanged: `Content-Type`, `Accept`, `User-Agent`, `MCP-Protocol-Version`, `Authorization`, `Signature`, `Signature-Input`, `Signature-Agent`, `Content-Digest`, `UCP-Agent` and `Idempotency-Key`. It drops every other header, cookies and any `X-Spree-*` header the agent sent included.
+- It returns the API's status and body with `Content-Type`, `WWW-Authenticate`, `Retry-After` and the `X-RateLimit-*` headers, and is never cached.
+- When Spree refuses the storefront's own key (any `403`, or a `401` without `WWW-Authenticate`), it answers `502` with its own short message, since the agent cannot fix the key. Check the server log, and make sure the key is a server-side key. A `401` with `WWW-Authenticate` is a sign-in challenge and passes back unchanged.
 - It refuses a body over 100 KB (the Store API's default limit) with `413`. A call that takes longer than 30 seconds answers `504`, and one that cannot reach the API answers `502`.
 - Every method other than `POST` answers `405`.
 

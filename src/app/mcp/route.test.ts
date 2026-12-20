@@ -103,6 +103,8 @@ describe("POST /mcp", () => {
       "User-Agent": "ShoppingAgent/2.1 (+https://agent.example)",
       "MCP-Protocol-Version": "2025-06-18",
       Signature: "sig1=:MEUCIQDkjN8=:",
+      "Signature-Agent": '"https://agent.example"',
+      "Idempotency-Key": "8e03978e-40d5-43e8-bc93-6894a57f9324",
       "Signature-Input": 'sig1=("@method" "@target-uri");created=1700000000',
       "Content-Digest":
         "sha-256=:X48E9qOokqqrvdts8nOJRJN3OWDUoyWxBf7kbu9DBPE=:",
@@ -155,6 +157,58 @@ describe("POST /mcp", () => {
     expect(response.headers.has("X-Runtime")).toBe(false);
     expect(await response.text()).toBe('{"error":"unauthorized"}');
   });
+
+  it("passes back a 429 with Retry-After and the rate limit headers", async () => {
+    fetchMock.mockResolvedValue(
+      new Response('{"error":{"code":"rate_limit_exceeded"}}', {
+        status: 429,
+        headers: {
+          "Content-Type": "application/json",
+          "Retry-After": "60",
+          "X-RateLimit-Limit": "100",
+          "X-RateLimit-Remaining": "0",
+          "X-Request-Id": "abc",
+        },
+      }),
+    );
+
+    const response = await POST(mcpRequest(initialize));
+
+    expect(response.status).toBe(429);
+    expect(response.headers.get("Retry-After")).toBe("60");
+    expect(response.headers.get("X-RateLimit-Limit")).toBe("100");
+    expect(response.headers.get("X-RateLimit-Remaining")).toBe("0");
+    expect(response.headers.has("X-Request-Id")).toBe(false);
+  });
+
+  it.each([
+    [
+      403,
+      '{"error":{"code":"access_denied","message":"Make the key server-side."}}',
+    ],
+    [
+      401,
+      '{"error":{"code":"invalid_token","message":"The key was revoked."}}',
+    ],
+  ])(
+    "answers 502 itself when the API refuses the storefront's key with %i",
+    async (status, body) => {
+      fetchMock.mockResolvedValue(
+        new Response(body, {
+          status,
+          headers: { "Content-Type": "application/json" },
+        }),
+      );
+
+      const response = await POST(mcpRequest(initialize));
+
+      expect(response.status).toBe(502);
+      expect(response.headers.has("WWW-Authenticate")).toBe(false);
+      const text = await response.text();
+      expect(text).not.toContain("server-side");
+      expect(text).not.toContain("revoked");
+    },
+  );
 
   it("passes back a 202 with no body for a notification", async () => {
     fetchMock.mockResolvedValue(new Response(null, { status: 202 }));
