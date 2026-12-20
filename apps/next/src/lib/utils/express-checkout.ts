@@ -5,7 +5,7 @@ import type {
   CurrencyCode,
   Fulfillment,
 } from "@spree/sdk";
-import { awaitsShopperFields } from "@/lib/utils/custom-fields";
+import { awaitsShopperFields } from "@spree/storefront/checkout";
 import { findStripeMethod, stripePublishableKey } from "@/lib/utils/stripe";
 
 /**

@@ -1,4 +1,5 @@
 import type { Address, Cart, Country } from "@spree/sdk";
+import type { CheckoutOrderFields } from "@spree/storefront/checkout";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -11,7 +12,6 @@ import {
 import { isAuthenticated as checkAuth } from "@/lib/data/cookies";
 import { getCountry } from "@/lib/data/countries";
 import { getMarketCountries, resolveMarket } from "@/lib/data/markets";
-import type { CheckoutOrderFields } from "@/types/custom-fields";
 import { CheckoutPageContent } from "./CheckoutPageContent";
 
 export interface CheckoutInitialData {

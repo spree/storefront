@@ -1,6 +1,7 @@
 "use client";
 
 import type { Country, State } from "@spree/sdk";
+import type { AddressFormData } from "@spree/storefront/addresses";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo } from "react";
 import { checkoutFieldClassName } from "@/components/checkout/CheckoutSection";
@@ -10,7 +11,6 @@ import {
   NativeSelectOption,
 } from "@/components/ui/native-select";
 import { cn } from "@/lib/utils";
-import type { AddressFormData } from "@/lib/utils/address";
 import { countryName, sortByCountryName } from "@/lib/utils/format";
 
 /** Address selects take the field height and the input's type size. */

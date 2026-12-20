@@ -1,7 +1,7 @@
 import type { Cart, Order, OrderGroup } from "@spree/sdk";
+import { summaryLines } from "@spree/storefront/purchase";
 import { useTranslations } from "next-intl";
 import { useFormatMoney } from "@/hooks/useFormatMoney";
-import { summaryLines } from "@/lib/utils/purchase";
 
 type OrderLike = Cart | Order | OrderGroup;
 

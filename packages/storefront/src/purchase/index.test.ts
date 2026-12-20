@@ -1,6 +1,6 @@
 import type { Order, OrderGroup } from "@spree/sdk";
 import { describe, expect, it } from "vitest";
-import { pickupLocation, summaryLines, toPurchase } from "../purchase";
+import { pickupLocation, summaryLines, toPurchase } from "./index";
 
 function order(overrides: Partial<Order> = {}): Order {
   return {

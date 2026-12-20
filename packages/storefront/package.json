@@ -19,7 +19,11 @@
     "./seo": "./src/seo/index.ts",
     "./markdown": "./src/seo/markdown/index.ts",
     "./context": "./src/context/index.ts",
-    "./cart": "./src/cart/index.ts"
+    "./cart": "./src/cart/index.ts",
+    "./checkout": "./src/checkout/index.ts",
+    "./payment": "./src/payment/index.ts",
+    "./addresses": "./src/addresses/index.ts",
+    "./purchase": "./src/purchase/index.ts"
   },
   "publishConfig": {
     "access": "public",
@@ -44,6 +48,22 @@
       "./cart": {
         "types": "./dist/cart/index.d.ts",
         "default": "./dist/cart/index.js"
+      },
+      "./checkout": {
+        "types": "./dist/checkout/index.d.ts",
+        "default": "./dist/checkout/index.js"
+      },
+      "./payment": {
+        "types": "./dist/payment/index.d.ts",
+        "default": "./dist/payment/index.js"
+      },
+      "./addresses": {
+        "types": "./dist/addresses/index.d.ts",
+        "default": "./dist/addresses/index.js"
+      },
+      "./purchase": {
+        "types": "./dist/purchase/index.d.ts",
+        "default": "./dist/purchase/index.js"
       }
     }
   },

@@ -1,5 +1,10 @@
 "use client";
 
+import {
+  type CompletedPurchase,
+  pickupLocation,
+  toPurchase,
+} from "@spree/storefront/purchase";
 import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -22,11 +27,6 @@ import { getCompletedOrder } from "@/lib/data/checkout";
 import { getCachedCompletedOrder } from "@/lib/utils/completed-order-cache";
 import { extractBasePath } from "@/lib/utils/path";
 import { lineItemAmount } from "@/lib/utils/price";
-import {
-  type CompletedPurchase,
-  pickupLocation,
-  toPurchase,
-} from "@/lib/utils/purchase";
 
 /** What the server found for this checkout, before the browser looks. */
 export type ServerOrderLookup =

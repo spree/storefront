@@ -5,13 +5,13 @@ import {
   type Payment,
   type StoreCredit,
 } from "@spree/sdk";
+import { paymentSourceDetails } from "@spree/storefront/payment";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { PaymentIcon } from "react-svg-credit-card-payment-icons";
 import { CreditCard as CreditCardIcon, Wallet } from "@/components/ui/icons";
 import { useFormatMoney } from "@/hooks/useFormatMoney";
 import { getCardIconType, getCardLabel } from "@/lib/utils/credit-card";
-import { paymentSourceDetails } from "@/lib/utils/payment-source";
 
 interface PaymentInfoProps {
   payment: Payment;

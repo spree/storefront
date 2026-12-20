@@ -1,3 +1,4 @@
+import type { RequestOptions } from "@spree/sdk";
 import {
   type CartTokenChange,
   cartTokensOf,
@@ -6,7 +7,7 @@ import {
 } from "@spree/storefront/context";
 import { unstable_rethrow } from "next/navigation";
 import { getBuyerIpOptions } from "./buyer-ip";
-import { getClientForSurface } from "./config";
+import { getClient, getClientForSurface } from "./config";
 import {
   clearCartCookies,
   getAccessToken,
@@ -53,6 +54,21 @@ export async function getStorefrontContext(
     spreeToken,
     token,
     ...buyerIp,
+    rethrow: unstable_rethrow,
+  };
+}
+
+/**
+ * The context for a customer account request on the storefront client, from
+ * the options `withAuthRefresh` hands its callback: the (possibly renewed)
+ * JWT and the buyer's IP address.
+ */
+export function customerContext(options: RequestOptions): StorefrontContext {
+  return {
+    client: getClient(),
+    surface: DEFAULT_SURFACE,
+    token: options.token,
+    buyerIp: options.buyerIp,
     rethrow: unstable_rethrow,
   };
 }

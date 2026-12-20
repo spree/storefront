@@ -23,6 +23,7 @@ export {
 } from "./config";
 // Request context for @spree/storefront functions
 export {
+  customerContext,
   getStorefrontContext,
   persistCartTokens,
   settleCartCall,

@@ -6,11 +6,12 @@ import {
   PAYMENT_SOURCE_LOGOS,
   paymentSourceDetails,
   paymentSourceLogo,
-} from "../payment-source";
+} from "./source";
 
-// From this file rather than the working directory, which is the workspace
-// root when `pnpm test` runs there.
-const PUBLIC_DIR = join(import.meta.dirname, "../../../../public");
+// The logos ship with the storefront app, at the paths this package names.
+// Resolved from this file rather than the working directory, which is the
+// workspace root when `pnpm test` runs there.
+const PUBLIC_DIR = join(import.meta.dirname, "../../../../apps/next/public");
 
 function payment(source: object | null, sourceType = "payment_source") {
   return {

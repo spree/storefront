@@ -1,6 +1,17 @@
 "use client";
 
 import type { CustomFieldDefinition } from "@spree/sdk";
+import type {
+  CustomFieldEntry,
+  CustomFieldValue,
+} from "@spree/storefront/checkout";
+import {
+  fromDateTimeLocal,
+  isFilled,
+  toApiValue,
+  toDateTimeLocal,
+  valueSignature,
+} from "@spree/storefront/checkout";
 import { useTranslations } from "next-intl";
 import {
   type ReactNode,
@@ -26,14 +37,6 @@ import {
   NativeSelectOption,
 } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  fromDateTimeLocal,
-  isFilled,
-  toApiValue,
-  toDateTimeLocal,
-  valueSignature,
-} from "@/lib/utils/custom-fields";
-import type { CustomFieldEntry, CustomFieldValue } from "@/types/custom-fields";
 
 // What a field's saved value reads as after a write whose outcome is unknown:
 // it matches no value, so the next save sends that field again.

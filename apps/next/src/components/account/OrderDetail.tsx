@@ -1,5 +1,6 @@
 import type { LocaleCode, Order, OrderGroup } from "@spree/sdk";
 import { formatMoney } from "@spree/sdk";
+import { toPurchase } from "@spree/storefront/purchase";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
@@ -15,7 +16,6 @@ import { OrderTotals } from "@/components/order/OrderTotals";
 import { PaymentInfo } from "@/components/order/PaymentInfo";
 import { ChevronLeft, Truck } from "@/components/ui/icons";
 import { formatDateTime, getStatusLabel } from "@/lib/utils/format";
-import { toPurchase } from "@/lib/utils/purchase";
 import {
   AccountInfoBlock,
   AccountMessage,

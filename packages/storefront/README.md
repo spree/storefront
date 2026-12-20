@@ -16,6 +16,22 @@ Every function takes a `StorefrontContext` (`@spree/storefront/context`) that th
 
 The cart, its items, discount codes and gift cards.
 
+### `@spree/storefront/checkout`
+
+Email and addresses, delivery, order fields, the purchase order number, the market, order completion, the express checkout steps, and the rules a checkout page decides from the cart (`missingRequirements`, `requirementsForStep`, `canPlaceOrder`, `requirementMessages`, …).
+
+### `@spree/storefront/payment`
+
+Payment sessions, direct payments, confirming an offsite payment, saved cards, and payment source names and logos.
+
+### `@spree/storefront/addresses`
+
+The customer's address book and the address form helpers.
+
+### `@spree/storefront/purchase`
+
+One view of a completed checkout, whether it produced an order or an order group.
+
 ### `@spree/storefront/seo`
 
 Search engine and agent discovery, built from the Store API records a page already fetched. Nothing here fetches.

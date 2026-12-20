@@ -1,6 +1,12 @@
 "use client";
 
 import type { Address, Country, CountryCode } from "@spree/sdk";
+import {
+  type AddressFormData,
+  addressToFormData,
+  formDataToAddress,
+  updateAddressField,
+} from "@spree/storefront/addresses";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useId, useRef, useState, useTransition } from "react";
 import { AddressFormFields } from "@/components/checkout/AddressFormFields";
@@ -19,12 +25,6 @@ import { useCountryStates } from "@/hooks/useCountryStates";
 import { MAX_ORDER_DOCUMENT_BYTES } from "@/lib/constants/order-documents";
 import { getCountry } from "@/lib/data/countries";
 import { requestInvoice, uploadOrderDocument } from "@/lib/data/invoices";
-import {
-  type AddressFormData,
-  addressToFormData,
-  formDataToAddress,
-  updateAddressField,
-} from "@/lib/utils/address";
 import { isPlausibleTaxId } from "@/lib/utils/vat";
 
 /**

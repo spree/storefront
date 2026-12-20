@@ -1,6 +1,13 @@
 "use client";
 
 import type { Country, CountryCode, State } from "@spree/sdk";
+import {
+  type AddressFormData,
+  addressToFormData,
+  emptyAddress,
+  formDataToAddress,
+  updateAddressField,
+} from "@spree/storefront/addresses";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -9,13 +16,6 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { CircleAlert } from "@/components/ui/icons";
 import type { User } from "@/contexts/AuthContext";
 import { useCountryStates } from "@/hooks/useCountryStates";
-import {
-  type AddressFormData,
-  addressToFormData,
-  emptyAddress,
-  formDataToAddress,
-  updateAddressField,
-} from "@/lib/utils/address";
 import { AddressFormFields } from "./AddressFormFields";
 
 interface AddressEditModalProps {

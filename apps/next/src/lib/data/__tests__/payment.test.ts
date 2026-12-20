@@ -1,56 +1,44 @@
+// The payment actions' own work: picking the surface, writing the cart token
+// changes the package returns, invalidating the caches, and keeping tokens
+// and internal flags out of the response. The payment logic itself is tested
+// in packages/storefront.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mockClient = {
-  carts: {
-    get: vi.fn(),
-    list: vi.fn(),
-    complete: vi.fn(),
-    payments: {
-      create: vi.fn(),
+const { checkout, payment, settleCartTokens, resolveVerified } = vi.hoisted(
+  () => ({
+    checkout: { completeOrder: vi.fn() },
+    payment: {
+      createPaymentSession: vi.fn(),
+      updatePaymentSession: vi.fn(),
+      getPaymentSession: vi.fn(),
+      completePaymentSession: vi.fn(),
+      createPayment: vi.fn(),
+      confirmPaymentAndComplete: vi.fn(),
     },
-    paymentSessions: {
-      create: vi.fn(),
-      update: vi.fn(),
-      get: vi.fn(),
-      complete: vi.fn(),
-    },
-  },
-  orders: {
-    get: vi.fn(),
-  },
-};
-
-vi.mock("@/lib/spree", () => ({
-  getStorefrontContext: vi.fn(async (surface: string) => ({
-    client: mockClient,
-    surface,
-    cartId: "cart-1",
-    spreeToken: "order-token-123",
-  })),
-  settleCartTokens: vi.fn(
-    async (_surface: string, { tokens: _tokens, ...rest }) => rest,
-  ),
-  getClient: () => mockClient,
-  getClientForSurface: () => mockClient,
-  cacheTagSuffix: () => "",
-  DEFAULT_SURFACE: "dtc",
-  isWholesaleEnabled: vi.fn().mockReturnValue(false),
-  getCartToken: vi.fn().mockResolvedValue("order-token-123"),
-  getCartId: vi.fn().mockResolvedValue("cart-1"),
-  getAccessToken: vi.fn().mockResolvedValue(undefined),
-  setCartCookies: vi.fn(),
-  clearCartCookies: vi.fn(),
-  getCartOptions: vi.fn().mockResolvedValue({
-    spreeToken: "order-token-123",
-    token: undefined,
+    settleCartTokens: vi.fn(
+      async (_surface: string, { tokens: _tokens, ...rest }) => rest,
+    ),
+    resolveVerified: vi.fn(),
   }),
-  requireCartId: vi.fn().mockResolvedValue("cart-1"),
-}));
+);
 
-vi.mock("next/cache", () => ({
-  updateTag: vi.fn(),
+vi.mock("@spree/storefront/checkout", () => checkout);
+vi.mock("@spree/storefront/payment", () => payment);
+vi.mock("@/lib/spree", () => ({
+  cacheTagSuffix: (surface: string) =>
+    surface === "wholesale" ? "-wholesale" : "",
+  getStorefrontContext: vi.fn(async (surface: string) => ({ surface })),
+  settleCartTokens,
+  settleCartCall: async (surface: string, call: Promise<object>) =>
+    settleCartTokens(surface, await call),
 }));
+vi.mock("../checkout", () => ({
+  resolveSurfaceForCart: vi.fn().mockResolvedValue("dtc"),
+  resolveSurfaceForCartVerified: resolveVerified,
+}));
+vi.mock("next/cache", () => ({ updateTag: vi.fn() }));
 
+import { updateTag } from "next/cache";
 import {
   completeCheckoutOrder,
   completeCheckoutPaymentSession,
@@ -61,429 +49,170 @@ import {
   updateCheckoutPaymentSession,
 } from "@/lib/data/payment";
 
-const mockSession = {
-  id: "session-1",
-  status: "pending",
-  external_data: { client_secret: "pi_secret_123" },
-};
+const session = { id: "session-1", status: "pending" };
+const cart = { id: "cart-1" };
+const order = { id: "or_1", number: "R100" };
+const remember = { type: "set", cartId: "cart-1", spreeToken: "secret" };
 
-const mockOrder = {
-  id: "cart-1",
-  number: "R100",
-  current_step: "complete",
-};
-
-// What a marketplace cart spanning two sellers completes into.
-const mockOrderGroup = {
-  id: "og_1",
-  number: "R100",
-  orders: [
-    { id: "or_1", number: "R100-1" },
-    { id: "or_2", number: "R100-2" },
-  ],
-};
-
-describe("payment server actions", () => {
+describe("payment actions", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockClient.orders.get.mockRejectedValue(
-      Object.assign(new Error("Not found"), { status: 404 }),
-    );
   });
 
-  describe("createCheckoutPaymentSession", () => {
-    it("returns success with session", async () => {
-      mockClient.carts.paymentSessions.create.mockResolvedValue(mockSession);
-
-      const result = await createCheckoutPaymentSession("cart-1", "pm-1");
-
-      expect(mockClient.carts.paymentSessions.create).toHaveBeenCalledWith(
-        "cart-1",
-        { payment_method_id: "pm-1" },
-        { spreeToken: "order-token-123", token: undefined },
-      );
-      expect(result).toEqual({ success: true, session: mockSession });
-    });
-
-    it("passes external_data when provided", async () => {
-      mockClient.carts.paymentSessions.create.mockResolvedValue(mockSession);
-
-      await createCheckoutPaymentSession("cart-1", "pm-1", {
-        stripe_payment_method_id: "spm_123",
+  describe("payment sessions and payments", () => {
+    it("opens a session, writes the token change and invalidates checkout", async () => {
+      payment.createPaymentSession.mockResolvedValue({
+        session,
+        cart,
+        tokens: remember,
       });
 
-      expect(mockClient.carts.paymentSessions.create).toHaveBeenCalledWith(
-        "cart-1",
-        {
-          payment_method_id: "pm-1",
-          external_data: { stripe_payment_method_id: "spm_123" },
-        },
-        { spreeToken: "order-token-123", token: undefined },
+      const result = await createCheckoutPaymentSession("cart-1", "pm-1", {
+        a: 1,
+      });
+
+      expect(payment.createPaymentSession).toHaveBeenCalledWith(
+        { surface: "dtc" },
+        "pm-1",
+        { a: 1 },
       );
+      expect(settleCartTokens).toHaveBeenCalledWith("dtc", {
+        session,
+        cart,
+        tokens: remember,
+      });
+      expect(updateTag).toHaveBeenCalledWith("checkout");
+      expect(result).toEqual({ success: true, session, cart });
     });
 
-    it("returns error on failure", async () => {
-      mockClient.carts.paymentSessions.create.mockRejectedValue(
-        new Error("Gateway unavailable"),
+    it("updates and completes sessions, invalidating checkout", async () => {
+      payment.updatePaymentSession.mockResolvedValue({ session, cart });
+      payment.completePaymentSession.mockResolvedValue({ session });
+
+      expect(
+        await updateCheckoutPaymentSession("cart-1", "session-1", {
+          amount: "9.00",
+        }),
+      ).toEqual({ success: true, session, cart });
+      expect(
+        await completeCheckoutPaymentSession("cart-1", "session-1"),
+      ).toEqual({ success: true, session });
+      expect(updateTag).toHaveBeenCalledTimes(2);
+    });
+
+    it("reads a session without invalidating anything", async () => {
+      payment.getPaymentSession.mockResolvedValue({ session });
+
+      expect(await getCheckoutPaymentSession("cart-1", "session-1")).toEqual({
+        success: true,
+        session,
+      });
+      expect(updateTag).not.toHaveBeenCalled();
+    });
+
+    it("adds a direct payment", async () => {
+      const directPayment = { id: "py_1" };
+      payment.createPayment.mockResolvedValue({ payment: directPayment, cart });
+
+      expect(await createDirectPayment("cart-1", "pm-check")).toEqual({
+        success: true,
+        payment: directPayment,
+        cart,
+      });
+    });
+
+    it("returns errors with the action's fallback message", async () => {
+      payment.createPaymentSession.mockRejectedValueOnce(
+        new Error("Gateway error"),
       );
-
-      const result = await createCheckoutPaymentSession("cart-1", "pm-1");
-
-      expect(result).toEqual({
+      expect(await createCheckoutPaymentSession("cart-1", "pm-1")).toEqual({
         success: false,
-        error: "Gateway unavailable",
-      });
-    });
-  });
-
-  describe("updateCheckoutPaymentSession", () => {
-    it("patches the session with the amount due", async () => {
-      mockClient.carts.paymentSessions.update.mockResolvedValue(mockSession);
-
-      const result = await updateCheckoutPaymentSession("cart-1", "session-1", {
-        amount: "40.00",
+        error: "Gateway error",
       });
 
-      expect(mockClient.carts.paymentSessions.update).toHaveBeenCalledWith(
-        "cart-1",
-        "session-1",
-        { amount: "40.00" },
-        { spreeToken: "order-token-123", token: undefined },
-      );
-      expect(result).toEqual({ success: true, session: mockSession });
-    });
-
-    it("submits with no amount, so the backend makes the session payable at the amount it holds", async () => {
-      const payable = {
-        ...mockSession,
-        external_data: { session_data: "Ab02b4c0!PAYABLE", payable: true },
-      };
-      mockClient.carts.paymentSessions.update.mockResolvedValue(payable);
-
-      const result = await updateCheckoutPaymentSession("cart-1", "session-1", {
-        external_data: { submit: true },
+      payment.getPaymentSession.mockRejectedValueOnce("unexpected");
+      expect(await getCheckoutPaymentSession("cart-1", "s")).toEqual({
+        success: false,
+        error: "Failed to load payment session",
       });
-
-      expect(mockClient.carts.paymentSessions.update).toHaveBeenCalledWith(
-        "cart-1",
-        "session-1",
-        { external_data: { submit: true } },
-        { spreeToken: "order-token-123", token: undefined },
-      );
-      expect(result).toEqual({ success: true, session: payable });
-    });
-
-    it("returns error when the backend refuses a new amount", async () => {
-      mockClient.carts.paymentSessions.update.mockRejectedValue(
-        new Error("This Adyen session can no longer change its amount."),
-      );
-
-      const result = await updateCheckoutPaymentSession("cart-1", "session-1", {
-        amount: "41.00",
-      });
-
-      expect(result).toMatchObject({ success: false });
-    });
-  });
-
-  describe("createDirectPayment", () => {
-    it("returns the cart the payment was written to, not the one the client named", async () => {
-      const payment = { id: "pay-1" };
-      const cart = { id: "cart-1", total: "12.00" };
-      mockClient.carts.payments.create.mockResolvedValue(payment);
-      mockClient.carts.get.mockResolvedValue(cart);
-
-      const result = await createDirectPayment("cart-stale", "pm-1");
-
-      expect(mockClient.carts.payments.create).toHaveBeenCalledWith(
-        "cart-1",
-        { payment_method_id: "pm-1" },
-        { spreeToken: "order-token-123", token: undefined },
-      );
-      expect(mockClient.carts.get).toHaveBeenCalledWith(
-        "cart-1",
-        expect.anything(),
-      );
-      expect(result).toEqual({ success: true, payment, cart });
-    });
-  });
-
-  describe("getCheckoutPaymentSession", () => {
-    it("returns success with session", async () => {
-      mockClient.carts.paymentSessions.get.mockResolvedValue(mockSession);
-
-      const result = await getCheckoutPaymentSession("cart-1", "session-1");
-
-      expect(mockClient.carts.paymentSessions.get).toHaveBeenCalledWith(
-        "cart-1",
-        "session-1",
-        { spreeToken: "order-token-123", token: undefined },
-      );
-      expect(result).toEqual({ success: true, session: mockSession });
-    });
-
-    it("returns error on failure", async () => {
-      mockClient.carts.paymentSessions.get.mockRejectedValue(
-        new Error("Not found"),
-      );
-
-      const result = await getCheckoutPaymentSession("cart-1", "session-1");
-
-      expect(result).toEqual({ success: false, error: "Not found" });
-    });
-  });
-
-  describe("completeCheckoutPaymentSession", () => {
-    it("returns success with session", async () => {
-      const completedSession = { ...mockSession, status: "completed" };
-      mockClient.carts.paymentSessions.complete.mockResolvedValue(
-        completedSession,
-      );
-
-      const result = await completeCheckoutPaymentSession(
-        "cart-1",
-        "session-1",
-      );
-
-      expect(mockClient.carts.paymentSessions.complete).toHaveBeenCalledWith(
-        "cart-1",
-        "session-1",
-        undefined,
-        { spreeToken: "order-token-123", token: undefined },
-      );
-      expect(result).toEqual({ success: true, session: completedSession });
-    });
-
-    it("returns error on failure", async () => {
-      mockClient.carts.paymentSessions.complete.mockRejectedValue(
-        new Error("Session expired"),
-      );
-
-      const result = await completeCheckoutPaymentSession(
-        "cart-1",
-        "session-1",
-      );
-
-      expect(result).toEqual({ success: false, error: "Session expired" });
     });
   });
 
   describe("completeCheckoutOrder", () => {
-    it("returns success with order", async () => {
-      mockClient.carts.complete.mockResolvedValue(mockOrder);
-
-      const result = await completeCheckoutOrder("cart-1");
-
-      expect(mockClient.carts.complete).toHaveBeenCalledWith("cart-1", {
-        spreeToken: "order-token-123",
-        token: undefined,
+    it("invalidates checkout and cart once the API answered", async () => {
+      checkout.completeOrder.mockResolvedValue({
+        success: true,
+        order,
+        staleCart: true,
+        tokens: remember,
       });
-      expect(result).toEqual({ success: true, order: mockOrder });
-    });
 
-    it("returns the order group when the checkout was split by seller", async () => {
-      mockClient.carts.complete.mockResolvedValue(mockOrderGroup);
+      const result = await completeCheckoutOrder("cart-1", "wholesale");
 
-      const result = await completeCheckoutOrder("cart-1");
-
-      expect(result).toEqual({ success: true, order: mockOrderGroup });
-    });
-
-    it("treats 403 as success (order already completed)", async () => {
-      const spreeError = Object.assign(new Error("Not authorized"), {
-        status: 403,
-      });
-      mockClient.carts.complete.mockRejectedValue(spreeError);
-
-      const result = await completeCheckoutOrder("cart-1");
-
-      expect(result).toEqual({ success: true, order: null });
-    });
-
-    it("treats 422 as success when the order was placed by a concurrent request", async () => {
-      const spreeError = Object.assign(new Error("Unprocessable Content"), {
-        status: 422,
-      });
-      mockClient.carts.complete.mockRejectedValue(spreeError);
-      mockClient.orders.get.mockResolvedValue(mockOrder);
-
-      const result = await completeCheckoutOrder("cart-1");
-
-      expect(result).toEqual({ success: true, order: mockOrder });
-    });
-
-    it("returns the refusal when a 422 left no order behind", async () => {
-      const spreeError = Object.assign(
-        new Error("Regional Mug cannot be delivered to the selected address"),
-        { status: 422 },
+      expect(checkout.completeOrder).toHaveBeenCalledWith(
+        { surface: "wholesale" },
+        "cart-1",
       );
-      mockClient.carts.complete.mockRejectedValue(spreeError);
+      expect(updateTag).toHaveBeenCalledWith("checkout-wholesale");
+      expect(updateTag).toHaveBeenCalledWith("cart-wholesale");
+      expect(result).toEqual({ success: true, order });
+    });
 
-      const result = await completeCheckoutOrder("cart-1");
-
-      expect(result).toEqual({
+    it("leaves the cache alone when the cart did not change", async () => {
+      checkout.completeOrder.mockResolvedValue({
         success: false,
-        error: "Regional Mug cannot be delivered to the selected address",
+        error: "Payment required",
+        staleCart: false,
       });
-    });
-
-    it("returns error on non-403 failure", async () => {
-      mockClient.carts.complete.mockRejectedValue(
-        new Error("Payment required"),
-      );
 
       const result = await completeCheckoutOrder("cart-1");
 
+      expect(updateTag).not.toHaveBeenCalled();
       expect(result).toEqual({ success: false, error: "Payment required" });
-    });
-
-    it("returns fallback message for non-Error throws", async () => {
-      mockClient.carts.complete.mockRejectedValue("unexpected");
-
-      const result = await completeCheckoutOrder("cart-1");
-
-      expect(result).toEqual({
-        success: false,
-        error: "Failed to complete order",
-      });
     });
   });
 
   describe("confirmPaymentAndCompleteCart", () => {
-    it("passes cartId to getCart for explicit lookup", async () => {
-      mockClient.carts.get.mockResolvedValue({
-        id: "cart-1",
-        current_step: "complete",
-      });
+    it("fails closed when the cart's surface can't be verified", async () => {
+      resolveVerified.mockResolvedValue("unverified");
 
-      await confirmPaymentAndCompleteCart("cart-1", "session-1");
+      const result = await confirmPaymentAndCompleteCart("cart-1", "s");
 
-      expect(mockClient.carts.get).toHaveBeenCalledWith("cart-1", {
-        spreeToken: "order-token-123",
-        token: undefined,
-      });
-    });
-
-    it("succeeds when cart is already complete", async () => {
-      mockClient.carts.get.mockResolvedValue({
-        id: "cart-1",
-        current_step: "complete",
-      });
-
-      const result = await confirmPaymentAndCompleteCart("cart-1", "session-1");
-
-      // A cart is not the placed order: the thank-you page loads that itself.
-      expect(result).toEqual({ success: true, order: null });
-      expect(mockClient.carts.paymentSessions.complete).not.toHaveBeenCalled();
-      expect(mockClient.carts.complete).not.toHaveBeenCalled();
-    });
-
-    it("completes payment session then completes the order", async () => {
-      mockClient.carts.get.mockResolvedValue({
-        id: "cart-1",
-        current_step: "payment",
-      });
-      mockClient.carts.paymentSessions.complete.mockResolvedValue({
-        id: "session-1",
-        status: "completed",
-      });
-      mockClient.carts.complete.mockResolvedValue(mockOrder);
-
-      const result = await confirmPaymentAndCompleteCart("cart-1", "session-1");
-
-      expect(mockClient.carts.paymentSessions.complete).toHaveBeenCalled();
-      expect(mockClient.carts.complete).toHaveBeenCalledWith("cart-1", {
-        spreeToken: "order-token-123",
-        token: undefined,
-      });
-      expect(result).toEqual({ success: true, order: mockOrder });
-    });
-
-    it("returns error when payment session fails", async () => {
-      mockClient.carts.get.mockResolvedValue({
-        id: "cart-1",
-        current_step: "payment",
-      });
-      mockClient.carts.paymentSessions.complete.mockResolvedValue({
-        id: "session-1",
-        status: "failed",
-      });
-
-      const result = await confirmPaymentAndCompleteCart("cart-1", "session-1");
-
+      expect(payment.confirmPaymentAndComplete).not.toHaveBeenCalled();
       expect(result).toEqual({
         success: false,
-        error: "Payment was not successful. Please try again.",
+        error: "Couldn't confirm your order yet. Please try again in a moment.",
       });
-      expect(mockClient.carts.complete).not.toHaveBeenCalled();
     });
 
-    it("skips session completion when no session ID provided", async () => {
-      mockClient.carts.get.mockResolvedValue({
-        id: "cart-1",
-        current_step: "payment",
+    it("confirms on the verified surface with what the gateway returned", async () => {
+      resolveVerified.mockResolvedValue("wholesale");
+      payment.confirmPaymentAndComplete.mockResolvedValue({
+        success: true,
+        order,
+        staleCart: true,
       });
-      mockClient.carts.complete.mockResolvedValue(mockOrder);
 
-      const result = await confirmPaymentAndCompleteCart("cart-1");
-
-      expect(mockClient.carts.paymentSessions.complete).not.toHaveBeenCalled();
-      expect(mockClient.carts.complete).toHaveBeenCalledWith("cart-1", {
-        spreeToken: "order-token-123",
-        token: undefined,
-      });
-      expect(result).toEqual({ success: true, order: mockOrder });
-    });
-
-    it("returns success when cart is not found (already completed by webhook)", async () => {
-      mockClient.carts.get.mockRejectedValue(new Error("Not found"));
-
-      const result = await confirmPaymentAndCompleteCart("cart-1", "session-1");
-
-      expect(mockClient.carts.complete).not.toHaveBeenCalled();
-      expect(result).toEqual({ success: true, order: null });
-    });
-
-    it("returns error when complete throws non-403 error", async () => {
-      mockClient.carts.get.mockResolvedValue({
-        id: "cart-1",
-        current_step: "payment",
-      });
-      mockClient.carts.complete.mockRejectedValue(
-        new Error("Order cannot be completed"),
+      const result = await confirmPaymentAndCompleteCart(
+        "cart-1",
+        undefined,
+        undefined,
+        "redirect-result",
+        "adyen-session",
       );
 
-      const result = await confirmPaymentAndCompleteCart("cart-1");
-
-      expect(result).toEqual({
-        success: false,
-        error: "Order cannot be completed",
-      });
-    });
-
-    it("treats 403 from complete as success (order already completed)", async () => {
-      mockClient.carts.get.mockResolvedValue({
-        id: "cart-1",
-        current_step: "payment",
-      });
-      const spreeError = Object.assign(new Error("Not authorized"), {
-        status: 403,
-      });
-      mockClient.carts.complete.mockRejectedValue(spreeError);
-
-      const result = await confirmPaymentAndCompleteCart("cart-1");
-
-      expect(result).toEqual({ success: true, order: null });
-    });
-
-    it("returns success when getCart throws (cart may have been completed)", async () => {
-      mockClient.carts.get.mockRejectedValue("unexpected");
-
-      const result = await confirmPaymentAndCompleteCart("cart-1");
-
-      // getCart() returns null on error (clears stale cookies),
-      // so confirmPaymentAndCompleteCart treats it as already completed
-      expect(result).toEqual({ success: true, order: null });
+      expect(payment.confirmPaymentAndComplete).toHaveBeenCalledWith(
+        { surface: "wholesale" },
+        "cart-1",
+        {
+          sessionId: undefined,
+          sessionResult: undefined,
+          redirectResult: "redirect-result",
+          redirectSessionId: "adyen-session",
+        },
+      );
+      expect(updateTag).toHaveBeenCalledWith("cart-wholesale");
+      expect(result).toEqual({ success: true, order });
     });
   });
 });

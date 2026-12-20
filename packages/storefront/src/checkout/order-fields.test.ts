@@ -2,6 +2,7 @@ import type { Cart, CustomFieldDefinition } from "@spree/sdk";
 import { describe, expect, it } from "vitest";
 import {
   awaitsShopperFields,
+  type CustomFieldType,
   fromDateTimeLocal,
   isFillableField,
   isFilled,
@@ -10,8 +11,7 @@ import {
   toDateTimeLocal,
   toFieldValue,
   valueSignature,
-} from "@/lib/utils/custom-fields";
-import type { CustomFieldType } from "@/types/custom-fields";
+} from "./order-fields";
 
 function definition(
   field_type: CustomFieldType,

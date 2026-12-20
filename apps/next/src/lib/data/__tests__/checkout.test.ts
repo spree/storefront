@@ -1,100 +1,58 @@
+// The checkout actions' own work: picking the surface, building the request
+// context, writing the cart token changes the package returns, and
+// invalidating the checkout and cart caches. The checkout logic itself is
+// tested in packages/storefront.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mockClient = {
-  carts: {
-    get: vi.fn(),
-    list: vi.fn(),
-    update: vi.fn(),
-    complete: vi.fn(),
-    fulfillments: { update: vi.fn() },
-    discountCodes: { apply: vi.fn(), remove: vi.fn() },
-    giftCards: { apply: vi.fn(), remove: vi.fn() },
+const { checkout, storefrontCart, settleCartTokens } = vi.hoisted(() => ({
+  checkout: {
+    getCheckoutCart: vi.fn(),
+    getCompletedOrder: vi.fn(),
+    updateAddresses: vi.fn(),
+    updatePoNumber: vi.fn(),
+    updateMarket: vi.fn(),
+    selectDeliveryRate: vi.fn(),
+    getOrderFields: vi.fn(),
+    updateOrderFields: vi.fn(),
   },
-  customFieldDefinitions: { list: vi.fn() },
-  orders: { get: vi.fn() },
-  request: vi.fn(),
-};
-
-const { storefrontCart, settleCartTokens } = vi.hoisted(() => ({
   storefrontCart: {
     applyCode: vi.fn(),
     removeDiscountCode: vi.fn(),
     removeGiftCard: vi.fn(),
   },
+  // Hands back the result without its change, as the real helper does after
+  // writing the cookies.
   settleCartTokens: vi.fn(
     async (_surface: string, { tokens: _tokens, ...rest }) => rest,
   ),
 }));
 
-vi.mock("@spree/storefront/cart", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@spree/storefront/cart")>()),
-  ...storefrontCart,
-}));
+vi.mock("@spree/storefront/checkout", () => checkout);
+vi.mock("@spree/storefront/cart", () => storefrontCart);
 
 vi.mock("@/lib/spree", () => ({
-  getStorefrontContext: vi.fn(async (surface: string) => ({
-    client: mockClient,
-    surface,
-    cartId: "order-1",
-    spreeToken: "order-token-123",
-  })),
+  cacheTagSuffix: (surface: string) =>
+    surface === "wholesale" ? "-wholesale" : "",
+  getStorefrontContext: vi.fn(async (surface: string) => ({ surface })),
   settleCartTokens,
   settleCartCall: async (surface: string, call: Promise<object>) =>
     settleCartTokens(surface, await call),
-  getClient: () => mockClient,
-  getClientForSurface: () => mockClient,
-  cacheTagSuffix: () => "",
-  DEFAULT_SURFACE: "dtc",
-  isWholesaleEnabled: vi.fn().mockReturnValue(false),
-  getCartToken: vi.fn().mockResolvedValue("order-token-123"),
-  // DTC cart only; the wholesale cart cookie is absent so poison/surface
-  // checks resolve to DTC.
-  getCartId: vi.fn((surface = "dtc") =>
-    Promise.resolve(surface === "wholesale" ? undefined : "order-1"),
-  ),
-  getAccessToken: vi.fn().mockResolvedValue(undefined),
-  setCartCookies: vi.fn(),
-  clearCartCookies: vi.fn(),
-  // No wholesale cookie in these DTC tests → never poisoned.
-  isPoisonedDtcCartId: vi.fn().mockResolvedValue(false),
-  getCartOptions: vi.fn().mockResolvedValue({
-    spreeToken: "order-token-123",
-    token: undefined,
-  }),
-  requireCartId: vi.fn().mockResolvedValue("order-1"),
-  getLocaleOptions: vi.fn().mockResolvedValue({ locale: "en", country: "US" }),
-  withAuthRefresh: vi.fn(
-    async (fn: (options: { token: string }) => Promise<unknown>) => {
-      return fn({ token: "jwt-token" });
-    },
+  isWholesaleEnabled: vi.fn().mockReturnValue(true),
+  // The wholesale cart is cart-w; anything else is DTC.
+  getCartId: vi.fn(async (surface: string) =>
+    surface === "wholesale" ? "cart-w" : "cart-1",
   ),
 }));
 
-vi.mock("@spree/sdk", () => ({
-  SpreeError: class SpreeError extends Error {
-    code: string;
-    status: number;
-    constructor(
-      response: { error: { code: string; message: string } },
-      status: number,
-    ) {
-      super(response.error.message);
-      this.code = response.error.code;
-      this.status = status;
-    }
-  },
-}));
+vi.mock("next/cache", () => ({ updateTag: vi.fn() }));
+vi.mock("../wholesale", () => ({ getWholesaleChannel: vi.fn() }));
 
-vi.mock("next/cache", () => ({
-  updateTag: vi.fn(),
-}));
-
-import { SpreeError } from "@spree/sdk";
 import { updateTag } from "next/cache";
 import {
   applyCode,
   getCheckoutOrder,
   getCheckoutOrderFields,
+  getCompletedOrder,
   removeDiscountCode,
   removeGiftCard,
   selectDeliveryRate,
@@ -104,454 +62,186 @@ import {
   updateOrderAddresses,
 } from "@/lib/data/checkout";
 
-const mockOrder = {
-  id: "order-1",
-  number: "R100",
-  current_step: "address",
-};
+const cart = { id: "cart-1", current_step: "address" };
+const remember = { type: "set", cartId: "cart-1", spreeToken: "secret" };
 
-describe("checkout server actions", () => {
+describe("checkout actions", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  describe("getCheckoutOrder", () => {
-    it("returns cart when still in checkout", async () => {
-      mockClient.carts.get.mockResolvedValue(mockOrder);
+  describe("reads", () => {
+    it("reads the checkout cart on its surface, writing cookies best-effort", async () => {
+      checkout.getCheckoutCart.mockResolvedValue({ cart, tokens: remember });
 
-      const result = await getCheckoutOrder("order-1");
+      const result = await getCheckoutOrder("cart-w");
 
-      expect(mockClient.carts.get).toHaveBeenCalled();
-      expect(result).toBe(mockOrder);
-    });
-
-    // A Spree 6 order has completed_at but no checkout step.
-    const placedOrder = {
-      id: "or_1",
-      cart_id: "order-1",
-      number: "R100",
-      completed_at: "2026-11-24T12:00:00.000Z",
-    };
-
-    it("marks the order a completed cart became as complete", async () => {
-      mockClient.carts.get.mockRejectedValue(new Error("Not found"));
-      mockClient.orders.get.mockResolvedValue(placedOrder);
-
-      const result = await getCheckoutOrder("order-1");
-
-      expect(mockClient.orders.get).toHaveBeenCalledWith(
-        "order-1",
-        undefined,
-        expect.anything(),
+      expect(checkout.getCheckoutCart).toHaveBeenCalledWith(
+        { surface: "wholesale" },
+        "cart-w",
       );
-      expect(result).toEqual({ ...placedOrder, current_step: "complete" });
+      expect(settleCartTokens).toHaveBeenCalledWith(
+        "wholesale",
+        { cart, tokens: remember },
+        { bestEffort: true },
+      );
+      expect(result).toBe(cart);
     });
 
-    it("marks a split checkout's order group as complete", async () => {
-      const orderGroup = {
-        id: "ogrp_1",
-        number: "R100",
-        orders: [placedOrder, { ...placedOrder, id: "or_2", number: "R101" }],
-      };
-      mockClient.carts.get.mockRejectedValue(new Error("Not found"));
-      mockClient.orders.get.mockResolvedValue(orderGroup);
+    it("reads the completed order on a known surface", async () => {
+      const order = { id: "or_1" };
+      checkout.getCompletedOrder.mockResolvedValue(order);
 
-      const result = await getCheckoutOrder("order-1");
-
-      expect(result).toEqual({ ...orderGroup, current_step: "complete" });
+      await expect(getCompletedOrder("cart-1", "wholesale")).resolves.toBe(
+        order,
+      );
+      expect(checkout.getCompletedOrder).toHaveBeenCalledWith(
+        { surface: "wholesale" },
+        "cart-1",
+      );
     });
 
-    it("answers with the placed order when a newer cart is open", async () => {
-      mockClient.carts.get.mockResolvedValue({ ...mockOrder, id: "cart_new" });
-      mockClient.orders.get.mockResolvedValue(placedOrder);
+    it("reads the order fields without returning the token", async () => {
+      checkout.getOrderFields.mockResolvedValue({
+        definitions: [],
+        values: {},
+        failed: false,
+        tokens: remember,
+      });
 
-      const result = await getCheckoutOrder("order-1");
-
-      expect(result).toEqual({ ...placedOrder, current_step: "complete" });
+      await expect(getCheckoutOrderFields("cart-1")).resolves.toEqual({
+        definitions: [],
+        values: {},
+        failed: false,
+      });
+      expect(settleCartTokens).toHaveBeenCalledWith(
+        "dtc",
+        expect.objectContaining({ tokens: remember }),
+        { bestEffort: true },
+      );
     });
 
-    it("returns null when both cart and order fail", async () => {
-      mockClient.carts.get.mockRejectedValue(new Error("Not found"));
-      mockClient.orders.get.mockRejectedValue(new Error("Not found"));
+    it("reports order fields it could not read as failed", async () => {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      checkout.getOrderFields.mockRejectedValue(new Error("boom"));
 
-      const result = await getCheckoutOrder("bad-id");
-
-      expect(result).toBeNull();
+      await expect(getCheckoutOrderFields("cart-1")).resolves.toEqual({
+        definitions: [],
+        values: {},
+        failed: true,
+      });
     });
   });
 
-  describe("updateOrderAddresses", () => {
-    it("returns success with order", async () => {
-      mockClient.carts.update.mockResolvedValue(mockOrder);
-      const addresses = { email: "test@example.com" };
+  describe("cart writes", () => {
+    it.each([
+      [
+        "updateOrderAddresses",
+        () => updateOrderAddresses("cart-1", { email: "a@b.c" }),
+        checkout.updateAddresses,
+        [{ email: "a@b.c" }],
+      ],
+      [
+        "updateCartPoNumber",
+        () => updateCartPoNumber("cart-1", "PO-1"),
+        checkout.updatePoNumber,
+        ["PO-1"],
+      ],
+      [
+        "updateCartMarket",
+        () => updateCartMarket("cart-1", { currency: "EUR", locale: "de" }),
+        checkout.updateMarket,
+        [{ currency: "EUR", locale: "de" }],
+      ],
+      [
+        "selectDeliveryRate",
+        () => selectDeliveryRate("cart-1", "ship-1", "rate-1"),
+        checkout.selectDeliveryRate,
+        ["ship-1", "rate-1"],
+      ],
+    ] as const)(
+      "%s writes the token change and invalidates checkout",
+      async (_name, action, write, args) => {
+        write.mockResolvedValue({ cart, tokens: remember });
 
-      const result = await updateOrderAddresses("order-1", addresses);
+        const result = await action();
 
-      expect(mockClient.carts.update).toHaveBeenCalledWith(
-        "order-1",
-        addresses,
-        {
-          spreeToken: "order-token-123",
-          token: undefined,
-        },
+        expect(write).toHaveBeenCalledWith({ surface: "dtc" }, ...args);
+        expect(settleCartTokens).toHaveBeenCalledWith("dtc", {
+          cart,
+          tokens: remember,
+        });
+        expect(updateTag).toHaveBeenCalledWith("checkout");
+        expect(result).toEqual({ success: true, cart });
+      },
+    );
+
+    it("returns a write's error with the action's fallback message", async () => {
+      checkout.updateAddresses.mockRejectedValueOnce(
+        new Error("Invalid address"),
       );
-      expect(result).toEqual({ success: true, cart: mockOrder });
-    });
-
-    it("returns error on failure", async () => {
-      mockClient.carts.update.mockRejectedValue(new Error("Invalid address"));
-
-      const result = await updateOrderAddresses("order-1", {});
-
-      expect(result).toEqual({
+      expect(await updateOrderAddresses("cart-1", {})).toEqual({
         success: false,
         error: "Invalid address",
       });
-    });
 
-    it("returns fallback message for non-Error throws", async () => {
-      mockClient.carts.update.mockRejectedValue("unexpected");
-
-      const result = await updateOrderAddresses("order-1", {});
-
-      expect(result).toEqual({
-        success: false,
-        error: "Failed to update addresses",
-      });
-    });
-  });
-
-  describe("updateCartPoNumber", () => {
-    it("writes the trimmed reference to the cart", async () => {
-      const updatedOrder = { ...mockOrder, po_number: "PO-2026-0418" };
-      mockClient.carts.update.mockResolvedValue(updatedOrder);
-
-      const result = await updateCartPoNumber("order-1", "  PO-2026-0418 ");
-
-      expect(mockClient.carts.update).toHaveBeenCalledWith(
-        "order-1",
-        { po_number: "PO-2026-0418" },
-        { spreeToken: "order-token-123", token: undefined },
-      );
-      expect(result).toEqual({ success: true, cart: updatedOrder });
-    });
-
-    it("clears the reference when the field is emptied", async () => {
-      mockClient.carts.update.mockResolvedValue(mockOrder);
-
-      await updateCartPoNumber("order-1", "   ");
-
-      expect(mockClient.carts.update).toHaveBeenCalledWith(
-        "order-1",
-        { po_number: null },
-        { spreeToken: "order-token-123", token: undefined },
-      );
-    });
-
-    it("returns error on failure", async () => {
-      mockClient.carts.update.mockRejectedValue("unexpected");
-
-      const result = await updateCartPoNumber("order-1", "PO-1");
-
-      expect(result).toEqual({
+      checkout.updatePoNumber.mockRejectedValueOnce("unexpected");
+      expect(await updateCartPoNumber("cart-1", "PO-1")).toEqual({
         success: false,
         error: "Failed to save the purchase order number",
       });
-    });
-  });
-
-  describe("getCheckoutOrderFields", () => {
-    const giftMessage = {
-      id: "cfdef_1",
-      full_key: "checkout.gift_message",
-      label: "Gift message",
-      field_type: "short_text",
-      validations: { required: true, multiple: false, choices: [] },
-    };
-    const listDefinitions = mockClient.customFieldDefinitions.list;
-
-    it("lists the order fields shoppers fill in, with the cart's values", async () => {
-      listDefinitions.mockResolvedValue({
-        data: [
-          giftMessage,
-          { ...giftMessage, id: "cfdef_2", field_type: "json" },
-        ],
-      });
-      mockClient.request.mockResolvedValue({
-        custom_fields: [{ key: "checkout.gift_message", value: "Love you" }],
-      });
-
-      const result = await getCheckoutOrderFields("order-1");
-
-      expect(listDefinitions).toHaveBeenCalledWith(
-        { resource_type_eq: "order", limit: 100, page: 1 },
-        expect.objectContaining({ locale: "en" }),
-      );
-      expect(mockClient.request).toHaveBeenCalledWith(
-        "GET",
-        "/carts/order-1",
-        expect.objectContaining({
-          spreeToken: "order-token-123",
-          params: { expand: "custom_fields" },
-        }),
-      );
-      expect(result).toEqual({
-        definitions: [giftMessage],
-        values: { "checkout.gift_message": "Love you" },
-        failed: false,
-      });
+      expect(updateTag).not.toHaveBeenCalled();
     });
 
-    it("reads every page of order fields", async () => {
-      const deliveryNote = {
-        ...giftMessage,
-        id: "cfdef_3",
-        full_key: "checkout.delivery_note",
-      };
-      listDefinitions.mockImplementation((params: { page: number }) =>
-        Promise.resolve({
-          data: params.page === 2 ? [deliveryNote] : [giftMessage],
-          meta: { pages: 2 },
-        }),
-      );
-      mockClient.request.mockResolvedValue({ custom_fields: [] });
+    it("invalidates the wholesale checkout for a wholesale cart", async () => {
+      checkout.selectDeliveryRate.mockResolvedValue({ cart });
 
-      const result = await getCheckoutOrderFields("order-1");
+      await selectDeliveryRate("cart-w", "ship-1", "rate-1");
 
-      expect(listDefinitions).toHaveBeenCalledWith(
-        { resource_type_eq: "order", limit: 100, page: 2 },
-        expect.anything(),
-      );
-      expect(result.definitions).toEqual([giftMessage, deliveryNote]);
-    });
-
-    it("reads no cart for a store that asks for nothing", async () => {
-      listDefinitions.mockResolvedValue({ data: [] });
-
-      const result = await getCheckoutOrderFields("order-1");
-
-      expect(mockClient.request).not.toHaveBeenCalled();
-      expect(result).toEqual({ definitions: [], values: {}, failed: false });
-    });
-
-    it("reports a failed read instead of asking for nothing", async () => {
-      vi.spyOn(console, "error").mockImplementation(() => {});
-      listDefinitions.mockRejectedValue(new Error("Server error"));
-
-      await expect(getCheckoutOrderFields("order-1")).resolves.toEqual({
-        definitions: [],
-        values: {},
-        failed: true,
-      });
-    });
-
-    it("reports a failed later page instead of the fields read before it", async () => {
-      vi.spyOn(console, "error").mockImplementation(() => {});
-      listDefinitions.mockImplementation((params: { page: number }) =>
-        params.page === 2
-          ? Promise.reject(new Error("Server error"))
-          : Promise.resolve({ data: [giftMessage], meta: { pages: 2 } }),
-      );
-
-      await expect(getCheckoutOrderFields("order-1")).resolves.toEqual({
-        definitions: [],
-        values: {},
-        failed: true,
-      });
-    });
-
-    it("reports failed saved values instead of showing the fields blank", async () => {
-      vi.spyOn(console, "error").mockImplementation(() => {});
-      listDefinitions.mockResolvedValue({ data: [giftMessage] });
-      mockClient.request.mockRejectedValue(new Error("Server error"));
-
-      await expect(getCheckoutOrderFields("order-1")).resolves.toMatchObject({
-        failed: true,
-      });
+      expect(updateTag).toHaveBeenCalledWith("checkout-wholesale");
     });
   });
 
   describe("updateCartCustomFields", () => {
-    it("writes the values to the cart", async () => {
-      mockClient.carts.update.mockResolvedValue(mockOrder);
-
-      const result = await updateCartCustomFields("order-1", [
-        { key: "checkout.gift_message", value: "Love you" },
-      ]);
-
-      expect(mockClient.carts.update).toHaveBeenCalledWith(
-        "order-1",
-        {
-          custom_fields: [{ key: "checkout.gift_message", value: "Love you" }],
-        },
-        expect.objectContaining({ spreeToken: "order-token-123" }),
-      );
-      expect(result).toEqual({ success: true, cart: mockOrder });
-    });
-
-    it("names each refused field by its key", async () => {
-      const error = new SpreeError(
-        {
-          error: { code: "validation_error", message: "Validation failed" },
-        } as ConstructorParameters<typeof SpreeError>[0],
-        422,
-      );
-      Object.assign(error, {
-        details: {
-          "custom_fields.checkout.gift_message": [
-            { code: "too_long", message: "Gift message is too long" },
-          ],
-          email: ["is invalid"],
-        },
+    it("invalidates checkout only when the values were saved", async () => {
+      checkout.updateOrderFields.mockResolvedValueOnce({
+        success: true,
+        cart,
+        tokens: remember,
       });
-      mockClient.carts.update.mockRejectedValue(error);
+      expect(await updateCartCustomFields("cart-1", [])).toEqual({
+        success: true,
+        cart,
+      });
+      expect(updateTag).toHaveBeenCalledWith("checkout");
 
-      const result = await updateCartCustomFields("order-1", [
-        { key: "checkout.gift_message", value: "x".repeat(300) },
-      ]);
-
-      expect(result).toEqual({
+      vi.mocked(updateTag).mockClear();
+      const refused = {
         success: false,
         error: "Validation failed",
-        fieldErrors: {
-          "checkout.gift_message": ["Gift message is too long"],
-        },
+        fieldErrors: { "checkout.gift_message": ["Too long"] },
         fieldsChanged: false,
-      });
-    });
-
-    it("names a field refused by its place in the request, and says the fields changed", async () => {
-      const error = new SpreeError(
-        {
-          error: { code: "validation_error", message: "Validation failed" },
-        } as ConstructorParameters<typeof SpreeError>[0],
-        422,
-      );
-      Object.assign(error, {
-        details: {
-          "custom_fields[1].key": ["This field can't be filled in"],
-        },
-      });
-      mockClient.carts.update.mockRejectedValue(error);
-
-      const result = await updateCartCustomFields("order-1", [
-        { key: "checkout.gift_message", value: "Love you" },
-        { key: "checkout.retired_note", value: "Hi" },
-      ]);
-
-      expect(result).toEqual({
-        success: false,
-        error: "Validation failed",
-        fieldErrors: {
-          "checkout.retired_note": ["This field can't be filled in"],
-        },
-        fieldsChanged: true,
-      });
+      };
+      checkout.updateOrderFields.mockResolvedValueOnce(refused);
+      expect(await updateCartCustomFields("cart-1", [])).toEqual(refused);
+      expect(updateTag).not.toHaveBeenCalled();
     });
   });
 
-  describe("updateCartMarket", () => {
-    it("returns success with updated order", async () => {
-      const updatedOrder = { ...mockOrder, currency: "EUR", locale: "de" };
-      mockClient.carts.update.mockResolvedValue(updatedOrder);
-
-      const result = await updateCartMarket("order-1", {
-        currency: "EUR",
-        locale: "de",
-      });
-
-      expect(mockClient.carts.update).toHaveBeenCalledWith(
-        "order-1",
-        { currency: "EUR", locale: "de" },
-        { spreeToken: "order-token-123", token: undefined },
-      );
-      expect(result).toEqual({ success: true, cart: updatedOrder });
-    });
-
-    it("returns error on failure", async () => {
-      mockClient.carts.update.mockRejectedValue(
-        new Error("Currency not supported"),
-      );
-
-      const result = await updateCartMarket("order-1", {
-        currency: "JPY",
-        locale: "en",
-      });
-
-      expect(result).toEqual({
-        success: false,
-        error: "Currency not supported",
-      });
-    });
-
-    it("returns fallback message for non-Error throws", async () => {
-      mockClient.carts.update.mockRejectedValue("unexpected");
-
-      const result = await updateCartMarket("order-1", {
-        currency: "EUR",
-        locale: "de",
-      });
-
-      expect(result).toEqual({
-        success: false,
-        error: "Failed to update order market",
-      });
-    });
-  });
-
-  describe("selectDeliveryRate", () => {
-    it("returns success", async () => {
-      mockClient.carts.fulfillments.update.mockResolvedValue(undefined);
-
-      const result = await selectDeliveryRate("order-1", "ship-1", "rate-1");
-
-      expect(mockClient.carts.fulfillments.update).toHaveBeenCalledWith(
-        "order-1",
-        "ship-1",
-        { selected_delivery_rate_id: "rate-1" },
-        { spreeToken: "order-token-123", token: undefined },
-      );
-      expect(result).toEqual({ success: true });
-    });
-
-    it("returns error on failure", async () => {
-      mockClient.carts.fulfillments.update.mockRejectedValue(
-        new Error("Rate not available"),
-      );
-
-      const result = await selectDeliveryRate("order-1", "ship-1", "rate-1");
-
-      expect(result).toEqual({
-        success: false,
-        error: "Rate not available",
-      });
-    });
-  });
-
-  describe("applyCode, removeDiscountCode and removeGiftCard", () => {
-    // The code logic is tested in packages/storefront; these cover the
-    // action's side: the token change, the cache tags, and the result shape.
+  describe("codes", () => {
     it("invalidates checkout and cart after a code applies", async () => {
       storefrontCart.applyCode.mockResolvedValue({
         success: true,
-        cart: mockOrder,
+        cart,
         type: "discount",
-        tokens: { type: "set", cartId: "order-1", spreeToken: "secret" },
+        tokens: remember,
       });
 
-      const result = await applyCode("order-1", "SAVE10");
+      const result = await applyCode("cart-1", "SAVE10");
 
-      expect(settleCartTokens).toHaveBeenCalledWith(
-        "dtc",
-        expect.objectContaining({ success: true }),
-      );
       expect(updateTag).toHaveBeenCalledWith("checkout");
       expect(updateTag).toHaveBeenCalledWith("cart");
-      expect(result).toEqual({
-        success: true,
-        cart: mockOrder,
-        type: "discount",
-      });
+      expect(result).toEqual({ success: true, cart, type: "discount" });
     });
 
     it("leaves the cache alone when the code is refused", async () => {
@@ -560,35 +250,27 @@ describe("checkout server actions", () => {
         error: "Coupon not found",
       });
 
-      const result = await applyCode("order-1", "INVALID");
+      const result = await applyCode("cart-1", "INVALID");
 
       expect(updateTag).not.toHaveBeenCalled();
       expect(result).toEqual({ success: false, error: "Coupon not found" });
     });
 
-    it("removes a discount code and invalidates checkout and cart", async () => {
-      storefrontCart.removeDiscountCode.mockResolvedValue({ cart: mockOrder });
-
-      const result = await removeDiscountCode("order-1", "SAVE10");
-
-      expect(storefrontCart.removeDiscountCode).toHaveBeenCalledWith(
-        expect.objectContaining({ surface: "dtc" }),
-        "SAVE10",
-      );
-      expect(updateTag).toHaveBeenCalledWith("checkout");
-      expect(updateTag).toHaveBeenCalledWith("cart");
-      expect(result).toEqual({ success: true, cart: mockOrder });
-    });
-
-    it("returns the error when a gift card can't be removed", async () => {
+    it("removes a discount code and a gift card", async () => {
+      storefrontCart.removeDiscountCode.mockResolvedValue({ cart });
       storefrontCart.removeGiftCard.mockRejectedValue(
         new Error("Gift card not found"),
       );
 
-      const result = await removeGiftCard("order-1", "gc_abc123");
-
-      expect(result).toEqual({ success: false, error: "Gift card not found" });
-      expect(updateTag).not.toHaveBeenCalled();
+      expect(await removeDiscountCode("cart-1", "SAVE10")).toEqual({
+        success: true,
+        cart,
+      });
+      expect(updateTag).toHaveBeenCalledWith("cart");
+      expect(await removeGiftCard("cart-1", "gc_1")).toEqual({
+        success: false,
+        error: "Gift card not found",
+      });
     });
   });
 });

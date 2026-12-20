@@ -9,6 +9,12 @@ import type {
   CreditCard as SpreeCreditCard,
   State,
 } from "@spree/sdk";
+import {
+  type AddressFormData,
+  addressToFormData,
+  formDataToAddress,
+  updateAddressField,
+} from "@spree/storefront/addresses";
 import { useTranslations } from "next-intl";
 import {
   type Ref,
@@ -55,12 +61,6 @@ import {
   updateCheckoutPaymentSession,
 } from "@/lib/data/payment";
 import { cn } from "@/lib/utils";
-import {
-  type AddressFormData,
-  addressToFormData,
-  formDataToAddress,
-  updateAddressField,
-} from "@/lib/utils/address";
 import { getCardIconType, getCardLabel } from "@/lib/utils/credit-card";
 import { extractBasePath } from "@/lib/utils/path";
 import {

@@ -1,9 +1,9 @@
 import type { LocaleCode, Order, OrderGroup } from "@spree/sdk";
 import { formatMoney } from "@spree/sdk";
+import { toPurchase } from "@spree/storefront/purchase";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { formatDate, getStatusLabel } from "@/lib/utils/format";
-import { toPurchase } from "@/lib/utils/purchase";
 import {
   AccountPill,
   AccountSectionHeader,

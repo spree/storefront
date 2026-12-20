@@ -1,6 +1,7 @@
 "use client";
 
 import type { Cart } from "@spree/sdk";
+import { summaryLines } from "@spree/storefront/purchase";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -9,7 +10,6 @@ import { ProductImage } from "@/components/ui/product-image";
 import { useFormatMoney } from "@/hooks/useFormatMoney";
 import { extractBasePath } from "@/lib/utils/path";
 import { lineItemAmount } from "@/lib/utils/price";
-import { summaryLines } from "@/lib/utils/purchase";
 
 interface SummaryProps {
   cart: Cart;

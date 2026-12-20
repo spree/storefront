@@ -1,6 +1,10 @@
 "use client";
 
 import type { Address, Country, State } from "@spree/sdk";
+import {
+  type AddressFormData,
+  isSameAddress,
+} from "@spree/storefront/addresses";
 import { useTranslations } from "next-intl";
 import { useCallback, useMemo, useState } from "react";
 import { AddressFormFields } from "@/components/checkout/AddressFormFields";
@@ -8,7 +12,6 @@ import { MapPin } from "@/components/ui/icons";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import type { User } from "@/contexts/AuthContext";
 import { cn } from "@/lib/utils";
-import { type AddressFormData, isSameAddress } from "@/lib/utils/address";
 
 /**
  * A set of saved addresses under the name of the book they came from. A B2B

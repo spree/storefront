@@ -10,6 +10,13 @@ import type {
   CountryCode,
   State,
 } from "@spree/sdk";
+import {
+  type AddressFormData,
+  addressToFormData,
+  formDataToAddress,
+  isSameAddress,
+  updateAddressField,
+} from "@spree/storefront/addresses";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import {
@@ -35,13 +42,6 @@ import { Loader2 } from "@/components/ui/icons";
 import { Input } from "@/components/ui/input";
 import type { User } from "@/contexts/AuthContext";
 import { useCountryStates } from "@/hooks/useCountryStates";
-import {
-  type AddressFormData,
-  addressToFormData,
-  formDataToAddress,
-  isSameAddress,
-  updateAddressField,
-} from "@/lib/utils/address";
 
 export interface AddressSectionHandle {
   /**

@@ -2,38 +2,35 @@
 
 import type {
   Cart,
-  CartAddressParams,
   CurrencyCode,
-  CustomFieldDefinition,
   LocaleCode,
   Order,
   OrderGroup,
 } from "@spree/sdk";
-import { SpreeError } from "@spree/sdk";
+import type { CartResult } from "@spree/storefront/cart";
 import * as storefrontCart from "@spree/storefront/cart";
+import type {
+  CheckoutAddressParams,
+  CheckoutOrderFields,
+  CustomFieldEntry,
+  UpdateOrderFieldsResult,
+} from "@spree/storefront/checkout";
+import * as checkout from "@spree/storefront/checkout";
+import type { StorefrontContext } from "@spree/storefront/context";
 import { updateTag } from "next/cache";
 import { unstable_rethrow } from "next/navigation";
 import {
   cacheTagSuffix,
   getCartId,
-  getCartOptions,
-  getClientForSurface,
-  getLocaleOptions,
   getStorefrontContext,
   isWholesaleEnabled,
-  requireCartId,
   type Surface,
   settleCartCall,
   settleCartTokens,
+  type WithoutCartTokens,
 } from "@/lib/spree";
-import { isFillableField, toFieldValue } from "@/lib/utils/custom-fields";
-import type {
-  CheckoutOrderFields,
-  CustomFieldEntry,
-} from "@/types/custom-fields";
 import { getCart } from "./cart";
-import { getOrder } from "./orders";
-import { actionResult, withFallback } from "./utils";
+import { actionResult } from "./utils";
 import { getWholesaleChannel } from "./wholesale";
 
 /**
@@ -105,110 +102,71 @@ function cartTag(surface: Surface): string {
   return `cart${cacheTagSuffix(surface)}`;
 }
 
+/**
+ * The cart the checkout page shows for `cartId`, or the order it became,
+ * marked complete so the page moves on to the order-placed page. Also runs in
+ * Server Components, so cookie changes are best-effort.
+ */
 export async function getCheckoutOrder(cartId: string): Promise<Cart | null> {
   const surface = await resolveSurfaceForCart(cartId);
-
-  // Try active cart first (order may still be in checkout)
-  const cart = await getCart(undefined, surface);
-  if (cart && cart.id === cartId) return cart;
-
-  // Cart completed — fetch the order it became. A Spree 6 order has no
-  // checkout step, so mark it complete: callers check `current_step` to send
-  // the buyer to the order-placed page instead of reopening checkout.
-  return withFallback(async () => {
-    const order = await getOrder(cartId, undefined, surface);
-    return order
-      ? ({ ...order, current_step: "complete" } as unknown as Cart)
-      : null;
-  }, null);
+  const context = await getStorefrontContext(surface);
+  const { cart } = await settleCartTokens(
+    surface,
+    await checkout.getCheckoutCart(context, cartId),
+    { bestEffort: true },
+  );
+  return cart;
 }
 
 /**
  * What the checkout behind `cartId` produced — used by the order-placed page,
  * on a refresh or any other load that doesn't come straight from completion.
- *
- * The cart id resolves the whole purchase on a current backend, whether the
- * checkout produced one order or one per seller — a split one answers with the
- * order group, since that is what owns the cart once the split moves it there.
- *
- * The replay below is the fallback for a backend predating that: there, no
- * order carries the cart id after a split and the lookup 404s, so re-posting
- * completion is what hands the group back — the workflow replays an
- * already-completed cart rather than completing it again. It only runs once
- * the cart is known to be gone from the incomplete set, so a checkout still in
- * progress is never completed by someone loading the confirmation URL for it.
- *
- * Does not call getCart() for the first probe because getCart() auto-clears the
- * cart token cookie on failure, which would break the lookups that follow for
- * guest users.
  */
 export async function getCompletedOrder(
   cartId: string,
   knownSurface?: Surface,
 ): Promise<Order | OrderGroup | null> {
   const surface = knownSurface ?? (await resolveSurfaceForCart(cartId));
+  const context = await getStorefrontContext(surface);
+  return checkout.getCompletedOrder(context, cartId);
+}
 
-  const order = await getOrder(cartId, undefined, surface);
-  if (order) return order;
-
-  return withFallback(async () => {
-    const options = await getCartOptions(surface);
-    const client = getClientForSurface(surface);
-
-    try {
-      await client.carts.get(cartId, options);
-      // Still an open cart — this checkout has not been placed, so there is
-      // nothing completed to show and nothing here may place it.
-      return null;
-    } catch (error) {
-      // Only a 404 proves the cart left the incomplete set. Anything else —
-      // a network failure, a 5xx — says nothing about where the checkout got
-      // to, and a replay on that basis could complete a live cart.
-      if (!(error instanceof SpreeError) || error.status !== 404) throw error;
-    }
-
-    return client.carts.complete(cartId, options);
-  }, null);
+/**
+ * Runs a checkout write on the surface `cartId` belongs to: writes the cart
+ * token change it returns and invalidates the surface's checkout.
+ */
+async function checkoutWrite(
+  cartId: string,
+  write: (context: StorefrontContext) => Promise<CartResult>,
+): Promise<{ cart: Cart }> {
+  const surface = await resolveSurfaceForCart(cartId);
+  const context = await getStorefrontContext(surface);
+  const result = await settleCartTokens(surface, await write(context));
+  updateTag(checkoutTag(surface));
+  return { cart: result.cart };
 }
 
 export async function updateOrderAddresses(
   cartId: string,
-  addresses: {
-    shipping_address?: CartAddressParams;
-    billing_address?: CartAddressParams;
-    shipping_address_id?: string;
-    billing_address_id?: string;
-    use_shipping?: boolean;
-    email?: string;
-  },
+  addresses: CheckoutAddressParams,
 ) {
-  return actionResult(async () => {
-    const surface = await resolveSurfaceForCart(cartId);
-    const options = await getCartOptions(surface);
-    const id = await requireCartId(surface);
-    const cart = await getClientForSurface(surface).carts.update(
-      id,
-      addresses,
-      options,
-    );
-    updateTag(checkoutTag(surface));
-    return { cart };
-  }, "Failed to update addresses");
+  return actionResult(
+    () =>
+      checkoutWrite(cartId, (context) =>
+        checkout.updateAddresses(context, addresses),
+      ),
+    "Failed to update addresses",
+  );
 }
 
 export async function updateCartPoNumber(cartId: string, poNumber: string) {
-  return actionResult(async () => {
-    const surface = await resolveSurfaceForCart(cartId);
-    const options = await getCartOptions(surface);
-    const id = await requireCartId(surface);
-    const cart = await getClientForSurface(surface).carts.update(
-      id,
-      { po_number: poNumber.trim() || null },
-      options,
-    );
-    updateTag(checkoutTag(surface));
-    return { cart };
-  }, "Failed to save the purchase order number");
+  return actionResult(
+    () =>
+      checkoutWrite(cartId, (context) =>
+        checkout.updatePoNumber(context, poNumber),
+      ),
+    "Failed to save the purchase order number",
+  );
 }
 
 /**
@@ -221,46 +179,12 @@ export async function getCheckoutOrderFields(
 ): Promise<CheckoutOrderFields> {
   try {
     const surface = await resolveSurfaceForCart(cartId);
-    const client = getClientForSurface(surface);
-    const localeOptions = await getLocaleOptions();
-
-    const all: CustomFieldDefinition[] = [];
-    // Every page, so a required field past the first is still asked for.
-    for (let page = 1; ; page++) {
-      const response = await client.customFieldDefinitions.list(
-        { resource_type_eq: "order", limit: 100, page },
-        localeOptions,
-      );
-      all.push(...response.data);
-      if (response.data.length === 0 || page >= (response.meta?.pages ?? 1))
-        break;
-    }
-    const definitions = all.filter(isFillableField);
-
-    if (definitions.length === 0) {
-      return { definitions, values: {}, failed: false };
-    }
-
-    // The cart is read again only for a store that asks, since its values
-    // come with it only on request. `carts.get` takes no `expand` in SDK
-    // 6.1.1, so this read goes through `client.request`.
-    const options = await getCartOptions(surface);
-    const id = await requireCartId(surface);
-    const cart = await client.request<Pick<Cart, "custom_fields">>(
-      "GET",
-      `/carts/${id}`,
-      { ...options, params: { expand: "custom_fields" } },
+    const context = await getStorefrontContext(surface);
+    return await settleCartTokens(
+      surface,
+      await checkout.getOrderFields(context),
+      { bestEffort: true },
     );
-    const saved = cart.custom_fields ?? [];
-
-    const values: CheckoutOrderFields["values"] = {};
-    for (const definition of definitions) {
-      const field = saved.find((entry) => entry.key === definition.full_key);
-      if (field)
-        values[definition.full_key] = toFieldValue(definition, field.value);
-    }
-
-    return { definitions, values, failed: false };
   } catch (error) {
     unstable_rethrow(error);
     console.error(error);
@@ -269,15 +193,7 @@ export async function getCheckoutOrderFields(
 }
 
 export type UpdateCartCustomFieldsResult =
-  | { success: true; cart: Cart }
-  | {
-      success: false;
-      error: string;
-      fieldErrors: Record<string, string[]>;
-      /** A key sent names no field shoppers can fill in any more: the store
-       * changed its order fields since checkout read them. */
-      fieldsChanged: boolean;
-    };
+  WithoutCartTokens<UpdateOrderFieldsResult>;
 
 /**
  * Writes the shopper's order field values to the cart. A refused write names
@@ -290,77 +206,35 @@ export async function updateCartCustomFields(
 ): Promise<UpdateCartCustomFieldsResult> {
   try {
     const surface = await resolveSurfaceForCart(cartId);
-    const options = await getCartOptions(surface);
-    const id = await requireCartId(surface);
-    const cart = await getClientForSurface(surface).carts.update(
-      id,
-      { custom_fields: entries },
-      options,
+    const context = await getStorefrontContext(surface);
+    const result = await settleCartTokens(
+      surface,
+      await checkout.updateOrderFields(context, entries),
     );
-    updateTag(checkoutTag(surface));
-    return { success: true, cart };
+    if (result.success) updateTag(checkoutTag(surface));
+    return result;
   } catch (error) {
     return {
       success: false,
       error:
         error instanceof Error ? error.message : "Failed to save order details",
-      ...customFieldErrors(error, entries),
+      fieldErrors: {},
+      fieldsChanged: false,
     };
   }
-}
-
-const CUSTOM_FIELD_ERROR_PREFIX = "custom_fields.";
-// A refusal the server can only place by the entry's position in the request,
-// such as a key that names no field shoppers can fill in.
-const CUSTOM_FIELD_INDEX_ERROR = /^custom_fields\[(\d+)\]\.(.+)$/;
-
-function customFieldErrors(
-  error: unknown,
-  entries: CustomFieldEntry[],
-): { fieldErrors: Record<string, string[]>; fieldsChanged: boolean } {
-  const fieldErrors: Record<string, string[]> = {};
-  let fieldsChanged = false;
-  if (!(error instanceof SpreeError) || !error.details) {
-    return { fieldErrors, fieldsChanged };
-  }
-
-  for (const [path, messages] of Object.entries(error.details)) {
-    let key: string | undefined;
-    if (path.startsWith(CUSTOM_FIELD_ERROR_PREFIX)) {
-      key = path.slice(CUSTOM_FIELD_ERROR_PREFIX.length);
-    } else {
-      const match = CUSTOM_FIELD_INDEX_ERROR.exec(path);
-      if (!match) continue;
-      key = entries[Number(match[1])]?.key;
-      if (match[2] === "key") fieldsChanged = true;
-    }
-    if (!key) continue;
-    fieldErrors[key] = [
-      ...(fieldErrors[key] ?? []),
-      ...messages.map((message) =>
-        typeof message === "string" ? message : message.message,
-      ),
-    ];
-  }
-  return { fieldErrors, fieldsChanged };
 }
 
 export async function updateCartMarket(
   cartId: string,
   params: { currency: CurrencyCode; locale: LocaleCode },
 ) {
-  return actionResult(async () => {
-    const surface = await resolveSurfaceForCart(cartId);
-    const options = await getCartOptions(surface);
-    const id = await requireCartId(surface);
-    const cart = await getClientForSurface(surface).carts.update(
-      id,
-      params,
-      options,
-    );
-    updateTag(checkoutTag(surface));
-    return { cart };
-  }, "Failed to update order market");
+  return actionResult(
+    () =>
+      checkoutWrite(cartId, (context) =>
+        checkout.updateMarket(context, params),
+      ),
+    "Failed to update order market",
+  );
 }
 
 export async function selectDeliveryRate(
@@ -368,19 +242,13 @@ export async function selectDeliveryRate(
   fulfillmentId: string,
   deliveryRateId: string,
 ) {
-  return actionResult(async () => {
-    const surface = await resolveSurfaceForCart(cartId);
-    const options = await getCartOptions(surface);
-    const id = await requireCartId(surface);
-    const cart = await getClientForSurface(surface).carts.fulfillments.update(
-      id,
-      fulfillmentId,
-      { selected_delivery_rate_id: deliveryRateId },
-      options,
-    );
-    updateTag(checkoutTag(surface));
-    return { cart };
-  }, "Failed to select delivery rate");
+  return actionResult(
+    () =>
+      checkoutWrite(cartId, (context) =>
+        checkout.selectDeliveryRate(context, fulfillmentId, deliveryRateId),
+      ),
+    "Failed to select delivery rate",
+  );
 }
 
 /**

@@ -1,56 +1,53 @@
 "use server";
 
+import type { Cart, CartAddressParams, Order, OrderGroup } from "@spree/sdk";
+import * as checkout from "@spree/storefront/checkout";
 import type {
-  Cart,
-  CartAddressParams,
-  CountryCode,
-  Order,
-  OrderGroup,
-} from "@spree/sdk";
+  StorefrontContext,
+  WithCartTokens,
+} from "@spree/storefront/context";
+import { updateTag } from "next/cache";
 import {
-  getCheckoutOrder,
-  selectDeliveryRate,
-  updateOrderAddresses,
-} from "@/lib/data/checkout";
-import {
-  completeCheckoutOrder,
-  completeCheckoutPaymentSession,
-  createCheckoutPaymentSession,
-} from "@/lib/data/payment";
-import { actionResult } from "@/lib/data/utils";
+  cacheTagSuffix,
+  getStorefrontContext,
+  settleCartTokens,
+} from "@/lib/spree";
+import { resolveSurfaceForCart } from "./checkout";
+import { createCheckoutPaymentSession } from "./payment";
+import { actionResult } from "./utils";
 
-export interface ExpressCheckoutPartialAddress {
-  city: string;
-  postal_code: string;
-  country_code: CountryCode;
-  state_name?: string;
+export type { ExpressCheckoutPartialAddress } from "@spree/storefront/checkout";
+
+/**
+ * Runs an express checkout step on the surface `cartId` belongs to: writes
+ * the cart token change it returns and invalidates the surface's checkout
+ * (and its cart, when the step placed the order).
+ */
+async function expressStep<T extends WithCartTokens>(
+  cartId: string,
+  run: (context: StorefrontContext) => Promise<T>,
+  { placesOrder = false }: { placesOrder?: boolean } = {},
+) {
+  const surface = await resolveSurfaceForCart(cartId);
+  const context = await getStorefrontContext(surface);
+  try {
+    return await settleCartTokens(surface, await run(context));
+  } finally {
+    // Each step writes to the cart before it can fail, so checkout is read
+    // again whatever came of it.
+    updateTag(`checkout${cacheTagSuffix(surface)}`);
+    if (placesOrder) updateTag(`cart${cacheTagSuffix(surface)}`);
+  }
 }
 
 export async function expressCheckoutResolveShipping(
   cartId: string,
-  address: ExpressCheckoutPartialAddress,
+  address: checkout.ExpressCheckoutPartialAddress,
 ): Promise<{ success: true; cart: Cart } | { success: false; error: string }> {
   return actionResult(async () => {
-    const result = await updateOrderAddresses(cartId, {
-      shipping_address: {
-        ...address,
-        first_name: "Express",
-        last_name: "Checkout",
-        address1: "TBD",
-        quick_checkout: true,
-      },
-    });
-
-    if (!result.success) {
-      throw new Error(result.error);
-    }
-
-    const cart = await getCheckoutOrder(cartId);
-
-    if (!cart) {
-      throw new Error("Failed to fetch cart after address update");
-    }
-
+    const { cart } = await expressStep(cartId, (context) =>
+      checkout.resolveExpressShipping(context, cartId, address),
+    );
     return { cart };
   }, "Failed to resolve shipping");
 }
@@ -60,20 +57,9 @@ export async function expressCheckoutSelectRates(
   selections: Array<{ fulfillmentId: string; rateId: string }>,
 ): Promise<{ success: true; cart: Cart } | { success: false; error: string }> {
   return actionResult(async () => {
-    let cart: Cart | null = null;
-
-    for (const { fulfillmentId, rateId } of selections) {
-      const result = await selectDeliveryRate(cartId, fulfillmentId, rateId);
-      if (!result.success) {
-        throw new Error(result.error);
-      }
-      cart = result.cart;
-    }
-
-    if (!cart) {
-      throw new Error("No fulfillment selections provided");
-    }
-
+    const { cart } = await expressStep(cartId, (context) =>
+      checkout.selectExpressRates(context, selections),
+    );
     return { cart };
   }, "Failed to select shipping rates");
 }
@@ -87,26 +73,15 @@ export async function expressCheckoutPreparePayment(
   },
 ): Promise<{ success: true; cart: Cart } | { success: false; error: string }> {
   return actionResult(async () => {
-    const result = await updateOrderAddresses(cartId, {
-      email: params.email,
-      shipping_address: {
-        ...params.shipAddress,
-        quick_checkout: true,
-      },
-      billing_address: {
-        ...params.billAddress,
-        quick_checkout: true,
-      },
-    });
-
-    if (!result.success) {
-      throw new Error(result.error);
-    }
-
-    return { cart: result.cart };
+    const { cart } = await expressStep(cartId, (context) =>
+      checkout.prepareExpressPayment(context, params),
+    );
+    return { cart };
   }, "Failed to prepare payment");
 }
 
+// Stripe-specific: the wallet's payment method rides in the session's
+// external data. Moves to the Stripe payments package with the wallet.
 export async function expressCheckoutCreateSession(
   cartId: string,
   paymentMethodId: string,
@@ -125,19 +100,11 @@ export async function expressCheckoutFinalize(
   | { success: false; error: string }
 > {
   return actionResult(async () => {
-    const sessionResult = await completeCheckoutPaymentSession(
+    const { order } = await expressStep(
       cartId,
-      sessionId,
+      (context) => checkout.finalizeExpressCheckout(context, cartId, sessionId),
+      { placesOrder: true },
     );
-    if (!sessionResult.success) {
-      throw new Error(sessionResult.error);
-    }
-
-    const orderResult = await completeCheckoutOrder(cartId);
-    if (!orderResult.success) {
-      throw new Error(orderResult.error);
-    }
-
-    return { order: orderResult.order };
+    return { order };
   }, "Failed to finalize order");
 }

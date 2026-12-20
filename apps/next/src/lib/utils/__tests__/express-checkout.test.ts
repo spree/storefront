@@ -1,6 +1,6 @@
 import type { Cart, Fulfillment } from "@spree/sdk";
+import { CUSTOM_FIELD_REQUIRED } from "@spree/storefront/checkout";
 import { describe, expect, it } from "vitest";
-import { CUSTOM_FIELD_REQUIRED } from "@/lib/utils/custom-fields";
 import {
   buildShippingRateMap,
   canOfferExpressCheckout,
