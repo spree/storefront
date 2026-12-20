@@ -27,6 +27,7 @@
     "test:e2e:ui": "pnpm --dir apps/next run test:e2e:ui",
     "e2e:up": "docker compose -f e2e-backend/docker-compose.yml up -d --wait && ./scripts/e2e/bootstrap-spree.sh",
     "e2e:down": "docker compose -f e2e-backend/docker-compose.yml down -v",
+    "build:template": "node scripts/build-template.mjs",
     "changeset": "changeset",
     "version-packages": "changeset version",
     "release": "pnpm run build:packages && changeset publish"
