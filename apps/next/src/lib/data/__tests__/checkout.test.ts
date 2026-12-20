@@ -39,6 +39,8 @@ vi.mock("@/lib/spree", () => ({
     spreeToken: "order-token-123",
   })),
   settleCartTokens,
+  settleCartCall: async (surface: string, call: Promise<object>) =>
+    settleCartTokens(surface, await call),
   getClient: () => mockClient,
   getClientForSurface: () => mockClient,
   cacheTagSuffix: () => "",

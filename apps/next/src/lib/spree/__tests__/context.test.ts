@@ -1,3 +1,4 @@
+import { attachCartTokens } from "@spree/storefront/context";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const cookies = vi.hoisted(() => ({
@@ -23,6 +24,7 @@ vi.mock("../buyer-ip", () => ({
 import {
   getStorefrontContext,
   persistCartTokens,
+  settleCartCall,
   settleCartTokens,
 } from "../context";
 
@@ -143,6 +145,34 @@ describe("storefront context", () => {
       ).resolves.toEqual({
         cart: null,
       });
+    });
+  });
+
+  describe("settleCartCall", () => {
+    it("writes the change a failed call carries, then rethrows", async () => {
+      const refused = attachCartTokens(new Error("Out of stock"), {
+        type: "set",
+        cartId: "cart-7",
+        spreeToken: "t7",
+      });
+
+      await expect(settleCartCall("dtc", Promise.reject(refused))).rejects.toBe(
+        refused,
+      );
+      expect(cookies.setCartCookies).toHaveBeenCalledWith(
+        "cart-7",
+        "t7",
+        "dtc",
+      );
+    });
+
+    it("settles a successful call", async () => {
+      await expect(
+        settleCartCall(
+          "dtc",
+          Promise.resolve({ cart: { id: "cart-2" }, tokens: undefined }),
+        ),
+      ).resolves.toEqual({ cart: { id: "cart-2" } });
     });
   });
 });

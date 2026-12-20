@@ -23,6 +23,7 @@ import {
   isWholesaleEnabled,
   requireCartId,
   type Surface,
+  settleCartCall,
   settleCartTokens,
 } from "@/lib/spree";
 import { isFillableField, toFieldValue } from "@/lib/utils/custom-fields";
@@ -404,9 +405,9 @@ export async function removeDiscountCode(cartId: string, code: string) {
   return actionResult(async () => {
     const surface = await resolveSurfaceForCart(cartId);
     const context = await getStorefrontContext(surface);
-    const result = await settleCartTokens(
+    const result = await settleCartCall(
       surface,
-      await storefrontCart.removeDiscountCode(context, code),
+      storefrontCart.removeDiscountCode(context, code),
     );
     updateTag(checkoutTag(surface));
     updateTag(cartTag(surface));
@@ -418,9 +419,9 @@ export async function removeGiftCard(cartId: string, giftCardId: string) {
   return actionResult(async () => {
     const surface = await resolveSurfaceForCart(cartId);
     const context = await getStorefrontContext(surface);
-    const result = await settleCartTokens(
+    const result = await settleCartCall(
       surface,
-      await storefrontCart.removeGiftCard(context, giftCardId),
+      storefrontCart.removeGiftCard(context, giftCardId),
     );
     updateTag(checkoutTag(surface));
     updateTag(cartTag(surface));

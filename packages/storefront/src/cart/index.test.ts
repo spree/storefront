@@ -395,6 +395,28 @@ describe("cart", () => {
     });
   });
 
+  describe("a failed write to an adopted cart", () => {
+    it("carries the adopted cart's tokens on the error", async () => {
+      client.carts.list.mockResolvedValue({
+        data: [{ ...cart, id: "cart-7", token: "adopted-token" }],
+      });
+      client.carts.items.update.mockRejectedValue(new Error("Out of stock"));
+
+      const error = await updateItem(
+        testContext(client, { cartId: undefined, token: "jwt" }),
+        "li-1",
+        99,
+      ).catch((caught: unknown) => caught);
+
+      expect(error).toEqual(new Error("Out of stock"));
+      expect(cartTokensOf(error)).toEqual({
+        type: "set",
+        cartId: "cart-7",
+        spreeToken: "adopted-token",
+      });
+    });
+  });
+
   describe("associateCart", () => {
     it("does nothing for a guest", async () => {
       await expect(associateCart(testContext(client))).resolves.toEqual({

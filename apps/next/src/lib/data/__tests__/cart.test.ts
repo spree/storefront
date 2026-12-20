@@ -30,18 +30,32 @@ const {
 
 vi.mock("@spree/storefront/cart", () => storefrontCart);
 
-vi.mock("@/lib/spree", () => ({
-  cacheTagSuffix: (surface: string) =>
-    surface === "wholesale" ? "-wholesale" : "",
-  DEFAULT_SURFACE: "dtc",
-  getStorefrontContext: vi.fn(async (surface: string) => ({
-    ...context,
-    surface,
-  })),
-  settleCartTokens,
-  persistCartTokens,
-  clearCartCookies,
-}));
+vi.mock("@/lib/spree", async () => {
+  const { cartTokensOf } = await import("@spree/storefront/context");
+  return {
+    // Writes the change a failed call carries, as the real helper does.
+    settleCartCall: async (surface: string, call: Promise<object>) => {
+      let result: object;
+      try {
+        result = await call;
+      } catch (error) {
+        await persistCartTokens(surface, cartTokensOf(error));
+        throw error;
+      }
+      return settleCartTokens(surface, result);
+    },
+    cacheTagSuffix: (surface: string) =>
+      surface === "wholesale" ? "-wholesale" : "",
+    DEFAULT_SURFACE: "dtc",
+    getStorefrontContext: vi.fn(async (surface: string) => ({
+      ...context,
+      surface,
+    })),
+    settleCartTokens,
+    persistCartTokens,
+    clearCartCookies,
+  };
+});
 
 vi.mock("next/cache", () => ({ updateTag: vi.fn() }));
 
@@ -189,6 +203,22 @@ describe("cart actions", () => {
       );
       expect(updateTag).toHaveBeenCalledWith("cart");
       expect(result).toEqual({ success: true, cart });
+    });
+
+    it("remembers an adopted cart when the update is refused", async () => {
+      const remember = {
+        type: "set" as const,
+        cartId: "cart-7",
+        spreeToken: "t7",
+      };
+      storefrontCart.updateItem.mockRejectedValue(
+        attachCartTokens(new Error("Out of stock"), remember),
+      );
+
+      const result = await updateCartItem("li-1", 99);
+
+      expect(persistCartTokens).toHaveBeenCalledWith("dtc", remember);
+      expect(result).toEqual({ success: false, error: "Out of stock" });
     });
 
     it("remove returns the error on failure", async () => {

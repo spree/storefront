@@ -1,7 +1,8 @@
-import type {
-  CartTokenChange,
-  StorefrontContext,
-  WithCartTokens,
+import {
+  type CartTokenChange,
+  cartTokensOf,
+  type StorefrontContext,
+  type WithCartTokens,
 } from "@spree/storefront/context";
 import { unstable_rethrow } from "next/navigation";
 import { getBuyerIpOptions } from "./buyer-ip";
@@ -115,4 +116,23 @@ export async function settleCartTokens<T extends WithCartTokens>(
     Object.assign(settled, { cart: withoutGuestToken(settled.cart) });
   }
   return settled;
+}
+
+/**
+ * Awaits a package call and settles its token change. When the call throws,
+ * the change attached to the error (a cart created or adopted on the way) is
+ * still written to the cookies before the error goes on.
+ */
+export async function settleCartCall<T extends WithCartTokens>(
+  surface: Surface,
+  call: Promise<T>,
+): Promise<WithoutCartTokens<T>> {
+  let result: T;
+  try {
+    result = await call;
+  } catch (error) {
+    await persistCartTokens(surface, cartTokensOf(error));
+    throw error;
+  }
+  return settleCartTokens(surface, result);
 }

@@ -171,6 +171,22 @@ export async function requireCartId(
 }
 
 /**
+ * Runs a cart write, and on failure attaches the token change made on the way
+ * (a cart created or adopted for it) to the error, so the caller still
+ * remembers that cart (`cartTokensOf`).
+ */
+async function keepingCartTokens<T>(
+  tokens: CartTokenChange | undefined,
+  write: () => Promise<T>,
+): Promise<T> {
+  try {
+    return await write();
+  } catch (error) {
+    throw attachCartTokens(error, tokens);
+  }
+}
+
+/**
  * Adds a variant to the shopper's cart, creating the cart first when there is
  * none. A gift card variant takes its recipient.
  */
@@ -183,18 +199,15 @@ export async function addItem(
   const { cart, tokens } = await getOrCreateCart(context);
   const current = withCartTokens(context, tokens);
 
-  try {
-    const updated = await context.client.carts.items.create(
+  // The cart may be new even though the item is refused.
+  const updated = await keepingCartTokens(tokens, () =>
+    context.client.carts.items.create(
       cart.id,
       { variant_id: variantId, quantity, recipient },
       cartAuth(current),
-    );
-    return { cart: updated, tokens };
-  } catch (error) {
-    // The cart may be new even though the item was refused: the error carries
-    // its tokens (`cartTokensOf`), so the caller still remembers it.
-    throw attachCartTokens(error, tokens);
-  }
+    ),
+  );
+  return { cart: updated, tokens };
 }
 
 /** Sets a line item's quantity. */
@@ -204,11 +217,13 @@ export async function updateItem(
   quantity: number,
 ): Promise<CartResult> {
   const { cartId, tokens } = await requireCartId(context);
-  const cart = await context.client.carts.items.update(
-    cartId,
-    lineItemId,
-    { quantity },
-    cartOptions(withCartTokens(context, tokens)),
+  const cart = await keepingCartTokens(tokens, () =>
+    context.client.carts.items.update(
+      cartId,
+      lineItemId,
+      { quantity },
+      cartOptions(withCartTokens(context, tokens)),
+    ),
   );
   return { cart, tokens };
 }
@@ -219,10 +234,12 @@ export async function removeItem(
   lineItemId: string,
 ): Promise<CartResult> {
   const { cartId, tokens } = await requireCartId(context);
-  const cart = await context.client.carts.items.delete(
-    cartId,
-    lineItemId,
-    cartOptions(withCartTokens(context, tokens)),
+  const cart = await keepingCartTokens(tokens, () =>
+    context.client.carts.items.delete(
+      cartId,
+      lineItemId,
+      cartOptions(withCartTokens(context, tokens)),
+    ),
   );
   return { cart, tokens };
 }
@@ -321,10 +338,12 @@ export async function removeDiscountCode(
   code: string,
 ): Promise<CartResult> {
   const { cartId, tokens } = await requireCartId(context);
-  const cart = await context.client.carts.discountCodes.remove(
-    cartId,
-    code,
-    cartOptions(withCartTokens(context, tokens)),
+  const cart = await keepingCartTokens(tokens, () =>
+    context.client.carts.discountCodes.remove(
+      cartId,
+      code,
+      cartOptions(withCartTokens(context, tokens)),
+    ),
   );
   return { cart, tokens };
 }
@@ -335,10 +354,12 @@ export async function removeGiftCard(
   giftCardId: string,
 ): Promise<CartResult> {
   const { cartId, tokens } = await requireCartId(context);
-  const cart = await context.client.carts.giftCards.remove(
-    cartId,
-    giftCardId,
-    cartOptions(withCartTokens(context, tokens)),
+  const cart = await keepingCartTokens(tokens, () =>
+    context.client.carts.giftCards.remove(
+      cartId,
+      giftCardId,
+      cartOptions(withCartTokens(context, tokens)),
+    ),
   );
   return { cart, tokens };
 }

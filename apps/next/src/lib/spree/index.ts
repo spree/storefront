@@ -25,6 +25,7 @@ export {
 export {
   getStorefrontContext,
   persistCartTokens,
+  settleCartCall,
   settleCartTokens,
   type WithoutCartTokens,
 } from "./context";

@@ -6,15 +6,14 @@ import type {
   GiftCardRecipientParams,
 } from "@spree/sdk";
 import * as cart from "@spree/storefront/cart";
-import { cartTokensOf } from "@spree/storefront/context";
 import { updateTag } from "next/cache";
 import {
   cacheTagSuffix,
   clearCartCookies,
   DEFAULT_SURFACE,
   getStorefrontContext,
-  persistCartTokens,
   type Surface,
+  settleCartCall,
   settleCartTokens,
 } from "@/lib/spree";
 import { actionResult } from "./utils";
@@ -78,16 +77,12 @@ export async function addToCart(
 ) {
   return actionResult(async () => {
     const context = await getStorefrontContext(surface);
-    let added: Awaited<ReturnType<typeof cart.addItem>>;
-    try {
-      added = await cart.addItem(context, variantId, quantity, recipient);
-    } catch (error) {
-      // A cart created on the way stays remembered even when the item is
-      // refused, so the next add doesn't create yet another one.
-      await persistCartTokens(surface, cartTokensOf(error));
-      throw error;
-    }
-    const result = await settleCartTokens(surface, added);
+    // A cart created on the way stays remembered even when the item is
+    // refused, so the next add doesn't create yet another one.
+    const result = await settleCartCall(
+      surface,
+      cart.addItem(context, variantId, quantity, recipient),
+    );
     updateTag(cartTag(surface));
     return { cart: result.cart };
   }, "Failed to add item to cart");
@@ -100,9 +95,9 @@ export async function updateCartItem(
 ) {
   return actionResult(async () => {
     const context = await getStorefrontContext(surface);
-    const result = await settleCartTokens(
+    const result = await settleCartCall(
       surface,
-      await cart.updateItem(context, lineItemId, quantity),
+      cart.updateItem(context, lineItemId, quantity),
     );
     updateTag(cartTag(surface));
     return { cart: result.cart };
@@ -115,9 +110,9 @@ export async function removeCartItem(
 ) {
   return actionResult(async () => {
     const context = await getStorefrontContext(surface);
-    const result = await settleCartTokens(
+    const result = await settleCartCall(
       surface,
-      await cart.removeItem(context, lineItemId),
+      cart.removeItem(context, lineItemId),
     );
     updateTag(cartTag(surface));
     return { cart: result.cart };
