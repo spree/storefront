@@ -162,10 +162,13 @@ jobs:
     # Stripe keys are handled as in the E2E job above.
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    env:
-      TARBALLS: ${{ runner.temp }}/tarballs
-      APP: ${{ runner.temp }}/storefront
     steps:
+      # The runner context is not available in a job's env, so the paths are
+      # set here; later steps read them as $TARBALLS/$APP and ${{ env.APP }}.
+      - name: Set paths
+        run: |
+          echo "TARBALLS=$RUNNER_TEMP/tarballs" >> "$GITHUB_ENV"
+          echo "APP=$RUNNER_TEMP/storefront" >> "$GITHUB_ENV"
       - name: Check Stripe keys
         env:
           STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
