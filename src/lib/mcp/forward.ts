@@ -80,28 +80,46 @@ export function methodNotAllowed(): Response {
 
 class BodyTooLargeError extends Error {}
 
+function isTimeout(error: unknown): boolean {
+  return error instanceof DOMException && error.name === "TimeoutError";
+}
+
 /**
  * The request body as the exact bytes the agent sent, so a signature over
  * them still verifies. Stops reading one byte past the limit, whatever
- * `Content-Length` claimed.
+ * `Content-Length` claimed, and when `signal` aborts, so an agent that sends
+ * its body slowly cannot hold this server past the time limit.
  */
-async function readBody(request: Request): Promise<Uint8Array<ArrayBuffer>> {
+async function readBody(
+  request: Request,
+  signal: AbortSignal,
+): Promise<Uint8Array<ArrayBuffer>> {
   const stated = Number(request.headers.get("content-length"));
   if (stated > MCP_MAX_BODY_BYTES) throw new BodyTooLargeError();
   if (!request.body) return new Uint8Array();
 
   const reader = request.body.getReader();
+  // Cancelling ends a pending read as if the body were complete, so every
+  // read checks the signal before its bytes are kept.
+  const stop = () => reader.cancel().catch(() => {});
+  signal.addEventListener("abort", stop, { once: true });
   const chunks: Uint8Array[] = [];
   let size = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    size += value.byteLength;
-    if (size > MCP_MAX_BODY_BYTES) {
-      await reader.cancel();
-      throw new BodyTooLargeError();
+  try {
+    for (;;) {
+      signal.throwIfAborted();
+      const { done, value } = await reader.read();
+      signal.throwIfAborted();
+      if (done) break;
+      size += value.byteLength;
+      if (size > MCP_MAX_BODY_BYTES) {
+        await reader.cancel();
+        throw new BodyTooLargeError();
+      }
+      chunks.push(value);
     }
-    chunks.push(value);
+  } finally {
+    signal.removeEventListener("abort", stop);
   }
 
   const body = new Uint8Array(size);
@@ -132,23 +150,27 @@ async function outgoingHeaders(request: Request): Promise<Headers> {
 /**
  * Forwards an agent's MCP call to the Store API's `POST /api/v3/store/mcp`
  * with the storefront's own key and the agent's address, and returns the
- * API's answer as it came, unless the API refused the storefront's key. It reads no tool call and holds no protocol rule.
+ * API's answer as it came, unless the API refused the storefront's key. It
+ * reads no tool call and holds no protocol rule.
  */
 export async function forwardMcp(request: Request): Promise<Response> {
-  let body: Uint8Array<ArrayBuffer>;
-  try {
-    body = await readBody(request);
-  } catch (error) {
-    if (error instanceof BodyTooLargeError) {
-      return errorResponse(413, "Request body too large");
-    }
-    return errorResponse(400, "Could not read the request body");
-  }
-
   const signal = AbortSignal.any([
     request.signal,
     AbortSignal.timeout(MCP_TIMEOUT_MS),
   ]);
+
+  let body: Uint8Array<ArrayBuffer>;
+  try {
+    body = await readBody(request, signal);
+  } catch (error) {
+    if (error instanceof BodyTooLargeError) {
+      return errorResponse(413, "Request body too large");
+    }
+    if (isTimeout(error)) {
+      return errorResponse(504, "The request did not arrive in time");
+    }
+    return errorResponse(400, "Could not read the request body");
+  }
 
   try {
     const response = await fetch(`${getConfig().baseUrl}/api/v3/store/mcp`, {
@@ -183,8 +205,7 @@ export async function forwardMcp(request: Request): Promise<Response> {
       { status: response.status, headers },
     );
   } catch (error) {
-    const timedOut =
-      error instanceof DOMException && error.name === "TimeoutError";
+    const timedOut = isTimeout(error);
     // The error names the API's address, so only its kind is logged.
     console.error(
       `MCP forward failed: ${error instanceof Error ? error.name : "unknown"}`,

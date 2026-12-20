@@ -274,6 +274,27 @@ describe("POST /mcp", () => {
     expect(await response.text()).not.toContain(API_URL);
   });
 
+  it("answers 504 without calling the API when the body stalls past the time limit", async () => {
+    const timeout = new AbortController();
+    vi.spyOn(AbortSignal, "timeout").mockReturnValue(timeout.signal);
+    let pulled = false;
+    const stream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        if (pulled) return new Promise(() => {});
+        pulled = true;
+        controller.enqueue(new TextEncoder().encode('{"jsonrpc":'));
+      },
+    });
+
+    const pending = POST(mcpRequest(stream));
+    await vi.waitFor(() => expect(pulled).toBe(true));
+    timeout.abort(new DOMException("timed out", "TimeoutError"));
+    const response = await pending;
+
+    expect(response.status).toBe(504);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("answers 502 without naming the API's address when it cannot be reached", async () => {
     fetchMock.mockRejectedValue(
       new TypeError(`fetch failed: connect ECONNREFUSED ${API_URL}`),
