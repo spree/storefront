@@ -79,8 +79,9 @@ another command:
 gh pr create --base <base> --head <branch> --title "<title>" --body-file <file>
 ```
 
-`<base>` is the branch the work was cut from: `scripts/base-ref.sh --name`
-prints it as `origin/dev` or `origin/main`; pass it without `origin/`.
+`<base>` is the branch the work was cut from. Read it with
+`scripts/base-ref.sh --name` **before** the push above, while the branch's
+upstream still names it, and pass it without `origin/` (`dev` or `main`).
 `--head` tells the hook which worktree's review to check, so this works even
 when the session started in another checkout. Keep `--head` before any
 multi-line argument; pass the body with `--body-file` (write it to the

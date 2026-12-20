@@ -99,6 +99,30 @@ describe("base-ref.sh", () => {
     expect(baseRef()).toBe(b);
   });
 
+  it("keeps the upstream's answer after a push with -u replaces it", () => {
+    // main is an ancestor of dev, so a hotfix cut from main's tip ties.
+    setRemote("main", b);
+    git("checkout", "-q", "-b", "fix/y", b);
+    git("branch", "-q", "--set-upstream-to=origin/main");
+    commit("F");
+    expect(baseRef(["--name"])).toBe("origin/main");
+
+    // What `git push -u origin fix/y` does to the upstream.
+    setRemote("fix/y", git("rev-parse", "HEAD"));
+    git("branch", "-q", "--set-upstream-to=origin/fix/y");
+
+    expect(baseRef(["--name"])).toBe("origin/main");
+    expect(git("config", "branch.fix/y.base")).toBe("origin/main");
+  });
+
+  it("follows a base recorded by hand", () => {
+    setRemote("main", b);
+    git("checkout", "-q", "-b", "fix/y", b);
+    git("config", "branch.fix/y.base", "origin/main");
+
+    expect(baseRef(["--name"])).toBe("origin/main");
+  });
+
   it("gives a tie to dev", () => {
     git("checkout", "-q", "-b", "chore/z", b);
     commit("F");

@@ -42,8 +42,9 @@ Checks run for you. Claude Code formats each file it edits with Biome and runs B
 Pull requests target `dev`; a fix for `main` targets `main`. The checks that look at "this branch's changes" (`pnpm test:changed`, lefthook's Biome and locale checks on push, and Claude Code's commit gate) compare with the commit the branch was cut from, which `scripts/base-ref.sh` prints (`--name` prints the branch, such as `origin/dev`). It picks, first that applies:
 
 1. `BASE_REF`, such as `BASE_REF=origin/main pnpm test:changed`.
-2. The branch's upstream when it is `origin/dev` or `origin/main`, which `git worktree add -b <branch> <dir> origin/dev` records until the branch is pushed with `-u`.
-3. Whichever of `origin/dev` and `origin/main` has the nearer merge-base; a tie goes to `origin/dev`.
+2. The branch's recorded base, `git config branch.<branch>.base`.
+3. The branch's upstream when it is `origin/dev` or `origin/main`, which `git worktree add -b <branch> <dir> origin/dev` sets. A push with `-u` replaces it, so the first check that reads it records it as the branch's base (rule 2); the commit hooks run it on every commit.
+4. Whichever of `origin/dev` and `origin/main` has the nearer merge-base; a tie goes to `origin/dev`. When `main` is an ancestor of `dev`, a branch cut from `main`'s tip ties, so a `main` fix made without a worktree's upstream needs `git config branch.<branch>.base origin/main`.
 
 It prints the merge-base, not the base branch's tip, so commits the base gained after the branch was cut never count as the branch's own. Run `git fetch` if `origin/dev` or `origin/main` is missing or stale.
 
