@@ -229,6 +229,10 @@ seller.save!
 seller.policies.find_or_create_by!(name: 'E2E Seller Returns') do |policy|
   policy.body = 'Return unused mugs within 30 days.'
 end
+# The storefront footer lists every policy the store publishes, not a fixed set.
+store.policies.find_or_create_by!(name: 'E2E Store Notice') do |policy|
+  policy.body = 'A store policy published for the footer tests.'
+end
 
 warehouse = Spree::StockLocation.find_or_initialize_by(name: 'E2E Seller Warehouse')
 warehouse.assign_attributes(
