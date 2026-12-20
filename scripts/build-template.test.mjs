@@ -10,7 +10,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { buildTemplate, tarballName } from "./build-template.mjs";
+import { buildTemplate, gitEnv, tarballName } from "./build-template.mjs";
 
 const repoRoot = join(import.meta.dirname, "..");
 
@@ -76,8 +76,8 @@ function fixtureWorkspace(root) {
   });
   write(root, "packages/ui/src/index.ts", "export {};\n");
   write(root, "packages/ui/src/product/ProductCard.tsx", "export {};\n");
-  execFileSync("git", ["init", "--quiet"], { cwd: root });
-  execFileSync("git", ["add", "--all"], { cwd: root });
+  execFileSync("git", ["init", "--quiet"], { cwd: root, env: gitEnv() });
+  execFileSync("git", ["add", "--all"], { cwd: root, env: gitEnv() });
   // Untracked, so never copied, even though .gitignore misses it.
   write(root, "apps/next/.env.production", "SECRET=1\n");
 }
@@ -168,7 +168,7 @@ describe("build-template", () => {
 
   it("refuses a ui component that would overwrite an app component", () => {
     write(root, "packages/ui/src/Header.tsx", "export {};\n");
-    execFileSync("git", ["add", "--all"], { cwd: root });
+    execFileSync("git", ["add", "--all"], { cwd: root, env: gitEnv() });
 
     expect(() => buildTemplate({ root, out })).toThrow(/would overwrite/);
   });

@@ -42,12 +42,23 @@ const UI_DIR = "packages/ui";
 // The workspace package's entry; components are imported by path instead.
 const UI_SKIPPED = new Set(["index.ts"]);
 
+/**
+ * The environment without git's GIT_* variables. Git hooks set GIT_DIR and
+ * GIT_INDEX_FILE for the repository that runs them, and a git command that
+ * inherits them reads that repository instead of the one in its cwd.
+ */
+export function gitEnv() {
+  return Object.fromEntries(
+    Object.entries(process.env).filter(([key]) => !key.startsWith("GIT_")),
+  );
+}
+
 /** Files git tracks under `dir`, as they are on disk, relative to it. */
 function listFiles(root, dir) {
   const output = execFileSync(
     "git",
     ["ls-files", "--cached", "-z", "--", dir],
-    { cwd: root, encoding: "utf8" },
+    { cwd: root, encoding: "utf8", env: gitEnv() },
   );
   return output
     .split("\0")
