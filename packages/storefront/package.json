@@ -17,7 +17,9 @@
   "exports": {
     ".": "./src/index.ts",
     "./seo": "./src/seo/index.ts",
-    "./markdown": "./src/seo/markdown/index.ts"
+    "./markdown": "./src/seo/markdown/index.ts",
+    "./context": "./src/context/index.ts",
+    "./cart": "./src/cart/index.ts"
   },
   "publishConfig": {
     "access": "public",
@@ -34,6 +36,14 @@
       "./markdown": {
         "types": "./dist/seo/markdown/index.d.ts",
         "default": "./dist/seo/markdown/index.js"
+      },
+      "./context": {
+        "types": "./dist/context/index.d.ts",
+        "default": "./dist/context/index.js"
+      },
+      "./cart": {
+        "types": "./dist/cart/index.d.ts",
+        "default": "./dist/cart/index.js"
       }
     }
   },

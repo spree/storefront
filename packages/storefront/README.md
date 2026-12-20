@@ -2,7 +2,19 @@
 
 The core of a Spree storefront, free of any framework: cart, checkout, customer accounts and catalog reads on the Store API, and later session, markets, SEO data and webhook handling, with the request context (tokens, locale) passed in. May not import `react`, `next`, `next-intl` or vendor SDKs.
 
+## Request context
+
+Every function takes a `StorefrontContext` (`@spree/storefront/context`) that the framework builds per request: the surface's Store API client, the shopper's locale and country, the cart id and guest cart token (`spreeToken`), the customer JWT (`token`) and the buyer's IP address. Functions never store tokens. One that creates or adopts a cart returns `tokens: { type: "set", cartId, spreeToken }`, and one that finds the remembered cart gone returns `tokens: { type: "clear" }`; the caller writes that wherever it keeps them, and never sends the guest token to the browser.
+
 ## Subpath exports
+
+### `@spree/storefront/context`
+
+`StorefrontContext`, `Surface`, `CartTokenChange` and `withCartTokens`.
+
+### `@spree/storefront/cart`
+
+The cart, its items, discount codes and gift cards.
 
 ### `@spree/storefront/seo`
 

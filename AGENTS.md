@@ -275,21 +275,20 @@ Never read or write these cookies directly. Use the helpers in `src/lib/spree/co
 
 Read-only requests whose answer depends on the buyer (product lists and pages, filters, search, category, collection and seller listings) send `getLiveAccessToken()` instead. The Store API narrows them to the customer's catalogs (company, then customer group, then the channel default) and prices them for the customer. It returns the JWT only while it is live and `undefined` otherwise, so a guest or an expired token reads as a guest. These reads render in Server Components, which can't refresh the token, and an expired one would fail the page with a 401. Pass the token to the `"use cache"` function as an argument, so each customer gets their own cache entry and all guests share one.
 
-### Cart Token Management
+### Cart and Checkout Logic
 
-A guest cart is identified by its id and its token. Both live in httpOnly cookies for 30 days: `_spree_cart_token` and `_spree_cart_token_id`. The wholesale portal keeps its own pair, so a customer can hold both carts at once.
+The Store API calls and rules for the cart and checkout live in `@spree/storefront` (`packages/storefront`), one subpath per area (`@spree/storefront/cart`, …). A package function takes a `StorefrontContext` (from `@spree/storefront/context`): the surface's SDK client, locale and country, the cart id and guest cart token (`spreeToken`), the customer JWT (`token`) and the buyer's IP. It never reads cookies, headers or environment variables, and never stores tokens: one that creates, adopts or loses a cart returns the change as `tokens`.
+
+A guest cart is identified by its id and its token. Both live in httpOnly cookies for 30 days: `_spree_cart_token` and `_spree_cart_token_id`. The wholesale portal keeps its own pair, so a customer can hold both carts at once. The Server Actions in `src/lib/data/` stay thin: they build the context from cookies, call the package, write the token change back and invalidate the cache tags.
 
 ```typescript
-import { getCartOptions, getClient, requireCartId, setCartCookies } from "@/lib/spree";
+import * as cart from "@spree/storefront/cart";
+import { getStorefrontContext, settleCartTokens } from "@/lib/spree";
 
-// Create a cart and remember it
-const cart = await getClient().carts.create();
-await setCartCookies(cart.id, cart.token);
-
-// Later calls send the cart token as `spreeToken`, plus the customer JWT when signed in
-const cartId = await requireCartId();
-const options = await getCartOptions(); // { spreeToken, token }
-await getClient().carts.items.update(cartId, lineItemId, { quantity: 2 }, options);
+const context = await getStorefrontContext(surface);
+// Writes the cart cookies the result asks for and strips the token, which must never reach the browser
+const result = await settleCartTokens(surface, await cart.addItem(context, variantId, 1));
+updateTag(`cart${cacheTagSuffix(surface)}`);
 ```
 
 ## State Management
