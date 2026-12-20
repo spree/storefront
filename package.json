@@ -29,7 +29,7 @@
   "dependencies": {
     "@adyen/adyen-web": "^6.48.1",
     "@next/third-parties": "^16.5.0",
-    "@paypal/react-paypal-js": "^9.3.0",
+    "@paypal/react-paypal-js": "^11.0.0",
     "@phosphor-icons/react": "^2.1.10",
     "@sentry/nextjs": "^11.20.0",
     "@spree/sdk": "^6.1.1",

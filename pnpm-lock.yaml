@@ -194,8 +194,8 @@ importers:
         specifier: ^16.5.0
         version: 16.5.0(next@16.5.0(@babel/core@7.29.13)(@opentelemetry/api@1.9.1)(@playwright/test@1.65.1)(@types/node@20.19.43)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       '@paypal/react-paypal-js':
-        specifier: ^9.3.0
-        version: 9.3.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: ^11.0.0
+        version: 11.0.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@phosphor-icons/react':
         specifier: ^2.1.10
         version: 2.1.10(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -1391,11 +1391,11 @@ packages:
   '@paypal/paypal-js@11.2.1':
     resolution: {integrity: sha512-Oi9JAxXOZrTpPWvJtlf98r76AvjIsn5kud7ZgqaqCL0JUOS3rqNzCbPmmWt9eg9Gw0qMf3KpVX+sEusQGe09pw==}
 
-  '@paypal/paypal-js@9.8.0':
-    resolution: {integrity: sha512-qZ+jq36Y10MA2E28lnCh4nCNX3uH9s4TKUw6UkjenRkGYJD94z4vkZ2uUKzIYqgCIRZTDlacdU4274API5WzjA==}
+  '@paypal/paypal-js@12.0.0':
+    resolution: {integrity: sha512-H3KhjayvAVF0rjPZ6eTO6ioYhdMUl1M31HC56JVXLWLPc00dBtV4GRRru8cFngXhxSzmhsoSs4u1K9P0EMkltg==}
 
-  '@paypal/react-paypal-js@9.3.0':
-    resolution: {integrity: sha512-QSLGVFoymBy0wSjRKLCH8xu829vcLhh1wmmdJ8FYMEHNO05xlCOLWdeWCm6r5PPVRpE0zJfLqxbAxhrN3C2g6g==}
+  '@paypal/react-paypal-js@11.0.0':
+    resolution: {integrity: sha512-8tNOvVQXO7IURvaevie6nSnvJekJV2TV5Xfi6aY6v/tkIzg18NLS5CoZhtJ6NexsL0zASNTAFZz3jaXKm21Qfg==}
     peerDependencies:
       react: ^16.8.0 || ^17 || ^18 || ^19
       react-dom: ^16.8.0 || ^17 || ^18 || ^19
@@ -4792,13 +4792,13 @@ snapshots:
     dependencies:
       promise-polyfill: 8.3.0
 
-  '@paypal/paypal-js@9.8.0':
+  '@paypal/paypal-js@12.0.0':
     dependencies:
       promise-polyfill: 8.3.0
 
-  '@paypal/react-paypal-js@9.3.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@paypal/react-paypal-js@11.0.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@paypal/paypal-js': 9.8.0
+      '@paypal/paypal-js': 12.0.0
       '@paypal/sdk-constants': 1.0.158
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
