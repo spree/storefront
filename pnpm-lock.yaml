@@ -254,8 +254,8 @@ importers:
         specifier: ^6.11.16
         version: 6.11.16(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react-svg-credit-card-payment-icons:
-        specifier: ^5.1.2
-        version: 5.1.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: ^6.2.0
+        version: 6.2.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       resend:
         specifier: ^6.39.0
         version: 6.39.0(@react-email/render@2.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))
@@ -3403,11 +3403,17 @@ packages:
     resolution: {integrity: sha512-QgT5//D3jfjJb6Gsjxv0Slpj23ip+HtOpnNgnb2S5zU3CB26G/IDPGoy4RJB42wzFE46DRsstbW6tKHoKbhAxw==}
     engines: {node: '>=0.10.0'}
 
-  react-svg-credit-card-payment-icons@5.1.2:
-    resolution: {integrity: sha512-KnCrg0U5v6SPqDw1DJ0zKCrxg1fuSaaWNn1Ls08x0fWCeqaRVctAOrKNUFE6RVaEgsvg81GOJb0bYHQaxhozNQ==}
+  react-svg-credit-card-payment-icons@6.2.0:
+    resolution: {integrity: sha512-+T4GjCk/6jbAsCRHUfwDq9hRxpIe0em6jejnwH3FwBHYhyt0qyPsifO6bjSbX5p06/V9WM53GMiNHe7AVBn25w==}
     peerDependencies:
       react: '>=16'
       react-dom: '>=16'
+      react-native-svg: '>=12'
+    peerDependenciesMeta:
+      react-dom:
+        optional: true
+      react-native-svg:
+        optional: true
 
   react@19.3.1:
     resolution: {integrity: sha512-QNhWdt7nrgVWWQG58QuGsAR3jv3Hbe4mb4vz7w2csnHavciZJgda1CPNaldF6eVxv90ud3jUXpKlHL69gO38yw==}
@@ -6595,9 +6601,10 @@ snapshots:
 
   react-refresh@0.18.0: {}
 
-  react-svg-credit-card-payment-icons@5.1.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
+  react-svg-credit-card-payment-icons@6.2.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
     dependencies:
       react: 19.3.1
+    optionalDependencies:
       react-dom: 19.3.1(react@19.3.1)
 
   react@19.3.1: {}
