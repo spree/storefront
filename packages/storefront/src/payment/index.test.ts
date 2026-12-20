@@ -1,5 +1,6 @@
 import { SpreeError } from "@spree/sdk";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { cartTokensOf } from "../context";
 import { CART_OPTIONS, testContext } from "../test/context";
 import {
   completePaymentSession,
@@ -100,6 +101,31 @@ describe("payment", () => {
       expect(client.carts.get).toHaveBeenCalledWith("cart-7", {
         spreeToken: "t7",
         token: "jwt",
+      });
+    });
+
+    it("carries an adopted cart's tokens on a refused session", async () => {
+      client.carts.list.mockResolvedValue({
+        data: [{ id: "cart-7", token: "t7" }],
+      });
+      client.carts.paymentSessions.create.mockRejectedValue(
+        new Error("Gateway error"),
+      );
+
+      const error = await createPaymentSession(
+        testContext(client, { cartId: undefined, token: "jwt" }),
+        "pm-1",
+      ).catch((caught: unknown) => caught);
+
+      expect(client.carts.paymentSessions.create).toHaveBeenCalledWith(
+        "cart-7",
+        { payment_method_id: "pm-1" },
+        { spreeToken: "t7", token: "jwt", locale: "en" },
+      );
+      expect(cartTokensOf(error)).toEqual({
+        type: "set",
+        cartId: "cart-7",
+        spreeToken: "t7",
       });
     });
 

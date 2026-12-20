@@ -26,7 +26,6 @@ import {
   isWholesaleEnabled,
   type Surface,
   settleCartCall,
-  settleCartTokens,
   type WithoutCartTokens,
 } from "@/lib/spree";
 import { getCart } from "./cart";
@@ -110,9 +109,9 @@ function cartTag(surface: Surface): string {
 export async function getCheckoutOrder(cartId: string): Promise<Cart | null> {
   const surface = await resolveSurfaceForCart(cartId);
   const context = await getStorefrontContext(surface);
-  const { cart } = await settleCartTokens(
+  const { cart } = await settleCartCall(
     surface,
-    await checkout.getCheckoutCart(context, cartId),
+    checkout.getCheckoutCart(context, cartId),
     { bestEffort: true },
   );
   return cart;
@@ -141,7 +140,7 @@ async function checkoutWrite(
 ): Promise<{ cart: Cart }> {
   const surface = await resolveSurfaceForCart(cartId);
   const context = await getStorefrontContext(surface);
-  const result = await settleCartTokens(surface, await write(context));
+  const result = await settleCartCall(surface, write(context));
   updateTag(checkoutTag(surface));
   return { cart: result.cart };
 }
@@ -180,11 +179,9 @@ export async function getCheckoutOrderFields(
   try {
     const surface = await resolveSurfaceForCart(cartId);
     const context = await getStorefrontContext(surface);
-    return await settleCartTokens(
-      surface,
-      await checkout.getOrderFields(context),
-      { bestEffort: true },
-    );
+    return await settleCartCall(surface, checkout.getOrderFields(context), {
+      bestEffort: true,
+    });
   } catch (error) {
     unstable_rethrow(error);
     console.error(error);
@@ -207,9 +204,9 @@ export async function updateCartCustomFields(
   try {
     const surface = await resolveSurfaceForCart(cartId);
     const context = await getStorefrontContext(surface);
-    const result = await settleCartTokens(
+    const result = await settleCartCall(
       surface,
-      await checkout.updateOrderFields(context, entries),
+      checkout.updateOrderFields(context, entries),
     );
     if (result.success) updateTag(checkoutTag(surface));
     return result;
@@ -258,9 +255,9 @@ export async function selectDeliveryRate(
 export async function applyCode(cartId: string, code: string) {
   const surface = await resolveSurfaceForCart(cartId);
   const context = await getStorefrontContext(surface);
-  const result = await settleCartTokens(
+  const result = await settleCartCall(
     surface,
-    await storefrontCart.applyCode(context, code),
+    storefrontCart.applyCode(context, code),
   );
   if (result.success) {
     updateTag(checkoutTag(surface));

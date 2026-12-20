@@ -8,7 +8,7 @@ import {
   cacheTagSuffix,
   getStorefrontContext,
   type Surface,
-  settleCartTokens,
+  settleCartCall,
 } from "@/lib/spree";
 import {
   resolveSurfaceForCart,
@@ -37,13 +37,9 @@ export async function createCheckoutPaymentSession(
 ) {
   return actionResult(async () => {
     const { surface, context } = await contextForCart(cartId);
-    const { session, cart } = await settleCartTokens(
+    const { session, cart } = await settleCartCall(
       surface,
-      await payment.createPaymentSession(
-        context,
-        paymentMethodId,
-        externalData,
-      ),
+      payment.createPaymentSession(context, paymentMethodId, externalData),
     );
     updateTag(checkoutTag(surface));
     return { session, cart };
@@ -62,9 +58,9 @@ export async function updateCheckoutPaymentSession(
 ) {
   return actionResult(async () => {
     const { surface, context } = await contextForCart(cartId);
-    const { session, cart } = await settleCartTokens(
+    const { session, cart } = await settleCartCall(
       surface,
-      await payment.updatePaymentSession(context, sessionId, params),
+      payment.updatePaymentSession(context, sessionId, params),
     );
     updateTag(checkoutTag(surface));
     return { session, cart };
@@ -81,9 +77,9 @@ export async function createDirectPayment(
 ) {
   return actionResult(async () => {
     const { surface, context } = await contextForCart(cartId);
-    const result = await settleCartTokens(
+    const result = await settleCartCall(
       surface,
-      await payment.createPayment(context, paymentMethodId),
+      payment.createPayment(context, paymentMethodId),
     );
     updateTag(checkoutTag(surface));
     return { payment: result.payment, cart: result.cart };
@@ -97,9 +93,9 @@ export async function getCheckoutPaymentSession(
 ) {
   return actionResult(async () => {
     const { surface, context } = await contextForCart(cartId);
-    const { session } = await settleCartTokens(
+    const { session } = await settleCartCall(
       surface,
-      await payment.getPaymentSession(context, sessionId),
+      payment.getPaymentSession(context, sessionId),
     );
     return { session };
   }, "Failed to load payment session");
@@ -112,9 +108,9 @@ export async function completeCheckoutPaymentSession(
 ) {
   return actionResult(async () => {
     const { surface, context } = await contextForCart(cartId);
-    const { session } = await settleCartTokens(
+    const { session } = await settleCartCall(
       surface,
-      await payment.completePaymentSession(context, sessionId, params),
+      payment.completePaymentSession(context, sessionId, params),
     );
     updateTag(checkoutTag(surface));
     return { session };
@@ -144,9 +140,9 @@ export async function completeCheckoutOrder(
   const surface = knownSurface ?? (await resolveSurfaceForCart(cartId));
   try {
     const context = await getStorefrontContext(surface);
-    const { staleCart, ...result } = await settleCartTokens(
+    const { staleCart, ...result } = await settleCartCall(
       surface,
-      await checkout.completeOrder(context, cartId),
+      checkout.completeOrder(context, cartId),
     );
     invalidateIfStale(surface, staleCart);
     return result;
@@ -190,9 +186,9 @@ export async function confirmPaymentAndCompleteCart(
   const surface = verifiedSurface;
   try {
     const context = await getStorefrontContext(surface);
-    const { staleCart, ...result } = await settleCartTokens(
+    const { staleCart, ...result } = await settleCartCall(
       surface,
-      await payment.confirmPaymentAndComplete(context, cartId, {
+      payment.confirmPaymentAndComplete(context, cartId, {
         sessionId,
         sessionResult,
         redirectResult,

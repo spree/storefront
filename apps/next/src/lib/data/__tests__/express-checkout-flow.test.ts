@@ -10,7 +10,8 @@ const { checkout, settleCartTokens } = vi.hoisted(() => ({
     finalizeExpressCheckout: vi.fn(),
   },
   settleCartTokens: vi.fn(
-    async (_surface: string, { tokens: _tokens, ...rest }) => rest,
+    async (_surface: string, { tokens: _tokens, ...rest }, _options?: object) =>
+      rest,
   ),
 }));
 
@@ -19,8 +20,15 @@ vi.mock("@/lib/spree", () => ({
   cacheTagSuffix: () => "",
   getStorefrontContext: vi.fn(async (surface: string) => ({ surface })),
   settleCartTokens,
-  settleCartCall: async (surface: string, call: Promise<object>) =>
-    settleCartTokens(surface, await call),
+  // Hands the settled result to settleCartTokens, as the real helper does.
+  settleCartCall: async (
+    surface: string,
+    call: Promise<object>,
+    options?: object,
+  ) =>
+    options
+      ? settleCartTokens(surface, await call, options)
+      : settleCartTokens(surface, await call),
 }));
 vi.mock("../checkout", () => ({
   resolveSurfaceForCart: vi.fn().mockResolvedValue("dtc"),

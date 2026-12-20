@@ -142,13 +142,14 @@ export async function settleCartTokens<T extends WithCartTokens>(
 export async function settleCartCall<T extends WithCartTokens>(
   surface: Surface,
   call: Promise<T>,
+  options?: { bestEffort?: boolean },
 ): Promise<WithoutCartTokens<T>> {
   let result: T;
   try {
     result = await call;
   } catch (error) {
-    await persistCartTokens(surface, cartTokensOf(error));
+    await persistCartTokens(surface, cartTokensOf(error), options);
     throw error;
   }
-  return settleCartTokens(surface, result);
+  return settleCartTokens(surface, result, options);
 }

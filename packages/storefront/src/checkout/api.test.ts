@@ -1,5 +1,6 @@
 import { SpreeError } from "@spree/sdk";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { cartTokensOf } from "../context";
 import { CART_OPTIONS, testContext } from "../test/context";
 import {
   completeOrder,
@@ -251,9 +252,33 @@ describe("checkout", () => {
       expect(client.carts.update).toHaveBeenCalledWith(
         "cart-7",
         { email: "a@b.c" },
-        expect.anything(),
+        { spreeToken: "t7", token: "jwt", locale: "en" },
       );
       expect(result.tokens).toEqual({
+        type: "set",
+        cartId: "cart-7",
+        spreeToken: "t7",
+      });
+    });
+  });
+
+  describe("a failed write to an adopted cart", () => {
+    it("carries the adopted cart's tokens on the error", async () => {
+      client.carts.list.mockResolvedValue({
+        data: [{ id: "cart-7", token: "t7" }],
+      });
+      client.carts.fulfillments.update.mockRejectedValue(
+        new Error("Rate gone"),
+      );
+
+      const error = await selectDeliveryRate(
+        testContext(client, { cartId: undefined, token: "jwt" }),
+        "ship-1",
+        "rate-1",
+      ).catch((caught: unknown) => caught);
+
+      expect(error).toEqual(new Error("Rate gone"));
+      expect(cartTokensOf(error)).toEqual({
         type: "set",
         cartId: "cart-7",
         spreeToken: "t7",

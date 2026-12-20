@@ -11,6 +11,7 @@ import {
   type WithCartTokens,
   withCartTokens,
 } from "../context";
+import { writeToCart } from "../internal/cart-write";
 import {
   cartOptions,
   customerOptions,
@@ -26,10 +27,10 @@ export {
 /** The cart a payment write went to, read back as it now stands. */
 async function readBack(
   context: StorefrontContext,
-  cartId: string,
   tokens: WithCartTokens["tokens"],
 ): Promise<Cart | null> {
-  const { cart } = await getCart(withCartTokens(context, tokens), { cartId });
+  const current = withCartTokens(context, tokens);
+  const { cart } = await getCart(current, { cartId: current.cartId });
   return cart;
 }
 
@@ -44,16 +45,19 @@ export async function createPaymentSession(
   paymentMethodId: string,
   externalData?: Record<string, unknown>,
 ): Promise<WithCartTokens & { session: PaymentSession; cart: Cart | null }> {
-  const { cartId, tokens } = await requireCartId(context);
-  const session = await context.client.carts.paymentSessions.create(
-    cartId,
-    {
-      payment_method_id: paymentMethodId,
-      ...(externalData && { external_data: externalData }),
-    },
-    cartOptions(context),
+  const { value: session, tokens } = await writeToCart(
+    context,
+    (cartId, current) =>
+      context.client.carts.paymentSessions.create(
+        cartId,
+        {
+          payment_method_id: paymentMethodId,
+          ...(externalData && { external_data: externalData }),
+        },
+        cartOptions(current),
+      ),
   );
-  return { session, cart: await readBack(context, cartId, tokens), tokens };
+  return { session, cart: await readBack(context, tokens), tokens };
 }
 
 /**
@@ -66,14 +70,17 @@ export async function updatePaymentSession(
   sessionId: string,
   params: { amount?: string; external_data?: Record<string, unknown> } = {},
 ): Promise<WithCartTokens & { session: PaymentSession; cart: Cart | null }> {
-  const { cartId, tokens } = await requireCartId(context);
-  const session = await context.client.carts.paymentSessions.update(
-    cartId,
-    sessionId,
-    params,
-    cartOptions(context),
+  const { value: session, tokens } = await writeToCart(
+    context,
+    (cartId, current) =>
+      context.client.carts.paymentSessions.update(
+        cartId,
+        sessionId,
+        params,
+        cartOptions(current),
+      ),
   );
-  return { session, cart: await readBack(context, cartId, tokens), tokens };
+  return { session, cart: await readBack(context, tokens), tokens };
 }
 
 /** Reads a payment session, to see whether it is still open after a failed completion, say. */
@@ -81,11 +88,14 @@ export async function getPaymentSession(
   context: StorefrontContext,
   sessionId: string,
 ): Promise<WithCartTokens & { session: PaymentSession }> {
-  const { cartId, tokens } = await requireCartId(context);
-  const session = await context.client.carts.paymentSessions.get(
-    cartId,
-    sessionId,
-    cartOptions(context),
+  const { value: session, tokens } = await writeToCart(
+    context,
+    (cartId, current) =>
+      context.client.carts.paymentSessions.get(
+        cartId,
+        sessionId,
+        cartOptions(current),
+      ),
   );
   return { session, tokens };
 }
@@ -96,12 +106,15 @@ export async function completePaymentSession(
   sessionId: string,
   params?: { session_result?: string; external_data?: Record<string, unknown> },
 ): Promise<WithCartTokens & { session: PaymentSession }> {
-  const { cartId, tokens } = await requireCartId(context);
-  const session = await context.client.carts.paymentSessions.complete(
-    cartId,
-    sessionId,
-    params,
-    cartOptions(context),
+  const { value: session, tokens } = await writeToCart(
+    context,
+    (cartId, current) =>
+      context.client.carts.paymentSessions.complete(
+        cartId,
+        sessionId,
+        params,
+        cartOptions(current),
+      ),
   );
   return { session, tokens };
 }
@@ -114,13 +127,16 @@ export async function createPayment(
   context: StorefrontContext,
   paymentMethodId: string,
 ): Promise<WithCartTokens & { payment: Payment; cart: Cart | null }> {
-  const { cartId, tokens } = await requireCartId(context);
-  const payment = await context.client.carts.payments.create(
-    cartId,
-    { payment_method_id: paymentMethodId },
-    cartOptions(context),
+  const { value: payment, tokens } = await writeToCart(
+    context,
+    (cartId, current) =>
+      context.client.carts.payments.create(
+        cartId,
+        { payment_method_id: paymentMethodId },
+        cartOptions(current),
+      ),
   );
-  return { payment, cart: await readBack(context, cartId, tokens), tokens };
+  return { payment, cart: await readBack(context, tokens), tokens };
 }
 
 /** What the gateway handed back to the return URL of an offsite payment. */
@@ -185,7 +201,7 @@ export async function confirmPaymentAndComplete(
             ? { session_result: sessionResult }
             : undefined
           : { external_data: { redirect_result: redirectResult } },
-        cartOptions(context),
+        cartOptions(withCartTokens(context, tokens)),
       );
       if (session.status === "failed") {
         return {

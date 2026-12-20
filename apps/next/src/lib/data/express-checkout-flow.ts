@@ -10,7 +10,7 @@ import { updateTag } from "next/cache";
 import {
   cacheTagSuffix,
   getStorefrontContext,
-  settleCartTokens,
+  settleCartCall,
 } from "@/lib/spree";
 import { resolveSurfaceForCart } from "./checkout";
 import { createCheckoutPaymentSession } from "./payment";
@@ -31,7 +31,7 @@ async function expressStep<T extends WithCartTokens>(
   const surface = await resolveSurfaceForCart(cartId);
   const context = await getStorefrontContext(surface);
   try {
-    return await settleCartTokens(surface, await run(context));
+    return await settleCartCall(surface, run(context));
   } finally {
     // Each step writes to the cart before it can fail, so checkout is read
     // again whatever came of it.

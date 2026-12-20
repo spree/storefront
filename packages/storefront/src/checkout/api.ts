@@ -9,7 +9,12 @@ import type {
 } from "@spree/sdk";
 import { SpreeError } from "@spree/sdk";
 import { type CartResult, getCart, requireCartId } from "../cart";
-import type { StorefrontContext, WithCartTokens } from "../context";
+import {
+  type StorefrontContext,
+  type WithCartTokens,
+  withCartTokens,
+} from "../context";
+import { writeToCart } from "../internal/cart-write";
 import { cartOptions, errorMessage, localeOptions } from "../internal/options";
 import {
   type CheckoutOrderFields,
@@ -120,11 +125,10 @@ export async function updateAddresses(
   context: StorefrontContext,
   params: CheckoutAddressParams,
 ): Promise<CartResult> {
-  const { cartId, tokens } = await requireCartId(context);
-  const cart = await context.client.carts.update(
-    cartId,
-    params,
-    cartOptions(context),
+  const { value: cart, tokens } = await writeToCart(
+    context,
+    (cartId, current) =>
+      context.client.carts.update(cartId, params, cartOptions(current)),
   );
   return { cart, tokens };
 }
@@ -134,11 +138,14 @@ export async function updatePoNumber(
   context: StorefrontContext,
   poNumber: string,
 ): Promise<CartResult> {
-  const { cartId, tokens } = await requireCartId(context);
-  const cart = await context.client.carts.update(
-    cartId,
-    { po_number: poNumber.trim() || null },
-    cartOptions(context),
+  const { value: cart, tokens } = await writeToCart(
+    context,
+    (cartId, current) =>
+      context.client.carts.update(
+        cartId,
+        { po_number: poNumber.trim() || null },
+        cartOptions(current),
+      ),
   );
   return { cart, tokens };
 }
@@ -148,11 +155,10 @@ export async function updateMarket(
   context: StorefrontContext,
   params: { currency: CurrencyCode; locale: LocaleCode },
 ): Promise<CartResult> {
-  const { cartId, tokens } = await requireCartId(context);
-  const cart = await context.client.carts.update(
-    cartId,
-    params,
-    cartOptions(context),
+  const { value: cart, tokens } = await writeToCart(
+    context,
+    (cartId, current) =>
+      context.client.carts.update(cartId, params, cartOptions(current)),
   );
   return { cart, tokens };
 }
@@ -166,12 +172,15 @@ export async function selectDeliveryRate(
   fulfillmentId: string,
   deliveryRateId: string,
 ): Promise<CartResult> {
-  const { cartId, tokens } = await requireCartId(context);
-  const cart = await context.client.carts.fulfillments.update(
-    cartId,
-    fulfillmentId,
-    { selected_delivery_rate_id: deliveryRateId },
-    cartOptions(context),
+  const { value: cart, tokens } = await writeToCart(
+    context,
+    (cartId, current) =>
+      context.client.carts.fulfillments.update(
+        cartId,
+        fulfillmentId,
+        { selected_delivery_rate_id: deliveryRateId },
+        cartOptions(current),
+      ),
   );
   return { cart, tokens };
 }
@@ -212,7 +221,10 @@ export async function getOrderFields(
     const cart = await client.request<Pick<Cart, "custom_fields">>(
       "GET",
       `/carts/${required.cartId}`,
-      { ...cartOptions(context), params: { expand: "custom_fields" } },
+      {
+        ...cartOptions(withCartTokens(context, tokens)),
+        params: { expand: "custom_fields" },
+      },
     );
     const saved = cart.custom_fields ?? [];
 
@@ -262,7 +274,7 @@ export async function updateOrderFields(
     const cart = await context.client.carts.update(
       required.cartId,
       { custom_fields: entries },
-      cartOptions(context),
+      cartOptions(withCartTokens(context, tokens)),
     );
     return { success: true, cart, tokens };
   } catch (error) {

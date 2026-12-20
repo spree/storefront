@@ -23,7 +23,8 @@ const { checkout, storefrontCart, settleCartTokens } = vi.hoisted(() => ({
   // Hands back the result without its change, as the real helper does after
   // writing the cookies.
   settleCartTokens: vi.fn(
-    async (_surface: string, { tokens: _tokens, ...rest }) => rest,
+    async (_surface: string, { tokens: _tokens, ...rest }, _options?: object) =>
+      rest,
   ),
 }));
 
@@ -35,8 +36,15 @@ vi.mock("@/lib/spree", () => ({
     surface === "wholesale" ? "-wholesale" : "",
   getStorefrontContext: vi.fn(async (surface: string) => ({ surface })),
   settleCartTokens,
-  settleCartCall: async (surface: string, call: Promise<object>) =>
-    settleCartTokens(surface, await call),
+  // Hands the settled result to settleCartTokens, as the real helper does.
+  settleCartCall: async (
+    surface: string,
+    call: Promise<object>,
+    options?: object,
+  ) =>
+    options
+      ? settleCartTokens(surface, await call, options)
+      : settleCartTokens(surface, await call),
   isWholesaleEnabled: vi.fn().mockReturnValue(true),
   // The wholesale cart is cart-w; anything else is DTC.
   getCartId: vi.fn(async (surface: string) =>
