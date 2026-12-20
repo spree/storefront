@@ -44,17 +44,6 @@ RUN npm install -g --no-audit --no-fund \
 RUN apk add --no-cache libc6-compat
 
 
-# ---- deps: download every dependency the lockfile names ----
-# `pnpm fetch` needs only the lockfile, not each workspace package's
-# package.json, so this layer is reused until the lockfile changes.
-FROM base AS deps
-WORKDIR /app
-
-COPY pnpm-lock.yaml pnpm-workspace.yaml ./
-RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
-    pnpm fetch --store-dir /pnpm/store
-
-
 # ---- builder: compile the Next.js app ----
 FROM base AS builder
 WORKDIR /app
@@ -89,10 +78,12 @@ ENV VERCEL_ANALYTICS=$VERCEL_ANALYTICS
 
 ARG APP_DIR
 
-COPY --from=deps /app/node_modules ./node_modules
+# The whole workspace is copied before the install: it needs every workspace
+# package's package.json. The pnpm store lives in a cache mount, so a rebuild
+# reuses the packages it already downloaded.
 COPY . .
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
-    pnpm install --frozen-lockfile --offline --store-dir /pnpm/store
+    pnpm install --frozen-lockfile --prefer-offline --store-dir /pnpm/store
 
 RUN --mount=type=secret,id=sentry_auth_token,required=false \
     SENTRY_AUTH_TOKEN="$(cat /run/secrets/sentry_auth_token 2>/dev/null || true)" \
