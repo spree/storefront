@@ -1,0 +1,37 @@
+{
+  "title": "Summer Sale DE",
+  "description": "Hot deals for summer days, while they last.",
+  "keywords": "sale",
+  "alternates": {
+    "canonical": "https://shop.example/us/de/collections/summer-sale-de",
+    "languages": {
+      "en-US": "https://shop.example/us/en/collections/summer-sale",
+      "de-US": "https://shop.example/us/de/collections/summer-sale-de",
+      "en-CA": "https://shop.example/ca/en/collections/summer-sale",
+      "de-CA": "https://shop.example/ca/de/collections/summer-sale-de",
+      "de-DE": "https://shop.example/de/de/collections/summer-sale-de",
+      "x-default": "https://shop.example/us/en/collections/summer-sale"
+    },
+    "types": {
+      "text/markdown": "https://shop.example/us/de/collections/summer-sale-de.md"
+    }
+  },
+  "openGraph": {
+    "title": "Summer Sale DE",
+    "description": "Hot deals for summer days, while they last.",
+    "url": "https://shop.example/us/de/collections/summer-sale-de",
+    "type": "website",
+    "images": [
+      {
+        "url": "https://cdn.example/summer.jpg",
+        "alt": "Summer Sale DE"
+      }
+    ]
+  },
+  "twitter": {
+    "card": "summary_large_image",
+    "title": "Summer Sale DE",
+    "description": "Hot deals for summer days, while they last.",
+    "images": ["https://cdn.example/summer.jpg"]
+  }
+}

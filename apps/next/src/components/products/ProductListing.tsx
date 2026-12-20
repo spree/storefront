@@ -5,6 +5,7 @@ import type {
   ProductFiltersResponse,
   ProductListParams,
 } from "@spree/sdk";
+import { buildItemListJsonLd } from "@spree/storefront/seo";
 import Image from "next/image";
 import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
@@ -21,7 +22,6 @@ import {
   PRODUCT_CARD_FIELDS,
   PRODUCT_CARD_SWATCH_EXPAND,
 } from "@/lib/data/cached";
-import { buildItemListJsonLd } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 import { getActiveFilterCount } from "@/lib/utils/filters";
 import {

@@ -1,14 +1,16 @@
+import {
+  buildCollectionsIndexMarkdown,
+  markdownUrl,
+} from "@spree/storefront/markdown";
 import { storeApiOptions } from "@/lib/codes";
 import { COLLECTIONS_PAGE_SIZE } from "@/lib/data/cached";
 import { cachedListCollections } from "@/lib/data/collections";
-import { buildCollectionsIndexMarkdown } from "@/lib/markdown/collections";
 import {
   markdownErrorResponse,
   markdownNotFound,
   markdownResponse,
   resolveMarkdownMarket,
 } from "@/lib/markdown/response";
-import { markdownUrl } from "@/lib/markdown/rewrites";
 import { collectionsIndexPath } from "@/lib/metadata/collections";
 import { PAGE_PARAM, pagedUrl, parsePageParam } from "@/lib/utils/pagination";
 

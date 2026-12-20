@@ -1,3 +1,4 @@
+import { buildBreadcrumbJsonLd } from "@spree/storefront/seo";
 import type { Metadata } from "next";
 import { notFound, unstable_rethrow } from "next/navigation";
 import {
@@ -12,7 +13,6 @@ import { getCategory, getCategoryProducts } from "@/lib/data/categories";
 import { resolveCurrency } from "@/lib/data/markets";
 import { getProductFilters } from "@/lib/data/products";
 import { generateCategoryMetadata } from "@/lib/metadata/category";
-import { buildBreadcrumbJsonLd } from "@/lib/seo";
 import { getStoreUrl } from "@/lib/store";
 import { parseListingSearchParams } from "@/lib/utils/listing-search-params";
 import { redirectToCurrentPermalink } from "@/lib/utils/permalink-redirect";

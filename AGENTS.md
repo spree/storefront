@@ -126,8 +126,8 @@ apps/next/                        # The storefront app; copied into developers' 
 │   │   ├── constants/            # Shared constants (policy links)
 │   │   ├── data/                 # Server Actions for data fetching
 │   │   ├── emails/               # Transactional emails (React Email) and sending
-│   │   ├── markdown/             # Markdown pages for agents: rewrites, builders, escaping
-│   │   ├── metadata/             # generateMetadata builders per page type
+│   │   ├── markdown/             # Markdown routing and responses; builders are in @spree/storefront/markdown
+│   │   ├── metadata/             # generate*Metadata: fetch, then call @spree/storefront/seo
 │   │   ├── spree/                # SDK client, cookies, auth refresh, surfaces
 │   │   ├── utils/                # Small shared helpers (addresses, prices, filters, paths, …)
 │   │   └── webhooks/             # Handlers for Spree webhook events
@@ -137,7 +137,7 @@ apps/next/                        # The storefront app; copied into developers' 
 └── e2e/                          # Playwright specs
 packages/
 ├── ui/                           # Components; copied into projects' src/components, never published
-├── storefront/                   # @spree/storefront: the core (cart, checkout, customer, catalog; later session, markets, SEO, webhooks)
+├── storefront/                   # @spree/storefront: the core (cart, checkout, customer, catalog, SEO; later session, markets, webhooks)
 ├── wholesale/                    # @spree/storefront-wholesale
 ├── emails/                       # @spree/storefront-emails: transactional email templates
 ├── payments/                     # @spree/storefront-payments, plus payments-stripe/, -adyen/, -paypal/
@@ -211,15 +211,20 @@ export function AddToCartButton({ variantId }: { variantId: string }) {
 - **Fetch in parallel** with `Promise.all` when calls don't depend on each other.
 - **Stream** with `loading.tsx` or `Suspense` boundaries around slow parts of a page.
 - **`generateStaticParams` runs at build time with no request**, so call `getClient()` directly there: the data functions in `src/lib/data/` read request cookies.
-- **Metadata** comes from the builders in `src/lib/metadata/`. A product's social image is `product.primary_media?.og_image_url || product.thumbnail_url`.
+- **Metadata** comes from the builders in `@spree/storefront/seo` (`buildProductMetadata` and the rest), called by the `generate*Metadata` functions in `src/lib/metadata/`, which fetch the records and the Markets. A product's social image is `product.primary_media?.og_image_url || product.thumbnail_url`.
 - **Images:** use `next/image` with a `Media` URL (`large_url || original_url`) and `media.alt`. Spree's image host is allowed in `next.config.ts` from `SPREE_IMAGES_URL` or `SPREE_API_URL`.
 - **Lazy-load** heavy client-only components with `next/dynamic`.
 
 ### Structured Data for Search Engines and Agents
 
-JSON-LD builders live in `src/lib/seo.ts` and render through `src/components/seo/JsonLd.tsx`; `/llms.txt` is built by `src/lib/llms-txt.ts`. Fill a property only from a field the Store API returns. Never emit placeholder or guessed values, such as a GTIN or rating the API does not provide. A product's brand comes from its `brand` custom field through `productBrand`, and is left out when that field is missing or not plain text.
+SEO and agent discovery live in `@spree/storefront` (`packages/storefront/src/seo/`), because they have to keep up with the Store API in projects that never sync the app. `@spree/storefront/seo` has the JSON-LD builders, the page metadata builders, hreflang alternates and `/llms.txt`; `@spree/storefront/markdown` has the Markdown pages, their escaping, content negotiation, caching headers and the agent traffic log. Every builder takes the records the page or route handler already fetched and returns plain data: it never fetches, reads cookies or env, or imports Next.js. The app keeps the plumbing: fetching through the cached data functions, `next/headers`, translations, and the Markets lookup in `src/lib/metadata/alternates.ts`.
 
-Product and category pages also answer as Markdown at their URL plus `.md`. `MARKDOWN_REWRITES` in `src/lib/markdown/rewrites.ts`, loaded by `next.config.ts`, sends those URLs to the route handlers under `src/app/api/markdown/`; the proxy does not run for them, so the handlers read the country and language from the URL, not from cookies, and check them against the Markets as the layout does. They call the same cached data functions as the page. Pass every store-provided string through the escaping helpers in `src/lib/markdown/text.ts`.
+- Metadata builders return `SeoMetadata`, a plain object with the shape of Next.js's `Metadata`; `src/lib/metadata/__tests__/seo-metadata-type.test.ts` fails the typecheck if the two drift apart.
+- JSON-LD renders through `src/components/seo/JsonLd.tsx`. Fill a property only from a field the Store API returns. Never emit placeholder or guessed values, such as a GTIN or rating the API does not provide. A product's brand comes from its `brand` custom field through `productBrand`, and is left out when that field is missing or not plain text.
+- The page and its JSON-LD and Markdown must agree, so the rules they share (`initialVariant`, `strikethroughAmount`, `customFieldText`, `PAGE_PARAM`, the search parameter) are defined in the package and re-exported by `src/lib/utils/` and `src/lib/custom-fields.ts`.
+- `packages/storefront/src/seo/__tests__/__golden__/` holds the JSON-LD, metadata, Markdown and llms.txt the storefront produces for the fixtures beside it. A change that alters one changes what search engines and agents read: update the golden in the same change, on purpose.
+
+Product and category pages also answer as Markdown at their URL plus `.md`. `MARKDOWN_REWRITES` in `src/lib/markdown/rewrites.ts`, loaded by `next.config.ts`, sends those URLs to the route handlers under `src/app/api/markdown/`; the proxy does not run for them, so the handlers read the country and language from the URL, not from cookies, and check them against the Markets as the layout does. They call the same cached data functions as the page. Pass every store-provided string through the escaping helpers in `@spree/storefront/markdown` (`inlineText`, `markdownLink`, `codeSpan` and the rest).
 
 ## Spree SDK Usage
 

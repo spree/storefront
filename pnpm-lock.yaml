@@ -414,7 +414,14 @@ importers:
 
   packages/payments-stripe: {}
 
-  packages/storefront: {}
+  packages/storefront:
+    devDependencies:
+      '@spree/sdk':
+        specifier: ^6.1.1
+        version: 6.1.1(typescript@5.9.3)(zod@4.6.7)
+      '@types/node':
+        specifier: ^20.19.43
+        version: 20.19.43
 
   packages/ui: {}
 

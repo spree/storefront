@@ -1,0 +1,21 @@
+{
+  "title": "Categories",
+  "description": "Browse all product categories.",
+  "alternates": {
+    "canonical": "https://shop.example/us/en/c",
+    "languages": {
+      "en-US": "https://shop.example/us/en/c",
+      "de-US": "https://shop.example/us/de/c",
+      "en-CA": "https://shop.example/ca/en/c",
+      "de-CA": "https://shop.example/ca/de/c",
+      "de-DE": "https://shop.example/de/de/c",
+      "x-default": "https://shop.example/us/en/c"
+    }
+  },
+  "openGraph": {
+    "title": "Categories",
+    "description": "Browse all product categories.",
+    "url": "https://shop.example/us/en/c",
+    "type": "website"
+  }
+}

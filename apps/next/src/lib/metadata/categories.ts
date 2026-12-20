@@ -1,8 +1,10 @@
 import type { LocaleCode } from "@spree/sdk";
-import type { Metadata } from "next";
+import {
+  buildCategoriesMetadata,
+  type SeoMetadata,
+} from "@spree/storefront/seo";
 import type { RouteCountry } from "@/lib/codes";
 import { buildHreflangLanguages } from "@/lib/metadata/alternates";
-import { buildCanonicalUrl } from "@/lib/seo";
 import { getStoreUrl } from "@/lib/store";
 
 interface CategoriesMetadataParams {
@@ -13,11 +15,8 @@ interface CategoriesMetadataParams {
 export async function generateCategoriesMetadata({
   country,
   locale,
-}: CategoriesMetadataParams): Promise<Metadata> {
+}: CategoriesMetadataParams): Promise<SeoMetadata> {
   const storeUrl = getStoreUrl();
-  const canonicalUrl = storeUrl
-    ? buildCanonicalUrl(storeUrl, `/${country}/${locale}/c`)
-    : undefined;
   const languages = storeUrl
     ? await buildHreflangLanguages({
         storeUrl,
@@ -27,22 +26,5 @@ export async function generateCategoriesMetadata({
       })
     : undefined;
 
-  return {
-    title: "Categories",
-    description: "Browse all product categories.",
-    ...(canonicalUrl
-      ? {
-          alternates: {
-            canonical: canonicalUrl,
-            ...(languages ? { languages } : {}),
-          },
-        }
-      : {}),
-    openGraph: {
-      title: "Categories",
-      description: "Browse all product categories.",
-      ...(canonicalUrl ? { url: canonicalUrl } : {}),
-      type: "website",
-    },
-  };
+  return buildCategoriesMetadata({ storeUrl, country, locale, languages });
 }

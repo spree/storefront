@@ -1,0 +1,28 @@
+{
+  "title": "Gift cards",
+  "description": "Give the gift of choice.",
+  "alternates": {
+    "canonical": "https://shop.example/us/en/products/gift-card",
+    "languages": {
+      "en-US": "https://shop.example/us/en/products/gift-card",
+      "de-US": "https://shop.example/us/de/products/gift-card-de",
+      "en-CA": "https://shop.example/ca/en/products/gift-card",
+      "de-CA": "https://shop.example/ca/de/products/gift-card-de",
+      "de-DE": "https://shop.example/de/de/products/gift-card-de",
+      "x-default": "https://shop.example/us/en/products/gift-card"
+    },
+    "types": {
+      "text/markdown": "https://shop.example/us/en/products/gift-card.md"
+    }
+  },
+  "openGraph": {
+    "title": "Gift cards",
+    "description": "Give the gift of choice.",
+    "url": "https://shop.example/us/en/products/gift-card",
+    "type": "website"
+  },
+  "other": {
+    "product:price:amount": "50.00",
+    "product:price:currency": "USD"
+  }
+}

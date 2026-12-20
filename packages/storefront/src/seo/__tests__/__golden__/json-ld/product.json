@@ -1,0 +1,14 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Product",
+  "name": "Gift Card",
+  "url": "https://shop.example/us/en/products/gift-card",
+  "sku": "GIFT",
+  "offers": {
+    "@type": "Offer",
+    "url": "https://shop.example/us/en/products/gift-card",
+    "priceCurrency": "USD",
+    "price": "50.00",
+    "availability": "https://schema.org/InStock"
+  }
+}

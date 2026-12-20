@@ -1,0 +1,24 @@
+{
+  "title": "Products",
+  "description": "Browse our full collection of products.",
+  "alternates": {
+    "canonical": "https://shop.example/us/en/products",
+    "languages": {
+      "en-US": "https://shop.example/us/en/products",
+      "de-US": "https://shop.example/us/de/products",
+      "en-CA": "https://shop.example/ca/en/products",
+      "de-CA": "https://shop.example/ca/de/products",
+      "de-DE": "https://shop.example/de/de/products",
+      "x-default": "https://shop.example/us/en/products"
+    },
+    "types": {
+      "text/markdown": "https://shop.example/us/en/products.md"
+    }
+  },
+  "openGraph": {
+    "title": "Products",
+    "description": "Browse our full collection of products.",
+    "url": "https://shop.example/us/en/products",
+    "type": "website"
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "@context": "https://schema.org",
+  "@type": "ProductGroup",
+  "name": "Trail Tee",
+  "url": "https://shop.example/us/en/products/trail-tee",
+  "description": "Soft cotton tee.",
+  "brand": {
+    "@type": "Brand",
+    "name": "Northwind"
+  },
+  "image": [
+    "https://cdn.example/tee.jpg",
+    "https://cdn.example/tee-red.jpg",
+    "javascript:alert(1)"
+  ],
+  "productGroupID": "prod_1",
+  "variesBy": ["https://schema.org/color", "https://schema.org/size"],
+  "hasVariant": [
+    {
+      "@type": "Product",
+      "name": "Trail Tee (Size: S, Colour: Red)",
+      "url": "https://shop.example/us/en/products/trail-tee?variant=variant_s",
+      "sku": "TEE-S",
+      "image": ["https://cdn.example/tee-red.jpg"],
+      "size": "S",
+      "color": "Red",
+      "gtin": "4006381333931",
+      "weight": {
+        "@type": "QuantitativeValue",
+        "value": 0.2,
+        "unitCode": "KGM"
+      },
+      "width": {
+        "@type": "QuantitativeValue",
+        "value": 30,
+        "unitCode": "CMT"
+      },
+      "offers": {
+        "@type": "Offer",
+        "url": "https://shop.example/us/en/products/trail-tee?variant=variant_s",
+        "priceCurrency": "USD",
+        "price": "25.00",
+        "priceSpecification": {
+          "@type": "UnitPriceSpecification",
+          "priceType": "https://schema.org/StrikethroughPrice",
+          "price": "30.00",
+          "priceCurrency": "USD"
+        },
+        "availability": "https://schema.org/InStock"
+      }
+    },
+    {
+      "@type": "Product",
+      "name": "Trail Tee (Size: L, Color: Blue)",
+      "url": "https://shop.example/us/en/products/trail-tee?variant=variant_l",
+      "sku": "TEE-L",
+      "image": ["https://cdn.example/tee-l-thumb.jpg"],
+      "size": "L",
+      "color": "Blue",
+      "offers": {
+        "@type": "Offer",
+        "url": "https://shop.example/us/en/products/trail-tee?variant=variant_l",
+        "priceCurrency": "USD",
+        "price": "27.00",
+        "priceSpecification": {
+          "@type": "UnitPriceSpecification",
+          "priceType": "https://schema.org/StrikethroughPrice",
+          "price": "32.00",
+          "priceCurrency": "USD"
+        },
+        "availability": "https://schema.org/OutOfStock"
+      }
+    }
+  ]
+}

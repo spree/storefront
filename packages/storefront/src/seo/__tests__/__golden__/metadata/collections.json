@@ -1,0 +1,24 @@
+{
+  "title": "collections.title",
+  "description": "collections.directoryMetaDescription",
+  "alternates": {
+    "canonical": "https://shop.example/us/en/collections",
+    "languages": {
+      "en-US": "https://shop.example/us/en/collections",
+      "de-US": "https://shop.example/us/de/collections",
+      "en-CA": "https://shop.example/ca/en/collections",
+      "de-CA": "https://shop.example/ca/de/collections",
+      "de-DE": "https://shop.example/de/de/collections",
+      "x-default": "https://shop.example/us/en/collections"
+    },
+    "types": {
+      "text/markdown": "https://shop.example/us/en/collections.md"
+    }
+  },
+  "openGraph": {
+    "title": "collections.title",
+    "description": "collections.directoryMetaDescription",
+    "url": "https://shop.example/us/en/collections",
+    "type": "website"
+  }
+}

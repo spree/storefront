@@ -1,0 +1,36 @@
+{
+  "title": "Trail Tee",
+  "description": "Soft cotton tee.",
+  "keywords": "tee, trail",
+  "alternates": {
+    "canonical": "https://shop.example/us/en/products/trail-tee",
+    "languages": {
+      "en-US": "https://shop.example/us/en/products/trail-tee",
+      "de-US": "https://shop.example/us/de/products/trail-tee-de",
+      "en-CA": "https://shop.example/ca/en/products/trail-tee",
+      "de-CA": "https://shop.example/ca/de/products/trail-tee-de",
+      "x-default": "https://shop.example/us/en/products/trail-tee"
+    },
+    "types": {
+      "text/markdown": "https://shop.example/de/de/products/trail-tee.md"
+    }
+  },
+  "openGraph": {
+    "title": "Trail Tee",
+    "description": "Soft cotton tee.",
+    "url": "https://shop.example/us/en/products/trail-tee",
+    "type": "website",
+    "images": [
+      {
+        "url": "https://shop.example/_next/image?url=https%3A%2F%2Fcdn.example%2Ftee-og.jpg&w=1200&q=75",
+        "width": 1200,
+        "height": 630,
+        "alt": "Trail Tee front"
+      }
+    ]
+  },
+  "other": {
+    "product:price:amount": "25.00",
+    "product:price:currency": "USD"
+  }
+}

@@ -1,3 +1,4 @@
+import { buildCategoryMarkdown, markdownUrl } from "@spree/storefront/markdown";
 import { storeApiOptions } from "@/lib/codes";
 import {
   CATEGORY_PAGE_EXPAND,
@@ -9,14 +10,12 @@ import {
   cachedListCategoryProducts,
 } from "@/lib/data/categories";
 import { markdownLoadFailure } from "@/lib/markdown/load-failure";
-import { buildCategoryMarkdown } from "@/lib/markdown/pages";
 import {
   markdownErrorResponse,
   markdownNotFound,
   markdownResponse,
   resolveMarkdownMarket,
 } from "@/lib/markdown/response";
-import { markdownUrl } from "@/lib/markdown/rewrites";
 import { PAGE_PARAM, pagedUrl, parsePageParam } from "@/lib/utils/pagination";
 
 interface RouteContext {

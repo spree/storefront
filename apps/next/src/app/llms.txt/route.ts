@@ -1,4 +1,9 @@
 import type { Market } from "@spree/sdk";
+import {
+  buildCanonicalUrl,
+  buildLlmsTxt,
+  type LlmsTxtMarket,
+} from "@spree/storefront/seo";
 import { connection } from "next/server";
 import { DEFAULT_LOCALE, resolveSupportedLocale } from "@/i18n/locales";
 import {
@@ -11,11 +16,9 @@ import { getCategories } from "@/lib/data/categories";
 import { getStorefrontMarkets } from "@/lib/data/markets";
 import { listPolicies } from "@/lib/data/policies";
 import { getStore } from "@/lib/data/store";
-import { buildLlmsTxt, type LlmsTxtMarket } from "@/lib/llms-txt";
 import { AGENT_DOCUMENT_CACHE_CONTROL } from "@/lib/markdown/response";
 import { currentRequestHeaders, logAgentRequest } from "@/lib/markdown/traffic";
 import { getXDefaultTarget } from "@/lib/metadata/alternates";
-import { buildCanonicalUrl } from "@/lib/seo";
 import { isMarketplaceEnabled } from "@/lib/spree";
 import { getDefaultCountry, getDefaultLocale, getStoreUrl } from "@/lib/store";
 import { generateSitemaps } from "../sitemap";

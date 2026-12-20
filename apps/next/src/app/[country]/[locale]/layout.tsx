@@ -5,6 +5,7 @@ import { notFound, redirect, unstable_rethrow } from "next/navigation";
 import { NextIntlClientProvider } from "next-intl";
 import { Suspense } from "react";
 import "../../globals.css";
+import { buildOrganizationJsonLd } from "@spree/storefront/seo";
 import { AgentBridge } from "@/components/agent/AgentBridge";
 import { CartDrawer } from "@/components/cart/CartDrawer";
 import { DocumentShell } from "@/components/layout/DocumentShell";
@@ -37,8 +38,7 @@ import { getStorefrontMarkets } from "@/lib/data/markets";
 import { getStore } from "@/lib/data/store";
 import { generateStoreMetadata } from "@/lib/metadata/store";
 import { storeViewport } from "@/lib/metadata/viewport";
-import { buildOrganizationJsonLd } from "@/lib/seo";
-import { getDefaultCountry, getDefaultLocale } from "@/lib/store";
+import { getDefaultCountry, getDefaultLocale, getStoreUrl } from "@/lib/store";
 
 interface CountryLocaleLayoutProps {
   children: React.ReactNode;
@@ -220,7 +220,7 @@ export function CountryLocaleProviders({
         <AuthProvider>
           <CartProvider>
             <WishlistProvider>
-              <JsonLd data={buildOrganizationJsonLd(store)} />
+              <JsonLd data={buildOrganizationJsonLd(store, getStoreUrl())} />
               {children}
               <CartDrawer />
               <Toaster />

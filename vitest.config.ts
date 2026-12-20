@@ -6,6 +6,7 @@ export default defineConfig({
   test: {
     projects: [
       "apps/next",
+      "packages/storefront",
       {
         test: {
           name: "scripts",

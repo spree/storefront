@@ -15,7 +15,9 @@
     "dist"
   ],
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./seo": "./src/seo/index.ts",
+    "./markdown": "./src/seo/markdown/index.ts"
   },
   "publishConfig": {
     "access": "public",
@@ -24,8 +26,23 @@
       ".": {
         "types": "./dist/index.d.ts",
         "default": "./dist/index.js"
+      },
+      "./seo": {
+        "types": "./dist/seo/index.d.ts",
+        "default": "./dist/seo/index.js"
+      },
+      "./markdown": {
+        "types": "./dist/seo/markdown/index.d.ts",
+        "default": "./dist/seo/markdown/index.js"
       }
     }
+  },
+  "peerDependencies": {
+    "@spree/sdk": "^6.1.1"
+  },
+  "devDependencies": {
+    "@spree/sdk": "^6.1.1",
+    "@types/node": "^20.19.43"
   },
   "scripts": {
     "build": "tsdown --config ../../tsdown.config.ts",

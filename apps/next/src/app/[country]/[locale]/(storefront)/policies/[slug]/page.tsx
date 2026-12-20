@@ -1,3 +1,4 @@
+import { markdownUrl } from "@spree/storefront/markdown";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
@@ -5,7 +6,6 @@ import { routeParams } from "@/i18n/route-params";
 import { storeApiOptions } from "@/lib/codes";
 import { cachedGetPolicy, getPolicy } from "@/lib/data/policies";
 import { getStore } from "@/lib/data/store";
-import { markdownUrl } from "@/lib/markdown/rewrites";
 import {
   buildLocalizedAlternates,
   localizedPageUrl,
