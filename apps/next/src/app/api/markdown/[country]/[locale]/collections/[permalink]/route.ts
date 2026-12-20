@@ -1,17 +1,19 @@
+import {
+  buildCollectionMarkdown,
+  markdownUrl,
+} from "@spree/storefront/markdown";
 import { storeApiOptions } from "@/lib/codes";
 import { LISTING_PAGE_SIZE, PRODUCT_CARD_FIELDS } from "@/lib/data/cached";
 import {
   cachedGetCollection,
   cachedListCollectionProducts,
 } from "@/lib/data/collections";
-import { buildCollectionMarkdown } from "@/lib/markdown/collections";
 import {
   markdownErrorResponse,
   markdownNotFound,
   markdownResponse,
   resolveMarkdownMarket,
 } from "@/lib/markdown/response";
-import { markdownUrl } from "@/lib/markdown/rewrites";
 import { PAGE_PARAM, pagedUrl, parsePageParam } from "@/lib/utils/pagination";
 
 interface RouteContext {

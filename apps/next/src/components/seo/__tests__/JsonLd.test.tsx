@@ -1,8 +1,8 @@
 import type { Product } from "@spree/sdk";
+import { buildProductJsonLd } from "@spree/storefront/seo";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { JsonLd } from "@/components/seo/JsonLd";
-import { buildProductJsonLd } from "@/lib/seo";
 
 describe("JsonLd", () => {
   it("keeps store-provided text from closing the script tag", () => {

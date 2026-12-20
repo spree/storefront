@@ -1,17 +1,17 @@
+import {
+  buildProductListingMarkdown,
+  markdownUrl,
+  type ProductListing,
+} from "@spree/storefront/markdown";
 import { storeApiOptions } from "@/lib/codes";
 import { LISTING_PAGE_SIZE, PRODUCT_CARD_FIELDS } from "@/lib/data/cached";
 import { cachedListProducts } from "@/lib/data/products";
-import {
-  buildProductListingMarkdown,
-  type ProductListing,
-} from "@/lib/markdown/products-listing";
 import {
   markdownErrorResponse,
   markdownNotFound,
   markdownResponse,
   resolveMarkdownMarket,
 } from "@/lib/markdown/response";
-import { markdownUrl } from "@/lib/markdown/rewrites";
 import { DEFAULT_SURFACE } from "@/lib/spree";
 import {
   LISTING_PARAM_KEYS,
@@ -48,7 +48,7 @@ export async function GET(
     market = await resolveMarkdownMarket(country, locale, []);
     if (!market) return markdownNotFound("page");
     if (tooLong) {
-      listing = { kind: "too-long" };
+      listing = { kind: "too-long", maxLength: MAX_SEARCH_QUERY_LENGTH };
     } else {
       // The request the page makes for this search with no filters or sort,
       // so page 1 shares its cache entry.

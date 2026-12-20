@@ -1,14 +1,12 @@
 // @vitest-environment node
+
+import { compileRewriteSource } from "@spree/storefront/markdown";
 import {
   getRewrittenUrl,
   unstable_getResponseFromNextConfig,
 } from "next/experimental/testing/server";
 import { describe, expect, it } from "vitest";
-import {
-  acceptsMarkdown,
-  compileRewriteSource,
-  markdownDestinationFor,
-} from "@/lib/markdown/negotiation";
+import { markdownDestinationFor } from "@/lib/markdown/negotiation";
 import { MARKDOWN_REWRITES } from "@/lib/markdown/rewrites";
 
 const nextConfig = {
@@ -27,46 +25,11 @@ async function nextDestinationFor(path: string): Promise<string | null> {
   return url ? new URL(url).pathname : null;
 }
 
-describe("acceptsMarkdown", () => {
-  it.each([
-    "text/markdown",
-    "TEXT/Markdown; charset=utf-8",
-    "text/markdown, text/html;q=0.9, */*;q=0.8",
-    "text/html, text/markdown",
-    "text/plain;q=0.5, text/markdown;q=0.4",
-    "text/markdown;q=0.5, */*",
-  ])("is true for %j", (accept) => {
-    expect(acceptsMarkdown(accept)).toBe(true);
-  });
-
-  it.each([
-    null,
-    "",
-    "*/*",
-    "text/*",
-    // Chrome, Firefox and Safari page loads
-    "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
-    "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-    "text/markdown;q=0",
-    "text/markdown; q=0.000",
-    "text/markdown;q=abc",
-    "text/html, text/markdown;q=0.5",
-    "text/x-markdown",
-  ])("is false for %j", (accept) => {
-    expect(acceptsMarkdown(accept)).toBe(false);
-  });
-});
-
 describe("markdownDestinationFor", () => {
   it("compiles every MARKDOWN_REWRITES source", () => {
     for (const { source } of MARKDOWN_REWRITES) {
       expect(compileRewriteSource(source), source).not.toBeNull();
     }
-  });
-
-  it("returns null for syntax it does not support", () => {
-    expect(compileRewriteSource("/:path*.md")).toBeNull();
-    expect(compileRewriteSource("/:slug(\\d+).md")).toBeNull();
   });
 
   // Each path is checked against Next.js's own routing of its `.md` URL, so

@@ -1,3 +1,4 @@
+import { ensureProtocol } from "@spree/storefront/seo";
 import { type RouteCountry, toRouteCountry } from "@/lib/codes";
 
 /**
@@ -9,18 +10,6 @@ import { type RouteCountry, toRouteCountry } from "@/lib/codes";
  * The store name, SEO title and meta description come from the Store API
  * instead — see `getStore()` in `@/lib/data/store`.
  */
-
-/**
- * Ensure a URL has a protocol prefix.
- * If the URL doesn't start with http:// or https://, prepend https://.
- */
-export function ensureProtocol(url: string): string {
-  const trimmed = url.trim();
-  if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
-    return trimmed;
-  }
-  return `https://${trimmed}`;
-}
 
 /**
  * Get the store URL, preferring NEXT_PUBLIC_SITE_URL and falling back to

@@ -1,6 +1,6 @@
+import { buildPolicyMarkdown } from "@spree/storefront/markdown";
 import { storeApiOptions } from "@/lib/codes";
 import { cachedGetPolicy } from "@/lib/data/policies";
-import { buildPolicyMarkdown } from "@/lib/markdown/policies";
 import {
   markdownErrorResponse,
   markdownNotFound,

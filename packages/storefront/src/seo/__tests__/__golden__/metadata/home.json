@@ -1,0 +1,24 @@
+{
+  "title": {
+    "absolute": "Acme — Outdoor gear"
+  },
+  "description": "<p>Outdoor gear\nfor everyone.</p>",
+  "alternates": {
+    "canonical": "https://shop.example/de/de",
+    "languages": {
+      "en-US": "https://shop.example/us/en",
+      "de-US": "https://shop.example/us/de",
+      "en-CA": "https://shop.example/ca/en",
+      "de-CA": "https://shop.example/ca/de",
+      "de-DE": "https://shop.example/de/de",
+      "x-default": "https://shop.example/us/en"
+    }
+  },
+  "openGraph": {
+    "title": "Acme — Outdoor gear",
+    "description": "<p>Outdoor gear\nfor everyone.</p>",
+    "url": "https://shop.example/de/de",
+    "type": "website",
+    "images": ["/social-image.webp"]
+  }
+}

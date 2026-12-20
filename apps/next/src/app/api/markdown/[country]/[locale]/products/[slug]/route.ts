@@ -1,3 +1,5 @@
+import { buildProductMarkdown } from "@spree/storefront/markdown";
+import { VARIANT_SEARCH_PARAM } from "@spree/storefront/seo";
 import { storeApiOptions } from "@/lib/codes";
 import {
   MARKETPLACE_PRODUCT_PAGE_EXPAND,
@@ -5,14 +7,12 @@ import {
 } from "@/lib/data/cached";
 import { cachedGetProduct } from "@/lib/data/products";
 import { markdownLoadFailure } from "@/lib/markdown/load-failure";
-import { buildProductMarkdown } from "@/lib/markdown/pages";
 import {
   markdownErrorResponse,
   markdownNotFound,
   markdownResponse,
   resolveMarkdownMarket,
 } from "@/lib/markdown/response";
-import { VARIANT_SEARCH_PARAM } from "@/lib/seo";
 import { DEFAULT_SURFACE, isMarketplaceEnabled } from "@/lib/spree";
 
 interface RouteContext {

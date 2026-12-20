@@ -1,5 +1,11 @@
 import type { LocaleCode } from "@spree/sdk";
 import { SpreeError } from "@spree/sdk";
+import {
+  markdownNotFoundBody,
+  markdownResponseHeaders,
+  markdownUnavailableBody,
+} from "@spree/storefront/markdown";
+import { buildCanonicalUrl } from "@spree/storefront/seo";
 import { resolveSupportedLocale } from "@/i18n/locales";
 import { findMarketForCountry, isLocaleEnabledForMarket } from "@/i18n/markets";
 import { type RouteCountry, toRouteCountry } from "@/lib/codes";
@@ -10,54 +16,14 @@ import {
   markdownPathOf,
   markdownViaOf,
 } from "@/lib/markdown/traffic";
-import { buildCanonicalUrl } from "@/lib/seo";
 import { isUnsafePathSegment } from "@/lib/spree/path-segment";
 import { getStoreUrl } from "@/lib/store";
 
-export const MARKDOWN_CONTENT_TYPE = "text/markdown; charset=utf-8";
-
-/**
- * Caching for documents served to agents (Markdown pages and `/llms.txt`),
- * matched to the `tenMinutes` cacheLife profile of the product and category
- * data behind them: a client may reuse a copy for its 5-minute stale window,
- * and a CDN for its 10-minute revalidate period, then serve it stale while it
- * refetches until the data cache's 1-hour expiry. Webhooks expire the data
- * cache but cannot purge a CDN, so a change can take up to 10 minutes to
- * reach an agent behind one.
- */
-export const AGENT_DOCUMENT_CACHE_CONTROL =
-  "public, max-age=300, s-maxage=600, stale-while-revalidate=3000";
-
-/**
- * A missing page is cached for a minute: long enough to absorb an agent
- * retrying a dead link, short enough that a product published a moment later
- * soon appears.
- */
-const NOT_FOUND_CACHE_CONTROL = "public, max-age=60, s-maxage=60";
-
-/**
- * Markdown served at the HTML page's URL (`Accept` negotiation) stays out of
- * shared caches. The proxy marks it `Vary: Accept`, but many CDNs ignore
- * `Vary` and would hand the Markdown to browsers; agents that want a CDN copy
- * use the `.md` URL.
- */
-const NEGOTIATED_CACHE_CONTROL = "private, max-age=300";
-const NEGOTIATED_NOT_FOUND_CACHE_CONTROL = "private, max-age=60";
-
-/** Seconds an agent should wait before retrying a 503. */
-export const MARKDOWN_RETRY_AFTER_SECONDS = 120;
-
-function markdownCacheControl(status: number, negotiated: boolean): string {
-  if (status >= 200 && status < 300) {
-    return negotiated ? NEGOTIATED_CACHE_CONTROL : AGENT_DOCUMENT_CACHE_CONTROL;
-  }
-  if (status === 404) {
-    return negotiated
-      ? NEGOTIATED_NOT_FOUND_CACHE_CONTROL
-      : NOT_FOUND_CACHE_CONTROL;
-  }
-  return "no-store";
-}
+export {
+  AGENT_DOCUMENT_CACHE_CONTROL,
+  MARKDOWN_CONTENT_TYPE,
+  MARKDOWN_RETRY_AFTER_SECONDS,
+} from "@spree/storefront/markdown";
 
 export interface MarkdownMarket {
   country: RouteCountry;
@@ -115,16 +81,11 @@ export async function markdownResponse(
   const requestHeaders = await currentRequestHeaders();
   const via = requestHeaders ? markdownViaOf(requestHeaders) : "direct";
 
-  const headers = new Headers({
-    "Content-Type": MARKDOWN_CONTENT_TYPE,
-    "Cache-Control": markdownCacheControl(status, via === "accept"),
+  const headers = markdownResponseHeaders({
+    status,
+    canonicalUrl,
+    negotiated: via === "accept",
   });
-  if (canonicalUrl) {
-    headers.set("Link", `<${encodeURI(canonicalUrl)}>; rel="canonical"`);
-  }
-  if (status === 503) {
-    headers.set("Retry-After", String(MARKDOWN_RETRY_AFTER_SECONDS));
-  }
 
   if (requestHeaders) {
     logAgentRequest({
@@ -138,10 +99,7 @@ export async function markdownResponse(
 }
 
 export function markdownNotFound(what: string): Promise<Response> {
-  return markdownResponse(
-    `# Not found\n\nThere is no ${what} at this address.\n`,
-    { status: 404 },
-  );
+  return markdownResponse(markdownNotFoundBody(what), { status: 404 });
 }
 
 /**
@@ -157,8 +115,5 @@ export function markdownErrorResponse(
     return markdownNotFound(what);
   }
   console.error(`Markdown ${what}: the Store API request failed.`, error);
-  return markdownResponse(
-    `# Temporarily unavailable\n\nThe ${what} could not be loaded. Try again in a few minutes.\n`,
-    { status: 503 },
-  );
+  return markdownResponse(markdownUnavailableBody(what), { status: 503 });
 }

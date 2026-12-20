@@ -1,0 +1,36 @@
+# Acme Store
+
+> Outdoor gear for everyone.
+
+Product, category, collection and policy pages and the product listing are also available as Markdown: add `.md` to the page's URL.
+
+Markdown listings show one page of products or collections at a time. Add `?page=2`, `?page=3` and so on for the next ones; each page links to the pages before and after it.
+
+## Shop
+
+- [Home](https://shop.example/us/en)
+- [All products](https://shop.example/us/en/products.md)
+- [Search](https://shop.example/us/en/products.md?q=): add the search terms to the `q` parameter
+- [Collections](https://shop.example/us/en/collections.md)
+- [Sellers](https://shop.example/us/en/sellers)
+
+## Categories
+
+- [Men \[Sale\]](https://shop.example/us/en/c/men.md)
+- [Women](https://shop.example/us/en/c/women.md)
+
+## Policies
+
+- [Returns](https://shop.example/us/en/policies/returns.md)
+
+## Other markets
+
+The links above are for `/us/en`. The store also sells in these markets, each linked to its home page. To reach a page in one of them, put its country and language in place of `/us/en`; a translated page can have another address, which that market's Markdown listings link to.
+
+- [Europe](https://shop.example/de/de): Germany (de), Austria (at); German (de), English (en); prices in EUR
+- [Nowhere](https://shop.example/xx/zz): xx; zz
+
+## Sitemaps
+
+- [Sitemap, part 1](https://shop.example/sitemap/0.xml)
+- [Sitemap, part 2](https://shop.example/sitemap/1.xml)

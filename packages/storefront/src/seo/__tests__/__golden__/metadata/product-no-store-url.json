@@ -1,0 +1,20 @@
+{
+  "title": "Trail Tee",
+  "description": "Soft cotton tee.",
+  "keywords": "tee, trail",
+  "openGraph": {
+    "title": "Trail Tee",
+    "description": "Soft cotton tee.",
+    "type": "website",
+    "images": [
+      {
+        "url": "https://cdn.example/tee-og.jpg",
+        "alt": "Trail Tee front"
+      }
+    ]
+  },
+  "other": {
+    "product:price:amount": "25.00",
+    "product:price:currency": "USD"
+  }
+}

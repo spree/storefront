@@ -1,0 +1,22 @@
+{
+  "title": "Summer Sale",
+  "description": "Hot deals for summer days, while they last.",
+  "keywords": "sale",
+  "openGraph": {
+    "title": "Summer Sale",
+    "description": "Hot deals for summer days, while they last.",
+    "type": "website",
+    "images": [
+      {
+        "url": "https://cdn.example/summer.jpg",
+        "alt": "Summer Sale"
+      }
+    ]
+  },
+  "twitter": {
+    "card": "summary_large_image",
+    "title": "Summer Sale",
+    "description": "Hot deals for summer days, while they last.",
+    "images": ["https://cdn.example/summer.jpg"]
+  }
+}

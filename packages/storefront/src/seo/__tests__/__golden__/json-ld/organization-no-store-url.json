@@ -1,0 +1,16 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  "name": "Acme  Store",
+  "logo": "https://cdn.example/logo.png",
+  "sameAs": [
+    "https://facebook.com/acme",
+    "https://x.com/acme",
+    "https://instagram.com/acme.store"
+  ],
+  "contactPoint": {
+    "@type": "ContactPoint",
+    "email": "help@acme.example",
+    "contactType": "customer service"
+  }
+}

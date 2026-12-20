@@ -1,3 +1,4 @@
+import { buildWebSiteJsonLd } from "@spree/storefront/seo";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { CollectionCarouselsSection } from "@/components/home/CollectionCarouselsSection";
@@ -12,7 +13,6 @@ import { getHeroCollection } from "@/lib/data/collections";
 import { resolveCurrency } from "@/lib/data/markets";
 import { getStore } from "@/lib/data/store";
 import { generateHomeMetadata } from "@/lib/metadata/home";
-import { buildWebSiteJsonLd } from "@/lib/seo";
 import { getStoreUrl } from "@/lib/store";
 
 interface HomePageProps {

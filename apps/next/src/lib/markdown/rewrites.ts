@@ -41,8 +41,3 @@ export const MARKDOWN_REWRITES = [
     destination: `${MARKDOWN_ROUTE_PREFIX}/:country/:locale/policies/:slug`,
   },
 ];
-
-/** The Markdown version of a storefront page URL (without its query string). */
-export function markdownUrl(pageUrl: string): string {
-  return `${pageUrl}.md`;
-}

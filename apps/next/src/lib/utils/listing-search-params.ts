@@ -13,11 +13,12 @@
  */
 
 import type { StockAvailability } from "@spree/sdk";
+import { SEARCH_QUERY_PARAM } from "@spree/storefront/seo";
 import type { ActiveFilters } from "@/types/filters";
 import { isAvailabilityStatus } from "@/types/filters";
 
 export const LISTING_PARAM_KEYS = {
-  query: "q",
+  query: SEARCH_QUERY_PARAM,
   sort: "sort",
   priceMin: "price_min",
   priceMax: "price_max",

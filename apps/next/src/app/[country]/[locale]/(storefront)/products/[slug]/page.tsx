@@ -1,4 +1,9 @@
 import type { Category } from "@spree/sdk";
+import {
+  buildBreadcrumbJsonLd,
+  buildCanonicalUrl,
+  buildProductJsonLd,
+} from "@spree/storefront/seo";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, unstable_rethrow } from "next/navigation";
@@ -12,11 +17,6 @@ import {
   PRODUCT_PAGE_EXPAND,
 } from "@/lib/data/cached";
 import { generateProductMetadata } from "@/lib/metadata/product";
-import {
-  buildBreadcrumbJsonLd,
-  buildCanonicalUrl,
-  buildProductJsonLd,
-} from "@/lib/seo";
 import { isMarketplaceEnabled } from "@/lib/spree";
 import { getStoreUrl } from "@/lib/store";
 import { cn } from "@/lib/utils";

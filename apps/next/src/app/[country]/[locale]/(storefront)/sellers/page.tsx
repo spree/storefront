@@ -1,3 +1,4 @@
+import { buildCanonicalUrl } from "@spree/storefront/seo";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -13,7 +14,6 @@ import { routeParams } from "@/i18n/route-params";
 import { storeApiOptions } from "@/lib/codes";
 import { getSellers } from "@/lib/data/sellers";
 import { buildHreflangLanguages } from "@/lib/metadata/alternates";
-import { buildCanonicalUrl } from "@/lib/seo";
 import { isMarketplaceEnabled } from "@/lib/spree";
 import { getStoreUrl } from "@/lib/store";
 

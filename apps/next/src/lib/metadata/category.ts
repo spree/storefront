@@ -1,15 +1,14 @@
 import type { LocaleCode } from "@spree/sdk";
-import type { Metadata } from "next";
+import {
+  buildCategoryMetadata,
+  categoryTranslationFingerprint,
+  type SeoMetadata,
+} from "@spree/storefront/seo";
 import { unstable_rethrow } from "next/navigation";
 import { countryCodeOf, type RouteCountry } from "@/lib/codes";
 import { CATEGORY_PAGE_EXPAND, getCachedCategory } from "@/lib/data/cached";
 import { cachedGetCategory } from "@/lib/data/categories";
-import { markdownUrl } from "@/lib/markdown/rewrites";
-import {
-  buildLocalizedAlternates,
-  localizedPageUrl,
-  translationFingerprint,
-} from "@/lib/metadata/alternates";
+import { buildLocalizedAlternates } from "@/lib/metadata/alternates";
 import { getStoreUrl } from "@/lib/store";
 
 export interface CategoryMetadataParams {
@@ -22,7 +21,7 @@ export async function generateCategoryMetadata({
   country,
   locale,
   permalink,
-}: CategoryMetadataParams): Promise<Metadata> {
+}: CategoryMetadataParams): Promise<SeoMetadata> {
   const fullPermalink = permalink.join("/");
 
   let category;
@@ -33,14 +32,8 @@ export async function generateCategoryMetadata({
     return { title: "Category Not Found" };
   }
 
-  const title = category.meta_title || category.name;
-  const description =
-    category.meta_description ||
-    category.description ||
-    `Browse ${category.name} products.`;
-
   const storeUrl = getStoreUrl();
-  const localizedAlternates = storeUrl
+  const alternates = storeUrl
     ? await buildLocalizedAlternates({
         storeUrl,
         country,
@@ -61,62 +54,10 @@ export async function generateCategoryMetadata({
       })
     : undefined;
 
-  return {
-    title,
-    description,
-    ...(category.meta_keywords ? { keywords: category.meta_keywords } : {}),
-    ...(localizedAlternates && storeUrl
-      ? {
-          alternates: {
-            canonical: localizedAlternates.canonical,
-            languages: localizedAlternates.languages,
-            types: {
-              "text/markdown": markdownUrl(
-                localizedPageUrl(
-                  storeUrl,
-                  country,
-                  locale,
-                  `/c/${category.permalink}`,
-                ),
-              ),
-            },
-          },
-        }
-      : {}),
-    openGraph: {
-      title,
-      description,
-      ...(localizedAlternates ? { url: localizedAlternates.canonical } : {}),
-      type: "website",
-      ...(category.image_url
-        ? { images: [{ url: category.image_url, alt: category.name }] }
-        : {}),
-    },
-    twitter: {
-      card: "summary_large_image",
-      title,
-      description,
-      ...(category.image_url ? { images: [category.image_url] } : {}),
-    },
-  };
-}
-
-function categoryTranslationFingerprint(category: {
-  name: string;
-  permalink: string;
-  description: string;
-  description_html: string;
-  meta_title: string | null;
-  meta_description: string | null;
-  meta_keywords: string | null;
-}): string {
-  return translationFingerprint(
-    category.name,
-    category.permalink,
-    category.description,
-    category.description_html,
-    category.meta_title,
-    category.meta_description,
-    category.meta_keywords,
-  );
+  return buildCategoryMetadata(category, {
+    storeUrl,
+    country,
+    locale,
+    alternates,
+  });
 }

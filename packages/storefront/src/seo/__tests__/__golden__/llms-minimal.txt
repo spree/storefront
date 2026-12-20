@@ -1,0 +1,16 @@
+# Acme
+
+Product, category, collection and policy pages and the product listing are also available as Markdown: add `.md` to the page's URL.
+
+Markdown listings show one page of products or collections at a time. Add `?page=2`, `?page=3` and so on for the next ones; each page links to the pages before and after it.
+
+## Shop
+
+- [Home](/us/en)
+- [All products](/us/en/products.md)
+- [Search](/us/en/products.md?q=): add the search terms to the `q` parameter
+- [Collections](/us/en/collections.md)
+
+## Sitemaps
+
+- [Sitemap](/sitemap.xml)

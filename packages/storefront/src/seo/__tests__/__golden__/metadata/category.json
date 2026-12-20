@@ -1,0 +1,37 @@
+{
+  "title": "T-Shirts",
+  "description": "Shop men's tees.",
+  "keywords": "tees, shirts",
+  "alternates": {
+    "canonical": "https://shop.example/ca/en/c/men/t-shirts",
+    "languages": {
+      "en-US": "https://shop.example/us/en/c/men/t-shirts",
+      "de-US": "https://shop.example/us/de/c/men/t-shirts-de",
+      "en-CA": "https://shop.example/ca/en/c/men/t-shirts",
+      "de-CA": "https://shop.example/ca/de/c/men/t-shirts-de",
+      "de-DE": "https://shop.example/de/de/c/men/t-shirts-de",
+      "x-default": "https://shop.example/us/en/c/men/t-shirts"
+    },
+    "types": {
+      "text/markdown": "https://shop.example/ca/en/c/men/t-shirts.md"
+    }
+  },
+  "openGraph": {
+    "title": "T-Shirts",
+    "description": "Shop men's tees.",
+    "url": "https://shop.example/ca/en/c/men/t-shirts",
+    "type": "website",
+    "images": [
+      {
+        "url": "https://cdn.example/ctg.jpg",
+        "alt": "T-Shirts"
+      }
+    ]
+  },
+  "twitter": {
+    "card": "summary_large_image",
+    "title": "T-Shirts",
+    "description": "Shop men's tees.",
+    "images": ["https://cdn.example/ctg.jpg"]
+  }
+}
