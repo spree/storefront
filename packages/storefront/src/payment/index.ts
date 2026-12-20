@@ -213,7 +213,7 @@ export async function confirmPaymentAndComplete(
       }
     }
 
-    const result = await completeOrder(context, cartId);
+    const result = await completeOrder(withCartTokens(context, tokens), cartId);
     return { ...result, tokens: latestCartTokens(tokens, result.tokens) };
   } catch (error) {
     return {

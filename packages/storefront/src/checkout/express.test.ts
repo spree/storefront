@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { cartTokensOf } from "../context";
 import { CART_OPTIONS, testContext } from "../test/context";
 import {
   finalizeExpressCheckout,
@@ -104,6 +105,30 @@ describe("express checkout", () => {
         "No fulfillment selections provided",
       );
     });
+
+    it("keeps a cart adopted by an earlier choice when a later one fails", async () => {
+      client.carts.list.mockResolvedValue({
+        data: [{ id: "cart-9", token: "adopted-token" }],
+      });
+      client.carts.fulfillments.update
+        .mockResolvedValueOnce(cart)
+        .mockRejectedValueOnce(new Error("Rate gone"));
+
+      const error = await selectExpressRates(
+        testContext(client, { cartId: undefined, token: "jwt" }),
+        [
+          { fulfillmentId: "f1", rateId: "r1" },
+          { fulfillmentId: "f2", rateId: "r2" },
+        ],
+      ).catch((caught: unknown) => caught);
+
+      expect(error).toBeInstanceOf(Error);
+      expect(cartTokensOf(error)).toEqual({
+        type: "set",
+        cartId: "cart-9",
+        spreeToken: "adopted-token",
+      });
+    });
   });
 
   describe("prepareExpressPayment", () => {
@@ -168,6 +193,27 @@ describe("express checkout", () => {
       await expect(
         finalizeExpressCheckout(testContext(client), "cart-1", "session-1"),
       ).rejects.toThrow("Out of stock");
+    });
+
+    it("keeps a cart adopted for the session when the order is refused", async () => {
+      client.carts.list.mockResolvedValue({
+        data: [{ id: "cart-9", token: "adopted-token" }],
+      });
+      client.carts.paymentSessions.complete.mockResolvedValue({});
+      client.carts.complete.mockRejectedValue(new Error("Out of stock"));
+
+      const error = await finalizeExpressCheckout(
+        testContext(client, { cartId: undefined, token: "jwt" }),
+        "cart-9",
+        "session-1",
+      ).catch((caught: unknown) => caught);
+
+      expect(error).toBeInstanceOf(Error);
+      expect(cartTokensOf(error)).toEqual({
+        type: "set",
+        cartId: "cart-9",
+        spreeToken: "adopted-token",
+      });
     });
   });
 });

@@ -5,6 +5,9 @@
 import type { Cart, CartAddressParams, CountryCode } from "@spree/sdk";
 import type { CartResult } from "../cart";
 import {
+  attachCartTokens,
+  type CartTokenChange,
+  cartTokensOf,
   latestCartTokens,
   type StorefrontContext,
   withCartTokens,
@@ -26,12 +29,24 @@ export interface ExpressCheckoutPartialAddress {
   state_name?: string;
 }
 
-/** Turns a non-Error failure into an Error carrying the step's own message. */
-async function step<T>(work: Promise<T>, fallback: string): Promise<T> {
+/**
+ * Turns a non-Error failure into an Error carrying the step's own message,
+ * and keeps on it the token change of the steps before (`earlier`) and of
+ * this one, so the caller still remembers a cart adopted on the way.
+ */
+async function step<T>(
+  work: Promise<T>,
+  fallback: string,
+  earlier?: CartTokenChange,
+): Promise<T> {
   try {
     return await work;
   } catch (error) {
-    throw error instanceof Error ? error : new Error(fallback);
+    const tokens = latestCartTokens(earlier, cartTokensOf(error));
+    throw attachCartTokens(
+      error instanceof Error ? error : new Error(fallback),
+      tokens,
+    );
   }
 }
 
@@ -64,9 +79,15 @@ export async function resolveExpressShipping(
     withCartTokens(context, updated.tokens),
     cartId,
   );
-  if (!cart) throw new Error("Failed to fetch cart after address update");
+  const latest = latestCartTokens(updated.tokens, tokens);
+  if (!cart) {
+    throw attachCartTokens(
+      new Error("Failed to fetch cart after address update"),
+      latest,
+    );
+  }
 
-  return { cart, tokens: latestCartTokens(updated.tokens, tokens) };
+  return { cart, tokens: latest };
 }
 
 /**
@@ -90,6 +111,7 @@ export async function selectExpressRates(
         rateId,
       ),
       "Failed to select delivery rate",
+      tokens,
     );
     cart = result.cart;
     tokens = latestCartTokens(tokens, result.tokens);
@@ -139,6 +161,9 @@ export async function finalizeExpressCheckout(
     withCartTokens(context, session.tokens),
     cartId,
   );
-  if (!result.success) throw new Error(result.error);
-  return { ...result, tokens: latestCartTokens(session.tokens, result.tokens) };
+  const tokens = latestCartTokens(session.tokens, result.tokens);
+  if (!result.success) {
+    throw attachCartTokens(new Error(result.error), tokens);
+  }
+  return { ...result, tokens };
 }

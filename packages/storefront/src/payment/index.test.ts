@@ -263,6 +263,33 @@ describe("payment", () => {
       });
     });
 
+    it("places the order with an adopted cart's token", async () => {
+      client.carts.get.mockResolvedValue({ ...cart, id: "cart-9" });
+      client.carts.list.mockResolvedValue({
+        data: [{ id: "cart-9", token: "adopted-token" }],
+      });
+      client.carts.paymentSessions.complete.mockResolvedValue({
+        status: "completed",
+      });
+      client.carts.complete.mockResolvedValue(order);
+
+      await confirmPaymentAndComplete(
+        testContext(client, {
+          cartId: undefined,
+          spreeToken: undefined,
+          token: "jwt",
+        }),
+        "cart-9",
+        { sessionId: "session-1" },
+      );
+
+      expect(client.carts.complete).toHaveBeenCalledWith("cart-9", {
+        spreeToken: "adopted-token",
+        token: "jwt",
+        locale: "en",
+      });
+    });
+
     it("hands a gateway's redirect result to its session", async () => {
       client.carts.get.mockResolvedValue(cart);
       client.carts.paymentSessions.complete.mockResolvedValue({
