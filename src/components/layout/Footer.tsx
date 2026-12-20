@@ -5,7 +5,7 @@ import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { chromeLinkClass } from "@/components/layout/link-styles";
 import { NewsletterSignup } from "@/components/layout/NewsletterSignup";
-import { POLICY_LINKS } from "@/lib/constants/policies";
+import type { PolicyLink } from "@/lib/data/policy-links";
 import { getStore } from "@/lib/data/store";
 import { isMarketplaceEnabled, isWholesaleEnabled } from "@/lib/spree";
 import { CurrentYear } from "./CurrentYear";
@@ -68,6 +68,7 @@ interface FooterProps {
   basePath: string;
   locale: Locale;
   categoryLinks: ReactNode;
+  policyLinks: ReactNode;
 }
 
 interface FooterCategoryLinksProps {
@@ -88,11 +89,36 @@ export function FooterCategoryLinks({
   ));
 }
 
-export async function Footer({ basePath, locale, categoryLinks }: FooterProps) {
-  const [t, tn, tp, { name: storeName }] = await Promise.all([
+interface FooterPolicyLinksProps {
+  policies: PolicyLink[];
+  basePath: string;
+}
+
+/** The store's published policies, in the order the Store API lists them. */
+export function FooterPolicyLinks({
+  policies,
+  basePath,
+}: FooterPolicyLinksProps) {
+  return policies.map((policy) => (
+    <span key={policy.id}>
+      <FooterLink
+        href={`${basePath}/policies/${encodeURIComponent(policy.slug)}`}
+      >
+        {policy.name}
+      </FooterLink>
+    </span>
+  ));
+}
+
+export async function Footer({
+  basePath,
+  locale,
+  categoryLinks,
+  policyLinks,
+}: FooterProps) {
+  const [t, tn, { name: storeName }] = await Promise.all([
     getTranslations({ locale, namespace: "footer" }),
     getTranslations({ locale, namespace: "newsletter" }),
-    getTranslations({ locale, namespace: "policies" }),
     getStore(locale),
   ]);
   const wholesaleEnabled = isWholesaleEnabled();
@@ -184,15 +210,7 @@ export async function Footer({ basePath, locale, categoryLinks }: FooterProps) {
           </div>
 
           <div className="mt-5 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex flex-wrap gap-x-6 gap-y-3">
-              {POLICY_LINKS.map((policy) => (
-                <span key={policy.slug}>
-                  <FooterLink href={`${basePath}/policies/${policy.slug}`}>
-                    {tp(policy.nameKey)}
-                  </FooterLink>
-                </span>
-              ))}
-            </div>
+            <div className="flex flex-wrap gap-x-6 gap-y-3">{policyLinks}</div>
 
             <p className="text-sm font-light text-muted-foreground">
               &copy; <CurrentYear /> {storeName}. {t("poweredBy")}{" "}

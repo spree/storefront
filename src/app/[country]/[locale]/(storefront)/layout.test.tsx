@@ -9,6 +9,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/server", () => ({ connection: vi.fn() }));
 vi.mock("@/lib/data/categories", () => ({ getCategories: vi.fn() }));
+vi.mock("@/lib/data/policy-links", () => ({ getPolicyLinks: vi.fn() }));
 vi.mock("@/components/layout/Header", () => ({
   Header: () => null,
   HeaderMobileMenu: () => null,
@@ -20,6 +21,7 @@ vi.mock("@/components/layout/SkipLink", () => ({
 vi.mock("@/components/layout/Footer", () => ({
   Footer: () => null,
   FooterCategoryLinks: () => null,
+  FooterPolicyLinks: () => null,
 }));
 
 import { Footer } from "@/components/layout/Footer";
@@ -31,6 +33,7 @@ interface LayoutElementProps {
   children?: ReactNode;
   mobileNavigation?: ReactElement<{ fallback: ReactNode }>;
   categoryLinks?: ReactElement<{ fallback: ReactNode }>;
+  policyLinks?: ReactElement<{ fallback: ReactNode }>;
   fallback?: ReactNode;
 }
 
@@ -63,5 +66,11 @@ describe("StorefrontLayout", () => {
     expect(hiddenNavigation.props.fallback).toBeNull();
     expect(categoryLinks?.type).toBe(Suspense);
     expect(categoryLinks?.props.fallback).not.toBeNull();
+
+    // Policy links stream in behind their own boundary and render nothing
+    // while they load, so a slow or failed policy list never holds the footer.
+    const policyLinks = footer.props.policyLinks;
+    expect(policyLinks?.type).toBe(Suspense);
+    expect(policyLinks?.props.fallback).toBeNull();
   });
 });

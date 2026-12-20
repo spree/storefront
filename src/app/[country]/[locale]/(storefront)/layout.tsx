@@ -3,7 +3,11 @@ import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
 import { connection } from "next/server";
 import { cache, Suspense } from "react";
-import { Footer, FooterCategoryLinks } from "@/components/layout/Footer";
+import {
+  Footer,
+  FooterCategoryLinks,
+  FooterPolicyLinks,
+} from "@/components/layout/Footer";
 import {
   Header,
   HeaderDesktopNavigation,
@@ -15,6 +19,7 @@ import { routeParams } from "@/i18n/route-params";
 import { type RouteCountry, storeApiOptions } from "@/lib/codes";
 import { getCategories } from "@/lib/data/categories";
 import { getCollections } from "@/lib/data/collections";
+import { getPolicyLinks } from "@/lib/data/policy-links";
 import { withTimeout } from "@/lib/utils/with-timeout";
 
 interface StorefrontLayoutProps {
@@ -214,6 +219,16 @@ async function StorefrontFooterCategoryLinks({
   );
 }
 
+async function StorefrontFooterPolicyLinks({
+  basePath,
+  country,
+  locale,
+}: StorefrontNavigationProps) {
+  const policies = await getPolicyLinks(country, locale);
+
+  return <FooterPolicyLinks policies={policies} basePath={basePath} />;
+}
+
 export default async function StorefrontLayout({
   children,
   params,
@@ -269,6 +284,15 @@ export default async function StorefrontLayout({
         categoryLinks={
           <Suspense fallback={<FooterCategoryLinksFallback />}>
             <StorefrontFooterCategoryLinks
+              basePath={basePath}
+              country={country}
+              locale={locale}
+            />
+          </Suspense>
+        }
+        policyLinks={
+          <Suspense fallback={null}>
+            <StorefrontFooterPolicyLinks
               basePath={basePath}
               country={country}
               locale={locale}
