@@ -287,8 +287,8 @@ while IFS= read -r segment; do
 
   # The pull request opens the remote branch of the same name, not the local
   # HEAD, so that must be the reviewed commit too. Read the remote-tracking ref
-  # rather than `@{push}`: worktrees track origin/main, which `@{push}` either
-  # cannot resolve or resolves to main.
+  # rather than `@{push}`: worktrees track their base (origin/dev or
+  # origin/main), which `@{push}` either cannot resolve or resolves to it.
   # Git's own order for where a branch pushes.
   push_remote=$(git -C "$review_dir" config "branch.$head_branch.pushRemote" \
     || git -C "$review_dir" config remote.pushDefault \
@@ -400,9 +400,13 @@ fi
 cd "$target_root" || { echo "Pre-commit gate could not cd to $target_root" >&2; exit 2; }
 
 # 1. Biome: formatting and lint on the files this branch changed (about 1s).
-# Compared with origin/main, which every worktree has, rather than a local main
-# that may be stale or missing.
-biome_out=$(pnpm exec biome check --changed --since=origin/main \
+# Compared with the commit the branch was cut from, on origin/dev or
+# origin/main (scripts/base-ref.sh), rather than a local branch that may be
+# stale or missing.
+# The gate may check a worktree whose branch predates the script.
+base=$(sh scripts/base-ref.sh 2>/dev/null)
+[ -n "$base" ] || base=origin/main
+biome_out=$(pnpm exec biome check --changed --since="$base" \
   --no-errors-on-unmatched --files-ignore-unknown=true \
   --reporter=summary 2>&1)
 biome_exit=$?
@@ -412,7 +416,7 @@ if [ $biome_exit -ne 0 ]; then
   echo "" >&2
   echo "$biome_out" >&2
   echo "" >&2
-  echo "Fix: run 'pnpm exec biome check --changed --since=origin/main --write' to apply safe fixes, then resolve any remaining lint errors before committing." >&2
+  echo "Fix: run 'pnpm exec biome check --changed --since=\$(sh scripts/base-ref.sh) --write' to apply safe fixes, then resolve any remaining lint errors before committing." >&2
   exit 2
 fi
 

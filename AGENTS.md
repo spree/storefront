@@ -16,7 +16,7 @@ pnpm build                # production build of apps/next
 pnpm run check            # Biome lint and format check, import guards included (CI's Lint)
 pnpm run typecheck        # tsc --noEmit in every workspace package (CI's Type Check)
 pnpm test                 # every unit test in the workspace (Vitest)
-pnpm test:changed         # unit tests affected by this branch's changes vs origin/main
+pnpm test:changed         # unit tests affected by this branch's own changes (see "Branch base")
 pnpm run check:locales    # every apps/next/messages/*.json has the same keys as en.json
 pnpm e2e:up               # start the Docker Spree backend and write apps/next/.env.e2e
 pnpm test:e2e             # Playwright specs in apps/next/e2e/ (needs e2e:up)
@@ -37,6 +37,16 @@ pnpm changeset            # record a change to a published package for the next 
 
 Checks run for you. Claude Code formats each file it edits with Biome and runs Biome and `typecheck` before every `git commit` and `git push` (`.claude/settings.json`). Lefthook formats staged files on commit, and on push runs Biome on the branch, `typecheck`, `test:changed`, and `check:locales` when `apps/next/messages/` changed. When one fails, run `pnpm exec biome check --write <files>` for formatting and fix the rest by hand. Never skip a hook with `--no-verify`.
 
+### Branch base
+
+Pull requests target `dev`; a fix for `main` targets `main`. The checks that look at "this branch's changes" (`pnpm test:changed`, lefthook's Biome and locale checks on push, and Claude Code's commit gate) compare with the commit the branch was cut from, which `scripts/base-ref.sh` prints (`--name` prints the branch, such as `origin/dev`). It picks, first that applies:
+
+1. `BASE_REF`, such as `BASE_REF=origin/main pnpm test:changed`.
+2. The branch's upstream when it is `origin/dev` or `origin/main`, which `git worktree add -b <branch> <dir> origin/dev` records until the branch is pushed with `-u`.
+3. Whichever of `origin/dev` and `origin/main` has the nearer merge-base; a tie goes to `origin/dev`.
+
+It prints the merge-base, not the base branch's tip, so commits the base gained after the branch was cut never count as the branch's own. Run `git fetch` if `origin/dev` or `origin/main` is missing or stale.
+
 ## Testing
 
 - Unit tests are Vitest. The root `vitest.config.ts` runs each workspace project with its own config: the app's (`apps/next/vitest.config.ts`, jsdom, setup in `src/__tests__/setup.tsx`) and `scripts/*.test.mjs` in Node. A package gets tests by adding its own `vitest.config.ts` and listing it in the root config. Tests live next to the code or in a `__tests__` folder beside it, named `*.test.ts` or `*.test.tsx` under `src/`. Resolve files from the test's own location (`import.meta.dirname`), not `process.cwd()`, which is the repository root when the whole suite runs. Use React Testing Library for components, and test Server Actions directly with the SDK client mocked, as `src/lib/data/__tests__/` does.
@@ -49,7 +59,7 @@ Checks run for you. Claude Code formats each file it edits with Biome and runs B
 
 Several agents can work on this repository at once, one task per git worktree.
 
-- Make the worktree a sibling directory named `storefront.<name>`, on its own branch: `git worktree add -b feat/<name> ../storefront.<name> origin/main`.
+- Make the worktree a sibling directory named `storefront.<name>`, on its own branch cut from `dev`: `git worktree add -b feat/<name> ../storefront.<name> origin/dev`. Cut it from `origin/main` only for a fix that targets `main`.
 - In the new worktree, copy `apps/next/.env.local` from the main checkout (it is not committed) and run `pnpm install`. The install also sets up the lefthook git hooks.
 - `pnpm dev` is pinned to port 3001, and another checkout may already use it. In a worktree pass another port; the root script passes it on to `next dev` and the last `-p` wins: `pnpm dev -p 3002`. Next.js allows one dev server per app directory, so a second `next dev` in the same checkout (Playwright's included) refuses to start while yours runs.
 - Don't stop a dev server or Docker stack you didn't start. Stop your own by its process id.

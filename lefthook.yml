@@ -15,12 +15,14 @@ pre-push:
       # No glob filter: biome ci scopes itself with --changed --since to the
       # whole branch diff. A glob would skip the check whenever a push touched
       # no matching files, missing problems from earlier commits on the branch.
-      run: pnpm exec biome ci --changed --since=origin/main --no-errors-on-unmatched --files-ignore-unknown=true
+      # scripts/base-ref.sh gives the commit the branch was cut from, on dev
+      # or main, so only this branch's own changes are checked.
+      run: pnpm exec biome ci --changed --since="$(sh scripts/base-ref.sh)" --no-errors-on-unmatched --files-ignore-unknown=true
     typecheck:
       run: pnpm run typecheck
     test-changed:
       run: pnpm run test:changed
     locales:
-      # Only when the branch touched the translations, measured against
-      # origin/main for the same reason as biome-ci.
-      run: git diff --quiet origin/main...HEAD -- apps/next/messages || pnpm run check:locales
+      # Only when the branch touched the translations, measured from the
+      # branch's base for the same reason as biome-ci.
+      run: git diff --quiet "$(sh scripts/base-ref.sh)" HEAD -- apps/next/messages || pnpm run check:locales

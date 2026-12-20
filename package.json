@@ -20,7 +20,7 @@
     "check": "biome check .",
     "typecheck": "pnpm --recursive run typecheck",
     "test": "vitest run",
-    "test:changed": "vitest run --changed origin/main",
+    "test:changed": "vitest run --changed $(sh scripts/base-ref.sh)",
     "test:watch": "vitest",
     "check:locales": "tsx scripts/check-locale-parity.ts",
     "test:e2e": "pnpm --dir apps/next run test:e2e",
