@@ -70,6 +70,32 @@ export function withCartTokens(
   };
 }
 
+const CART_TOKENS = Symbol.for("@spree/storefront/cart-tokens");
+
+/**
+ * Attaches a token change to an error a package function throws after the
+ * remembered cart already changed (a cart it created, say), so the caller can
+ * still write the change before it reports the error. Returns the error.
+ */
+export function attachCartTokens(
+  error: unknown,
+  change: CartTokenChange | undefined,
+): unknown {
+  if (change && typeof error === "object" && error !== null) {
+    Object.defineProperty(error, CART_TOKENS, {
+      value: change,
+      configurable: true,
+    });
+  }
+  return error;
+}
+
+/** The token change attached to an error a package function threw, if any. */
+export function cartTokensOf(error: unknown): CartTokenChange | undefined {
+  if (typeof error !== "object" || error === null) return undefined;
+  return (error as { [CART_TOKENS]?: CartTokenChange })[CART_TOKENS];
+}
+
 /** The later of two changes, which is the one that stands. */
 export function latestCartTokens(
   earlier: CartTokenChange | undefined,

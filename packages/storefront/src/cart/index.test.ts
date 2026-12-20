@@ -1,5 +1,6 @@
 import { SpreeError } from "@spree/sdk";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { cartTokensOf } from "../context";
 import { CART_OPTIONS, testContext } from "../test/context";
 import {
   addItem,
@@ -298,6 +299,29 @@ describe("cart", () => {
       await expect(addItem(testContext(client), "bad", 1)).rejects.toThrow(
         "Variant not found",
       );
+    });
+
+    it("attaches a new cart's tokens to the API's refusal", async () => {
+      client.carts.create.mockResolvedValue({
+        ...cart,
+        id: "cart-2",
+        token: "new-token",
+      });
+      client.carts.items.create.mockRejectedValue(new Error("Out of stock"));
+
+      const error = await addItem(
+        testContext(client, { cartId: undefined, spreeToken: undefined }),
+        "variant-1",
+        1,
+      ).catch((caught: unknown) => caught);
+
+      expect(error).toBeInstanceOf(Error);
+      expect((error as Error).message).toBe("Out of stock");
+      expect(cartTokensOf(error)).toEqual({
+        type: "set",
+        cartId: "cart-2",
+        spreeToken: "new-token",
+      });
     });
   });
 

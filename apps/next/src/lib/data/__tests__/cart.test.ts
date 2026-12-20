@@ -3,24 +3,30 @@
 // cart logic itself is tested in packages/storefront.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { context, storefrontCart, settleCartTokens, clearCartCookies } =
-  vi.hoisted(() => ({
-    context: { surface: "dtc", cartId: "cart-1" },
-    storefrontCart: {
-      getCart: vi.fn(),
-      getOrCreateCart: vi.fn(),
-      addItem: vi.fn(),
-      updateItem: vi.fn(),
-      removeItem: vi.fn(),
-      associateCart: vi.fn(),
-    },
-    // Records the change and hands back the result without it, as the real
-    // helper does after writing the cookies.
-    settleCartTokens: vi.fn(
-      async (_surface: string, { tokens: _tokens, ...rest }) => rest,
-    ),
-    clearCartCookies: vi.fn(),
-  }));
+const {
+  context,
+  storefrontCart,
+  settleCartTokens,
+  persistCartTokens,
+  clearCartCookies,
+} = vi.hoisted(() => ({
+  context: { surface: "dtc", cartId: "cart-1" },
+  storefrontCart: {
+    getCart: vi.fn(),
+    getOrCreateCart: vi.fn(),
+    addItem: vi.fn(),
+    updateItem: vi.fn(),
+    removeItem: vi.fn(),
+    associateCart: vi.fn(),
+  },
+  // Records the change and hands back the result without it, as the real
+  // helper does after writing the cookies.
+  settleCartTokens: vi.fn(
+    async (_surface: string, { tokens: _tokens, ...rest }) => rest,
+  ),
+  persistCartTokens: vi.fn(),
+  clearCartCookies: vi.fn(),
+}));
 
 vi.mock("@spree/storefront/cart", () => storefrontCart);
 
@@ -33,11 +39,13 @@ vi.mock("@/lib/spree", () => ({
     surface,
   })),
   settleCartTokens,
+  persistCartTokens,
   clearCartCookies,
 }));
 
 vi.mock("next/cache", () => ({ updateTag: vi.fn() }));
 
+import { attachCartTokens } from "@spree/storefront/context";
 import { updateTag } from "next/cache";
 import {
   addToCart,
@@ -51,7 +59,7 @@ import {
 import { getStorefrontContext } from "@/lib/spree";
 
 const cart = { id: "cart-1", token: "order-token-123" };
-const remember = { type: "set", cartId: "cart-1", spreeToken: "t" };
+const remember = { type: "set" as const, cartId: "cart-1", spreeToken: "t" };
 
 describe("cart actions", () => {
   beforeEach(() => {
@@ -143,6 +151,17 @@ describe("cart actions", () => {
 
       expect(result).toEqual({ success: false, error: "Variant not found" });
       expect(updateTag).not.toHaveBeenCalled();
+    });
+
+    it("remembers a cart created on the way when the item is refused", async () => {
+      storefrontCart.addItem.mockRejectedValue(
+        attachCartTokens(new Error("Out of stock"), remember),
+      );
+
+      const result = await addToCart("variant-1", 1);
+
+      expect(persistCartTokens).toHaveBeenCalledWith("dtc", remember);
+      expect(result).toEqual({ success: false, error: "Out of stock" });
     });
 
     it("returns the fallback message for a non-Error", async () => {

@@ -10,7 +10,7 @@ Every function takes a `StorefrontContext` (`@spree/storefront/context`) that th
 
 ### `@spree/storefront/context`
 
-`StorefrontContext`, `Surface`, `CartTokenChange` and `withCartTokens`.
+`StorefrontContext`, `Surface`, `CartTokenChange`, `withCartTokens`, and `cartTokensOf`: the token change a thrown error carries, such as a cart `addItem` created before the item was refused.
 
 ### `@spree/storefront/cart`
 

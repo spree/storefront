@@ -5,6 +5,7 @@ import type {
 } from "@spree/sdk";
 import { SpreeError } from "@spree/sdk";
 import {
+  attachCartTokens,
   type CartTokenChange,
   latestCartTokens,
   type StorefrontContext,
@@ -182,13 +183,18 @@ export async function addItem(
   const { cart, tokens } = await getOrCreateCart(context);
   const current = withCartTokens(context, tokens);
 
-  const updated = await context.client.carts.items.create(
-    cart.id,
-    { variant_id: variantId, quantity, recipient },
-    cartAuth(current),
-  );
-
-  return { cart: updated, tokens };
+  try {
+    const updated = await context.client.carts.items.create(
+      cart.id,
+      { variant_id: variantId, quantity, recipient },
+      cartAuth(current),
+    );
+    return { cart: updated, tokens };
+  } catch (error) {
+    // The cart may be new even though the item was refused: the error carries
+    // its tokens (`cartTokensOf`), so the caller still remembers it.
+    throw attachCartTokens(error, tokens);
+  }
 }
 
 /** Sets a line item's quantity. */
