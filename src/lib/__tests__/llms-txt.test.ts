@@ -45,6 +45,10 @@ Markdown listings show one page of products or collections at a time. Add \`?pag
 - [Search](https://shop.example/us/en/products.md?q=): add the search terms to the \`q\` parameter
 - [Collections](https://shop.example/us/en/collections.md)
 
+## AI agents
+
+- [MCP server](https://shop.example/mcp): the store's Model Context Protocol endpoint for shopping agents; send JSON-RPC calls with POST
+
 ## Categories
 
 - [Women](https://shop.example/us/en/c/women.md)
@@ -80,6 +84,10 @@ Markdown listings show one page of products or collections at a time. Add \`?pag
 - [All products](/us/en/products.md)
 - [Search](/us/en/products.md?q=): add the search terms to the \`q\` parameter
 - [Collections](/us/en/collections.md)
+
+## AI agents
+
+- [MCP server](/mcp): the store's Model Context Protocol endpoint for shopping agents; send JSON-RPC calls with POST
 `);
   });
 
