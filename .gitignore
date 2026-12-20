@@ -1,7 +1,7 @@
 # See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
 
 # dependencies
-/node_modules
+node_modules
 /.pnp
 .pnp.*
 .yarn/*
@@ -11,14 +11,17 @@
 !.yarn/versions
 
 # testing
-/coverage
+coverage
 
 # next.js
-/.next/
-/out/
+.next/
+out/
 
 # production
-/build
+build
+
+# built packages
+dist
 
 # misc
 .DS_Store
@@ -35,14 +38,18 @@ yarn-error.log*
 .env.local
 .env.e2e
 
+# written by `next dev` into the app (agentRules); the root AGENTS.md is the
+# repository's agent file
+apps/next/AGENTS.md
+
 # vercel
 .vercel
 
 # playwright
-/playwright-report/
-/test-results/
-/blob-report/
-/playwright/.cache/
+playwright-report/
+test-results/
+blob-report/
+playwright/.cache/
 
 # typescript
 *.tsbuildinfo

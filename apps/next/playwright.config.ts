@@ -1,9 +1,13 @@
 import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
-// The specs read what the bootstrap configured (e.g. whether Stripe is set
-// up), so load the same file the dev server boots with.
-if (existsSync(".env.e2e")) process.loadEnvFile(".env.e2e");
+// The bootstrap (`pnpm e2e:up` from the storefront repository) writes the
+// backend's URL and publishable key to .env.e2e beside this file. Load it here
+// rather than in a wrapper script: the dev server below inherits it, and the
+// specs read what the bootstrap configured (e.g. whether Stripe is set up).
+const envFile = join(__dirname, ".env.e2e");
+if (existsSync(envFile)) process.loadEnvFile(envFile);
 
 /**
  * Playwright config for the storefront E2E suite.
@@ -15,7 +19,9 @@ if (existsSync(".env.e2e")) process.loadEnvFile(".env.e2e");
  * publishable key the storefront needs.
  *
  * The `webServer` block boots `next dev` against `.env.e2e` and waits for it
- * to respond before running tests.
+ * to respond before running tests. Set PLAYWRIGHT_WEB_SERVER_COMMAND to run
+ * another server instead; CI sets it to `pnpm start` to test a production
+ * build of the generated app.
  */
 export default defineConfig({
   testDir: "./e2e",
@@ -41,7 +47,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: "./scripts/e2e/dev-with-env.sh",
+    command: process.env.PLAYWRIGHT_WEB_SERVER_COMMAND || "pnpm run dev",
     url: "http://localhost:3001/us/en",
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

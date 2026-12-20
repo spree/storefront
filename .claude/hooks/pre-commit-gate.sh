@@ -416,10 +416,11 @@ if [ $biome_exit -ne 0 ]; then
   exit 2
 fi
 
-# 2. TypeScript: the whole project (a few seconds). Skipped when Biome fails,
-# since its diagnostic is enough to act on first. Calls tsc directly rather
-# than the `typecheck` script, which a worktree on an older branch may not have.
-tsc_out=$(pnpm exec tsc --noEmit 2>&1)
+# 2. TypeScript: every workspace package (a few seconds). Skipped when Biome
+# fails, since its diagnostic is enough to act on first. The root `typecheck`
+# script runs each package's own tsc, since the app and the packages each have
+# their own tsconfig and no single tsc run covers them all.
+tsc_out=$(pnpm run --silent typecheck 2>&1)
 tsc_exit=$?
 
 if [ $tsc_exit -ne 0 ]; then

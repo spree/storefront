@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
 import type { RemotePattern } from "next/dist/shared/lib/image-config";
@@ -5,6 +7,28 @@ import createNextIntlPlugin from "next-intl/plugin";
 import { MARKDOWN_REWRITES } from "./src/lib/markdown/rewrites";
 
 const withNextIntl = createNextIntlPlugin();
+
+/**
+ * The directory Turbopack resolves modules from and output tracing starts at:
+ * the nearest one up from this app that holds a pnpm-workspace.yaml. In the
+ * storefront repository that is the workspace root, so the @spree/storefront-*
+ * packages linked from packages/ resolve and are traced into the standalone
+ * build. In a project generated from this app it is the project itself, which
+ * carries its own pnpm-workspace.yaml. Either way the search stops there, so a
+ * checkout nested inside another workspace (the Spree monorepo clones the
+ * storefront into `storefront/`) never resolves modules from the parent.
+ */
+function workspaceRoot(): string {
+  let dir = __dirname;
+  while (!existsSync(join(dir, "pnpm-workspace.yaml"))) {
+    const parent = dirname(dir);
+    if (parent === dir) return __dirname;
+    dir = parent;
+  }
+  return dir;
+}
+
+const root = workspaceRoot();
 
 /**
  * Allow product/asset images served by the configured Spree backend. Spree
@@ -38,6 +62,7 @@ function spreeImagePatterns(): RemotePattern[] {
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  outputFileTracingRoot: root,
   allowedDevOrigins: [
     "shop.lvh.me",
     "*.trycloudflare.com",
@@ -64,7 +89,7 @@ const nextConfig: NextConfig = {
     ],
   },
   turbopack: {
-    root: __dirname,
+    root,
   },
   async rewrites() {
     return { beforeFiles: MARKDOWN_REWRITES, afterFiles: [], fallback: [] };

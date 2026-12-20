@@ -10,11 +10,15 @@
 // and re-runs the install whenever the SDK is rebuilt.
 //
 // `file:` rather than `link:`. A symlink is the tempting choice — it would pick
-// up SDK rebuilds with no reinstall — but this project pins module resolution
-// to its own directory (`turbopack.root`, `output: "standalone"`) and lists
-// @spree/sdk in `transpilePackages`, so a package symlinked to somewhere
-// outside the project simply does not resolve. `file:` copies it into
-// node_modules, where all three of those settings can see it.
+// up SDK rebuilds with no reinstall — but the app pins module resolution to
+// this workspace (`turbopack.root` and `outputFileTracingRoot` in
+// apps/next/next.config.ts) and lists @spree/sdk in `transpilePackages`, so a
+// package symlinked to somewhere outside the workspace simply does not
+// resolve. `file:` copies it into node_modules, where all three of those
+// settings can see it.
+//
+// pnpm reads this file only at the workspace root, and the hook below applies
+// to every package in the workspace that depends on @spree/sdk.
 
 const SDK_PACKAGE = '@spree/sdk'
 

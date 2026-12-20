@@ -1,18 +1,19 @@
 # dependencies
-node_modules
+**/node_modules
 .pnp
 .pnp.*
 
 # build output
-.next
-out
-build
-dist
+**/.next
+**/out
+**/build
+**/dist
 
 # env files (provide at runtime, not build time)
-.env
-.env.local
-.env.*.local
+**/.env
+**/.env.local
+**/.env.*.local
+**/.env.e2e
 
 # version control
 .git
@@ -32,9 +33,11 @@ docs
 README.md
 LICENSE
 coverage
-*.tsbuildinfo
-next-env.d.ts
-vitest.config.ts
+**/*.tsbuildinfo
+**/next-env.d.ts
+**/vitest.config.ts
+**/playwright-report
+**/test-results
 
 # logs
 npm-debug.log*
@@ -43,7 +46,7 @@ yarn-error.log*
 .pnpm-debug.log*
 
 # vercel
-.vercel
+**/.vercel
 
 # docker
 Dockerfile

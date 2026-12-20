@@ -23,4 +23,4 @@ pre-push:
     locales:
       # Only when the branch touched the translations, measured against
       # origin/main for the same reason as biome-ci.
-      run: git diff --quiet origin/main...HEAD -- messages || pnpm run check:locales
+      run: git diff --quiet origin/main...HEAD -- apps/next/messages || pnpm run check:locales

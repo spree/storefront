@@ -1,0 +1,28 @@
+# dependencies
+node_modules
+
+# next.js
+.next/
+out/
+build
+next-env.d.ts
+*.tsbuildinfo
+
+# env files (can opt-in for committing if needed)
+.env
+.env.local
+.env.e2e
+
+# testing
+coverage
+playwright-report/
+test-results/
+blob-report/
+playwright/.cache/
+
+# vercel
+.vercel
+
+# misc
+.DS_Store
+*.pem

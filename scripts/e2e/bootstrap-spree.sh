@@ -12,7 +12,8 @@
 # databases, and the API key step reuses a correctly-bound "E2E" key when one
 # already exists.
 #
-# Output: writes `.env.e2e` at the repo root with SPREE_API_URL +
+# Output: writes `apps/next/.env.e2e` (or the path in E2E_ENV_FILE, which CI
+# points at the generated app) with SPREE_API_URL +
 # SPREE_PUBLISHABLE_KEY for the storefront to consume, and the Stripe
 # publishable key the gateway was given (empty without Stripe), which tells
 # the specs whether to run the Stripe checkouts. The storefront itself reads
@@ -22,7 +23,7 @@ set -euo pipefail
 
 readonly REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 readonly BACKEND_DIR="$REPO_ROOT/e2e-backend"
-readonly ENV_FILE="$REPO_ROOT/.env.e2e"
+readonly ENV_FILE="${E2E_ENV_FILE:-$REPO_ROOT/apps/next/.env.e2e}"
 readonly SPREE_URL="http://localhost:4000"
 
 # Stripe test-mode API keys. Both must come from the SAME Stripe sandbox

@@ -8,6 +8,10 @@ import {
   paymentSourceLogo,
 } from "../payment-source";
 
+// From this file rather than the working directory, which is the workspace
+// root when `pnpm test` runs there.
+const PUBLIC_DIR = join(import.meta.dirname, "../../../../public");
+
 function payment(source: object | null, sourceType = "payment_source") {
   return {
     id: "py_1",
@@ -72,9 +76,7 @@ describe("PAYMENT_SOURCE_LOGOS", () => {
     "has a file for %s",
     (logo) => {
       expect(
-        existsSync(
-          join(process.cwd(), "public/payment-methods", `${logo}.svg`),
-        ),
+        existsSync(join(PUBLIC_DIR, "payment-methods", `${logo}.svg`)),
       ).toBe(true);
     },
   );
