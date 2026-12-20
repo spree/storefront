@@ -1,12 +1,11 @@
 import type { Cart, CreditCard, Payment, PaymentSession } from "@spree/sdk";
-import { getCart, requireCartId } from "../cart";
+import { getCart } from "../cart";
 import {
   type CheckoutPurchase,
   completeOrder,
   getCompletedOrder,
 } from "../checkout/api";
 import {
-  latestCartTokens,
   type StorefrontContext,
   type WithCartTokens,
   withCartTokens,
@@ -173,7 +172,6 @@ export async function confirmPaymentAndComplete(
   cartId: string,
   offsite: OffsitePaymentReturn = {},
 ): Promise<ConfirmPaymentResult> {
-  let tokens: WithCartTokens["tokens"];
   try {
     const { cart } = await getCart(context, { cartId });
     if (!cart) {
@@ -191,30 +189,28 @@ export async function confirmPaymentAndComplete(
     const { sessionId, sessionResult, redirectResult, redirectSessionId } =
       offsite;
     if (sessionId || redirectResult) {
-      const required = await requireCartId(context);
-      tokens = required.tokens;
+      // The session belongs to the cart read above and placed below, so it is
+      // completed on that cart, with the same credentials.
       const session = await context.client.carts.paymentSessions.complete(
-        required.cartId,
+        cartId,
         sessionId ?? redirectSessionId ?? "",
         sessionId
           ? sessionResult
             ? { session_result: sessionResult }
             : undefined
           : { external_data: { redirect_result: redirectResult } },
-        cartOptions(withCartTokens(context, tokens)),
+        cartOptions(context),
       );
       if (session.status === "failed") {
         return {
           success: false,
           error: PAYMENT_FAILED,
           staleCart: false,
-          tokens,
         };
       }
     }
 
-    const result = await completeOrder(withCartTokens(context, tokens), cartId);
-    return { ...result, tokens: latestCartTokens(tokens, result.tokens) };
+    return await completeOrder(context, cartId);
   } catch (error) {
     return {
       success: false,
@@ -223,7 +219,6 @@ export async function confirmPaymentAndComplete(
         "Failed to confirm payment. Please try again.",
       ),
       staleCart: false,
-      tokens,
     };
   }
 }
