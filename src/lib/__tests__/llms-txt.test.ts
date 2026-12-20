@@ -91,6 +91,15 @@ Markdown listings show one page of products or collections at a time. Add \`?pag
 `);
   });
 
+  it("keeps the store URL's own path in the MCP server link", () => {
+    const text = buildLlmsTxt({
+      ...emptyData,
+      homeUrl: "https://example.com/shop/us/en",
+    });
+
+    expect(text).toContain("- [MCP server](https://example.com/shop/mcp):");
+  });
+
   it("lists sellers on a marketplace and numbers sitemap parts", () => {
     const text = buildLlmsTxt({
       ...emptyData,

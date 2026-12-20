@@ -92,9 +92,13 @@ function marketNotes(market: LlmsTxtMarket): string {
   );
 }
 
-/** The storefront's MCP forward (app/mcp/route.ts), at its domain's root. */
+/**
+ * The storefront's MCP forward (app/mcp/route.ts): the home page's address
+ * with `/mcp` in place of its country and language, so a store URL's own
+ * path is kept as in every other link.
+ */
 function mcpUrl(homeUrl: string): string {
-  return homeUrl.startsWith("/") ? "/mcp" : new URL("/mcp", homeUrl).href;
+  return homeUrl.replace(/\/[^/]+\/[^/]+$/, "/mcp");
 }
 
 /**
