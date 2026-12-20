@@ -5,7 +5,7 @@
 #
 #   .claude/hooks/test-pre-commit-gate.sh
 #
-# It adds a file with a type error under src/ for one case and removes it on
+# It adds a file with a type error under apps/next/src/ for one case and removes it on
 # exit, and it saves and restores the /open-pr marker in the git dir.
 
 set -u
@@ -19,7 +19,7 @@ marker="$(git rev-parse --absolute-git-dir)/claude-reviewed"
 saved_marker=$(mktemp)
 had_marker=0
 [ -f "$marker" ] && { cp "$marker" "$saved_marker"; had_marker=1; }
-bad_file="src/__gate_test_type_error__.ts"
+bad_file="apps/next/src/__gate_test_type_error__.ts"
 other_repo=$(mktemp -d)
 forged=$(mktemp -d)
 swapped="$(mktemp -d)/wt"
@@ -93,7 +93,7 @@ check "commit with type error" 2 "git commit -m x" "TypeScript check failed"
 check "chained push with type error" 2 "pnpm test && env FOO=1 git push origin HEAD" "TypeScript check failed"
 check "commit in a subshell with type error" 2 "(git commit -m x)" "TypeScript check failed"
 check "timed commit with type error" 2 "time git commit -m x" "TypeScript check failed"
-check "commit after cd with type error" 2 "cd src && git commit -m x" "TypeScript check failed"
+check "commit after cd with type error" 2 "cd apps/next && git commit -m x" "TypeScript check failed"
 rm -f "$root/$bad_file"
 
 # gh pr create needs the /open-pr marker on HEAD, and HEAD pushed.
@@ -102,7 +102,7 @@ check "pr without marker" 2 "gh pr create --base main --head $branch --title x -
 check "pr without --head, no marker" 2 "gh pr create --title x --body-file /dev/null" "/open-pr"
 check "pr new alias, no marker" 2 "gh pr new --head $branch --title x --body-file /dev/null" "/open-pr"
 check "pr by gh's path, no marker" 2 "/usr/local/bin/gh pr create --head $branch --title x" "/open-pr"
-check "pr after cd" 2 "cd src && gh pr create --title x" "own command"
+check "pr after cd" 2 "cd apps/next && gh pr create --title x" "own command"
 check "pr with unknown flag" 2 "gh pr create --head $branch --frobnicate" "does not know"
 check "pr with comment" 2 "gh pr create --head $branch # --head other" "comment"
 git rev-parse HEAD >"$marker"

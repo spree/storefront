@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, 6-0-dev]
+    branches: [main, dev, 6-0-dev]
   # Every pull request, whatever it targets — a PR stacked on a feature branch
   # gets the same checks, E2E included, as one opened against main.
   pull_request:
@@ -98,6 +98,7 @@ jobs:
       # Chromium re-download.
       - name: Get Playwright version
         id: playwright-version
+        working-directory: apps/next
         run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
       - name: Cache Playwright browsers
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -107,9 +108,11 @@ jobs:
           key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}
       - name: Install Playwright browsers
         if: steps.playwright-cache.outputs.cache-hit != 'true'
+        working-directory: apps/next
         run: pnpm exec playwright install --with-deps chromium
       - name: Install Playwright system deps only
         if: steps.playwright-cache.outputs.cache-hit == 'true'
+        working-directory: apps/next
         run: pnpm exec playwright install-deps chromium
       - name: Boot Spree backend (Postgres + Redis + latest Spree)
         run: docker compose -f e2e-backend/docker-compose.yml up -d --wait
@@ -142,8 +145,119 @@ jobs:
         with:
           name: playwright-report
           path: |
-            playwright-report/
-            test-results/
+            apps/next/playwright-report/
+            apps/next/test-results/
+            spree.log
+          retention-days: 7
+      - name: Tear down
+        if: always()
+        run: docker compose -f e2e-backend/docker-compose.yml down -v
+
+  template:
+    name: Generated app (packed packages + E2E)
+    # What a developer receives: scripts/build-template.mjs writes the plain
+    # Next.js app, which installs the @spree/storefront* packages from the
+    # tarballs built from this commit (the published shape: dist/, not src/),
+    # then builds for production and runs the E2E suite against `next start`.
+    # Stripe keys are handled as in the E2E job above.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      # The runner context is not available in a job's env, so the paths are
+      # set here; later steps read them as $TARBALLS/$APP and ${{ env.APP }}.
+      - name: Set paths
+        run: |
+          echo "TARBALLS=$RUNNER_TEMP/tarballs" >> "$GITHUB_ENV"
+          echo "APP=$RUNNER_TEMP/storefront" >> "$GITHUB_ENV"
+      - name: Check Stripe keys
+        env:
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+          STRIPE_PUBLISHABLE_KEY: ${{ vars.STRIPE_PUBLISHABLE_KEY }}
+          TRUSTED_RUN: ${{ github.actor != 'dependabot[bot]' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+        run: |
+          if [ -n "$STRIPE_SECRET_KEY" ] && [ -n "$STRIPE_PUBLISHABLE_KEY" ]; then
+            exit 0
+          fi
+          if [ "$TRUSTED_RUN" = "true" ]; then
+            echo "::error::STRIPE_SECRET_KEY (repository secret) and STRIPE_PUBLISHABLE_KEY (repository variable) must be set under Settings → Secrets and variables → Actions."
+            exit 1
+          fi
+          echo "::notice::No Stripe keys on this run (fork or Dependabot) — the Stripe checkout specs will be skipped."
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6.0.10
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build the packages
+        run: pnpm run build:packages
+      - name: Pack the packages
+        run: pnpm --recursive --filter "./packages/*" --filter "!@spree/storefront-ui" exec pnpm pack --pack-destination "$TARBALLS"
+      - name: Generate the app
+        run: node scripts/build-template.mjs --out "$APP" --tarballs "$TARBALLS"
+      # No lockfile is generated with the app, so this resolves its
+      # dependencies fresh, as a developer's first install does.
+      - name: Install the generated app
+        working-directory: ${{ env.APP }}
+        run: pnpm install --no-frozen-lockfile
+      - name: Get Playwright version
+        id: playwright-version
+        working-directory: ${{ env.APP }}
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Cache Playwright browsers
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: playwright-cache
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}
+      - name: Install Playwright browsers
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        working-directory: ${{ env.APP }}
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Install Playwright system deps only
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        working-directory: ${{ env.APP }}
+        run: pnpm exec playwright install-deps chromium
+      - name: Boot Spree backend (Postgres + Redis + latest Spree)
+        run: docker compose -f e2e-backend/docker-compose.yml up -d --wait
+      - name: Seed Spree and issue API key
+        env:
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+          STRIPE_PUBLISHABLE_KEY: ${{ vars.STRIPE_PUBLISHABLE_KEY }}
+          E2E_ENV_FILE: ${{ env.APP }}/.env.e2e
+        run: |
+          if [ -z "$STRIPE_SECRET_KEY" ]; then
+            unset STRIPE_PUBLISHABLE_KEY
+          fi
+          ./scripts/e2e/bootstrap-spree.sh
+      # Pages are prerendered against the Store API, so the build needs the
+      # backend's URL and key.
+      - name: Build the generated app
+        working-directory: ${{ env.APP }}
+        run: |
+          set -a
+          . ./.env.e2e
+          set +a
+          pnpm run build
+      - name: Run Playwright tests against the production build
+        working-directory: ${{ env.APP }}
+        env:
+          PLAYWRIGHT_WEB_SERVER_COMMAND: pnpm start
+        run: pnpm run test:e2e
+      - name: Dump Spree logs on failure
+        if: failure()
+        run: docker compose -f e2e-backend/docker-compose.yml logs --no-color web > spree.log || true
+      - name: Upload failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: generated-app-playwright-report
+          path: |
+            ${{ env.APP }}/playwright-report/
+            ${{ env.APP }}/test-results/
             spree.log
           retention-days: 7
       - name: Tear down

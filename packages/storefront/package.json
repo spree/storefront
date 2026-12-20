@@ -1,0 +1,35 @@
+{
+  "name": "@spree/storefront",
+  "version": "0.0.0",
+  "description": "The core of Spree storefronts, free of any framework: cart, checkout, customer, catalog, session, markets, SEO and webhooks on the Store API.",
+  "license": "MIT",
+  "homepage": "https://spreecommerce.org",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/spree/storefront",
+    "directory": "packages/storefront"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "publishConfig": {
+    "access": "public",
+    "tag": "next",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
+    }
+  },
+  "scripts": {
+    "build": "tsdown --config ../../tsdown.config.ts",
+    "prepack": "pnpm run build",
+    "typecheck": "tsc --noEmit"
+  }
+}

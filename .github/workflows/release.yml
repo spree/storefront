@@ -1,0 +1,69 @@
+name: Release
+
+# Publishes the @spree/storefront* packages to npm from the dev branch.
+#
+# On every push to dev, Changesets either opens (or updates) a "Version
+# packages" pull request that applies the pending changesets, or, when that
+# pull request has just been merged and nothing is pending, publishes every
+# package whose version is not on npm yet. The packages are in pre-release
+# mode (.changeset/pre.json), so they publish as 0.x.y-next.N under the npm
+# `next` dist-tag until 1.0.0 ships with Spree 6.2.
+#
+# Publishing uses npm Trusted Publishing (OIDC), so no npm token is stored and
+# every version carries a provenance statement. It cannot publish until each
+# package's settings on npmjs.com name this repository, this workflow file
+# (release.yml) and the `release` environment as a trusted publisher. A
+# package that does not exist on npm yet has to be published once by hand
+# before a trusted publisher can be added to it.
+on:
+  push:
+    branches: [dev]
+  workflow_dispatch:
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: Version or publish packages
+    if: github.repository == 'spree/storefront'
+    runs-on: ubuntu-latest
+    # Must match the environment in each package's npm Trusted Publishing setting.
+    environment: release
+    permissions:
+      contents: write # push the version commit and the release tags
+      pull-requests: write # open the "Version packages" pull request
+      id-token: write # npm Trusted Publishing and provenance
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v4
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6.0.10
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 26
+          cache: pnpm
+          registry-url: https://registry.npmjs.org
+      - run: pnpm install --frozen-lockfile
+
+      # Trusted Publishing requires npm >= 11.5.1; Node 26 bundles npm 11.
+      - name: Check npm supports Trusted Publishing
+        run: |
+          node -e 'const [a,b,c]=process.argv[1].split(".").map(Number); if (a<11||(a===11&&(b<5||(b===5&&c<1)))) { console.error(`npm ${process.argv[1]} is older than 11.5.1, which Trusted Publishing needs`); process.exit(1) }' "$(npm --version)"
+
+      - name: Open the version pull request, or publish
+        uses: changesets/action@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2.2.0
+        with:
+          version: pnpm run version-packages
+          # Builds every package, then publishes those not yet on npm.
+          publish: pnpm run release
+          title: Version packages
+          commit: Version packages
+          createGithubReleases: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NPM_CONFIG_PROVENANCE: "true"

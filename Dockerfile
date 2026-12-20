@@ -2,6 +2,10 @@
 
 # Multi-stage build for Next.js 16 (standalone output) on Node.js 26 (Alpine).
 #
+# Builds the app in APP_DIR: apps/next in the storefront workspace, where the
+# build context is the repository root. scripts/build-template.mjs sets it to
+# `.` in the app it generates, so the same file builds that project.
+#
 # Build (Spree env required: pages are prerendered against the Spree API at build time):
 #   docker build \
 #     --build-arg SPREE_API_URL=https://your-spree.example.com \
@@ -9,7 +13,7 @@
 #     -t storefront .
 #
 # Run:
-#   docker run -p 3001:3001 --env-file .env.local storefront
+#   docker run -p 3001:3001 --env-file apps/next/.env.local storefront
 #
 # Optional Sentry source map upload at build time (skipped when SENTRY_DSN is unset).
 # SENTRY_AUTH_TOKEN is read via a BuildKit secret so it never lands in image
@@ -24,6 +28,7 @@
 #     -t storefront .
 
 ARG NODE_VERSION=26-alpine
+ARG APP_DIR=apps/next
 
 
 # ---- base: Node with pnpm (the version package.json's `packageManager` pins) ----
@@ -37,15 +42,6 @@ RUN npm install -g --no-audit --no-fund \
  && rm -rf /tmp/pnpm-pin /root/.npm \
  && pnpm --version
 RUN apk add --no-cache libc6-compat
-
-
-# ---- deps: install production+dev dependencies for the build ----
-FROM base AS deps
-WORKDIR /app
-
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .pnpmfile.cjs ./
-RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
-    pnpm install --frozen-lockfile --store-dir /pnpm/store
 
 
 # ---- builder: compile the Next.js app ----
@@ -80,12 +76,21 @@ ENV SENTRY_DSN=$SENTRY_DSN \
 ARG VERCEL_ANALYTICS=""
 ENV VERCEL_ANALYTICS=$VERCEL_ANALYTICS
 
-COPY --from=deps /app/node_modules ./node_modules
+ARG APP_DIR
+
+# The whole workspace is copied before the install: it needs every workspace
+# package's package.json. The pnpm store lives in a cache mount, so a rebuild
+# reuses the packages it already downloaded. The lockfile is enforced when
+# there is one; a project just generated from the storefront has none until
+# its first install.
 COPY . .
+RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
+    if [ -f pnpm-lock.yaml ]; then frozen=--frozen-lockfile; else frozen=--no-frozen-lockfile; fi \
+ && pnpm install "$frozen" --prefer-offline --store-dir /pnpm/store
 
 RUN --mount=type=secret,id=sentry_auth_token,required=false \
     SENTRY_AUTH_TOKEN="$(cat /run/secrets/sentry_auth_token 2>/dev/null || true)" \
-    pnpm run build
+    pnpm --dir "$APP_DIR" run build
 
 
 # ---- runner: minimal runtime image ----
@@ -102,17 +107,21 @@ ENV HOSTNAME=0.0.0.0
 ARG VERCEL_ANALYTICS=""
 ENV VERCEL_ANALYTICS=$VERCEL_ANALYTICS
 
+ARG APP_DIR
+ENV APP_DIR=$APP_DIR
+
 RUN addgroup --system --gid 1001 nodejs \
  && adduser --system --uid 1001 nextjs
 
 # Static assets and the standalone server bundle.
-# The standalone output ships its own minimal node_modules.
-COPY --from=builder --chown=nextjs:nodejs /app/public ./public
-COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
-COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
+# The standalone output ships its own minimal node_modules. Traced from the
+# workspace root, it keeps the app at the same path inside it (APP_DIR).
+COPY --from=builder --chown=nextjs:nodejs /app/${APP_DIR}/.next/standalone ./
+COPY --from=builder --chown=nextjs:nodejs /app/${APP_DIR}/public ./${APP_DIR}/public
+COPY --from=builder --chown=nextjs:nodejs /app/${APP_DIR}/.next/static ./${APP_DIR}/.next/static
 
 USER nextjs
 
 EXPOSE 3001
 
-CMD ["node", "server.js"]
+CMD ["sh", "-c", "exec node \"$APP_DIR/server.js\""]

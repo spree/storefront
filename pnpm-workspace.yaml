@@ -1,10 +1,15 @@
-# This project is a single package, not a monorepo — the empty `packages` list
-# is deliberate. Its purpose is to mark this directory as a workspace root so
-# pnpm stops walking up the filesystem: checked out inside another pnpm
-# workspace (the Spree monorepo's worktree tooling clones it into `storefront/`),
-# pnpm would otherwise adopt that parent workspace and install it instead of
-# this project, applying its overrides and lockfile here.
-packages: []
+# The storefront workspace: the Next.js app and the @spree/storefront*
+# packages it depends on through `workspace:*`.
+#
+# This file also marks this directory as a workspace root, so pnpm stops
+# walking up the filesystem: checked out inside another pnpm workspace (the
+# Spree monorepo's worktree tooling clones it into `storefront/`), pnpm would
+# otherwise adopt that parent workspace and install it instead of this one,
+# applying its overrides and lockfile here. scripts/build-template.mjs writes
+# the same settings, with an empty `packages` list, into the app it generates.
+packages:
+  - apps/*
+  - packages/*
 
 # allowBuilds: per-package decision on whether install scripts run (pnpm 11+
 # no longer reads the `pnpm` field in package.json, where this list used to

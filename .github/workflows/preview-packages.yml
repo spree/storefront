@@ -1,0 +1,69 @@
+name: Preview packages
+
+# Publishes every published @spree/storefront* package to pkg.pr.new for
+# every pull request and every push to dev, so an unreleased change can be
+# installed without cutting a release:
+#
+#   pnpm add https://pkg.pr.new/@spree/storefront@<pull request number>
+#   pnpm add https://pkg.pr.new/@spree/storefront@<commit sha>
+#
+# Regular dependencies between previews point at the preview from the same
+# run. Peer dependencies keep their npm ranges, so add every Spree peer from
+# the same run too. pnpm 11 blocks dependencies pulled from tarball URLs, so
+# the installing app needs `blockExoticSubdeps: false` while it uses previews.
+# The pkg.pr.new GitHub App must be installed on the repository; it posts the
+# install commands as a comment on the pull request.
+on:
+  push:
+    branches: [dev]
+    paths: &paths
+      - "packages/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - "tsdown.config.ts"
+      - "tsconfig.base.json"
+      - ".github/workflows/preview-packages.yml"
+  pull_request:
+    paths: *paths
+
+concurrency:
+  # On dev every commit keeps its own preview, so each gets its own group: a
+  # shared one would let a later push replace a commit's pending run.
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Publish preview packages
+    # A fork's code would be published under the @spree names without review.
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    env:
+      # packages/ui is not listed: it is copied into projects, never published.
+      PACKAGES: >-
+        storefront wholesale emails
+        payments payments-stripe payments-adyen payments-paypal
+        integrations integrations-gtm integrations-klaviyo
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6.0.10
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm --recursive $(printf -- '--filter=./packages/%s ' $PACKAGES) run build
+
+      # --pnpm packs with `pnpm pack`, which applies publishConfig (exports
+      # pointing at dist/) and writes out the workspace: ranges that npm would
+      # ship verbatim.
+      - name: Publish to pkg.pr.new
+        run: pnpm dlx pkg-pr-new@0.0.93 publish --pnpm --packageManager=pnpm,npm $(printf -- './packages/%s ' $PACKAGES)

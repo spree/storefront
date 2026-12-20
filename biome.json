@@ -6,7 +6,14 @@
   },
   "files": {
     "ignoreUnknown": false,
-    "includes": ["**/*.ts", "**/*.tsx", "**/*.js", "**/*.jsx", "**/*.json"]
+    "includes": [
+      "**/*.ts",
+      "**/*.tsx",
+      "**/*.js",
+      "**/*.jsx",
+      "**/*.mjs",
+      "**/*.json"
+    ]
   },
   "formatter": {
     "enabled": true,
@@ -50,5 +57,154 @@
   },
   "javascript": {
     "formatter": {}
-  }
+  },
+  "overrides": [
+    {
+      "includes": ["packages/storefront/**", "packages/wholesale/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["react", "react/**", "react-dom", "react-dom/**"],
+                    "message": "Framework-free package: take what you need as arguments instead of importing React. Components go in packages/ui."
+                  },
+                  {
+                    "group": ["next", "next/**", "@next/**"],
+                    "message": "Packages run in any React framework. Only apps/next may import Next.js."
+                  },
+                  {
+                    "group": ["next-intl", "next-intl/**"],
+                    "message": "Packages don't depend on next-intl. Take translated strings or the locale as arguments."
+                  },
+                  {
+                    "group": [
+                      "@stripe/**",
+                      "stripe",
+                      "@adyen/**",
+                      "@paypal/**",
+                      "@sentry/**",
+                      "@vercel/analytics",
+                      "@vercel/analytics/**",
+                      "@vercel/speed-insights",
+                      "@vercel/speed-insights/**",
+                      "resend",
+                      "resend/**",
+                      "klaviyo-*"
+                    ],
+                    "message": "Vendor SDKs belong in their own @spree/storefront-payments-* or @spree/storefront-integrations-* package."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/emails/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["next", "next/**", "@next/**"],
+                    "message": "Packages run in any React framework. Only apps/next may import Next.js."
+                  },
+                  {
+                    "group": ["next-intl", "next-intl/**"],
+                    "message": "Packages don't depend on next-intl. Take translated strings or the locale as arguments."
+                  },
+                  {
+                    "group": [
+                      "@stripe/**",
+                      "stripe",
+                      "@adyen/**",
+                      "@paypal/**",
+                      "@sentry/**",
+                      "@vercel/analytics",
+                      "@vercel/analytics/**",
+                      "@vercel/speed-insights",
+                      "@vercel/speed-insights/**",
+                      "resend",
+                      "resend/**",
+                      "klaviyo-*"
+                    ],
+                    "message": "Vendor SDKs belong in their own @spree/storefront-payments-* or @spree/storefront-integrations-* package."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/ui/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["next", "next/**", "@next/**"],
+                    "message": "Packages run in any React framework. Only apps/next may import Next.js."
+                  },
+                  {
+                    "group": ["next-intl", "next-intl/**"],
+                    "message": "Packages don't depend on next-intl. Take translated strings or the locale as arguments."
+                  },
+                  {
+                    "group": [
+                      "@stripe/**",
+                      "stripe",
+                      "@adyen/**",
+                      "@paypal/**",
+                      "@sentry/**",
+                      "@vercel/analytics",
+                      "@vercel/analytics/**",
+                      "@vercel/speed-insights",
+                      "@vercel/speed-insights/**",
+                      "resend",
+                      "resend/**",
+                      "klaviyo-*"
+                    ],
+                    "message": "Vendor SDKs belong in their own @spree/storefront-payments-* or @spree/storefront-integrations-* package."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/payments*/**", "packages/integrations*/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["next", "next/**", "@next/**"],
+                    "message": "Packages run in any React framework. Only apps/next may import Next.js."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
 }
