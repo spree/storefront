@@ -10,6 +10,7 @@ import type {
   OrderGroup,
 } from "@spree/sdk";
 import { SpreeError } from "@spree/sdk";
+import * as storefrontCart from "@spree/storefront/cart";
 import { updateTag } from "next/cache";
 import { unstable_rethrow } from "next/navigation";
 import {
@@ -18,9 +19,12 @@ import {
   getCartOptions,
   getClientForSurface,
   getLocaleOptions,
+  getStorefrontContext,
   isWholesaleEnabled,
   requireCartId,
   type Surface,
+  settleCartCall,
+  settleCartTokens,
 } from "@/lib/spree";
 import { isFillableField, toFieldValue } from "@/lib/utils/custom-fields";
 import type {
@@ -385,84 +389,42 @@ export async function selectDeliveryRate(
  */
 export async function applyCode(cartId: string, code: string) {
   const surface = await resolveSurfaceForCart(cartId);
-  const options = await getCartOptions(surface);
-  const id = await requireCartId(surface);
-  const client = getClientForSurface(surface);
-
-  // Try discount code first (more common)
-  try {
-    const cart = await client.carts.discountCodes.apply(id, code, options);
+  const context = await getStorefrontContext(surface);
+  const result = await settleCartTokens(
+    surface,
+    await storefrontCart.applyCode(context, code),
+  );
+  if (result.success) {
     updateTag(checkoutTag(surface));
     updateTag(cartTag(surface));
-    return { success: true, cart, type: "discount" as const };
-  } catch (discountError) {
-    // Only fall back to gift card if the discount code was not found (422/404).
-    // Network errors, 500s, etc. should surface the backend message directly.
-    const isNotFound =
-      discountError instanceof SpreeError &&
-      (discountError.status === 422 || discountError.status === 404);
-
-    if (!isNotFound) {
-      return { success: false, error: errorMessage(discountError) } as const;
-    }
-
-    // Discount code not found — try gift card
-    try {
-      const cart = await client.carts.giftCards.apply(id, code, options);
-      updateTag(checkoutTag(surface));
-      updateTag(cartTag(surface));
-      return { success: true, cart, type: "gift_card" as const };
-    } catch (giftCardError) {
-      // Gift card also failed. If it's a specific error (expired, redeemed, etc.)
-      // show the backend message. If both are just "not found", show the
-      // discount error (the more common scenario).
-      const isGiftCardNotFound =
-        giftCardError instanceof SpreeError &&
-        (giftCardError.code === "gift_card_not_found" ||
-          giftCardError.code === "record_not_found");
-
-      return {
-        success: false,
-        error: isGiftCardNotFound
-          ? errorMessage(discountError)
-          : errorMessage(giftCardError),
-      } as const;
-    }
   }
-}
-
-function errorMessage(err: unknown): string {
-  return err instanceof Error ? err.message : "The entered code is not valid";
+  return result;
 }
 
 export async function removeDiscountCode(cartId: string, code: string) {
   return actionResult(async () => {
     const surface = await resolveSurfaceForCart(cartId);
-    const options = await getCartOptions(surface);
-    const id = await requireCartId(surface);
-    const cart = await getClientForSurface(surface).carts.discountCodes.remove(
-      id,
-      code,
-      options,
+    const context = await getStorefrontContext(surface);
+    const result = await settleCartCall(
+      surface,
+      storefrontCart.removeDiscountCode(context, code),
     );
     updateTag(checkoutTag(surface));
     updateTag(cartTag(surface));
-    return { cart };
+    return { cart: result.cart };
   }, "Failed to remove discount code");
 }
 
 export async function removeGiftCard(cartId: string, giftCardId: string) {
   return actionResult(async () => {
     const surface = await resolveSurfaceForCart(cartId);
-    const options = await getCartOptions(surface);
-    const id = await requireCartId(surface);
-    const cart = await getClientForSurface(surface).carts.giftCards.remove(
-      id,
-      giftCardId,
-      options,
+    const context = await getStorefrontContext(surface);
+    const result = await settleCartCall(
+      surface,
+      storefrontCart.removeGiftCard(context, giftCardId),
     );
     updateTag(checkoutTag(surface));
     updateTag(cartTag(surface));
-    return { cart };
+    return { cart: result.cart };
   }, "Failed to remove gift card");
 }

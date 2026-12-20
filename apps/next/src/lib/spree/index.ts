@@ -21,6 +21,14 @@ export {
   isMarketplaceEnabled,
   isWholesaleEnabled,
 } from "./config";
+// Request context for @spree/storefront functions
+export {
+  getStorefrontContext,
+  persistCartTokens,
+  settleCartCall,
+  settleCartTokens,
+  type WithoutCartTokens,
+} from "./context";
 // Cookie management
 export {
   canPersistCookies,

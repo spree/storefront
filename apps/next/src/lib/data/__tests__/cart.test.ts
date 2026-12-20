@@ -1,56 +1,66 @@
+// The cart actions' own work: building the request context, writing the cart
+// token changes the package returns, and invalidating the cart cache. The
+// cart logic itself is tested in packages/storefront.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mockClient = {
-  carts: {
-    get: vi.fn(),
-    list: vi.fn(),
-    create: vi.fn(),
-    associate: vi.fn(),
-    items: {
-      create: vi.fn(),
-      update: vi.fn(),
-      delete: vi.fn(),
-    },
+const {
+  context,
+  storefrontCart,
+  settleCartTokens,
+  persistCartTokens,
+  clearCartCookies,
+} = vi.hoisted(() => ({
+  context: { surface: "dtc", cartId: "cart-1" },
+  storefrontCart: {
+    getCart: vi.fn(),
+    getOrCreateCart: vi.fn(),
+    addItem: vi.fn(),
+    updateItem: vi.fn(),
+    removeItem: vi.fn(),
+    associateCart: vi.fn(),
   },
-  channel: {
-    get: vi.fn().mockResolvedValue({ id: "ch-dtc", code: "public" }),
-  },
-};
-
-const { mockGetCartId } = vi.hoisted(() => ({ mockGetCartId: vi.fn() }));
-
-vi.mock("@/lib/spree", () => ({
-  getClient: () => mockClient,
-  getClientForSurface: () => mockClient,
-  cacheTagSuffix: () => "",
-  DEFAULT_SURFACE: "dtc",
-  isWholesaleEnabled: vi.fn().mockReturnValue(false),
-  getCartToken: vi.fn().mockResolvedValue("order-token-123"),
-  // Surface-aware default is (re)installed in beforeEach — clearAllMocks resets
-  // implementations, so setting it here would not survive.
-  getCartId: mockGetCartId,
-  getAccessToken: vi.fn().mockResolvedValue(undefined),
-  getLocaleOptions: vi.fn().mockResolvedValue({ locale: "en", country: "us" }),
-  setCartCookies: vi.fn(),
+  // Records the change and hands back the result without it, as the real
+  // helper does after writing the cookies.
+  settleCartTokens: vi.fn(
+    async (_surface: string, { tokens: _tokens, ...rest }) => rest,
+  ),
+  persistCartTokens: vi.fn(),
   clearCartCookies: vi.fn(),
-  // Real logic against the mocked getCartId — the DTC cookie is poisoned when
-  // it holds the wholesale cart's id.
-  isPoisonedDtcCartId: async (cartId: string, surface: string) => {
-    if (surface !== "dtc") return false;
-    const wholesaleCartId = await mockGetCartId("wholesale");
-    return Boolean(wholesaleCartId) && wholesaleCartId === cartId;
-  },
-  getCartOptions: vi.fn().mockResolvedValue({
-    spreeToken: "order-token-123",
-    token: undefined,
-  }),
-  requireCartId: vi.fn().mockResolvedValue("cart-1"),
 }));
 
-vi.mock("next/cache", () => ({
-  updateTag: vi.fn(),
-}));
+vi.mock("@spree/storefront/cart", () => storefrontCart);
 
+vi.mock("@/lib/spree", async () => {
+  const { cartTokensOf } = await import("@spree/storefront/context");
+  return {
+    // Writes the change a failed call carries, as the real helper does.
+    settleCartCall: async (surface: string, call: Promise<object>) => {
+      let result: object;
+      try {
+        result = await call;
+      } catch (error) {
+        await persistCartTokens(surface, cartTokensOf(error));
+        throw error;
+      }
+      return settleCartTokens(surface, result);
+    },
+    cacheTagSuffix: (surface: string) =>
+      surface === "wholesale" ? "-wholesale" : "",
+    DEFAULT_SURFACE: "dtc",
+    getStorefrontContext: vi.fn(async (surface: string) => ({
+      ...context,
+      surface,
+    })),
+    settleCartTokens,
+    persistCartTokens,
+    clearCartCookies,
+  };
+});
+
+vi.mock("next/cache", () => ({ updateTag: vi.fn() }));
+
+import { attachCartTokens } from "@spree/storefront/context";
+import { updateTag } from "next/cache";
 import {
   addToCart,
   associateCartWithUser,
@@ -60,145 +70,116 @@ import {
   removeCartItem,
   updateCartItem,
 } from "@/lib/data/cart";
+import { getStorefrontContext } from "@/lib/spree";
 
-// Minimal cart fixture for tests
-const mockCart = {
-  id: "cart-1",
-  number: "R123456",
-  state: "cart",
-  token: "order-token-123",
-  items: [],
-  total: "0.00",
-};
+const cart = { id: "cart-1", token: "order-token-123" };
+const remember = { type: "set" as const, cartId: "cart-1", spreeToken: "t" };
 
-describe("cart server actions", () => {
-  beforeEach(async () => {
+describe("cart actions", () => {
+  beforeEach(() => {
     vi.clearAllMocks();
-    // Surface-aware cart-id cookie: only DTC has one by default, so the
-    // cross-surface poison guard sees no wholesale cookie to collide with.
-    const { getCartId } = await import("@/lib/spree");
-    (getCartId as ReturnType<typeof vi.fn>).mockImplementation(
-      async (surface = "dtc") =>
-        surface === "wholesale" ? undefined : "cart-1",
-    );
   });
 
   describe("getCart", () => {
-    it("fetches cart by ID and token", async () => {
-      mockClient.carts.get.mockResolvedValue(mockCart);
+    it("reads the cart and writes its token change where it can", async () => {
+      storefrontCart.getCart.mockResolvedValue({ cart, tokens: remember });
+
       const result = await getCart();
-      expect(mockClient.carts.get).toHaveBeenCalledWith("cart-1", {
-        spreeToken: "order-token-123",
-        token: undefined,
-      });
-      expect(result).toBe(mockCart);
+
+      expect(storefrontCart.getCart).toHaveBeenCalledWith(
+        expect.objectContaining({ surface: "dtc" }),
+        { cartId: undefined },
+      );
+      // Best-effort: getCart also runs in Server Components.
+      expect(settleCartTokens).toHaveBeenCalledWith(
+        "dtc",
+        { cart, tokens: remember },
+        { bestEffort: true },
+      );
+      expect(result).toBe(cart);
     });
 
-    it("drops a DTC cookie poisoned with the wholesale cart id and returns null", async () => {
-      const { getCartId, clearCartCookies } = await import("@/lib/spree");
-      // Both surfaces' cookies point at the same cart — the pre-fix poisoning.
-      (getCartId as ReturnType<typeof vi.fn>).mockResolvedValue("cart-1");
+    it("reads an explicit cart on the given surface", async () => {
+      storefrontCart.getCart.mockResolvedValue({ cart: null });
 
-      const result = await getCart(undefined, "dtc");
+      const result = await getCart("cart-9", "wholesale");
 
+      expect(getStorefrontContext).toHaveBeenCalledWith("wholesale");
+      expect(storefrontCart.getCart).toHaveBeenCalledWith(
+        expect.objectContaining({ surface: "wholesale" }),
+        { cartId: "cart-9" },
+      );
       expect(result).toBeNull();
-      expect(mockClient.carts.get).not.toHaveBeenCalled();
-      expect(clearCartCookies).toHaveBeenCalledWith("dtc");
-    });
-
-    it("keeps the wholesale cart even when the DTC cookie collides (directional guard)", async () => {
-      const { getCartId } = await import("@/lib/spree");
-      (getCartId as ReturnType<typeof vi.fn>).mockResolvedValue("cart-1");
-      mockClient.carts.get.mockResolvedValue(mockCart);
-
-      const result = await getCart(undefined, "wholesale");
-
-      expect(result).toBe(mockCart);
-    });
-
-    it("drops a cookie cart whose channel_id does not match the surface", async () => {
-      const { clearCartCookies } = await import("@/lib/spree");
-      mockClient.carts.get.mockResolvedValue({
-        ...mockCart,
-        channel_id: "ch-wholesale",
-      });
-      // DTC surface resolves to ch-dtc (mockClient.channel.get), so ch-wholesale
-      // is a confirmed mismatch.
-      const result = await getCart(undefined, "dtc");
-
-      expect(result).toBeNull();
-      expect(clearCartCookies).toHaveBeenCalledWith("dtc");
-    });
-
-    it("keeps a cookie cart whose channel_id matches the surface", async () => {
-      mockClient.carts.get.mockResolvedValue({
-        ...mockCart,
-        channel_id: "ch-dtc",
-      });
-      const result = await getCart(undefined, "dtc");
-
-      expect(result).toMatchObject({ id: "cart-1" });
     });
   });
 
   describe("getOrCreateCart", () => {
-    it("returns existing cart if found", async () => {
-      mockClient.carts.get.mockResolvedValue(mockCart);
-      const result = await getOrCreateCart();
-      expect(result).toBe(mockCart);
-      expect(mockClient.carts.create).not.toHaveBeenCalled();
-    });
-
-    it("passes locale options when creating a new cart", async () => {
-      const { getCartId, getLocaleOptions } = await import("@/lib/spree");
-      (getCartId as ReturnType<typeof vi.fn>).mockResolvedValueOnce(undefined);
-      (getLocaleOptions as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
-        locale: "de",
-        country: "de",
+    it("invalidates the cart only when it created one", async () => {
+      storefrontCart.getOrCreateCart.mockResolvedValueOnce({
+        cart,
+        created: false,
       });
-      mockClient.carts.create.mockResolvedValue(mockCart);
-
       await getOrCreateCart();
+      expect(updateTag).not.toHaveBeenCalled();
 
-      expect(mockClient.carts.create).toHaveBeenCalledWith(undefined, {
-        locale: "de",
-        country: "de",
+      storefrontCart.getOrCreateCart.mockResolvedValueOnce({
+        cart,
+        tokens: remember,
+        created: true,
       });
+      const result = await getOrCreateCart(undefined, "wholesale");
+      expect(settleCartTokens).toHaveBeenLastCalledWith("wholesale", {
+        cart,
+        tokens: remember,
+        created: true,
+      });
+      expect(updateTag).toHaveBeenCalledWith("cart-wholesale");
+      expect(result).toBe(cart);
     });
   });
 
   describe("addToCart", () => {
-    it("returns success with cart", async () => {
-      mockClient.carts.get.mockResolvedValue(mockCart);
-      mockClient.carts.items.create.mockResolvedValue(mockCart);
+    it("writes the new cart's tokens and invalidates the cart", async () => {
+      storefrontCart.addItem.mockResolvedValue({ cart, tokens: remember });
 
       const result = await addToCart("variant-1", 2);
 
-      expect(mockClient.carts.items.create).toHaveBeenCalledWith(
-        "cart-1",
-        { variant_id: "variant-1", quantity: 2 },
-        { spreeToken: "order-token-123", token: undefined },
+      expect(storefrontCart.addItem).toHaveBeenCalledWith(
+        expect.objectContaining({ cartId: "cart-1" }),
+        "variant-1",
+        2,
+        undefined,
       );
-      expect(result).toEqual({ success: true, cart: mockCart });
+      expect(settleCartTokens).toHaveBeenCalledWith("dtc", {
+        cart,
+        tokens: remember,
+      });
+      expect(updateTag).toHaveBeenCalledWith("cart");
+      expect(result).toEqual({ success: true, cart });
     });
 
-    it("returns error when addItem throws", async () => {
-      mockClient.carts.get.mockResolvedValue(mockCart);
-      mockClient.carts.items.create.mockRejectedValue(
-        new Error("Variant not found"),
-      );
+    it("returns the error and leaves the cache alone", async () => {
+      storefrontCart.addItem.mockRejectedValue(new Error("Variant not found"));
 
       const result = await addToCart("bad-variant", 1);
 
-      expect(result).toEqual({
-        success: false,
-        error: "Variant not found",
-      });
+      expect(result).toEqual({ success: false, error: "Variant not found" });
+      expect(updateTag).not.toHaveBeenCalled();
     });
 
-    it("returns fallback message for non-Error throws", async () => {
-      mockClient.carts.get.mockResolvedValue(mockCart);
-      mockClient.carts.items.create.mockRejectedValue("unexpected");
+    it("remembers a cart created on the way when the item is refused", async () => {
+      storefrontCart.addItem.mockRejectedValue(
+        attachCartTokens(new Error("Out of stock"), remember),
+      );
+
+      const result = await addToCart("variant-1", 1);
+
+      expect(persistCartTokens).toHaveBeenCalledWith("dtc", remember);
+      expect(result).toEqual({ success: false, error: "Out of stock" });
+    });
+
+    it("returns the fallback message for a non-Error", async () => {
+      storefrontCart.addItem.mockRejectedValue("unexpected");
 
       const result = await addToCart("variant-1", 1);
 
@@ -209,84 +190,79 @@ describe("cart server actions", () => {
     });
   });
 
-  describe("updateCartItem", () => {
-    it("returns success with refreshed cart", async () => {
-      mockClient.carts.items.update.mockResolvedValue(mockCart);
+  describe("updateCartItem and removeCartItem", () => {
+    it("update invalidates the cart", async () => {
+      storefrontCart.updateItem.mockResolvedValue({ cart });
 
       const result = await updateCartItem("li-1", 3);
 
-      expect(mockClient.carts.items.update).toHaveBeenCalledWith(
-        "cart-1",
+      expect(storefrontCart.updateItem).toHaveBeenCalledWith(
+        expect.anything(),
         "li-1",
-        { quantity: 3 },
-        { spreeToken: "order-token-123", token: undefined },
+        3,
       );
-      expect(result).toEqual({ success: true, cart: mockCart });
+      expect(updateTag).toHaveBeenCalledWith("cart");
+      expect(result).toEqual({ success: true, cart });
     });
 
-    it("returns error on failure", async () => {
-      mockClient.carts.items.update.mockRejectedValue(
-        new Error("Insufficient stock"),
+    it("remembers an adopted cart when the update is refused", async () => {
+      const remember = {
+        type: "set" as const,
+        cartId: "cart-7",
+        spreeToken: "t7",
+      };
+      storefrontCart.updateItem.mockRejectedValue(
+        attachCartTokens(new Error("Out of stock"), remember),
       );
 
-      const result = await updateCartItem("li-1", 999);
+      const result = await updateCartItem("li-1", 99);
 
-      expect(result).toEqual({
-        success: false,
-        error: "Insufficient stock",
-      });
-    });
-  });
-
-  describe("removeCartItem", () => {
-    it("returns success with refreshed cart", async () => {
-      mockClient.carts.items.delete.mockResolvedValue(mockCart);
-
-      const result = await removeCartItem("li-1");
-
-      expect(mockClient.carts.items.delete).toHaveBeenCalledWith(
-        "cart-1",
-        "li-1",
-        {
-          spreeToken: "order-token-123",
-          token: undefined,
-        },
-      );
-      expect(result).toEqual({ success: true, cart: mockCart });
+      expect(persistCartTokens).toHaveBeenCalledWith("dtc", remember);
+      expect(result).toEqual({ success: false, error: "Out of stock" });
     });
 
-    it("returns error on failure", async () => {
-      mockClient.carts.items.delete.mockRejectedValue(
-        new Error("Item not found"),
-      );
+    it("remove returns the error on failure", async () => {
+      storefrontCart.removeItem.mockRejectedValue(new Error("Item not found"));
 
       const result = await removeCartItem("li-999");
 
-      expect(result).toEqual({
-        success: false,
-        error: "Item not found",
-      });
+      expect(result).toEqual({ success: false, error: "Item not found" });
     });
   });
 
   describe("clearCart", () => {
-    it("returns success", async () => {
-      const result = await clearCart();
+    it("clears the surface's cart cookies and invalidates its cart", async () => {
+      const result = await clearCart("wholesale");
+
+      expect(clearCartCookies).toHaveBeenCalledWith("wholesale");
+      expect(updateTag).toHaveBeenCalledWith("cart-wholesale");
       expect(result).toEqual({ success: true });
     });
   });
 
   describe("associateCartWithUser", () => {
-    it("returns success", async () => {
-      const { getAccessToken } = await import("@/lib/spree");
-      (getAccessToken as ReturnType<typeof vi.fn>).mockResolvedValue(
-        "jwt-token",
-      );
-      mockClient.carts.associate.mockResolvedValue({});
+    it("invalidates the cart when there was one to attach", async () => {
+      storefrontCart.associateCart.mockResolvedValue({
+        attempted: true,
+        tokens: { type: "clear" },
+      });
 
       const result = await associateCartWithUser();
 
+      expect(settleCartTokens).toHaveBeenCalledWith("dtc", {
+        attempted: true,
+        tokens: { type: "clear" },
+      });
+      expect(updateTag).toHaveBeenCalledWith("cart");
       expect(result).toEqual({ success: true });
+    });
+
+    it("leaves the cache alone when there was nothing to attach", async () => {
+      storefrontCart.associateCart.mockResolvedValue({ attempted: false });
+
+      await associateCartWithUser();
+
+      expect(updateTag).not.toHaveBeenCalled();
     });
   });
 });

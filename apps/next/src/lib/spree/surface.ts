@@ -1,3 +1,5 @@
+import type { Surface } from "@spree/storefront/context";
+
 /**
  * A storefront surface is a distinct sales context backed by its own Spree
  * sales channel. The DTC surface is the public storefront; the wholesale
@@ -13,7 +15,7 @@
  * The customer session (JWT) is shared across surfaces — it's the same person
  * signing in — so only the cart cookies split, never the auth cookies.
  */
-export type Surface = "dtc" | "wholesale";
+export type { Surface };
 
 export const DEFAULT_SURFACE: Surface = "dtc";
 

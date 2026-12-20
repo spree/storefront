@@ -15,7 +15,32 @@ const mockClient = {
   request: vi.fn(),
 };
 
+const { storefrontCart, settleCartTokens } = vi.hoisted(() => ({
+  storefrontCart: {
+    applyCode: vi.fn(),
+    removeDiscountCode: vi.fn(),
+    removeGiftCard: vi.fn(),
+  },
+  settleCartTokens: vi.fn(
+    async (_surface: string, { tokens: _tokens, ...rest }) => rest,
+  ),
+}));
+
+vi.mock("@spree/storefront/cart", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@spree/storefront/cart")>()),
+  ...storefrontCart,
+}));
+
 vi.mock("@/lib/spree", () => ({
+  getStorefrontContext: vi.fn(async (surface: string) => ({
+    client: mockClient,
+    surface,
+    cartId: "order-1",
+    spreeToken: "order-token-123",
+  })),
+  settleCartTokens,
+  settleCartCall: async (surface: string, call: Promise<object>) =>
+    settleCartTokens(surface, await call),
   getClient: () => mockClient,
   getClientForSurface: () => mockClient,
   cacheTagSuffix: () => "",
@@ -65,6 +90,7 @@ vi.mock("next/cache", () => ({
 }));
 
 import { SpreeError } from "@spree/sdk";
+import { updateTag } from "next/cache";
 import {
   applyCode,
   getCheckoutOrder,
@@ -502,195 +528,67 @@ describe("checkout server actions", () => {
     });
   });
 
-  describe("applyCode", () => {
-    it("applies discount code when valid", async () => {
-      mockClient.carts.discountCodes.apply.mockResolvedValue(mockOrder);
+  describe("applyCode, removeDiscountCode and removeGiftCard", () => {
+    // The code logic is tested in packages/storefront; these cover the
+    // action's side: the token change, the cache tags, and the result shape.
+    it("invalidates checkout and cart after a code applies", async () => {
+      storefrontCart.applyCode.mockResolvedValue({
+        success: true,
+        cart: mockOrder,
+        type: "discount",
+        tokens: { type: "set", cartId: "order-1", spreeToken: "secret" },
+      });
 
       const result = await applyCode("order-1", "SAVE10");
 
+      expect(settleCartTokens).toHaveBeenCalledWith(
+        "dtc",
+        expect.objectContaining({ success: true }),
+      );
+      expect(updateTag).toHaveBeenCalledWith("checkout");
+      expect(updateTag).toHaveBeenCalledWith("cart");
       expect(result).toEqual({
         success: true,
         cart: mockOrder,
         type: "discount",
       });
-      expect(mockClient.carts.giftCards.apply).not.toHaveBeenCalled();
     });
 
-    it("falls back to gift card when discount code returns 422", async () => {
-      const { SpreeError } = await import("@spree/sdk");
-      mockClient.carts.discountCodes.apply.mockRejectedValue(
-        new SpreeError(
-          {
-            error: { code: "processing_error", message: "Coupon not found" },
-          },
-          422,
-        ),
-      );
-      mockClient.carts.giftCards.apply.mockResolvedValue(mockOrder);
-
-      const result = await applyCode("order-1", "GC-ABCD-1234");
-
-      expect(result).toEqual({
-        success: true,
-        cart: mockOrder,
-        type: "gift_card",
-      });
-    });
-
-    it("returns error when both discount and gift card fail", async () => {
-      const { SpreeError } = await import("@spree/sdk");
-      mockClient.carts.discountCodes.apply.mockRejectedValue(
-        new SpreeError(
-          {
-            error: { code: "processing_error", message: "Coupon not found" },
-          },
-          422,
-        ),
-      );
-      mockClient.carts.giftCards.apply.mockRejectedValue(
-        new SpreeError(
-          {
-            error: {
-              code: "gift_card_not_found",
-              message: "Gift card not found",
-            },
-          },
-          404,
-        ),
-      );
-
-      const result = await applyCode("order-1", "INVALID");
-
-      expect(result).toEqual({
+    it("leaves the cache alone when the code is refused", async () => {
+      storefrontCart.applyCode.mockResolvedValue({
         success: false,
         error: "Coupon not found",
       });
+
+      const result = await applyCode("order-1", "INVALID");
+
+      expect(updateTag).not.toHaveBeenCalled();
+      expect(result).toEqual({ success: false, error: "Coupon not found" });
     });
 
-    it("shows backend gift card error when gift card is expired", async () => {
-      const { SpreeError } = await import("@spree/sdk");
-      mockClient.carts.discountCodes.apply.mockRejectedValue(
-        new SpreeError(
-          {
-            error: { code: "processing_error", message: "Coupon not found" },
-          },
-          422,
-        ),
-      );
-      mockClient.carts.giftCards.apply.mockRejectedValue(
-        new SpreeError(
-          {
-            error: {
-              code: "gift_card_expired",
-              message: "The Gift Card has expired.",
-            },
-          },
-          422,
-        ),
-      );
-
-      const result = await applyCode("order-1", "EXPIRED-GC");
-
-      expect(result).toEqual({
-        success: false,
-        error: "The Gift Card has expired.",
-      });
-    });
-
-    it("does not fall back to gift card on network errors", async () => {
-      mockClient.carts.discountCodes.apply.mockRejectedValue(
-        new Error("Network error"),
-      );
-
-      const result = await applyCode("order-1", "SAVE10");
-
-      expect(result).toEqual({ success: false, error: "Network error" });
-      expect(mockClient.carts.giftCards.apply).not.toHaveBeenCalled();
-    });
-
-    it("does not fall back to gift card on 500 errors", async () => {
-      const { SpreeError } = await import("@spree/sdk");
-      mockClient.carts.discountCodes.apply.mockRejectedValue(
-        new SpreeError(
-          {
-            error: {
-              code: "internal_error",
-              message: "Internal server error",
-            },
-          },
-          500,
-        ),
-      );
-
-      const result = await applyCode("order-1", "SAVE10");
-
-      expect(result).toEqual({
-        success: false,
-        error: "Internal server error",
-      });
-      expect(mockClient.carts.giftCards.apply).not.toHaveBeenCalled();
-    });
-  });
-
-  describe("removeDiscountCode", () => {
-    it("returns success with order", async () => {
-      mockClient.carts.discountCodes.remove.mockResolvedValue(mockOrder);
+    it("removes a discount code and invalidates checkout and cart", async () => {
+      storefrontCart.removeDiscountCode.mockResolvedValue({ cart: mockOrder });
 
       const result = await removeDiscountCode("order-1", "SAVE10");
 
-      expect(mockClient.carts.discountCodes.remove).toHaveBeenCalledWith(
-        "order-1",
+      expect(storefrontCart.removeDiscountCode).toHaveBeenCalledWith(
+        expect.objectContaining({ surface: "dtc" }),
         "SAVE10",
-        {
-          spreeToken: "order-token-123",
-          token: undefined,
-        },
       );
+      expect(updateTag).toHaveBeenCalledWith("checkout");
+      expect(updateTag).toHaveBeenCalledWith("cart");
       expect(result).toEqual({ success: true, cart: mockOrder });
     });
 
-    it("returns error on failure", async () => {
-      mockClient.carts.discountCodes.remove.mockRejectedValue(
-        new Error("Promotion not found"),
-      );
-
-      const result = await removeDiscountCode("order-1", "SAVE10");
-
-      expect(result).toEqual({
-        success: false,
-        error: "Promotion not found",
-      });
-    });
-  });
-
-  describe("removeGiftCard", () => {
-    it("returns success with order", async () => {
-      mockClient.carts.giftCards.remove.mockResolvedValue(mockOrder);
-
-      const result = await removeGiftCard("order-1", "gc_abc123");
-
-      expect(mockClient.carts.giftCards.remove).toHaveBeenCalledWith(
-        "order-1",
-        "gc_abc123",
-        {
-          spreeToken: "order-token-123",
-          token: undefined,
-        },
-      );
-      expect(result).toEqual({ success: true, cart: mockOrder });
-    });
-
-    it("returns error on failure", async () => {
-      mockClient.carts.giftCards.remove.mockRejectedValue(
+    it("returns the error when a gift card can't be removed", async () => {
+      storefrontCart.removeGiftCard.mockRejectedValue(
         new Error("Gift card not found"),
       );
 
       const result = await removeGiftCard("order-1", "gc_abc123");
 
-      expect(result).toEqual({
-        success: false,
-        error: "Gift card not found",
-      });
+      expect(result).toEqual({ success: false, error: "Gift card not found" });
+      expect(updateTag).not.toHaveBeenCalled();
     });
   });
 });

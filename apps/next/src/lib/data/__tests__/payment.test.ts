@@ -21,6 +21,15 @@ const mockClient = {
 };
 
 vi.mock("@/lib/spree", () => ({
+  getStorefrontContext: vi.fn(async (surface: string) => ({
+    client: mockClient,
+    surface,
+    cartId: "cart-1",
+    spreeToken: "order-token-123",
+  })),
+  settleCartTokens: vi.fn(
+    async (_surface: string, { tokens: _tokens, ...rest }) => rest,
+  ),
   getClient: () => mockClient,
   getClientForSurface: () => mockClient,
   cacheTagSuffix: () => "",
