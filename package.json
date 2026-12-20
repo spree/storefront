@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Workspace for the Spree Commerce storefront: the Next.js app in apps/next and the @spree/storefront-* packages it uses.",
+  "description": "Workspace for the Spree Commerce storefront: the Next.js app in apps/next and the @spree/storefront* packages it uses.",
   "homepage": "https://spreecommerce.org",
   "repository": {
     "type": "git",

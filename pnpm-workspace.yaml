@@ -1,4 +1,4 @@
-# The storefront workspace: the Next.js app and the @spree/storefront-*
+# The storefront workspace: the Next.js app and the @spree/storefront*
 # packages it depends on through `workspace:*`.
 #
 # This file also marks this directory as a workspace root, so pnpm stops

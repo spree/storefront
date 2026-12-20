@@ -11,7 +11,7 @@ const withNextIntl = createNextIntlPlugin();
 /**
  * The directory Turbopack resolves modules from and output tracing starts at:
  * the nearest one up from this app that holds a pnpm-workspace.yaml. In the
- * storefront repository that is the workspace root, so the @spree/storefront-*
+ * storefront repository that is the workspace root, so the @spree/storefront*
  * packages linked from packages/ resolve and are traced into the standalone
  * build. In a project generated from this app it is the project itself, which
  * carries its own pnpm-workspace.yaml. Either way the search stops there, so a
@@ -73,12 +73,13 @@ const nextConfig: NextConfig = {
   env: {
     NEXT_PUBLIC_SENTRY_DSN: process.env.SENTRY_DSN || "",
   },
-  // The @spree/storefront-* packages export their TypeScript source inside
+  // The @spree/storefront* packages export their TypeScript source inside
   // the workspace and built JavaScript once published; Next.js compiles them
   // either way, so an edit in packages/ reloads like an edit in the app.
   transpilePackages: [
     "@spree/sdk",
-    "@spree/storefront-commerce",
+    "@spree/storefront",
+    "@spree/storefront-emails",
     "@spree/storefront-wholesale",
     "@spree/storefront-payments",
     "@spree/storefront-payments-stripe",

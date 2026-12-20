@@ -54,7 +54,7 @@ function fixtureWorkspace(root) {
     name: "storefront",
     dependencies: {
       next: "^16.0.0",
-      "@spree/storefront-commerce": "workspace:*",
+      "@spree/storefront": "workspace:*",
       "@spree/storefront-ui": "workspace:*",
     },
   });
@@ -65,8 +65,8 @@ function fixtureWorkspace(root) {
     '@import "tailwindcss";\n/* The components in packages/ui, until scripts/build-template.mjs copies them\n   into src/components, which Tailwind already scans. */\n@source "../../../../packages/ui/src";\n\nbody {}\n',
   );
   write(root, "apps/next/.env.local", "SECRET=1\n");
-  write(root, "packages/commerce/package.json", {
-    name: "@spree/storefront-commerce",
+  write(root, "packages/storefront/package.json", {
+    name: "@spree/storefront",
     version: "0.1.0-next.2",
   });
   write(root, "packages/ui/package.json", {
@@ -113,7 +113,7 @@ describe("build-template", () => {
     const manifest = readJson(join(out, "package.json"));
     expect(manifest.dependencies).toEqual({
       next: "^16.0.0",
-      "@spree/storefront-commerce": "0.1.0-next.2",
+      "@spree/storefront": "0.1.0-next.2",
     });
     expect(manifest.packageManager).toBe("pnpm@12.0.0");
   });
@@ -122,25 +122,21 @@ describe("build-template", () => {
     buildTemplate({ root, out, version: "0.2.0-next.0" });
 
     const manifest = readJson(join(out, "package.json"));
-    expect(manifest.dependencies["@spree/storefront-commerce"]).toBe(
-      "0.2.0-next.0",
-    );
+    expect(manifest.dependencies["@spree/storefront"]).toBe("0.2.0-next.0");
   });
 
   it("points workspace dependencies at packed tarballs", () => {
     const tarballs = mkdtempSync(join(tmpdir(), "template-tarballs-"));
     const tarball = join(
       tarballs,
-      tarballName("@spree/storefront-commerce", "0.1.0-next.2"),
+      tarballName("@spree/storefront", "0.1.0-next.2"),
     );
     writeFileSync(tarball, "");
 
     buildTemplate({ root, out, tarballs });
 
     const manifest = readJson(join(out, "package.json"));
-    expect(manifest.dependencies["@spree/storefront-commerce"]).toBe(
-      `file:${tarball}`,
-    );
+    expect(manifest.dependencies["@spree/storefront"]).toBe(`file:${tarball}`);
     rmSync(tarballs, { recursive: true, force: true });
   });
 

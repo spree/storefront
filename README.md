@@ -91,7 +91,7 @@ Project structure, the `src/lib/data/` server actions, and the JWT-in-httpOnly-c
 
 ### This repository
 
-This repository is a pnpm workspace. The storefront app is in `apps/next`. The `@spree/storefront-*` packages in `packages/` hold the logic that ships on npm (commerce, wholesale, payment gateways, analytics integrations), and `packages/ui` holds the components. A project made with `create-spree-app` is a plain Next.js app: `scripts/build-template.mjs` writes it from `apps/next` and `packages/ui`, and it installs the packages from npm.
+This repository is a pnpm workspace. The storefront app is in `apps/next`. The `@spree/storefront*` packages in `packages/` hold the logic that ships on npm (the core storefront logic, wholesale, emails, payment gateways, analytics integrations), and `packages/ui` holds the components. A project made with `create-spree-app` is a plain Next.js app: `scripts/build-template.mjs` writes it from `apps/next` and `packages/ui`, and it installs the packages from npm.
 
 ## Getting Started
 

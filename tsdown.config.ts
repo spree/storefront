@@ -1,6 +1,6 @@
 import { defineConfig } from "tsdown";
 
-// The build every published @spree/storefront-* package shares, run from the
+// The build every published @spree/storefront* package shares, run from the
 // package's own directory (`tsdown --config ../../tsdown.config.ts`): ESM with
 // type declarations into dist/, which `publishConfig.exports` points at. In
 // the workspace the packages' `exports` point at src/ instead, so nothing is

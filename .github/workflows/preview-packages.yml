@@ -1,11 +1,11 @@
 name: Preview packages
 
-# Publishes every published @spree/storefront-* package to pkg.pr.new for
+# Publishes every published @spree/storefront* package to pkg.pr.new for
 # every pull request and every push to dev, so an unreleased change can be
 # installed without cutting a release:
 #
-#   pnpm add https://pkg.pr.new/@spree/storefront-commerce@<pull request number>
-#   pnpm add https://pkg.pr.new/@spree/storefront-commerce@<commit sha>
+#   pnpm add https://pkg.pr.new/@spree/storefront@<pull request number>
+#   pnpm add https://pkg.pr.new/@spree/storefront@<commit sha>
 #
 # Regular dependencies between previews point at the preview from the same
 # run. Peer dependencies keep their npm ranges, so add every Spree peer from
@@ -45,7 +45,7 @@ jobs:
     env:
       # packages/ui is not listed: it is copied into projects, never published.
       PACKAGES: >-
-        commerce wholesale
+        storefront wholesale emails
         payments payments-stripe payments-adyen payments-paypal
         integrations integrations-gtm integrations-klaviyo
     steps:

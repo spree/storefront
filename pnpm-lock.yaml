@@ -236,9 +236,12 @@ importers:
       '@spree/sdk':
         specifier: ^6.1.1
         version: 6.1.1(typescript@5.9.3)(zod@4.6.7)
-      '@spree/storefront-commerce':
+      '@spree/storefront':
         specifier: workspace:*
-        version: link:../../packages/commerce
+        version: link:../../packages/storefront
+      '@spree/storefront-emails':
+        specifier: workspace:*
+        version: link:../../packages/emails
       '@spree/storefront-integrations':
         specifier: workspace:*
         version: link:../../packages/integrations
@@ -388,7 +391,7 @@ importers:
         specifier: ^4.1.12
         version: 4.1.12(@opentelemetry/api@1.9.1)(@types/node@20.19.43)(jsdom@28.1.0)(vite@8.3.8(@types/node@20.19.43)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
 
-  packages/commerce: {}
+  packages/emails: {}
 
   packages/integrations: {}
 
@@ -403,6 +406,8 @@ importers:
   packages/payments-paypal: {}
 
   packages/payments-stripe: {}
+
+  packages/storefront: {}
 
   packages/ui: {}
 

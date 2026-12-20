@@ -1,13 +1,13 @@
 {
-  "name": "@spree/storefront-commerce",
+  "name": "@spree/storefront-emails",
   "version": "0.0.0",
-  "description": "Framework-free commerce logic for Spree storefronts: cart, checkout, customer and catalog on the Store API.",
+  "description": "Transactional email templates for Spree storefronts, as React components rendered from Spree webhook events.",
   "license": "MIT",
   "homepage": "https://spreecommerce.org",
   "repository": {
     "type": "git",
     "url": "https://github.com/spree/storefront",
-    "directory": "packages/commerce"
+    "directory": "packages/emails"
   },
   "type": "module",
   "sideEffects": false,

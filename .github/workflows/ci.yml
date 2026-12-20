@@ -156,7 +156,7 @@ jobs:
   template:
     name: Generated app (packed packages + E2E)
     # What a developer receives: scripts/build-template.mjs writes the plain
-    # Next.js app, which installs the @spree/storefront-* packages from the
+    # Next.js app, which installs the @spree/storefront* packages from the
     # tarballs built from this commit (the published shape: dist/, not src/),
     # then builds for production and runs the E2E suite against `next start`.
     # Stripe keys are handled as in the E2E job above.

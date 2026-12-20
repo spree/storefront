@@ -1,6 +1,6 @@
 name: Release
 
-# Publishes the @spree/storefront-* packages to npm from the dev branch.
+# Publishes the @spree/storefront* packages to npm from the dev branch.
 #
 # On every push to dev, Changesets either opens (or updates) a "Version
 # packages" pull request that applies the pending changesets, or, when that

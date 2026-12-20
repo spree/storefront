@@ -137,8 +137,9 @@ apps/next/                        # The storefront app; copied into developers' 
 └── e2e/                          # Playwright specs
 packages/
 ├── ui/                           # Components; copied into projects' src/components, never published
-├── commerce/                     # @spree/storefront-commerce
+├── storefront/                   # @spree/storefront: the core (cart, checkout, customer, catalog; later session, markets, SEO, webhooks)
 ├── wholesale/                    # @spree/storefront-wholesale
+├── emails/                       # @spree/storefront-emails: transactional email templates
 ├── payments/                     # @spree/storefront-payments, plus payments-stripe/, -adyen/, -paypal/
 └── integrations/                 # @spree/storefront-integrations, plus integrations-gtm/, -klaviyo/
 scripts/
@@ -151,13 +152,14 @@ e2e-backend/                      # Docker Compose file for the E2E Spree backen
 
 ## Packages
 
-The storefront is being split so that the hard parts ship as npm packages and a developer owns only the presentation layer. A developer's project is a copy of `apps/next` with `packages/ui` in its `src/components`, written by `scripts/build-template.mjs`; it is copied once and never synced, so logic that lives in the copy never receives fixes. Everything else is published under `@spree/storefront-*`, and a project installs only the packages it uses.
+The storefront is being split so that the hard parts ship as npm packages and a developer owns only the presentation layer. A developer's project is a copy of `apps/next` with `packages/ui` in its `src/components`, written by `scripts/build-template.mjs`; it is copied once and never synced, so logic that lives in the copy never receives fixes. Everything else is published under `@spree/storefront*`, and a project installs only the packages it uses.
 
 Where code goes:
 
 - **`apps/next`**: routes, layouts, Server Actions, the checkout page, and anything that imports `next/*` or `next-intl`. Copied.
 - **`packages/ui`**: React components. No `next`, `next-intl` or vendor SDKs; take links, translations and data as props. Copied, so the app imports them by path through `@/components/…`, never through the package name.
-- **`packages/commerce`**, **`packages/wholesale`**: commerce and wholesale logic on the Store API, with the request context passed in. No `react`, `next`, `next-intl` or vendor SDKs.
+- **`packages/storefront`** (`@spree/storefront`), **`packages/wholesale`**: the core storefront logic on the Store API (cart, checkout, customer, catalog, and later session, markets, SEO and webhooks) and the wholesale logic, with the request context passed in. No `react`, `next`, `next-intl` or vendor SDKs.
+- **`packages/emails`**: transactional email templates. React is allowed for the templates; no `next`, `next-intl` or vendor SDKs.
 - **`packages/payments`** and one **`packages/payments-<gateway>`** per gateway; **`packages/integrations`** and one **`packages/integrations-<provider>`** per analytics or marketing provider. Vendor SDKs belong here. No `next`.
 
 Biome enforces these import rules (`overrides` in `biome.json`), and `pnpm run check` fails on a broken one. Moving code into the packages happens in later phases of the plan; until then the app still holds it and imports vendor SDKs directly.
