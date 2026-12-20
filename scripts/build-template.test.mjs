@@ -77,6 +77,9 @@ function fixtureWorkspace(root) {
   write(root, "packages/ui/src/index.ts", "export {};\n");
   write(root, "packages/ui/src/product/ProductCard.tsx", "export {};\n");
   execFileSync("git", ["init", "--quiet"], { cwd: root });
+  execFileSync("git", ["add", "--all"], { cwd: root });
+  // Untracked, so never copied, even though .gitignore misses it.
+  write(root, "apps/next/.env.production", "SECRET=1\n");
 }
 
 describe("build-template", () => {
@@ -145,6 +148,7 @@ describe("build-template", () => {
     buildTemplate({ root, out });
 
     expect(existsSync(join(out, ".env.local"))).toBe(false);
+    expect(existsSync(join(out, ".env.production"))).toBe(false);
     expect(existsSync(join(out, "AGENTS.md"))).toBe(false);
     expect(readJson(join(out, "biome.json"))).toEqual({
       formatter: { enabled: true },
@@ -168,6 +172,7 @@ describe("build-template", () => {
 
   it("refuses a ui component that would overwrite an app component", () => {
     write(root, "packages/ui/src/Header.tsx", "export {};\n");
+    execFileSync("git", ["add", "--all"], { cwd: root });
 
     expect(() => buildTemplate({ root, out })).toThrow(/would overwrite/);
   });

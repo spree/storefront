@@ -29,6 +29,7 @@
   },
   "scripts": {
     "build": "tsdown --config ../../tsdown.config.ts",
+    "prepack": "pnpm run build",
     "typecheck": "tsc --noEmit"
   }
 }

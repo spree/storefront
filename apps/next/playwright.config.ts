@@ -1,13 +1,23 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { parseEnv } from "node:util";
 import { defineConfig, devices } from "@playwright/test";
 
 // The bootstrap (`pnpm e2e:up` from the storefront repository) writes the
 // backend's URL and publishable key to .env.e2e beside this file. Load it here
 // rather than in a wrapper script: the dev server below inherits it, and the
 // specs read what the bootstrap configured (e.g. whether Stripe is set up).
+// Without it the dev server would fall back to .env.local and the specs would
+// place orders on whatever backend that names, so a missing file is an error.
+// Its values win over the shell's (process.loadEnvFile would keep the shell's),
+// so an exported SPREE_API_URL cannot point the run at another backend.
 const envFile = join(__dirname, ".env.e2e");
-if (existsSync(envFile)) process.loadEnvFile(envFile);
+if (!existsSync(envFile)) {
+  throw new Error(
+    `${envFile} not found. Run \`pnpm e2e:up\` from the storefront repository first.`,
+  );
+}
+Object.assign(process.env, parseEnv(readFileSync(envFile, "utf8")));
 
 /**
  * Playwright config for the storefront E2E suite.

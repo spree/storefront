@@ -153,7 +153,7 @@ SPREE_SDK_PATH=/path/to/spree/packages/sdk pnpm install --no-frozen-lockfile
 
 `.pnpmfile.cjs` redirects the dependency at the local path only when `SPREE_SDK_PATH` is set, so the default install is unaffected and nothing local ever reaches `package.json`. Two things follow from it copying the package rather than symlinking it (the app pins module resolution to this workspace, so a symlink outside it would not resolve): build the SDK first (`pnpm build` in the monorepo), and re-run the install above after each rebuild to pick the new build up. The install also rewrites `pnpm-lock.yaml` with the local path — do not commit that change.
 
-From a Spree monorepo worktree, `pnpm wt:storefront` does all of this for you, including the API URL and publishable key.
+From a Spree monorepo worktree, `pnpm wt:storefront` is meant to do all of this for you, including the API URL and publishable key. Its scripts still expect the storefront app at the repository root (they write `.env.local` there and run `next dev` from it), so until they follow the `apps/next` layout, set up `apps/next/.env.local` and run `pnpm dev` yourself.
 
 #### HTTPS Development (Apple Pay / Google Pay)
 

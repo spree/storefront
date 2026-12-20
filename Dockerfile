@@ -80,10 +80,13 @@ ARG APP_DIR
 
 # The whole workspace is copied before the install: it needs every workspace
 # package's package.json. The pnpm store lives in a cache mount, so a rebuild
-# reuses the packages it already downloaded.
+# reuses the packages it already downloaded. The lockfile is enforced when
+# there is one; a project just generated from the storefront has none until
+# its first install.
 COPY . .
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
-    pnpm install --frozen-lockfile --prefer-offline --store-dir /pnpm/store
+    if [ -f pnpm-lock.yaml ]; then frozen=--frozen-lockfile; else frozen=--no-frozen-lockfile; fi \
+ && pnpm install "$frozen" --prefer-offline --store-dir /pnpm/store
 
 RUN --mount=type=secret,id=sentry_auth_token,required=false \
     SENTRY_AUTH_TOKEN="$(cat /run/secrets/sentry_auth_token 2>/dev/null || true)" \

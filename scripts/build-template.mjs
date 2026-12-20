@@ -4,8 +4,9 @@
  *
  *   node scripts/build-template.mjs --out <dir> [--version <version>] [--tarballs <dir>]
  *
- * - apps/next is copied as it is, without what git ignores (node_modules,
- *   .next, .env.local, .env.e2e, …).
+ * - apps/next is copied as git tracks it: untracked files, such as env files
+ *   with real keys, node_modules or .next, never reach the output. Add a new
+ *   file to the index before generating.
  * - packages/ui/src is copied into src/components, where the app's
  *   `@/components` alias points. Its index.ts, the workspace package's entry,
  *   is left out: the app imports components by path, never from the package.
@@ -41,11 +42,11 @@ const UI_DIR = "packages/ui";
 // The workspace package's entry; components are imported by path instead.
 const UI_SKIPPED = new Set(["index.ts"]);
 
-/** Files git tracks or would track under `dir`, relative to it. */
+/** Files git tracks under `dir`, as they are on disk, relative to it. */
 function listFiles(root, dir) {
   const output = execFileSync(
     "git",
-    ["ls-files", "--cached", "--others", "--exclude-standard", "-z", "--", dir],
+    ["ls-files", "--cached", "-z", "--", dir],
     { cwd: root, encoding: "utf8" },
   );
   return output

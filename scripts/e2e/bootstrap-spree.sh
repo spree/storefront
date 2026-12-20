@@ -84,11 +84,20 @@ if ! curl -fsS --retry 60 --retry-delay 2 --retry-all-errors "$SPREE_URL/up" >/d
   exit 1
 fi
 
+# The CLI version the lockfile pins, installed with the app's devDependencies.
+# `npx @spree/cli` would not find it from here (pnpm links it into
+# apps/next/node_modules only) and would download the latest release instead.
+readonly SPREE_CLI="$REPO_ROOT/apps/next/node_modules/.bin/spree"
+if [[ ! -x "$SPREE_CLI" ]]; then
+  echo "$SPREE_CLI not found. Run 'pnpm install' from the repository root first." >&2
+  exit 1
+fi
+
 echo "==> Seeding default Spree data (spree seed)"
-npx @spree/cli seed
+"$SPREE_CLI" seed
 
 echo "==> Loading sample products and categories (spree sample-data)"
-npx @spree/cli sample-data
+"$SPREE_CLI" sample-data
 
 # The official Spree image bundles the Stripe integration (spree_stripe), so
 # SpreeStripe::Gateway is available — but no gateway row is seeded, since that
