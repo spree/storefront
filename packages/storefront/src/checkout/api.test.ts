@@ -307,7 +307,7 @@ describe("checkout", () => {
         custom_fields: [{ key: "checkout.gift_message", value: "Love you" }],
       });
 
-      const result = await getOrderFields(testContext(client));
+      const result = await getOrderFields(testContext(client), "cart-1");
 
       expect(listDefinitions).toHaveBeenCalledWith(
         { resource_type_eq: "order", limit: 100, page: 1 },
@@ -321,7 +321,6 @@ describe("checkout", () => {
         definitions: [giftMessage],
         values: { "checkout.gift_message": "Love you" },
         failed: false,
-        tokens: undefined,
       });
     });
 
@@ -339,7 +338,7 @@ describe("checkout", () => {
       );
       client.request.mockResolvedValue({ custom_fields: [] });
 
-      const result = await getOrderFields(testContext(client));
+      const result = await getOrderFields(testContext(client), "cart-1");
 
       expect(result.definitions).toEqual([giftMessage, deliveryNote]);
     });
@@ -347,7 +346,7 @@ describe("checkout", () => {
     it("reads no cart for a store that asks for nothing", async () => {
       listDefinitions.mockResolvedValue({ data: [] });
 
-      const result = await getOrderFields(testContext(client));
+      const result = await getOrderFields(testContext(client), "cart-1");
 
       expect(client.request).not.toHaveBeenCalled();
       expect(result).toEqual({ definitions: [], values: {}, failed: false });
@@ -357,7 +356,7 @@ describe("checkout", () => {
       const context = testContext(client);
       listDefinitions.mockRejectedValue(new Error("Server error"));
 
-      await expect(getOrderFields(context)).resolves.toMatchObject({
+      await expect(getOrderFields(context, "cart-1")).resolves.toMatchObject({
         definitions: [],
         values: {},
         failed: true,
@@ -372,7 +371,9 @@ describe("checkout", () => {
           : Promise.resolve({ data: [giftMessage], meta: { pages: 2 } }),
       );
 
-      await expect(getOrderFields(testContext(client))).resolves.toMatchObject({
+      await expect(
+        getOrderFields(testContext(client), "cart-1"),
+      ).resolves.toMatchObject({
         definitions: [],
         failed: true,
       });
@@ -382,7 +383,9 @@ describe("checkout", () => {
       listDefinitions.mockResolvedValue({ data: [giftMessage] });
       client.request.mockRejectedValue(new Error("Server error"));
 
-      await expect(getOrderFields(testContext(client))).resolves.toMatchObject({
+      await expect(
+        getOrderFields(testContext(client), "cart-1"),
+      ).resolves.toMatchObject({
         failed: true,
       });
     });

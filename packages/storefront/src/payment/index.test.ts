@@ -308,6 +308,27 @@ describe("payment", () => {
       );
     });
 
+    it("sends a redirect result to its session when the session id is empty", async () => {
+      client.carts.get.mockResolvedValue(cart);
+      client.carts.paymentSessions.complete.mockResolvedValue({
+        status: "completed",
+      });
+      client.carts.complete.mockResolvedValue(order);
+
+      await confirmPaymentAndComplete(testContext(client), "cart-1", {
+        sessionId: "",
+        redirectResult: "Ab02b4c0",
+        redirectSessionId: "adyen-session",
+      });
+
+      expect(client.carts.paymentSessions.complete).toHaveBeenCalledWith(
+        "cart-1",
+        "adyen-session",
+        { external_data: { redirect_result: "Ab02b4c0" } },
+        CART_OPTIONS,
+      );
+    });
+
     it("stops when the gateway reports the payment failed", async () => {
       client.carts.get.mockResolvedValue(cart);
       client.carts.paymentSessions.complete.mockResolvedValue({

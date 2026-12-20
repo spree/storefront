@@ -109,23 +109,14 @@ describe("checkout actions", () => {
       );
     });
 
-    it("reads the order fields without returning the token", async () => {
-      checkout.getOrderFields.mockResolvedValue({
-        definitions: [],
-        values: {},
-        failed: false,
-        tokens: remember,
-      });
+    it("reads the order fields of the cart the page shows", async () => {
+      const fields = { definitions: [], values: {}, failed: false };
+      checkout.getOrderFields.mockResolvedValue(fields);
 
-      await expect(getCheckoutOrderFields("cart-1")).resolves.toEqual({
-        definitions: [],
-        values: {},
-        failed: false,
-      });
-      expect(settleCartTokens).toHaveBeenCalledWith(
-        "dtc",
-        expect.objectContaining({ tokens: remember }),
-        { bestEffort: true },
+      await expect(getCheckoutOrderFields("cart-w")).resolves.toBe(fields);
+      expect(checkout.getOrderFields).toHaveBeenCalledWith(
+        { surface: "wholesale" },
+        "cart-w",
       );
     });
 

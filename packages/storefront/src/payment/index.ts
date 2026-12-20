@@ -193,7 +193,9 @@ export async function confirmPaymentAndComplete(
       // completed on that cart, with the same credentials.
       const session = await context.client.carts.paymentSessions.complete(
         cartId,
-        sessionId ?? redirectSessionId ?? "",
+        // A redirect result belongs to the gateway session the return URL
+        // names; an empty `sessionId` does not count as one.
+        sessionId ? sessionId : (redirectSessionId ?? ""),
         sessionId
           ? sessionResult
             ? { session_result: sessionResult }

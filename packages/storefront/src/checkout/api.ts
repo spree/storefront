@@ -187,13 +187,14 @@ export async function selectDeliveryRate(
 
 /**
  * The order fields shoppers fill in at checkout, with what the cart holds for
- * them. Empty when the store asks for none; `failed` when either read fails,
- * so a required field is never hidden by an error.
+ * them, read from the cart `cartId` names. Empty when the store asks for none;
+ * `failed` when either read fails, so a required field is never hidden by an
+ * error.
  */
 export async function getOrderFields(
   context: StorefrontContext,
-): Promise<WithCartTokens & CheckoutOrderFields> {
-  let tokens: WithCartTokens["tokens"];
+  cartId: string,
+): Promise<CheckoutOrderFields> {
   try {
     const { client } = context;
     const all: CustomFieldDefinition[] = [];
@@ -216,15 +217,12 @@ export async function getOrderFields(
     // The cart is read again only for a store that asks, since its values
     // come with it only on request. `carts.get` takes no `expand` in SDK
     // 6.1.1, so this read goes through `client.request`.
-    const required = await requireCartId(context);
-    tokens = required.tokens;
+    // The values are read from the cart the page shows, never one resolved
+    // again here, so they are that cart's own.
     const cart = await client.request<Pick<Cart, "custom_fields">>(
       "GET",
-      `/carts/${required.cartId}`,
-      {
-        ...cartOptions(withCartTokens(context, tokens)),
-        params: { expand: "custom_fields" },
-      },
+      `/carts/${cartId}`,
+      { ...cartOptions(context), params: { expand: "custom_fields" } },
     );
     const saved = cart.custom_fields ?? [];
 
@@ -235,11 +233,11 @@ export async function getOrderFields(
         values[definition.full_key] = toFieldValue(definition, field.value);
     }
 
-    return { definitions, values, failed: false, tokens };
+    return { definitions, values, failed: false };
   } catch (error) {
     context.rethrow?.(error);
     console.error(error);
-    return { definitions: [], values: {}, failed: true, tokens };
+    return { definitions: [], values: {}, failed: true };
   }
 }
 

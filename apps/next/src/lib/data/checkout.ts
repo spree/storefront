@@ -179,9 +179,7 @@ export async function getCheckoutOrderFields(
   try {
     const surface = await resolveSurfaceForCart(cartId);
     const context = await getStorefrontContext(surface);
-    return await settleCartCall(surface, checkout.getOrderFields(context), {
-      bestEffort: true,
-    });
+    return await checkout.getOrderFields(context, cartId);
   } catch (error) {
     unstable_rethrow(error);
     console.error(error);
