@@ -93,6 +93,15 @@ function marketNotes(market: LlmsTxtMarket): string {
 }
 
 /**
+ * The storefront's MCP forward (app/mcp/route.ts): the home page's address
+ * with `/mcp` in place of its country and language, so a store URL's own
+ * path is kept as in every other link.
+ */
+function mcpUrl(homeUrl: string): string {
+  return homeUrl.replace(/\/[^/]+\/[^/]+$/, "/mcp");
+}
+
+/**
  * The store's `/llms.txt` (https://llmstxt.org): its name, its own SEO
  * description, and links to the pages an agent needs to answer questions
  * about the catalog. Only the name is required, so a store whose API is
@@ -126,6 +135,14 @@ export function buildLlmsTxt(data: LlmsTxtData): string {
       ...(data.marketplace
         ? [{ name: "Sellers", url: `${homeUrl}/sellers` }]
         : []),
+    ]),
+    ...section("AI agents", [
+      {
+        name: "MCP server",
+        url: mcpUrl(homeUrl),
+        notes:
+          "the store's Model Context Protocol endpoint for shopping agents; send JSON-RPC calls with POST",
+      },
     ]),
     ...section(
       "Categories",
