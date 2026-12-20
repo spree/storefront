@@ -1,0 +1,34 @@
+{
+  "name": "@spree/storefront-payments",
+  "version": "0.0.0",
+  "description": "The payment gateway contract for Spree storefronts, which each @spree/storefront-payments-* gateway implements.",
+  "license": "MIT",
+  "homepage": "https://spreecommerce.org",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/spree/storefront",
+    "directory": "packages/payments"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "publishConfig": {
+    "access": "public",
+    "tag": "next",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
+    }
+  },
+  "scripts": {
+    "build": "tsdown --config ../../tsdown.config.ts",
+    "typecheck": "tsc --noEmit"
+  }
+}

@@ -14,6 +14,7 @@
     "dev": "pnpm --dir apps/next run dev",
     "build": "pnpm --dir apps/next run build",
     "start": "pnpm --dir apps/next run start",
+    "build:packages": "pnpm --recursive --filter \"./packages/*\" run build",
     "lint": "biome lint .",
     "format": "biome format . --write",
     "check": "biome check .",
@@ -30,6 +31,7 @@
   "devDependencies": {
     "@biomejs/biome": "^2.6.8",
     "lefthook": "^2.2.2",
+    "tsdown": "^0.23.11",
     "tsx": "^4.23.15",
     "typescript": "^5.9.3",
     "vitest": "^4.1.12"

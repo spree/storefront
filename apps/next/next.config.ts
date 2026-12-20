@@ -73,7 +73,21 @@ const nextConfig: NextConfig = {
   env: {
     NEXT_PUBLIC_SENTRY_DSN: process.env.SENTRY_DSN || "",
   },
-  transpilePackages: ["@spree/sdk"],
+  // The @spree/storefront-* packages export their TypeScript source inside
+  // the workspace and built JavaScript once published; Next.js compiles them
+  // either way, so an edit in packages/ reloads like an edit in the app.
+  transpilePackages: [
+    "@spree/sdk",
+    "@spree/storefront-commerce",
+    "@spree/storefront-wholesale",
+    "@spree/storefront-payments",
+    "@spree/storefront-payments-stripe",
+    "@spree/storefront-payments-adyen",
+    "@spree/storefront-payments-paypal",
+    "@spree/storefront-integrations",
+    "@spree/storefront-integrations-gtm",
+    "@spree/storefront-integrations-klaviyo",
+  ],
   reactCompiler: true,
   experimental: {
     // Real 404 responses for missing products, categories and policies render

@@ -3,6 +3,9 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @plugin "@tailwindcss/typography";
+/* The components in packages/ui, until scripts/build-template.mjs copies them
+   into src/components, which Tailwind already scans. */
+@source "../../../../packages/ui/src";
 
 @custom-variant dark (&:is(.dark *));
 
