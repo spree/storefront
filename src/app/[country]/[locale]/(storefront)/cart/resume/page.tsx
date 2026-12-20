@@ -1,7 +1,6 @@
 "use client";
 
 import type { Cart } from "@spree/sdk";
-import { CircleAlert } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -17,6 +16,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { CircleAlert } from "@/components/ui/icons";
 import { continueAgentCheckout, getAgentCart } from "@/lib/data/agent-checkout";
 import { extractBasePath } from "@/lib/utils/path";
 
