@@ -292,6 +292,24 @@ export async function fillStripeTestCard(page: Page): Promise<void> {
 }
 
 /**
+ * Scrolls a control that sits below the Stripe Payment Element into view and
+ * waits two frames before it is pressed. Chromium routes a click into a
+ * cross-origin iframe by the compositor's hit-test data, which can lag a frame
+ * behind a scroll, so a click straight after Playwright's own scroll can land
+ * in Stripe's card frame, where it never reaches the page. A production build
+ * renders fast enough to hit that frame every time; `next dev` does not.
+ */
+export async function scrollBelowStripe(control: Locator): Promise<void> {
+  await control.scrollIntoViewIfNeeded();
+  await control.page().evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+      }),
+  );
+}
+
+/**
  * Pays on the checkout page with a Stripe test card and places the order,
  * returning once the order-placed page is reached. Expects shipping to be
  * chosen already — the Payment Element only mounts after that.
@@ -311,7 +329,9 @@ export async function payWithStripeTestCard(
   //    Checkout asks guests only: a signed-in customer accepted the
   //    policies when registering.
   if (!signedIn) {
-    await page.getByRole("checkbox", { name: /i agree/i }).check();
+    const consent = page.getByRole("checkbox", { name: /i agree/i });
+    await scrollBelowStripe(consent);
+    await consent.check();
   }
 
   await expect(async () => {
@@ -319,9 +339,9 @@ export async function payWithStripeTestCard(
     // already timed out — never re-pay a completed order.
     if (/\/order-placed\//.test(page.url())) return;
     await fillCardForm();
-    await page
-      .getByRole("button", { name: /pay now|place order/i })
-      .click({ timeout: 10_000 });
+    const pay = page.getByRole("button", { name: /pay now|place order/i });
+    await scrollBelowStripe(pay);
+    await pay.click({ timeout: 10_000 });
     await page.waitForURL(/\/order-placed\//, { timeout: 30_000 });
   }).toPass({ timeout: 150_000, intervals: [1_000] });
 }

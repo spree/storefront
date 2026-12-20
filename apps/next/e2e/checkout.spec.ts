@@ -5,6 +5,7 @@ import {
   fillShippingAddress,
   fillStripeTestCard,
   payWithStripeTestCard,
+  scrollBelowStripe,
   signUp,
   skipWithoutStripe,
 } from "./support";
@@ -237,7 +238,9 @@ test("a payment Spree refuses for a cart changed in another tab shows the cart a
       },
     );
 
-  await page.getByRole("button", { name: /pay now|place order/i }).click();
+  const pay = page.getByRole("button", { name: /pay now|place order/i });
+  await scrollBelowStripe(pay);
+  await pay.click();
   await confirming;
 
   const otherTab = await page.context().newPage();
