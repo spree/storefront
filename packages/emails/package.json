@@ -27,6 +27,13 @@
       }
     }
   },
+  "peerDependencies": {
+    "react": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.0",
+    "react": "^19.3.1"
+  },
   "scripts": {
     "build": "tsdown --config ../../tsdown.config.ts",
     "prepack": "pnpm run build",
