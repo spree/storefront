@@ -369,6 +369,30 @@ describe("cart", () => {
       );
       expect(result.cart).toBe(cart);
     });
+
+    it("writes to an adopted cart with that cart's token", async () => {
+      client.carts.list.mockResolvedValue({
+        data: [{ ...cart, id: "cart-7", token: "adopted-token" }],
+      });
+      client.carts.items.update.mockResolvedValue(cart);
+
+      await updateItem(
+        testContext(client, {
+          cartId: undefined,
+          spreeToken: "stale-token",
+          token: "jwt",
+        }),
+        "li-1",
+        2,
+      );
+
+      expect(client.carts.items.update).toHaveBeenCalledWith(
+        "cart-7",
+        "li-1",
+        { quantity: 2 },
+        { spreeToken: "adopted-token", token: "jwt", locale: "en" },
+      );
+    });
   });
 
   describe("associateCart", () => {

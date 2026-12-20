@@ -208,7 +208,7 @@ export async function updateItem(
     cartId,
     lineItemId,
     { quantity },
-    cartOptions(context),
+    cartOptions(withCartTokens(context, tokens)),
   );
   return { cart, tokens };
 }
@@ -222,7 +222,7 @@ export async function removeItem(
   const cart = await context.client.carts.items.delete(
     cartId,
     lineItemId,
-    cartOptions(context),
+    cartOptions(withCartTokens(context, tokens)),
   );
   return { cart, tokens };
 }
@@ -272,7 +272,7 @@ export async function applyCode(
   code: string,
 ): Promise<ApplyCodeResult> {
   const { cartId, tokens } = await requireCartId(context);
-  const options = cartOptions(context);
+  const options = cartOptions(withCartTokens(context, tokens));
   const { client } = context;
 
   try {
@@ -324,7 +324,7 @@ export async function removeDiscountCode(
   const cart = await context.client.carts.discountCodes.remove(
     cartId,
     code,
-    cartOptions(context),
+    cartOptions(withCartTokens(context, tokens)),
   );
   return { cart, tokens };
 }
@@ -338,7 +338,7 @@ export async function removeGiftCard(
   const cart = await context.client.carts.giftCards.remove(
     cartId,
     giftCardId,
-    cartOptions(context),
+    cartOptions(withCartTokens(context, tokens)),
   );
   return { cart, tokens };
 }
