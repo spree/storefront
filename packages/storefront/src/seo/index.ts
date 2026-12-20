@@ -48,6 +48,7 @@ export {
   collectionTranslationFingerprint,
   type ListingPageLocation,
   type PageLocation,
+  type ProductPageLocation,
   productTranslationFingerprint,
   type ResourcePageLocation,
 } from "./metadata/pages";

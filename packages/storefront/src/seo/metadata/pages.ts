@@ -23,6 +23,16 @@ export interface ResourcePageLocation extends PageLocation {
   alternates?: LocalizedAlternates;
 }
 
+/** A product page's location, and how its social image is served. */
+export interface ProductPageLocation extends ResourcePageLocation {
+  /**
+   * The URL crawlers fetch the product's social image from, such as the
+   * storefront's image optimizer resizing it to 1200 pixels wide. Without it
+   * the image's own URL is used.
+   */
+  socialImageUrl?: (src: string) => string;
+}
+
 /** A listing page's location and its hreflang links. */
 export interface ListingPageLocation extends PageLocation {
   /** From `buildLocalizedAlternates(…).languages`. */
@@ -118,8 +128,9 @@ function resourceAlternates(
 }
 
 /**
- * A product page's metadata. Its social image goes through the storefront's
- * image optimizer (`/_next/image`) when a store URL is configured.
+ * A product page's metadata. Its social image goes through
+ * `location.socialImageUrl` when given, which then also states the size of an
+ * Open Graph image (1200 by 630).
  */
 export function buildProductMetadata(
   product: Pick<
@@ -134,9 +145,9 @@ export function buildProductMetadata(
     | "thumbnail_url"
     | "price"
   >,
-  location: ResourcePageLocation,
+  location: ProductPageLocation,
 ): SeoMetadata {
-  const { storeUrl, alternates } = location;
+  const { alternates, socialImageUrl } = location;
   const title = product.meta_title || product.name;
   const description = product.meta_description
     ? product.meta_description
@@ -151,9 +162,9 @@ export function buildProductMetadata(
     product.thumbnail_url ||
     null;
   const ogImage =
-    ogSrc && storeUrl
+    ogSrc && socialImageUrl
       ? {
-          url: `${storeUrl}/_next/image?url=${encodeURIComponent(ogSrc)}&w=1200&q=75`,
+          url: socialImageUrl(ogSrc),
           ...(primaryMedia?.og_image_url ? { width: 1200, height: 630 } : {}),
           alt: primaryMedia?.alt || product.name,
         }

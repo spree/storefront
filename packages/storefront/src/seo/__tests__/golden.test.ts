@@ -352,35 +352,55 @@ async function listingLanguages(country: string, locale: string, path: string) {
   ).languages;
 }
 
+/** The social image URL the storefront app gives: Next.js's image optimizer. */
+const nextImage = (src: string) =>
+  `${STORE_URL}/_next/image?url=${encodeURIComponent(src)}&w=1200&q=75`;
+
+/**
+ * A product page's metadata as the storefront builds it, at `country` and
+ * `locale` for `product` as the Store API returned it there.
+ */
+async function productPageMetadata(
+  product: typeof fx.productWithVariants,
+  country: string,
+  locale: string,
+) {
+  const alternates = await buildLocalizedAlternates({
+    storeUrl: STORE_URL,
+    country,
+    locale,
+    path: `/products/${product.slug}`,
+    hreflangLocale: locale,
+    cluster: cluster(country, locale),
+    currentResourceFingerprint: productTranslationFingerprint(product),
+    resolvePath: async (t: HreflangTarget) => {
+      const record = localized(product, t.locale, "slug");
+      return {
+        path: `/products/${record.slug}`,
+        fingerprint: productTranslationFingerprint(record),
+      };
+    },
+  });
+  return buildProductMetadata(product, {
+    storeUrl: STORE_URL,
+    country,
+    locale,
+    alternates,
+    socialImageUrl: nextImage,
+  });
+}
+
 describe("metadata output", () => {
-  it("is unchanged for a product page", async () => {
-    const product = fx.productWithVariants;
-    const alternates = await buildLocalizedAlternates({
-      storeUrl: STORE_URL,
-      country: "us",
-      locale: "en",
-      path: `/products/${product.slug}`,
-      hreflangLocale: "en",
-      cluster: cluster("us", "en"),
-      currentResourceFingerprint: productTranslationFingerprint(product),
-      resolvePath: async (t: HreflangTarget) => {
-        const record = localized(product, t.locale, "slug");
-        return {
-          path: `/products/${record.slug}`,
-          fingerprint: productTranslationFingerprint(record),
-        };
-      },
-    });
-    expect(
-      json(
-        buildProductMetadata(product, {
-          storeUrl: STORE_URL,
-          country: "us",
-          locale: "en",
-          alternates,
-        }),
-      ),
-    ).toBe(goldenJson("metadata/product.json"));
+  it.each([
+    ["metadata/product.json", fx.productWithVariants, "us", "en"],
+    ["metadata/product-simple.json", fx.simpleProduct, "us", "en"],
+    // Germany's German record is the English fallback, so the page points
+    // its canonical at the English one and leaves de-DE out of hreflang.
+    ["metadata/product-de.json", fx.productWithVariants, "de", "de"],
+  ])("%s is unchanged", async (name, product, country, locale) => {
+    expect(json(await productPageMetadata(product, country, locale))).toBe(
+      goldenJson(name),
+    );
   });
 
   it("is unchanged for a category page", async () => {

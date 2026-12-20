@@ -9,7 +9,7 @@ The core of a Spree storefront, free of any framework: cart, checkout, customer 
 Search engine and agent discovery, built from the Store API records a page already fetched. Nothing here fetches.
 
 - JSON-LD: `buildProductJsonLd` (a `ProductGroup` with one `Product` per priced variant), `buildBreadcrumbJsonLd`, `buildItemListJsonLd`, `buildWebSiteJsonLd`, `buildOrganizationJsonLd`, and the helpers they use (`productBrand`, `gtinFromBarcode`, `variantUrl`, `socialProfileUrl`, `twitterHandle`).
-- Page metadata: `buildProductMetadata`, `buildCategoryMetadata`, `buildCollectionMetadata`, `buildCollectionsMetadata`, `buildProductsMetadata`, `buildCategoriesMetadata`, `buildHomeMetadata` and `buildStoreMetadata` return `SeoMetadata`, a plain object with the shape of Next.js's `Metadata`.
+- Page metadata: `buildProductMetadata`, `buildCategoryMetadata`, `buildCollectionMetadata`, `buildCollectionsMetadata`, `buildProductsMetadata`, `buildCategoriesMetadata`, `buildHomeMetadata` and `buildStoreMetadata` return `SeoMetadata`, a plain object with the shape of Next.js's `Metadata`. A product's social image goes through your image optimizer when you pass `socialImageUrl`.
 - hreflang: `buildLocalizedAlternates` takes the storefront's routes (`HreflangCluster`) and a `resolvePath` lookup, and leaves out languages the Store API only falls back to.
 - `buildLlmsTxt` writes `/llms.txt`.
 

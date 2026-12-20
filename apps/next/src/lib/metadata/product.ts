@@ -59,5 +59,12 @@ export async function generateProductMetadata({
     country,
     locale,
     alternates,
+    // Through Next.js's image optimizer, at the width Open Graph asks for.
+    ...(storeUrl
+      ? {
+          socialImageUrl: (src: string) =>
+            `${storeUrl}/_next/image?url=${encodeURIComponent(src)}&w=1200&q=75`,
+        }
+      : {}),
   });
 }
