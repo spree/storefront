@@ -14,6 +14,11 @@ Markdown listings show one page of products or collections at a time. Add `?page
 - [Collections](https://shop.example/us/en/collections.md)
 - [Sellers](https://shop.example/us/en/sellers)
 
+## AI agents
+
+- [MCP server](https://shop.example/mcp): the store's Model Context Protocol endpoint for shopping agents; send JSON-RPC calls with POST
+- [UCP profile](https://shop.example/.well-known/ucp): the store's Universal Commerce Protocol profile, which names the MCP server and what it offers
+
 ## Categories
 
 - [Men \[Sale\]](https://shop.example/us/en/c/men.md)
