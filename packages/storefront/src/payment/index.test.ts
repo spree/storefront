@@ -1,6 +1,5 @@
 import { SpreeError } from "@spree/sdk";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { cartTokensOf } from "../context";
 import { CART_OPTIONS, testContext } from "../test/context";
 import {
   completePaymentSession,
@@ -56,7 +55,11 @@ describe("payment", () => {
       client.carts.paymentSessions.create.mockResolvedValue(session);
       client.carts.get.mockResolvedValue(cart);
 
-      const result = await createPaymentSession(testContext(client), "pm-1");
+      const result = await createPaymentSession(
+        testContext(client),
+        "cart-1",
+        "pm-1",
+      );
 
       expect(client.carts.paymentSessions.create).toHaveBeenCalledWith(
         "cart-1",
@@ -67,13 +70,13 @@ describe("payment", () => {
         spreeToken: "order-token-123",
         token: undefined,
       });
-      expect(result).toEqual({ session, cart, tokens: undefined });
+      expect(result).toEqual({ session, cart });
     });
 
     it("passes the gateway's external data", async () => {
       client.carts.paymentSessions.create.mockResolvedValue(session);
 
-      await createPaymentSession(testContext(client), "pm-1", {
+      await createPaymentSession(testContext(client), "cart-1", "pm-1", {
         stripe_payment_method_id: "pm_card",
       });
 
@@ -87,55 +90,34 @@ describe("payment", () => {
       );
     });
 
-    it("reads back the cart the write went to, with an adopted cart's token", async () => {
-      client.carts.list.mockResolvedValue({
-        data: [{ id: "cart-7", token: "t7" }],
-      });
+    it("opens the session on the cart the page shows, not the remembered one", async () => {
       client.carts.paymentSessions.create.mockResolvedValue(session);
 
       await createPaymentSession(
-        testContext(client, { cartId: undefined, token: "jwt" }),
+        testContext(client, { cartId: "cart-remembered" }),
+        "cart-1",
         "pm-1",
       );
 
-      expect(client.carts.get).toHaveBeenCalledWith("cart-7", {
-        spreeToken: "t7",
-        token: "jwt",
-      });
-    });
-
-    it("carries an adopted cart's tokens on a refused session", async () => {
-      client.carts.list.mockResolvedValue({
-        data: [{ id: "cart-7", token: "t7" }],
-      });
-      client.carts.paymentSessions.create.mockRejectedValue(
-        new Error("Gateway error"),
-      );
-
-      const error = await createPaymentSession(
-        testContext(client, { cartId: undefined, token: "jwt" }),
-        "pm-1",
-      ).catch((caught: unknown) => caught);
-
+      expect(client.carts.list).not.toHaveBeenCalled();
       expect(client.carts.paymentSessions.create).toHaveBeenCalledWith(
-        "cart-7",
+        "cart-1",
         { payment_method_id: "pm-1" },
-        { spreeToken: "t7", token: "jwt", locale: "en" },
+        CART_OPTIONS,
       );
-      expect(cartTokensOf(error)).toEqual({
-        type: "set",
-        cartId: "cart-7",
-        spreeToken: "t7",
+      expect(client.carts.get).toHaveBeenCalledWith("cart-1", {
+        spreeToken: "order-token-123",
+        token: undefined,
       });
     });
 
     it("brings a session up to date, with or without a new amount", async () => {
       client.carts.paymentSessions.update.mockResolvedValue(session);
 
-      await updatePaymentSession(testContext(client), "session-1", {
+      await updatePaymentSession(testContext(client), "cart-1", "session-1", {
         amount: "99.00",
       });
-      await updatePaymentSession(testContext(client), "session-1");
+      await updatePaymentSession(testContext(client), "cart-1", "session-1");
 
       expect(client.carts.paymentSessions.update).toHaveBeenNthCalledWith(
         1,
@@ -161,9 +143,9 @@ describe("payment", () => {
       });
 
       await expect(
-        getPaymentSession(testContext(client), "session-1"),
-      ).resolves.toEqual({ session, tokens: undefined });
-      await completePaymentSession(testContext(client), "session-1", {
+        getPaymentSession(testContext(client), "cart-1", "session-1"),
+      ).resolves.toEqual({ session });
+      await completePaymentSession(testContext(client), "cart-1", "session-1", {
         session_result: "ok",
       });
 
@@ -181,7 +163,7 @@ describe("payment", () => {
       );
 
       await expect(
-        getPaymentSession(testContext(client), "session-1"),
+        getPaymentSession(testContext(client), "cart-1", "session-1"),
       ).rejects.toThrow("Not found");
     });
   });
@@ -192,14 +174,18 @@ describe("payment", () => {
       client.carts.payments.create.mockResolvedValue(payment);
       client.carts.get.mockResolvedValue(cart);
 
-      const result = await createPayment(testContext(client), "pm-check");
+      const result = await createPayment(
+        testContext(client),
+        "cart-1",
+        "pm-check",
+      );
 
       expect(client.carts.payments.create).toHaveBeenCalledWith(
         "cart-1",
         { payment_method_id: "pm-check" },
         CART_OPTIONS,
       );
-      expect(result).toEqual({ payment, cart, tokens: undefined });
+      expect(result).toEqual({ payment, cart });
     });
   });
 

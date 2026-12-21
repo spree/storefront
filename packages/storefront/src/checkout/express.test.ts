@@ -195,25 +195,27 @@ describe("express checkout", () => {
       ).rejects.toThrow("Out of stock");
     });
 
-    it("keeps a cart adopted for the session when the order is refused", async () => {
-      client.carts.list.mockResolvedValue({
-        data: [{ id: "cart-9", token: "adopted-token" }],
-      });
+    it("completes the session and the order on the sheet's cart", async () => {
       client.carts.paymentSessions.complete.mockResolvedValue({});
-      client.carts.complete.mockRejectedValue(new Error("Out of stock"));
+      client.carts.complete.mockResolvedValue({ id: "or_1" });
 
-      const error = await finalizeExpressCheckout(
-        testContext(client, { cartId: undefined, token: "jwt" }),
+      await finalizeExpressCheckout(
+        testContext(client, { cartId: "cart-remembered" }),
         "cart-9",
         "session-1",
-      ).catch((caught: unknown) => caught);
+      );
 
-      expect(error).toBeInstanceOf(Error);
-      expect(cartTokensOf(error)).toEqual({
-        type: "set",
-        cartId: "cart-9",
-        spreeToken: "adopted-token",
-      });
+      expect(client.carts.list).not.toHaveBeenCalled();
+      expect(client.carts.paymentSessions.complete).toHaveBeenCalledWith(
+        "cart-9",
+        "session-1",
+        undefined,
+        CART_OPTIONS,
+      );
+      expect(client.carts.complete).toHaveBeenCalledWith(
+        "cart-9",
+        CART_OPTIONS,
+      );
     });
   });
 });

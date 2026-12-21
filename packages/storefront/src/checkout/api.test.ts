@@ -307,7 +307,10 @@ describe("checkout", () => {
         custom_fields: [{ key: "checkout.gift_message", value: "Love you" }],
       });
 
-      const result = await getOrderFields(testContext(client), "cart-1");
+      const result = await getOrderFields(
+        testContext(client, { cartId: "cart-remembered" }),
+        "cart-1",
+      );
 
       expect(listDefinitions).toHaveBeenCalledWith(
         { resource_type_eq: "order", limit: 100, page: 1 },

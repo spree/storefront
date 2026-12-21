@@ -153,17 +153,13 @@ export async function finalizeExpressCheckout(
   cartId: string,
   sessionId: string,
 ): Promise<Extract<CompleteOrderResult, { success: true }>> {
-  const session = await step(
-    completePaymentSession(context, sessionId),
+  await step(
+    completePaymentSession(context, cartId, sessionId),
     "Failed to complete payment session",
   );
-  const result = await completeOrder(
-    withCartTokens(context, session.tokens),
-    cartId,
-  );
-  const tokens = latestCartTokens(session.tokens, result.tokens);
+  const result = await completeOrder(context, cartId);
   if (!result.success) {
-    throw attachCartTokens(new Error(result.error), tokens);
+    throw attachCartTokens(new Error(result.error), result.tokens);
   }
-  return { ...result, tokens };
+  return result;
 }

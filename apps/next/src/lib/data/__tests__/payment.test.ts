@@ -84,6 +84,7 @@ describe("payment actions", () => {
 
       expect(payment.createPaymentSession).toHaveBeenCalledWith(
         { surface: "dtc" },
+        "cart-1",
         "pm-1",
         { a: 1 },
       );

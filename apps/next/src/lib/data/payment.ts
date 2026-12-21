@@ -39,7 +39,12 @@ export async function createCheckoutPaymentSession(
     const { surface, context } = await contextForCart(cartId);
     const { session, cart } = await settleCartCall(
       surface,
-      payment.createPaymentSession(context, paymentMethodId, externalData),
+      payment.createPaymentSession(
+        context,
+        cartId,
+        paymentMethodId,
+        externalData,
+      ),
     );
     updateTag(checkoutTag(surface));
     return { session, cart };
@@ -60,7 +65,7 @@ export async function updateCheckoutPaymentSession(
     const { surface, context } = await contextForCart(cartId);
     const { session, cart } = await settleCartCall(
       surface,
-      payment.updatePaymentSession(context, sessionId, params),
+      payment.updatePaymentSession(context, cartId, sessionId, params),
     );
     updateTag(checkoutTag(surface));
     return { session, cart };
@@ -79,7 +84,7 @@ export async function createDirectPayment(
     const { surface, context } = await contextForCart(cartId);
     const result = await settleCartCall(
       surface,
-      payment.createPayment(context, paymentMethodId),
+      payment.createPayment(context, cartId, paymentMethodId),
     );
     updateTag(checkoutTag(surface));
     return { payment: result.payment, cart: result.cart };
@@ -95,7 +100,7 @@ export async function getCheckoutPaymentSession(
     const { surface, context } = await contextForCart(cartId);
     const { session } = await settleCartCall(
       surface,
-      payment.getPaymentSession(context, sessionId),
+      payment.getPaymentSession(context, cartId, sessionId),
     );
     return { session };
   }, "Failed to load payment session");
@@ -110,7 +115,7 @@ export async function completeCheckoutPaymentSession(
     const { surface, context } = await contextForCart(cartId);
     const { session } = await settleCartCall(
       surface,
-      payment.completePaymentSession(context, sessionId, params),
+      payment.completePaymentSession(context, cartId, sessionId, params),
     );
     updateTag(checkoutTag(surface));
     return { session };
