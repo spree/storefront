@@ -2,6 +2,7 @@ import { createStoreMcpHandler, serveUcpProfile } from "@spree/mcp/store";
 import { type Client, createClient } from "@spree/sdk";
 import { getConfig } from "@/lib/spree";
 import { buyerIpFrom } from "@/lib/spree/buyer-ip";
+import { getDefaultCountry, getDefaultLocale } from "@/lib/store";
 
 let client: Client | null = null;
 let handler: ((request: Request) => Promise<Response>) | null = null;
@@ -28,6 +29,16 @@ function agentClient(): Client | null {
     });
   }
   return client;
+}
+
+/**
+ * The path of the page that hands an agent's cart to the shopper
+ * (`cart/resume`), under the default country and language. `@spree/mcp` puts
+ * the store's storefront URL in front of it for the agent's `continue_url`.
+ */
+export function agentCheckoutPath(cart: { id: string; token: string }): string {
+  const query = new URLSearchParams({ id: cart.id, token: cart.token });
+  return `/${getDefaultCountry()}/${getDefaultLocale()}/cart/resume?${query}`;
 }
 
 function notConfigured(): Response {
@@ -58,6 +69,7 @@ export async function storeMcpResponse(request: Request): Promise<Response> {
     handler = createStoreMcpHandler({
       client: agent,
       getCallerAddress: (request) => buyerIpFrom(request.headers),
+      checkoutPath: agentCheckoutPath,
     });
   }
   return handler(request);
