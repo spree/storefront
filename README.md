@@ -196,7 +196,7 @@ Shoppers increasingly send an AI agent to look at a shop for them. The storefron
 
 | What | Where | Details |
 |------|-------|---------|
-| **Store index** | `/llms.txt` | The store's name and description, with links to the home page, products, search, collections, top-level categories, policies and sitemaps. Follows the [llms.txt](https://llmstxt.org) convention |
+| **Store index** | `/llms.txt` | The store's name and description, with links to the home page, products, search, collections, the MCP server and UCP profile, top-level categories, policies and sitemaps. Follows the [llms.txt](https://llmstxt.org) convention |
 | **Markdown pages** | Any product or category URL plus `.md`, for example `/us/en/products/trail-tee.md` | Name, brand, price, original price, stock, variants with SKUs, description, categories and images, without page chrome or scripts. Category pages list their subcategories and the first page of products, each linked to its own Markdown page, and say how many products there are in all. The HTML page links to it with `<link rel="alternate" type="text/markdown">` |
 | **Structured data** | JSON-LD on every page | schema.org `Product` with its brand (from a product custom field keyed `brand`) and one `Offer` per priced variant (SKU, price, availability), `BreadcrumbList` on product and category pages, `ItemList` on category and collection pages, `WebSite` with a `SearchAction` on the home page, and `Organization` site-wide |
 | **Sitemaps and robots** | `/robots.txt`, `/sitemap/*.xml` | Every product, category and collection page in each market, with account, cart and checkout pages kept out of crawling. Allow or block specific crawlers in `src/app/robots.ts` |
@@ -204,6 +204,16 @@ Shoppers increasingly send an AI agent to look at a shop for them. The storefron
 Agents see what a guest sees: prices and stock for the country and language in the URL, never a signed-in customer's prices or the wholesale portal. Store-provided text is escaped in the Markdown pages and in JSON-LD, so a product name or description cannot inject markup. Markdown responses name the HTML page as canonical in a `Link` header, which tells search engines to prefer the HTML page over the Markdown copy.
 
 **Browser agents.** A shopper's own browser agent works in their session, signed in or not. In a browser that supports [WebMCP](https://developer.chrome.com/docs/ai/webmcp), the storefront registers UI SDK's agent tools (`snapshot`, `query` and `act`), so the browser's built-in agent reads and uses the page's controls directly instead of clicking through screenshots. Every control has an accessible name. Actions that spend money or delete data (placing an order, paying, deleting an address, removing a saved card, confirming a request to export or erase personal data) are marked with `data-agent-confirm`, and the agent leaves them to the shopper. In other browsers nothing is registered. The bridge lives in `src/components/agent/`.
+
+**MCP server.** A shopper's AI agent reaches the store's [MCP](https://modelcontextprotocol.io) server at `/mcp` on the storefront's own domain, such as `https://shop.example/mcp`. The storefront serves it with [`@spree/mcp`](https://www.npmjs.com/package/@spree/mcp), which offers the [Universal Commerce Protocol](https://ucp.dev) catalog tools and Spree's read tools over the Store API, so agents never hold a Spree key and never see the API's address. `/.well-known/ucp` serves the store's UCP profile, which names `/mcp`, and `/llms.txt` links both. The routes are `src/app/mcp/route.ts` and `src/app/.well-known/ucp/route.ts`, set up in `src/lib/mcp/store-mcp.ts`.
+
+- It calls the Store API with `SPREE_PUBLISHABLE_KEY`, the key a guest uses on the public storefront (never the wholesale portal's), and the agent's IP address in `X-Spree-Buyer-IP`, read as for a shopper (see [Rate Limits per Shopper](#rate-limits-per-shopper)). The key must be a server-side key: otherwise `/mcp` answers `502`, `/.well-known/ucp` answers `404`, and the server log says what to fix.
+- It never passes on an `X-Spree-*` header, a cookie or a credential the agent sent.
+- Agents are rate limited by the Store API, per call a tool makes. A Store API `429` goes back to the agent with its `Retry-After`, on `/mcp` and on `/.well-known/ucp` alike.
+- Every method other than `POST` answers `405`.
+- The profile names your storefront URL setting (Settings → Storefront in the Spree dashboard) followed by `/mcp`. Without that setting, `/.well-known/ucp` answers `404`.
+
+To turn it off, delete `src/app/mcp/` and `src/app/.well-known/ucp/`, and set `agentEndpoints` to `false` in `src/app/llms.txt/route.ts` so `/llms.txt` stops linking them.
 
 Working on the storefront with a coding agent? [AGENTS.md](AGENTS.md) holds the project's conventions and the Spree 6 patterns to follow, and `.agents/skills/ui-sdk` links to the UI SDK skill for the version installed in `apps/next` (available after `pnpm install`).
 

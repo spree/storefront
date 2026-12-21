@@ -252,6 +252,7 @@ describe("llms.txt output", () => {
         store: fx.store,
         homeUrl: "https://shop.example/us/en",
         marketplace: true,
+        agentEndpoints: true,
         categories: [
           { name: "Men [Sale]", permalink: "men" },
           { name: "Women", permalink: "women" },
@@ -287,6 +288,7 @@ describe("llms.txt output", () => {
         store: { name: "Acme", meta_description: null },
         homeUrl: "/us/en",
         marketplace: false,
+        agentEndpoints: true,
         categories: [],
         policies: [],
         otherMarkets: [],

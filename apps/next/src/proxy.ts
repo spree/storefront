@@ -231,7 +231,9 @@ async function pageResponse(
 
 export const config = {
   matcher: [
-    "/((?!api/|_next/static|_next/image|favicon.ico|.*\\..*$).*)",
+    // `/mcp` is the store's MCP server (app/mcp/route.ts), outside country
+    // and locale routing.
+    "/((?!api/|mcp$|_next/static|_next/image|favicon.ico|.*\\..*$).*)",
     // Every `.md` URL in any case, only to record how the agent reached it.
     // No prefix is left out: MARKDOWN_REWRITES routes `.md` URLs under
     // `/api/` and `/_next/` to the Markdown handlers too, which then 404.

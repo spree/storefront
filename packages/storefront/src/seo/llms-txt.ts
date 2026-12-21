@@ -20,6 +20,12 @@ export interface LlmsTxtData {
   homeUrl: string;
   /** Lists the marketplace's sellers page, as the sitemap does. */
   marketplace: boolean;
+  /**
+   * Lists the storefront's MCP server (`/mcp`) and UCP profile
+   * (`/.well-known/ucp`) under "AI agents". Pass `false` when the storefront
+   * does not serve those routes.
+   */
+  agentEndpoints: boolean;
   categories: Array<Pick<Category, "name" | "permalink">>;
   policies: Array<Pick<Policy, "name" | "slug">>;
   /** The store's markets other than the default one this file covers. */
@@ -91,6 +97,34 @@ function marketNotes(market: LlmsTxtMarket): string {
 }
 
 /**
+ * A storefront route outside country and language routing (app/mcp,
+ * app/.well-known/ucp): the home page's address with `path` in place of its
+ * country and language, so a store URL's own path is kept as in every other
+ * link.
+ */
+function rootUrl(homeUrl: string, path: string): string {
+  return homeUrl.replace(/\/[^/]+\/[^/]+$/, path);
+}
+
+/** The "AI agents" links: the MCP server and the UCP profile that names it. */
+function agentLinks(homeUrl: string): Link[] {
+  return [
+    {
+      name: "MCP server",
+      url: rootUrl(homeUrl, "/mcp"),
+      notes:
+        "the store's Model Context Protocol endpoint for shopping agents; send JSON-RPC calls with POST",
+    },
+    {
+      name: "UCP profile",
+      url: rootUrl(homeUrl, "/.well-known/ucp"),
+      notes:
+        "the store's Universal Commerce Protocol profile, which names the MCP server and what it offers",
+    },
+  ];
+}
+
+/**
  * The store's `/llms.txt` (https://llmstxt.org): its name, its own SEO
  * description, and links to the pages an agent needs to answer questions
  * about the catalog. Only the name is required, so a store whose API is
@@ -125,6 +159,7 @@ export function buildLlmsTxt(data: LlmsTxtData): string {
         ? [{ name: "Sellers", url: `${homeUrl}/sellers` }]
         : []),
     ]),
+    ...section("AI agents", data.agentEndpoints ? agentLinks(homeUrl) : []),
     ...section(
       "Categories",
       data.categories.map((category) => ({

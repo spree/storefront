@@ -5,6 +5,7 @@ const emptyData: LlmsTxtData = {
   store: { name: "Acme", meta_description: null },
   homeUrl: "https://shop.example/us/en",
   marketplace: false,
+  agentEndpoints: true,
   categories: [],
   policies: [],
   otherMarkets: [],
@@ -45,6 +46,11 @@ Markdown listings show one page of products or collections at a time. Add \`?pag
 - [Search](https://shop.example/us/en/products.md?q=): add the search terms to the \`q\` parameter
 - [Collections](https://shop.example/us/en/collections.md)
 
+## AI agents
+
+- [MCP server](https://shop.example/mcp): the store's Model Context Protocol endpoint for shopping agents; send JSON-RPC calls with POST
+- [UCP profile](https://shop.example/.well-known/ucp): the store's Universal Commerce Protocol profile, which names the MCP server and what it offers
+
 ## Categories
 
 - [Women](https://shop.example/us/en/c/women.md)
@@ -80,7 +86,29 @@ Markdown listings show one page of products or collections at a time. Add \`?pag
 - [All products](/us/en/products.md)
 - [Search](/us/en/products.md?q=): add the search terms to the \`q\` parameter
 - [Collections](/us/en/collections.md)
+
+## AI agents
+
+- [MCP server](/mcp): the store's Model Context Protocol endpoint for shopping agents; send JSON-RPC calls with POST
+- [UCP profile](/.well-known/ucp): the store's Universal Commerce Protocol profile, which names the MCP server and what it offers
 `);
+  });
+
+  it("keeps the store URL's own path in the MCP server link", () => {
+    const text = buildLlmsTxt({
+      ...emptyData,
+      homeUrl: "https://example.com/shop/us/en",
+    });
+
+    expect(text).toContain("- [MCP server](https://example.com/shop/mcp):");
+  });
+
+  it("leaves out the AI agents section when the storefront serves no MCP server", () => {
+    const text = buildLlmsTxt({ ...emptyData, agentEndpoints: false });
+
+    expect(text).not.toContain("## AI agents");
+    expect(text).not.toContain("/mcp");
+    expect(text).not.toContain("/.well-known/ucp");
   });
 
   it("lists sellers on a marketplace and numbers sitemap parts", () => {

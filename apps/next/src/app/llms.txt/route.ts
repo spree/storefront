@@ -100,6 +100,9 @@ export async function GET(): Promise<Response> {
     store,
     homeUrl,
     marketplace: isMarketplaceEnabled(),
+    // The MCP server (app/mcp) and UCP profile (app/.well-known/ucp). Set to
+    // false if you delete those routes.
+    agentEndpoints: true,
     categories,
     policies,
     otherMarkets: otherMarkets(markets, target, linkFor),
