@@ -181,7 +181,7 @@ export async function updateOrderAddresses(
   return actionResult(async () => {
     const surface = await resolveSurfaceForCart(cartId);
     const options = await getCartOptions(surface);
-    const id = await requireCartId(surface);
+    const id = await requireCartId(surface, cartId);
     const cart = await getClientForSurface(surface).carts.update(
       id,
       addresses,
@@ -196,7 +196,7 @@ export async function updateCartPoNumber(cartId: string, poNumber: string) {
   return actionResult(async () => {
     const surface = await resolveSurfaceForCart(cartId);
     const options = await getCartOptions(surface);
-    const id = await requireCartId(surface);
+    const id = await requireCartId(surface, cartId);
     const cart = await getClientForSurface(surface).carts.update(
       id,
       { po_number: poNumber.trim() || null },
@@ -241,7 +241,7 @@ export async function getCheckoutOrderFields(
     // come with it only on request. `carts.get` takes no `expand` in SDK
     // 6.1.1, so this read goes through `client.request`.
     const options = await getCartOptions(surface);
-    const id = await requireCartId(surface);
+    const id = await requireCartId(surface, cartId);
     const cart = await client.request<Pick<Cart, "custom_fields">>(
       "GET",
       `/carts/${id}`,
@@ -287,7 +287,7 @@ export async function updateCartCustomFields(
   try {
     const surface = await resolveSurfaceForCart(cartId);
     const options = await getCartOptions(surface);
-    const id = await requireCartId(surface);
+    const id = await requireCartId(surface, cartId);
     const cart = await getClientForSurface(surface).carts.update(
       id,
       { custom_fields: entries },
@@ -348,7 +348,7 @@ export async function updateCartMarket(
   return actionResult(async () => {
     const surface = await resolveSurfaceForCart(cartId);
     const options = await getCartOptions(surface);
-    const id = await requireCartId(surface);
+    const id = await requireCartId(surface, cartId);
     const cart = await getClientForSurface(surface).carts.update(
       id,
       params,
@@ -367,7 +367,7 @@ export async function selectDeliveryRate(
   return actionResult(async () => {
     const surface = await resolveSurfaceForCart(cartId);
     const options = await getCartOptions(surface);
-    const id = await requireCartId(surface);
+    const id = await requireCartId(surface, cartId);
     const cart = await getClientForSurface(surface).carts.fulfillments.update(
       id,
       fulfillmentId,
@@ -386,7 +386,7 @@ export async function selectDeliveryRate(
 export async function applyCode(cartId: string, code: string) {
   const surface = await resolveSurfaceForCart(cartId);
   const options = await getCartOptions(surface);
-  const id = await requireCartId(surface);
+  const id = await requireCartId(surface, cartId);
   const client = getClientForSurface(surface);
 
   // Try discount code first (more common)
@@ -439,7 +439,7 @@ export async function removeDiscountCode(cartId: string, code: string) {
   return actionResult(async () => {
     const surface = await resolveSurfaceForCart(cartId);
     const options = await getCartOptions(surface);
-    const id = await requireCartId(surface);
+    const id = await requireCartId(surface, cartId);
     const cart = await getClientForSurface(surface).carts.discountCodes.remove(
       id,
       code,
@@ -455,7 +455,7 @@ export async function removeGiftCard(cartId: string, giftCardId: string) {
   return actionResult(async () => {
     const surface = await resolveSurfaceForCart(cartId);
     const options = await getCartOptions(surface);
-    const id = await requireCartId(surface);
+    const id = await requireCartId(surface, cartId);
     const cart = await getClientForSurface(surface).carts.giftCards.remove(
       id,
       giftCardId,

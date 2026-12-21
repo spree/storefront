@@ -905,7 +905,7 @@
     "continuing": "Opening checkout…",
     "continueHelp": "When you continue, this cart moves to this browser and the link stops working, so the assistant can no longer change it.",
     "invalidLink": "This link no longer works",
-    "invalidLinkDescription": "The cart was already opened from this link, or the order was placed. Ask the assistant for a new link, or start a new cart.",
+    "invalidLinkDescription": "There is no cart to continue from this link. It may have moved to another browser, been emptied, or become an order. Ask the assistant for a new link, or start a new cart.",
     "loadError": "We could not open your cart",
     "loadErrorDescription": "Something went wrong on our side. Please try again in a moment.",
     "retry": "Try again",

@@ -905,7 +905,7 @@
     "continuing": "Otwieranie kasy…",
     "continueHelp": "Gdy przejdziesz dalej, koszyk trafi do tej przeglądarki, a link przestanie działać, więc asystent nie będzie mógł go już zmienić.",
     "invalidLink": "Ten link już nie działa",
-    "invalidLinkDescription": "Koszyk został już otwarty z tego linku albo zamówienie zostało złożone. Poproś asystenta o nowy link lub zacznij nowy koszyk.",
+    "invalidLinkDescription": "Ten link nie prowadzi do żadnego koszyka do kontynuowania. Mógł zostać otwarty w innej przeglądarce, opróżniony lub już zamówiony. Poproś asystenta o nowy link albo utwórz nowy koszyk.",
     "loadError": "Nie udało się otworzyć koszyka",
     "loadErrorDescription": "Coś poszło nie tak po naszej stronie. Spróbuj ponownie za chwilę.",
     "retry": "Spróbuj ponownie",

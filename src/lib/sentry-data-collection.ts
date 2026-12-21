@@ -11,6 +11,13 @@ type DataCollection = NonNullable<Parameters<typeof init>[0]["dataCollection"]>;
 const PII_KEY_SNIPPETS = ["forwarded", "-ip", "remote-", "via", "-user"];
 
 /**
+ * Names that carry a credential: a cart token in a checkout link's query
+ * (`?token=`), the Spree token headers, and the copy of the query the routing
+ * middleware passes on (`x-spree-request-search`).
+ */
+export const CREDENTIAL_KEY_SNIPPETS = ["token", "request-search"];
+
+/**
  * Sentry v11 replaced `sendDefaultPii` with `dataCollection`, and its defaults
  * collect user info (IP addresses), cookies, IP-carrying headers and query
  * params, request bodies and stack-frame local variables. This keeps the
@@ -26,11 +33,11 @@ export const PRIVATE_DATA_COLLECTION = {
   userInfo: false,
   cookies: false,
   httpHeaders: {
-    request: { deny: PII_KEY_SNIPPETS },
+    request: { deny: [...PII_KEY_SNIPPETS, ...CREDENTIAL_KEY_SNIPPETS] },
     response: { deny: PII_KEY_SNIPPETS },
   },
   httpBodies: [],
-  urlQueryParams: { deny: PII_KEY_SNIPPETS },
+  urlQueryParams: { deny: [...PII_KEY_SNIPPETS, ...CREDENTIAL_KEY_SNIPPETS] },
   genAI: { inputs: false, outputs: false },
   databaseQueryData: false,
   stackFrameVariables: false,

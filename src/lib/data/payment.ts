@@ -33,7 +33,7 @@ export async function createCheckoutPaymentSession(
   return actionResult(async () => {
     const surface = await resolveSurfaceForCart(cartId);
     const options = await getCartOptions(surface);
-    const id = await requireCartId(surface);
+    const id = await requireCartId(surface, cartId);
     const session = await getClientForSurface(
       surface,
     ).carts.paymentSessions.create(
@@ -64,7 +64,7 @@ export async function updateCheckoutPaymentSession(
   return actionResult(async () => {
     const surface = await resolveSurfaceForCart(cartId);
     const options = await getCartOptions(surface);
-    const id = await requireCartId(surface);
+    const id = await requireCartId(surface, cartId);
     const session = await getClientForSurface(
       surface,
     ).carts.paymentSessions.update(id, sessionId, params, options);
@@ -86,7 +86,7 @@ export async function createDirectPayment(
   return actionResult(async () => {
     const surface = await resolveSurfaceForCart(cartId);
     const options = await getCartOptions(surface);
-    const id = await requireCartId(surface);
+    const id = await requireCartId(surface, cartId);
     const payment = await getClientForSurface(surface).carts.payments.create(
       id,
       { payment_method_id: paymentMethodId },
@@ -107,7 +107,7 @@ export async function getCheckoutPaymentSession(
   return actionResult(async () => {
     const surface = await resolveSurfaceForCart(cartId);
     const options = await getCartOptions(surface);
-    const id = await requireCartId(surface);
+    const id = await requireCartId(surface, cartId);
     const session = await getClientForSurface(
       surface,
     ).carts.paymentSessions.get(id, sessionId, options);
@@ -123,7 +123,7 @@ export async function completeCheckoutPaymentSession(
   return actionResult(async () => {
     const surface = await resolveSurfaceForCart(cartId);
     const options = await getCartOptions(surface);
-    const id = await requireCartId(surface);
+    const id = await requireCartId(surface, cartId);
     const session = await getClientForSurface(
       surface,
     ).carts.paymentSessions.complete(id, sessionId, params, options);
@@ -240,7 +240,7 @@ export async function confirmPaymentAndCompleteCart(
 
     if (sessionId) {
       const options = await getCartOptions(surface);
-      const id = await requireCartId(surface);
+      const id = await requireCartId(surface, cartId);
       const completeResult = await getClientForSurface(
         surface,
       ).carts.paymentSessions.complete(
@@ -259,7 +259,7 @@ export async function confirmPaymentAndCompleteCart(
       // Adyen redirect flow: redirectResult is appended by Adyen to the return URL.
       // Pass it to the backend which resolves the session and processes the redirect.
       const options = await getCartOptions(surface);
-      const id = await requireCartId(surface);
+      const id = await requireCartId(surface, cartId);
       const completeResult = await getClientForSurface(
         surface,
       ).carts.paymentSessions.complete(

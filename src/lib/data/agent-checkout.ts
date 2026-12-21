@@ -33,15 +33,31 @@ export async function getAgentCart(
   }
 }
 
+const MAX_IDEMPOTENCY_KEY_LENGTH = 255;
+
 /**
  * Take over the cart from the link: Spree replaces its token, so the link and
  * the agent's copy of the token stop opening it, and this browser keeps the
- * new one. Called from a button press only.
+ * new one. Called after a button press only. The browser sends the same
+ * `idempotencyKey` for every attempt at one takeover, so when an answer is
+ * lost a retry with the old token gets the same new token back.
  */
-export async function continueAgentCheckout(cartId: string, token: string) {
+export async function continueAgentCheckout(
+  cartId: string,
+  token: string,
+  idempotencyKey: string,
+) {
   return actionResult(async () => {
+    if (
+      typeof idempotencyKey !== "string" ||
+      idempotencyKey.length === 0 ||
+      idempotencyKey.length > MAX_IDEMPOTENCY_KEY_LENGTH
+    ) {
+      throw new Error("Could not open the cart");
+    }
     const cart = await getClient().carts.rotateToken(cartId, {
       spreeToken: token,
+      idempotencyKey,
     });
     await setCartCookies(cart.id, cart.token);
     return { cartId: cart.id };

@@ -68,14 +68,12 @@ describe("agent checkout links", () => {
   it("replaces the token and keeps the new one in this browser on continue", async () => {
     mockClient.carts.rotateToken.mockResolvedValue(cart);
 
-    await expect(continueAgentCheckout(cart.id, "link-token")).resolves.toEqual(
-      {
-        success: true,
-        cartId: cart.id,
-      },
-    );
+    await expect(
+      continueAgentCheckout(cart.id, "link-token", "takeover-1"),
+    ).resolves.toEqual({ success: true, cartId: cart.id });
     expect(mockClient.carts.rotateToken).toHaveBeenCalledWith(cart.id, {
       spreeToken: "link-token",
+      idempotencyKey: "takeover-1",
     });
     expect(setCartCookies).toHaveBeenCalledWith(cart.id, "new-token");
   });
@@ -85,8 +83,20 @@ describe("agent checkout links", () => {
       new SpreeError({ error: { code: "test", message: "forbidden" } }, 403),
     );
 
-    const result = await continueAgentCheckout(cart.id, "used-token");
+    const result = await continueAgentCheckout(
+      cart.id,
+      "used-token",
+      "takeover-1",
+    );
     expect(result.success).toBe(false);
     expect(setCartCookies).not.toHaveBeenCalled();
+  });
+
+  it("refuses a takeover without an Idempotency-Key a retry could reuse", async () => {
+    for (const key of ["", "k".repeat(256)]) {
+      const result = await continueAgentCheckout(cart.id, "link-token", key);
+      expect(result.success).toBe(false);
+    }
+    expect(mockClient.carts.rotateToken).not.toHaveBeenCalled();
   });
 });

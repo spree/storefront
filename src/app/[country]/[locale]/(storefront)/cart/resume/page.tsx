@@ -4,7 +4,7 @@ import type { Cart } from "@spree/sdk";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Summary } from "@/components/checkout/Summary";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -26,6 +26,39 @@ type PageState =
   | { step: "error" }
   | { step: "ready"; cart: Cart };
 
+const TAKEOVER_KEY_PREFIX = "spree-agent-checkout:";
+
+/**
+ * The Idempotency-Key of this browser's takeover of a cart, kept until the
+ * takeover succeeds: if its answer is lost, pressing Continue again, or
+ * opening the link again, gets the same new token instead of a dead link.
+ */
+function storedTakeoverKey(cartId: string): string | null {
+  try {
+    return window.localStorage.getItem(TAKEOVER_KEY_PREFIX + cartId);
+  } catch {
+    return null;
+  }
+}
+
+function takeoverKeyFor(cartId: string): string {
+  const key = storedTakeoverKey(cartId) ?? crypto.randomUUID();
+  try {
+    window.localStorage.setItem(TAKEOVER_KEY_PREFIX + cartId, key);
+  } catch {
+    // Storage is blocked: the key lasts as long as the page.
+  }
+  return key;
+}
+
+function forgetTakeoverKey(cartId: string) {
+  try {
+    window.localStorage.removeItem(TAKEOVER_KEY_PREFIX + cartId);
+  } catch {
+    // Nothing was kept.
+  }
+}
+
 function PageCard({ children }: { children: React.ReactNode }) {
   return (
     <div className="max-w-md mx-auto px-4 sm:px-6 lg:px-8 py-16">
@@ -46,7 +79,11 @@ function StatusCard({
   return (
     <PageCard>
       <CardHeader className="text-center">
-        {title && <CardTitle>{title}</CardTitle>}
+        {title && (
+          <CardTitle>
+            <h1>{title}</h1>
+          </CardTitle>
+        )}
         <CardDescription>{description}</CardDescription>
       </CardHeader>
       {children}
@@ -75,6 +112,22 @@ export default function ResumeAgentCartPage() {
   const [state, setState] = useState<PageState>({ step: "loading" });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const takeoverKey = useRef<string | null>(null);
+
+  const takeOver = useCallback(
+    async (cartId: string, token: string, key: string) => {
+      const result = await continueAgentCheckout(cartId, token, key).catch(
+        () => null,
+      );
+      if (!result?.success) return false;
+      forgetTakeoverKey(cartId);
+      router.replace(
+        `${basePath}/checkout/${encodeURIComponent(result.cartId)}`,
+      );
+      return true;
+    },
+    [basePath, router],
+  );
 
   const load = useCallback(async () => {
     if (!link.id || !link.token) {
@@ -83,15 +136,23 @@ export default function ResumeAgentCartPage() {
     }
 
     setState({ step: "loading" });
-    const lookup = await getAgentCart(link.id, link.token);
+    const lookup = await getAgentCart(link.id, link.token).catch(() => null);
+    if (!lookup) {
+      setState({ step: "error" });
+      return;
+    }
     if (!lookup.found) {
+      // This browser pressed Continue before and lost the answer: the same
+      // key gets the token that takeover was given.
+      const kept = lookup.reason === "invalid" && storedTakeoverKey(link.id);
+      if (kept && (await takeOver(link.id, link.token, kept))) return;
       setState({ step: lookup.reason });
     } else if (lookup.cart.items.length === 0) {
       setState({ step: "invalid" });
     } else {
       setState({ step: "ready", cart: lookup.cart });
     }
-  }, [link]);
+  }, [link, takeOver]);
 
   useEffect(() => {
     if (link.token)
@@ -106,13 +167,8 @@ export default function ResumeAgentCartPage() {
     setError(null);
     setSubmitting(true);
 
-    const result = await continueAgentCheckout(cartId, token).catch(() => null);
-    if (result?.success) {
-      router.replace(
-        `${basePath}/checkout/${encodeURIComponent(result.cartId)}`,
-      );
-      return;
-    }
+    takeoverKey.current ??= takeoverKeyFor(cartId);
+    if (await takeOver(cartId, token, takeoverKey.current)) return;
     setError(t("genericError"));
     setSubmitting(false);
   };
@@ -164,7 +220,9 @@ export default function ResumeAgentCartPage() {
   return (
     <PageCard>
       <CardHeader className="text-center">
-        <CardTitle>{t("title")}</CardTitle>
+        <CardTitle>
+          <h1>{t("title")}</h1>
+        </CardTitle>
         <CardDescription>
           {cart.agent_name
             ? t("startedBy", { agent: cart.agent_name })
@@ -186,6 +244,7 @@ export default function ResumeAgentCartPage() {
           size="lg"
           className="w-full"
           disabled={submitting}
+          data-agent-confirm={t("continue")}
           onClick={() => handleContinue(cart.id, link.token ?? "")}
         >
           {submitting ? t("continuing") : t("continue")}

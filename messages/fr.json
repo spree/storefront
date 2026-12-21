@@ -905,7 +905,7 @@
     "continuing": "Ouverture du paiement…",
     "continueHelp": "En continuant, le panier passe dans ce navigateur et le lien ne fonctionne plus : l'assistant ne peut plus le modifier.",
     "invalidLink": "Ce lien ne fonctionne plus",
-    "invalidLinkDescription": "Le panier a déjà été ouvert depuis ce lien, ou la commande a été passée. Demandez un nouveau lien à l'assistant, ou commencez un nouveau panier.",
+    "invalidLinkDescription": "Ce lien ne permet de reprendre aucun panier. Il a peut-être été ouvert dans un autre navigateur, vidé, ou est déjà devenu une commande. Demandez un nouveau lien à l’assistant, ou créez un nouveau panier.",
     "loadError": "Impossible d'ouvrir votre panier",
     "loadErrorDescription": "Un problème est survenu de notre côté. Réessayez dans un instant.",
     "retry": "Réessayer",

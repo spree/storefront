@@ -905,7 +905,7 @@
     "continuing": "Kasse wird geöffnet…",
     "continueHelp": "Wenn Sie fortfahren, wechselt der Warenkorb in diesen Browser und der Link funktioniert nicht mehr, sodass der Assistent ihn nicht mehr ändern kann.",
     "invalidLink": "Dieser Link funktioniert nicht mehr",
-    "invalidLinkDescription": "Der Warenkorb wurde über diesen Link bereits geöffnet oder die Bestellung wurde aufgegeben. Bitten Sie den Assistenten um einen neuen Link oder beginnen Sie einen neuen Warenkorb.",
+    "invalidLinkDescription": "Über diesen Link gibt es keinen Warenkorb zum Fortsetzen. Er wurde vielleicht in einem anderen Browser geöffnet, geleert oder bereits bestellt. Bitte den Assistenten um einen neuen Link oder lege einen neuen Warenkorb an.",
     "loadError": "Ihr Warenkorb konnte nicht geöffnet werden",
     "loadErrorDescription": "Bei uns ist etwas schiefgelaufen. Bitte versuchen Sie es gleich noch einmal.",
     "retry": "Erneut versuchen",

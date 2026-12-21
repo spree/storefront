@@ -905,7 +905,7 @@
     "continuing": "Afrekenen wordt geopend…",
     "continueHelp": "Als je doorgaat, gaat de winkelwagen naar deze browser en werkt de link niet meer, zodat de assistent hem niet meer kan wijzigen.",
     "invalidLink": "Deze link werkt niet meer",
-    "invalidLinkDescription": "De winkelwagen is al via deze link geopend, of de bestelling is geplaatst. Vraag de assistent om een nieuwe link, of begin een nieuwe winkelwagen.",
+    "invalidLinkDescription": "Er is geen winkelwagen om via deze link verder te gaan. Hij is misschien in een andere browser geopend, leeggemaakt of al besteld. Vraag de assistent om een nieuwe link, of begin een nieuwe winkelwagen.",
     "loadError": "We konden je winkelwagen niet openen",
     "loadErrorDescription": "Er ging bij ons iets mis. Probeer het zo opnieuw.",
     "retry": "Opnieuw proberen",

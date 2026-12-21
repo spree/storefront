@@ -905,7 +905,7 @@
     "continuing": "Abriendo el pago…",
     "continueHelp": "Al continuar, el carrito pasa a este navegador y el enlace deja de funcionar, así que el asistente ya no podrá cambiarlo.",
     "invalidLink": "Este enlace ya no funciona",
-    "invalidLinkDescription": "El carrito ya se abrió desde este enlace o el pedido ya se realizó. Pide al asistente un enlace nuevo o empieza un carrito nuevo.",
+    "invalidLinkDescription": "No hay ningún carrito que continuar desde este enlace. Puede que se haya abierto en otro navegador, se haya vaciado o ya sea un pedido. Pide al asistente un enlace nuevo o crea un carrito nuevo.",
     "loadError": "No pudimos abrir tu carrito",
     "loadErrorDescription": "Algo salió mal por nuestra parte. Inténtalo de nuevo en un momento.",
     "retry": "Reintentar",

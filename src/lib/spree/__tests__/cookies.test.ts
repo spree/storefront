@@ -19,7 +19,7 @@ vi.mock("../buyer-ip", () => ({
   getBuyerIpOptions: async () => ({}),
 }));
 
-import { getCartOptions, getLiveAccessToken } from "../cookies";
+import { getCartOptions, getLiveAccessToken, requireCartId } from "../cookies";
 
 function jwtExpiringIn(seconds: number): string {
   const exp = Math.floor(Date.now() / 1000) + seconds;
@@ -68,5 +68,25 @@ describe("getCartOptions", () => {
     expect(options).toMatchObject({ spreeToken: "cart_token", locale: "pl" });
     // The country would move the cart to another market and currency.
     expect(options).not.toHaveProperty("country");
+  });
+});
+
+describe("requireCartId", () => {
+  beforeEach(() => {
+    mockCookieValues.clear();
+    mockCookieValues.set("_spree_cart_token_id", "cart_current");
+  });
+
+  it("returns the cart this browser holds", async () => {
+    await expect(requireCartId("dtc")).resolves.toBe("cart_current");
+    await expect(requireCartId("dtc", "cart_current")).resolves.toBe(
+      "cart_current",
+    );
+  });
+
+  it("refuses a write from a page that shows another cart", async () => {
+    await expect(requireCartId("dtc", "cart_earlier")).rejects.toThrow(
+      /no longer has open/,
+    );
   });
 });

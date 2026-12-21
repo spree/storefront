@@ -208,9 +208,26 @@ export async function getCartOptions(
 
 // --- Cart ID (required) ---
 
+/**
+ * The cart this browser holds for the surface. Pass `expected`, the cart a
+ * page shows, from a checkout write: a tab left open on one cart must not
+ * write to another one this browser took over since, such as an agent's cart
+ * from its checkout link.
+ */
 export async function requireCartId(
   surface: Surface = DEFAULT_SURFACE,
+  expected?: string,
 ): Promise<string> {
+  const cartId = await resolveCartId(surface);
+  if (expected !== undefined && cartId !== expected) {
+    throw new Error(
+      "This page shows a cart this browser no longer has open. Reload the page to continue with your current cart.",
+    );
+  }
+  return cartId;
+}
+
+async function resolveCartId(surface: Surface): Promise<string> {
   const cartId = await getCartId(surface);
   // Reject a cookie that was cross-written with the other surface's cart id
   // (pre-channel-scoped-listing poisoning); fall through to re-resolve cleanly.
