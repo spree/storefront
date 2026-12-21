@@ -32,7 +32,7 @@
     "@paypal/react-paypal-js": "^9.3.0",
     "@phosphor-icons/react": "^2.1.10",
     "@sentry/nextjs": "^11.20.0",
-    "@spree/agent-tools": "https://pkg.pr.new/spree/spree/@spree/agent-tools@15684",
+    "@spree/mcp": "https://pkg.pr.new/spree/spree/@spree/mcp@15684",
     "@spree/sdk": "https://pkg.pr.new/spree/spree/@spree/sdk@15684",
     "@stripe/react-stripe-js": "^5.6.1",
     "@stripe/stripe-js": "^8.11.0",

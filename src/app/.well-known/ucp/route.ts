@@ -1,5 +1,5 @@
 import { connection } from "next/server";
-import { ucpProfileResponse } from "@/lib/mcp/agent-tools";
+import { ucpProfileResponse } from "@/lib/mcp/store-mcp";
 
 /**
  * The store's Universal Commerce Protocol profile, which tells an agent that
