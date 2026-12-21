@@ -202,9 +202,12 @@ importers:
       '@sentry/nextjs':
         specifier: ^11.20.0
         version: 11.22.0(next@16.5.2(@babel/core@7.29.13)(@opentelemetry/api@1.9.1)(@playwright/test@1.65.1)(@types/node@20.19.43)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(vite@8.3.8(@types/node@20.19.43)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
+      '@spree/mcp':
+        specifier: https://pkg.pr.new/spree/spree/@spree/mcp@38457cf
+        version: https://pkg.pr.new/spree/spree/@spree/mcp@38457cf(@spree/sdk@https://pkg.pr.new/spree/spree/@spree/sdk@38457cf(typescript@5.9.3)(zod@4.6.7))(zod@4.6.7)
       '@spree/sdk':
-        specifier: ^6.1.1
-        version: 6.1.1(typescript@5.9.3)(zod@4.6.7)
+        specifier: https://pkg.pr.new/spree/spree/@spree/sdk@38457cf
+        version: https://pkg.pr.new/spree/spree/@spree/sdk@38457cf(typescript@5.9.3)(zod@4.6.7)
       '@stripe/react-stripe-js':
         specifier: ^5.6.1
         version: 5.6.1(@stripe/stripe-js@8.11.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -1023,8 +1026,16 @@ packages:
     resolution: {integrity: sha512-z8QBKqdfXLPzkLQuG4xp8hrVEMm1PZ1IgxMN2sMbJiFiAKOWXnAzogXn2W4aqIBlP1ea6U5yiqVquvUNM1Cj6Q==}
     engines: {node: '>=20'}
 
+  '@modelcontextprotocol/core@2.6.0':
+    resolution: {integrity: sha512-FQ6rdYfD52Nn+wQCUYi+QpHNvFfiBobEcWyUYsWCo4gbmwHoaDwaTTjRQccRW7d4MtfQgdG1JlNlkGh5OzR5bA==}
+    engines: {node: '>=20'}
+
   '@modelcontextprotocol/server@2.4.0':
     resolution: {integrity: sha512-rgR9yxSaAJ+bcsi/XroT/S2AfPiIWloXAnrdfYSCms9ivVju0ishu/wW0J21Ho6+ZOR1r7RyeRbjiRuF87ix5Q==}
+    engines: {node: '>=20'}
+
+  '@modelcontextprotocol/server@2.6.0':
+    resolution: {integrity: sha512-pNAHpwuJ7EhB70XxG3EQOiRSe7/LMA70OaHzK38xnoUaSl/tVxTlqE2OR3fHDcwJsPyS6wNqLMlT4pvWiG7iFg==}
     engines: {node: '>=20'}
 
   '@napi-rs/wasm-runtime@1.2.6':
@@ -1817,8 +1828,22 @@ packages:
     engines: {node: '>=20'}
     hasBin: true
 
-  '@spree/sdk@6.1.1':
-    resolution: {integrity: sha512-Pzbvv4g8XXmzIGp1f06L4oY3/zz9+rZZAvk0jXKIAaDI0uFHOg9Xf1UgPI0rN7zPpL5be2dfhOTwfjCrmp2yuQ==}
+  '@spree/core@https://pkg.pr.new/spree/spree/@spree/core@38457cf56e0c9a2f5f737bbd09dd5a97f2393332':
+    resolution: {integrity: sha512-U9TA4f9U5cVmGiQ7WSBurccn67bY/mIsZ/3wD1ya98ylRtYo+TxWxY1u1tNG1paMm27SjQm3GehmEr4P/gn6+g==, tarball: https://pkg.pr.new/spree/spree/@spree/core@38457cf56e0c9a2f5f737bbd09dd5a97f2393332}
+    version: 6.1.1
+    engines: {node: '>=18.0.0'}
+
+  '@spree/mcp@https://pkg.pr.new/spree/spree/@spree/mcp@38457cf':
+    resolution: {integrity: sha512-Q9okRXLOYwO///ui1ut1tUDDZXu8iPdP2wBmgWr3IE+4j/PumeHJxkZnonwsazwx3VP03fy76XPj1TyNOSGLkA==, tarball: https://pkg.pr.new/spree/spree/@spree/mcp@38457cf}
+    version: 6.1.1
+    engines: {node: '>=20.3.0'}
+    peerDependencies:
+      '@spree/sdk': '>=6.2.0-0 <7.0.0-0'
+      zod: ^4.0.0
+
+  '@spree/sdk@https://pkg.pr.new/spree/spree/@spree/sdk@38457cf':
+    resolution: {integrity: sha512-lRh1hy4mKRT4ej34iuuLD8XoR04FdbOp0dgHPY/Kbx5KwVKYfICN5DnGy567LplCyi0AuglZ4rwkNmibZBNHEA==, tarball: https://pkg.pr.new/spree/spree/@spree/sdk@38457cf}
+    version: 6.1.1
     engines: {node: '>=18.0.0'}
     peerDependencies:
       typescript: '>=4.7.0'
@@ -4566,9 +4591,19 @@ snapshots:
     dependencies:
       zod: 4.6.7
 
+  '@modelcontextprotocol/core@2.6.0':
+    dependencies:
+      zod: 4.6.7
+
   '@modelcontextprotocol/server@2.4.0':
     dependencies:
       '@modelcontextprotocol/core': 2.4.0
+      zod: 4.6.7
+
+  '@modelcontextprotocol/server@2.6.0':
+    dependencies:
+      '@modelcontextprotocol/core': 2.6.0
+      '@opentelemetry/api': 1.9.1
       zod: 4.6.7
 
   '@napi-rs/wasm-runtime@1.2.6(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)':
@@ -5160,7 +5195,16 @@ snapshots:
       execa: 9.6.1
       picocolors: 1.1.1
 
-  '@spree/sdk@6.1.1(typescript@5.9.3)(zod@4.6.7)':
+  '@spree/core@https://pkg.pr.new/spree/spree/@spree/core@38457cf56e0c9a2f5f737bbd09dd5a97f2393332': {}
+
+  '@spree/mcp@https://pkg.pr.new/spree/spree/@spree/mcp@38457cf(@spree/sdk@https://pkg.pr.new/spree/spree/@spree/sdk@38457cf(typescript@5.9.3)(zod@4.6.7))(zod@4.6.7)':
+    dependencies:
+      '@modelcontextprotocol/server': 2.6.0
+      '@spree/core': https://pkg.pr.new/spree/spree/@spree/core@38457cf56e0c9a2f5f737bbd09dd5a97f2393332
+      '@spree/sdk': https://pkg.pr.new/spree/spree/@spree/sdk@38457cf(typescript@5.9.3)(zod@4.6.7)
+      zod: 4.6.7
+
+  '@spree/sdk@https://pkg.pr.new/spree/spree/@spree/sdk@38457cf(typescript@5.9.3)(zod@4.6.7)':
     optionalDependencies:
       typescript: 5.9.3
       zod: 4.6.7

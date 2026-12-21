@@ -25,6 +25,7 @@ const baseStore: Store = {
   instagram: null,
   customer_support_email: null,
   logo_url: null,
+  storefront_url: null,
 };
 
 describe("generateStoreMetadata", () => {

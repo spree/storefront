@@ -20,7 +20,11 @@ import { headers } from "next/headers";
  * actions and request-time code, never inside a `"use cache"` function.
  */
 export async function getBuyerIp(): Promise<string | undefined> {
-  const requestHeaders = await headers();
+  return buyerIpFrom(await headers());
+}
+
+/** The client's IP address from a request's headers, read as {@link getBuyerIp} reads it. */
+export function buyerIpFrom(requestHeaders: Headers): string | undefined {
   const forwarded = requestHeaders.get("x-forwarded-for")?.split(",").pop();
   const address = (forwarded ?? requestHeaders.get("x-real-ip"))?.trim();
 

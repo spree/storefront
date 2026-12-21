@@ -70,6 +70,7 @@ export const getStore = cache(async (locale?: LocaleCode): Promise<Store> => {
       instagram: null,
       customer_support_email: null,
       logo_url: null,
+      storefront_url: null,
     };
   }
 });

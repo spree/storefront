@@ -231,8 +231,8 @@ async function pageResponse(
 
 export const config = {
   matcher: [
-    // `/mcp` is the MCP forward (app/mcp/route.ts), outside country and
-    // locale routing.
+    // `/mcp` is the store's MCP server (app/mcp/route.ts), outside country
+    // and locale routing.
     "/((?!api/|mcp$|_next/static|_next/image|favicon.ico|.*\\..*$).*)",
     // Every `.md` URL in any case, only to record how the agent reached it.
     // No prefix is left out: MARKDOWN_REWRITES routes `.md` URLs under
