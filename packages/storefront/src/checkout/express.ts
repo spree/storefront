@@ -3,15 +3,11 @@
 // follows it. The wallet itself belongs to the payment gateway's package.
 
 import type { Cart, CartAddressParams, CountryCode } from "@spree/sdk";
-import type { CartResult } from "../cart";
+import { type CartResult, getCart } from "../cart";
 import { attachCartTokens, type StorefrontContext } from "../context";
 import { cartOptions } from "../internal/options";
 import { completePaymentSession } from "../payment";
-import {
-  type CompleteOrderResult,
-  completeOrder,
-  getCheckoutCart,
-} from "./api";
+import { type CompleteOrderResult, completeOrder } from "./api";
 
 // Every step names the cart the sheet opened on (`cartId`), never one resolved
 // again from the context: the total the sheet shows, the rates it quotes and
@@ -63,14 +59,10 @@ export async function resolveExpressShipping(
     "Failed to update addresses",
   );
 
-  const { cart, tokens } = await getCheckoutCart(context, cartId);
-  if (!cart) {
-    throw attachCartTokens(
-      new Error("Failed to fetch cart after address update"),
-      tokens,
-    );
-  }
-  return { cart, tokens };
+  // Read by id, so the cart that comes back is the sheet's own.
+  const { cart } = await getCart(context, { cartId });
+  if (!cart) throw new Error("Failed to fetch cart after address update");
+  return { cart };
 }
 
 /**

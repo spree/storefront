@@ -165,7 +165,11 @@ describe("checkout actions", () => {
 
         const result = await action();
 
-        expect(write).toHaveBeenCalledWith({ surface: "dtc" }, ...args);
+        expect(write).toHaveBeenCalledWith(
+          { surface: "dtc" },
+          "cart-1",
+          ...args,
+        );
         expect(settleCartTokens).toHaveBeenCalledWith("dtc", {
           cart,
           tokens: remember,
@@ -212,6 +216,11 @@ describe("checkout actions", () => {
         success: true,
         cart,
       });
+      expect(checkout.updateOrderFields).toHaveBeenCalledWith(
+        { surface: "dtc" },
+        "cart-1",
+        [],
+      );
       expect(updateTag).toHaveBeenCalledWith("checkout");
 
       vi.mocked(updateTag).mockClear();

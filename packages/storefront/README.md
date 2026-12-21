@@ -24,6 +24,8 @@ Email and addresses, delivery, order fields, the purchase order number, the mark
 
 Payment sessions, direct payments, confirming an offsite payment, saved cards, and payment source names and logos.
 
+Every checkout, express checkout and payment write takes the id of the cart the checkout page shows, and writes to that cart rather than the one the context remembers, so the shopper pays for the cart they are looking at.
+
 ### `@spree/storefront/addresses`
 
 The customer's address book and the address form helpers.

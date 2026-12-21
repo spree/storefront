@@ -1,6 +1,5 @@
 import { SpreeError } from "@spree/sdk";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { cartTokensOf } from "../context";
 import { CART_OPTIONS, testContext } from "../test/context";
 import {
   completeOrder,
@@ -168,28 +167,32 @@ describe("checkout", () => {
       client.carts.update.mockResolvedValue(cart);
       const addresses = { email: "test@example.com", use_shipping: true };
 
-      const result = await updateAddresses(testContext(client), addresses);
+      const result = await updateAddresses(
+        testContext(client),
+        "cart-1",
+        addresses,
+      );
 
       expect(client.carts.update).toHaveBeenCalledWith(
         "cart-1",
         addresses,
         CART_OPTIONS,
       );
-      expect(result).toEqual({ cart, tokens: undefined });
+      expect(result).toEqual({ cart });
     });
 
     it("lets the API's refusal through", async () => {
       client.carts.update.mockRejectedValue(new Error("Invalid address"));
 
-      await expect(updateAddresses(testContext(client), {})).rejects.toThrow(
-        "Invalid address",
-      );
+      await expect(
+        updateAddresses(testContext(client), "cart-1", {}),
+      ).rejects.toThrow("Invalid address");
     });
 
     it("writes the trimmed purchase order number", async () => {
       client.carts.update.mockResolvedValue(cart);
 
-      await updatePoNumber(testContext(client), "  PO-2026-0418 ");
+      await updatePoNumber(testContext(client), "cart-1", "  PO-2026-0418 ");
 
       expect(client.carts.update).toHaveBeenCalledWith(
         "cart-1",
@@ -201,7 +204,7 @@ describe("checkout", () => {
     it("clears the purchase order number when it is emptied", async () => {
       client.carts.update.mockResolvedValue(cart);
 
-      await updatePoNumber(testContext(client), "   ");
+      await updatePoNumber(testContext(client), "cart-1", "   ");
 
       expect(client.carts.update).toHaveBeenCalledWith(
         "cart-1",
@@ -213,7 +216,7 @@ describe("checkout", () => {
     it("moves the cart to another market", async () => {
       client.carts.update.mockResolvedValue(cart);
 
-      await updateMarket(testContext(client), {
+      await updateMarket(testContext(client), "cart-1", {
         currency: "EUR",
         locale: "de",
       });
@@ -228,7 +231,12 @@ describe("checkout", () => {
     it("chooses a delivery rate", async () => {
       client.carts.fulfillments.update.mockResolvedValue(cart);
 
-      await selectDeliveryRate(testContext(client), "ship-1", "rate-1");
+      await selectDeliveryRate(
+        testContext(client),
+        "cart-1",
+        "ship-1",
+        "rate-1",
+      );
 
       expect(client.carts.fulfillments.update).toHaveBeenCalledWith(
         "cart-1",
@@ -238,51 +246,21 @@ describe("checkout", () => {
       );
     });
 
-    it("writes to a signed-in customer's adopted cart and remembers it", async () => {
-      client.carts.list.mockResolvedValue({
-        data: [{ id: "cart-7", token: "t7" }],
-      });
+    it("writes to the cart the page shows, not the remembered one", async () => {
       client.carts.update.mockResolvedValue(cart);
 
-      const result = await updateAddresses(
-        testContext(client, { cartId: undefined, token: "jwt" }),
+      await updateAddresses(
+        testContext(client, { cartId: "cart-remembered" }),
+        "cart-1",
         { email: "a@b.c" },
       );
 
+      expect(client.carts.list).not.toHaveBeenCalled();
       expect(client.carts.update).toHaveBeenCalledWith(
-        "cart-7",
+        "cart-1",
         { email: "a@b.c" },
-        { spreeToken: "t7", token: "jwt", locale: "en" },
+        CART_OPTIONS,
       );
-      expect(result.tokens).toEqual({
-        type: "set",
-        cartId: "cart-7",
-        spreeToken: "t7",
-      });
-    });
-  });
-
-  describe("a failed write to an adopted cart", () => {
-    it("carries the adopted cart's tokens on the error", async () => {
-      client.carts.list.mockResolvedValue({
-        data: [{ id: "cart-7", token: "t7" }],
-      });
-      client.carts.fulfillments.update.mockRejectedValue(
-        new Error("Rate gone"),
-      );
-
-      const error = await selectDeliveryRate(
-        testContext(client, { cartId: undefined, token: "jwt" }),
-        "ship-1",
-        "rate-1",
-      ).catch((caught: unknown) => caught);
-
-      expect(error).toEqual(new Error("Rate gone"));
-      expect(cartTokensOf(error)).toEqual({
-        type: "set",
-        cartId: "cart-7",
-        spreeToken: "t7",
-      });
     });
   });
 
@@ -399,14 +377,18 @@ describe("checkout", () => {
       client.carts.update.mockResolvedValue(cart);
       const entries = [{ key: "checkout.gift_message", value: "Love you" }];
 
-      const result = await updateOrderFields(testContext(client), entries);
+      const result = await updateOrderFields(
+        testContext(client),
+        "cart-1",
+        entries,
+      );
 
       expect(client.carts.update).toHaveBeenCalledWith(
         "cart-1",
         { custom_fields: entries },
         CART_OPTIONS,
       );
-      expect(result).toEqual({ success: true, cart, tokens: undefined });
+      expect(result).toEqual({ success: true, cart });
     });
 
     it("names each refused field by its key", async () => {
@@ -419,7 +401,7 @@ describe("checkout", () => {
         }),
       );
 
-      const result = await updateOrderFields(testContext(client), [
+      const result = await updateOrderFields(testContext(client), "cart-1", [
         { key: "checkout.gift_message", value: "x".repeat(300) },
       ]);
 
@@ -428,7 +410,6 @@ describe("checkout", () => {
         error: "Validation failed",
         fieldErrors: { "checkout.gift_message": ["Gift message is too long"] },
         fieldsChanged: false,
-        tokens: undefined,
       });
     });
 
@@ -439,7 +420,7 @@ describe("checkout", () => {
         }),
       );
 
-      const result = await updateOrderFields(testContext(client), [
+      const result = await updateOrderFields(testContext(client), "cart-1", [
         { key: "checkout.gift_message", value: "Love you" },
         { key: "checkout.retired_note", value: "Hi" },
       ]);
@@ -453,19 +434,21 @@ describe("checkout", () => {
       });
     });
 
-    it("reports a failure with no cart, naming no field", async () => {
-      const result = await updateOrderFields(
-        testContext(client, { cartId: undefined }),
-        [],
+    it("saves to the cart the fields were read from, not the remembered one", async () => {
+      client.carts.update.mockResolvedValue(cart);
+      const entries = [{ key: "checkout.gift_message", value: "Love you" }];
+
+      await updateOrderFields(
+        testContext(client, { cartId: "cart-remembered" }),
+        "cart-1",
+        entries,
       );
 
-      expect(result).toEqual({
-        success: false,
-        error: "No cart found",
-        fieldErrors: {},
-        fieldsChanged: false,
-        tokens: undefined,
-      });
+      expect(client.carts.update).toHaveBeenCalledWith(
+        "cart-1",
+        { custom_fields: entries },
+        CART_OPTIONS,
+      );
     });
   });
 

@@ -8,13 +8,8 @@ import type {
   OrderGroup,
 } from "@spree/sdk";
 import { SpreeError } from "@spree/sdk";
-import { type CartResult, getCart, requireCartId } from "../cart";
-import {
-  type StorefrontContext,
-  type WithCartTokens,
-  withCartTokens,
-} from "../context";
-import { writeToCart } from "../internal/cart-write";
+import { type CartResult, getCart } from "../cart";
+import type { StorefrontContext, WithCartTokens } from "../context";
 import { cartOptions, errorMessage, localeOptions } from "../internal/options";
 import {
   type CheckoutOrderFields,
@@ -120,47 +115,50 @@ export interface CheckoutAddressParams {
   email?: string;
 }
 
+// Every checkout write names the cart the checkout page shows (`cartId`),
+// never one resolved again from the context, so a write lands on the cart the
+// shopper is looking at.
+
 /** Sets the cart's email and addresses, new or picked from the address book. */
 export async function updateAddresses(
   context: StorefrontContext,
+  cartId: string,
   params: CheckoutAddressParams,
 ): Promise<CartResult> {
-  const { value: cart, tokens } = await writeToCart(
-    context,
-    (cartId, current) =>
-      context.client.carts.update(cartId, params, cartOptions(current)),
+  const cart = await context.client.carts.update(
+    cartId,
+    params,
+    cartOptions(context),
   );
-  return { cart, tokens };
+  return { cart };
 }
 
 /** Sets the purchase order number; a blank one clears it. */
 export async function updatePoNumber(
   context: StorefrontContext,
+  cartId: string,
   poNumber: string,
 ): Promise<CartResult> {
-  const { value: cart, tokens } = await writeToCart(
-    context,
-    (cartId, current) =>
-      context.client.carts.update(
-        cartId,
-        { po_number: poNumber.trim() || null },
-        cartOptions(current),
-      ),
+  const cart = await context.client.carts.update(
+    cartId,
+    { po_number: poNumber.trim() || null },
+    cartOptions(context),
   );
-  return { cart, tokens };
+  return { cart };
 }
 
 /** Moves the cart to another currency and language, as a market switch does. */
 export async function updateMarket(
   context: StorefrontContext,
+  cartId: string,
   params: { currency: CurrencyCode; locale: LocaleCode },
 ): Promise<CartResult> {
-  const { value: cart, tokens } = await writeToCart(
-    context,
-    (cartId, current) =>
-      context.client.carts.update(cartId, params, cartOptions(current)),
+  const cart = await context.client.carts.update(
+    cartId,
+    params,
+    cartOptions(context),
   );
-  return { cart, tokens };
+  return { cart };
 }
 
 /**
@@ -169,20 +167,17 @@ export async function updateMarket(
  */
 export async function selectDeliveryRate(
   context: StorefrontContext,
+  cartId: string,
   fulfillmentId: string,
   deliveryRateId: string,
 ): Promise<CartResult> {
-  const { value: cart, tokens } = await writeToCart(
-    context,
-    (cartId, current) =>
-      context.client.carts.fulfillments.update(
-        cartId,
-        fulfillmentId,
-        { selected_delivery_rate_id: deliveryRateId },
-        cartOptions(current),
-      ),
+  const cart = await context.client.carts.fulfillments.update(
+    cartId,
+    fulfillmentId,
+    { selected_delivery_rate_id: deliveryRateId },
+    cartOptions(context),
   );
-  return { cart, tokens };
+  return { cart };
 }
 
 /**
@@ -263,24 +258,21 @@ export type UpdateOrderFieldsResult = WithCartTokens &
  */
 export async function updateOrderFields(
   context: StorefrontContext,
+  cartId: string,
   entries: CustomFieldEntry[],
 ): Promise<UpdateOrderFieldsResult> {
-  let tokens: WithCartTokens["tokens"];
   try {
-    const required = await requireCartId(context);
-    tokens = required.tokens;
     const cart = await context.client.carts.update(
-      required.cartId,
+      cartId,
       { custom_fields: entries },
-      cartOptions(withCartTokens(context, tokens)),
+      cartOptions(context),
     );
-    return { success: true, cart, tokens };
+    return { success: true, cart };
   } catch (error) {
     return {
       success: false,
       error: errorMessage(error, "Failed to save order details"),
       ...customFieldErrors(error, entries),
-      tokens,
     };
   }
 }

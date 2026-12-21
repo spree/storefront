@@ -152,7 +152,7 @@ export async function updateOrderAddresses(
   return actionResult(
     () =>
       checkoutWrite(cartId, (context) =>
-        checkout.updateAddresses(context, addresses),
+        checkout.updateAddresses(context, cartId, addresses),
       ),
     "Failed to update addresses",
   );
@@ -162,7 +162,7 @@ export async function updateCartPoNumber(cartId: string, poNumber: string) {
   return actionResult(
     () =>
       checkoutWrite(cartId, (context) =>
-        checkout.updatePoNumber(context, poNumber),
+        checkout.updatePoNumber(context, cartId, poNumber),
       ),
     "Failed to save the purchase order number",
   );
@@ -204,7 +204,7 @@ export async function updateCartCustomFields(
     const context = await getStorefrontContext(surface);
     const result = await settleCartCall(
       surface,
-      checkout.updateOrderFields(context, entries),
+      checkout.updateOrderFields(context, cartId, entries),
     );
     if (result.success) updateTag(checkoutTag(surface));
     return result;
@@ -226,7 +226,7 @@ export async function updateCartMarket(
   return actionResult(
     () =>
       checkoutWrite(cartId, (context) =>
-        checkout.updateMarket(context, params),
+        checkout.updateMarket(context, cartId, params),
       ),
     "Failed to update order market",
   );
@@ -240,7 +240,12 @@ export async function selectDeliveryRate(
   return actionResult(
     () =>
       checkoutWrite(cartId, (context) =>
-        checkout.selectDeliveryRate(context, fulfillmentId, deliveryRateId),
+        checkout.selectDeliveryRate(
+          context,
+          cartId,
+          fulfillmentId,
+          deliveryRateId,
+        ),
       ),
     "Failed to select delivery rate",
   );
