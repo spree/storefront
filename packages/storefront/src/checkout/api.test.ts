@@ -126,6 +126,25 @@ describe("checkout", () => {
       expect(result.tokens).toBeUndefined();
     });
 
+    it("doesn't open another surface's cart", async () => {
+      client.channel.get.mockResolvedValue({ id: "ch-dtc" });
+      client.carts.get.mockResolvedValue({ ...cart, channel_id: "ch-b2b" });
+      client.orders.get.mockRejectedValue(new Error("Not found"));
+
+      const result = await getCheckoutCart(testContext(client), "cart-1");
+
+      expect(result.cart).toBeNull();
+    });
+
+    it("forgets nothing when neither the cart nor an order can be read", async () => {
+      client.carts.get.mockRejectedValue(new Error("Timeout"));
+      client.orders.get.mockRejectedValue(new Error("Timeout"));
+
+      const result = await getCheckoutCart(testContext(client), "cart-1");
+
+      expect(result).toEqual({ cart: null });
+    });
+
     it("answers with the placed order when a newer cart is open", async () => {
       client.carts.get.mockResolvedValue({ ...cart, id: "cart_new" });
       client.orders.get.mockResolvedValue(placedOrder);

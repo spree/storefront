@@ -16,6 +16,7 @@ import {
   FORGET_CART,
   localeOptions,
 } from "../internal/options";
+import { cartBelongsToSurface } from "../internal/surface";
 import {
   type CheckoutOrderFields,
   type CustomFieldEntry,
@@ -57,16 +58,24 @@ export async function getCheckoutCart(
   cartId: string,
 ): Promise<WithCartTokens & { cart: Cart | null }> {
   const { cart } = await getCart(context, { cartId });
-  if (cart && cart.id === cartId) return { cart };
+  // Only a cart on the context's own channel opens here: its actions and
+  // cache tags are the context's surface, never another surface's cart.
+  if (
+    cart &&
+    cart.id === cartId &&
+    (await cartBelongsToSurface(context, cart))
+  ) {
+    return { cart };
+  }
 
   const order = await findOrder(context, cartId);
   return {
     cart: order
       ? ({ ...order, current_step: "complete" } as unknown as Cart)
       : null,
-    // The remembered cart is no longer open (an order was placed from it):
-    // forget it.
-    ...(context.cartId === cartId && { tokens: FORGET_CART }),
+    // An order was placed from the remembered cart: forget it. A failed read
+    // forgets nothing.
+    ...(order && context.cartId === cartId && { tokens: FORGET_CART }),
   };
 }
 
