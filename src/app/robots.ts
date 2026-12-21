@@ -26,10 +26,6 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
   return {
     rules: [
       {
-        userAgent: "meta-externalagent",
-        disallow: ["/"],
-      },
-      {
         userAgent: "*",
         // Google, Bing and RFC 9309 apply the longest matching rule, so
         // `/*.md?*page=*` outranks `/*?*page=*` and the pages of a Markdown
