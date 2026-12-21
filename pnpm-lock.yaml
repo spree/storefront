@@ -203,11 +203,11 @@ importers:
         specifier: ^11.20.0
         version: 11.22.0(next@16.5.2(@babel/core@7.29.13)(@opentelemetry/api@1.9.1)(@playwright/test@1.65.1)(@types/node@20.19.43)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(vite@8.3.8(@types/node@20.19.43)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
       '@spree/mcp':
-        specifier: https://pkg.pr.new/spree/spree/@spree/mcp@c615ea5
-        version: https://pkg.pr.new/spree/spree/@spree/mcp@c615ea5(@spree/sdk@https://pkg.pr.new/spree/spree/@spree/sdk@c615ea5(typescript@5.9.3)(zod@4.6.7))(zod@4.6.7)
+        specifier: https://pkg.pr.new/spree/spree/@spree/mcp@49ebf45
+        version: https://pkg.pr.new/spree/spree/@spree/mcp@49ebf45(@spree/sdk@https://pkg.pr.new/spree/spree/@spree/sdk@49ebf45(typescript@5.9.3)(zod@4.6.7))(zod@4.6.7)
       '@spree/sdk':
-        specifier: https://pkg.pr.new/spree/spree/@spree/sdk@c615ea5
-        version: https://pkg.pr.new/spree/spree/@spree/sdk@c615ea5(typescript@5.9.3)(zod@4.6.7)
+        specifier: https://pkg.pr.new/spree/spree/@spree/sdk@49ebf45
+        version: https://pkg.pr.new/spree/spree/@spree/sdk@49ebf45(typescript@5.9.3)(zod@4.6.7)
       '@stripe/react-stripe-js':
         specifier: ^5.6.1
         version: 5.6.1(@stripe/stripe-js@8.11.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -1828,21 +1828,21 @@ packages:
     engines: {node: '>=20'}
     hasBin: true
 
-  '@spree/core@https://pkg.pr.new/spree/spree/@spree/core@c615ea5c5ffbcb795b8c959a1965dc1675efca09':
-    resolution: {integrity: sha512-xbUP9JYG7jzCig8mM71q4cRnsDHumTZJu8okwKiB2z81/8SUnF0GX8xfAsfDnewVas8Ks5HEfLzLLYOU7f1Jzw==, tarball: https://pkg.pr.new/spree/spree/@spree/core@c615ea5c5ffbcb795b8c959a1965dc1675efca09}
+  '@spree/core@https://pkg.pr.new/spree/spree/@spree/core@49ebf4570490cf902fa3743ae5202bd0b1974b04':
+    resolution: {integrity: sha512-xbUP9JYG7jzCig8mM71q4cRnsDHumTZJu8okwKiB2z81/8SUnF0GX8xfAsfDnewVas8Ks5HEfLzLLYOU7f1Jzw==, tarball: https://pkg.pr.new/spree/spree/@spree/core@49ebf4570490cf902fa3743ae5202bd0b1974b04}
     version: 6.1.1
     engines: {node: '>=18.0.0'}
 
-  '@spree/mcp@https://pkg.pr.new/spree/spree/@spree/mcp@c615ea5':
-    resolution: {integrity: sha512-geboyaGNzt9CehBJcGc7Pl3NhcpTzEAYSaRMZ3GDBCTwx80O+7n18oOm7HvAEwC8z3uKb/m/Bahd2Cd61TX3dQ==, tarball: https://pkg.pr.new/spree/spree/@spree/mcp@c615ea5}
+  '@spree/mcp@https://pkg.pr.new/spree/spree/@spree/mcp@49ebf45':
+    resolution: {integrity: sha512-CzgbiWlBA7IIo8APXKatvSIThG4pjgbnEDaNX73PIxNEacygPnuuJDewMdj5q8gKVo8ZpNymOEPhe64mXXIKAQ==, tarball: https://pkg.pr.new/spree/spree/@spree/mcp@49ebf45}
     version: 6.1.1
     engines: {node: '>=20.3.0'}
     peerDependencies:
       '@spree/sdk': '>=6.2.0-0 <7.0.0-0'
       zod: ^4.0.0
 
-  '@spree/sdk@https://pkg.pr.new/spree/spree/@spree/sdk@c615ea5':
-    resolution: {integrity: sha512-TZI2pQPzrlMs2FJTy0r48yTnq9tke3C2vuGkgzE5pUMp88OrOdl0ymLFpi65aYvduMk51GnSkDSjn/+rh+vvPg==, tarball: https://pkg.pr.new/spree/spree/@spree/sdk@c615ea5}
+  '@spree/sdk@https://pkg.pr.new/spree/spree/@spree/sdk@49ebf45':
+    resolution: {integrity: sha512-TZI2pQPzrlMs2FJTy0r48yTnq9tke3C2vuGkgzE5pUMp88OrOdl0ymLFpi65aYvduMk51GnSkDSjn/+rh+vvPg==, tarball: https://pkg.pr.new/spree/spree/@spree/sdk@49ebf45}
     version: 6.1.1
     engines: {node: '>=18.0.0'}
     peerDependencies:
@@ -5195,16 +5195,16 @@ snapshots:
       execa: 9.6.1
       picocolors: 1.1.1
 
-  '@spree/core@https://pkg.pr.new/spree/spree/@spree/core@c615ea5c5ffbcb795b8c959a1965dc1675efca09': {}
+  '@spree/core@https://pkg.pr.new/spree/spree/@spree/core@49ebf4570490cf902fa3743ae5202bd0b1974b04': {}
 
-  '@spree/mcp@https://pkg.pr.new/spree/spree/@spree/mcp@c615ea5(@spree/sdk@https://pkg.pr.new/spree/spree/@spree/sdk@c615ea5(typescript@5.9.3)(zod@4.6.7))(zod@4.6.7)':
+  '@spree/mcp@https://pkg.pr.new/spree/spree/@spree/mcp@49ebf45(@spree/sdk@https://pkg.pr.new/spree/spree/@spree/sdk@49ebf45(typescript@5.9.3)(zod@4.6.7))(zod@4.6.7)':
     dependencies:
       '@modelcontextprotocol/server': 2.6.0
-      '@spree/core': https://pkg.pr.new/spree/spree/@spree/core@c615ea5c5ffbcb795b8c959a1965dc1675efca09
-      '@spree/sdk': https://pkg.pr.new/spree/spree/@spree/sdk@c615ea5(typescript@5.9.3)(zod@4.6.7)
+      '@spree/core': https://pkg.pr.new/spree/spree/@spree/core@49ebf4570490cf902fa3743ae5202bd0b1974b04
+      '@spree/sdk': https://pkg.pr.new/spree/spree/@spree/sdk@49ebf45(typescript@5.9.3)(zod@4.6.7)
       zod: 4.6.7
 
-  '@spree/sdk@https://pkg.pr.new/spree/spree/@spree/sdk@c615ea5(typescript@5.9.3)(zod@4.6.7)':
+  '@spree/sdk@https://pkg.pr.new/spree/spree/@spree/sdk@49ebf45(typescript@5.9.3)(zod@4.6.7)':
     optionalDependencies:
       typescript: 5.9.3
       zod: 4.6.7
