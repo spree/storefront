@@ -205,7 +205,7 @@ Agents see what a guest sees: prices and stock for the country and language in t
 
 - It calls the Store API with `SPREE_PUBLISHABLE_KEY`, the key a guest uses on the public storefront (never the wholesale portal's), and the agent's IP address in `X-Spree-Buyer-IP`, read as for a shopper (see [Rate Limits per Shopper](#rate-limits-per-shopper)). The key must be a server-side key: otherwise `/mcp` answers `502`, `/.well-known/ucp` answers `404`, and the server log says what to fix.
 - It never passes on an `X-Spree-*` header, a cookie or a credential the agent sent.
-- Agents are rate limited by the Store API, per call a tool makes. A Store API `429` goes back to the agent with its `Retry-After`.
+- Agents are rate limited by the Store API, per call a tool makes. A Store API `429` goes back to the agent with its `Retry-After`, on `/mcp` and on `/.well-known/ucp` alike.
 - Every method other than `POST` answers `405`.
 - The profile names your storefront URL setting (Settings → Storefront in the Spree dashboard) followed by `/mcp`. Without that setting, `/.well-known/ucp` answers `404`.
 

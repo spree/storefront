@@ -149,4 +149,20 @@ describe("/.well-known/ucp", () => {
       "https://shop.example/mcp",
     );
   });
+
+  it("passes a Store API 429 on with its Retry-After", async () => {
+    stubApi({
+      "/store": () =>
+        Response.json(
+          { error: { code: "rate_limit_exceeded", message: "Slow down" } },
+          { status: 429, headers: { "Retry-After": "20" } },
+        ),
+    });
+
+    const { profile: route } = await routes();
+    const response = await route.GET();
+
+    expect(response.status).toBe(429);
+    expect(response.headers.get("retry-after")).toBe("20");
+  });
 });

@@ -1,8 +1,4 @@
-import {
-  buildUcpProfile,
-  createAgentToolsHandler,
-  type UcpProfile,
-} from "@spree/agent-tools";
+import { createAgentToolsHandler, serveUcpProfile } from "@spree/agent-tools";
 import { type Client, createClient } from "@spree/sdk";
 import { getConfig } from "@/lib/spree";
 import { buyerIpFrom } from "@/lib/spree/buyer-ip";
@@ -37,7 +33,10 @@ export function agentToolsHandler(): (request: Request) => Promise<Response> {
   return handler;
 }
 
-/** The store's UCP profile, or null when it has no storefront URL setting or the key is not server-side. */
-export function ucpProfile(): Promise<UcpProfile | null> {
-  return buildUcpProfile({ client: agentClient() });
+/**
+ * The answer for `/.well-known/ucp`: the store's UCP profile, 404 without a
+ * storefront URL setting or a server-side key, or the Store API's 429.
+ */
+export function ucpProfileResponse(): Promise<Response> {
+  return serveUcpProfile({ client: agentClient() });
 }
