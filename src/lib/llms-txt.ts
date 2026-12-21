@@ -93,12 +93,13 @@ function marketNotes(market: LlmsTxtMarket): string {
 }
 
 /**
- * The storefront's MCP forward (app/mcp/route.ts): the home page's address
- * with `/mcp` in place of its country and language, so a store URL's own
- * path is kept as in every other link.
+ * A storefront route outside country and language routing (app/mcp,
+ * app/.well-known/ucp): the home page's address with `path` in place of its
+ * country and language, so a store URL's own path is kept as in every other
+ * link.
  */
-function mcpUrl(homeUrl: string): string {
-  return homeUrl.replace(/\/[^/]+\/[^/]+$/, "/mcp");
+function rootUrl(homeUrl: string, path: string): string {
+  return homeUrl.replace(/\/[^/]+\/[^/]+$/, path);
 }
 
 /**
@@ -139,9 +140,15 @@ export function buildLlmsTxt(data: LlmsTxtData): string {
     ...section("AI agents", [
       {
         name: "MCP server",
-        url: mcpUrl(homeUrl),
+        url: rootUrl(homeUrl, "/mcp"),
         notes:
           "the store's Model Context Protocol endpoint for shopping agents; send JSON-RPC calls with POST",
+      },
+      {
+        name: "UCP profile",
+        url: rootUrl(homeUrl, "/.well-known/ucp"),
+        notes:
+          "the store's Universal Commerce Protocol profile, which names the MCP server and what it offers",
       },
     ]),
     ...section(

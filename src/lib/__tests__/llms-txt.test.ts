@@ -48,6 +48,7 @@ Markdown listings show one page of products or collections at a time. Add \`?pag
 ## AI agents
 
 - [MCP server](https://shop.example/mcp): the store's Model Context Protocol endpoint for shopping agents; send JSON-RPC calls with POST
+- [UCP profile](https://shop.example/.well-known/ucp): the store's Universal Commerce Protocol profile, which names the MCP server and what it offers
 
 ## Categories
 
@@ -88,6 +89,7 @@ Markdown listings show one page of products or collections at a time. Add \`?pag
 ## AI agents
 
 - [MCP server](/mcp): the store's Model Context Protocol endpoint for shopping agents; send JSON-RPC calls with POST
+- [UCP profile](/.well-known/ucp): the store's Universal Commerce Protocol profile, which names the MCP server and what it offers
 `);
   });
 
