@@ -177,6 +177,16 @@ export async function confirmPaymentAndComplete(
       const completedOrder = await getCompletedOrder(context, cartId).catch(
         () => null,
       );
+      // Neither the cart nor an order it became could be read: the cart may
+      // still be open, so report a failure to retry rather than a placed order.
+      if (!completedOrder) {
+        return {
+          success: false,
+          error:
+            "Couldn't confirm your order yet. Please try again in a moment.",
+          staleCart: false,
+        };
+      }
       return { success: true, order: completedOrder, staleCart: false };
     }
 

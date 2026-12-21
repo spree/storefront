@@ -27,7 +27,12 @@ const client = {
   request: vi.fn(),
 };
 
-const cart = { id: "cart-1", number: "R100", current_step: "address" };
+const cart = {
+  id: "cart-1",
+  number: "R100",
+  current_step: "address",
+  channel_id: "ch-dtc",
+};
 
 // A Spree 6 order has completed_at but no checkout step.
 const placedOrder = {
@@ -61,6 +66,7 @@ describe("checkout", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     vi.spyOn(console, "error").mockImplementation(() => {});
+    client.channel.get.mockResolvedValue({ id: "ch-dtc" });
   });
 
   describe("getCheckoutCart", () => {
@@ -139,6 +145,15 @@ describe("checkout", () => {
     it("doesn't open a cart whose channel can't be confirmed", async () => {
       client.channel.get.mockRejectedValue(new Error("Timeout"));
       client.carts.get.mockResolvedValue({ ...cart, channel_id: "ch-b2b" });
+      client.orders.get.mockRejectedValue(new Error("Not found"));
+
+      const result = await getCheckoutCart(testContext(client), "cart-1");
+
+      expect(result.cart).toBeNull();
+    });
+
+    it("doesn't open a cart that names no channel", async () => {
+      client.carts.get.mockResolvedValue({ ...cart, channel_id: null });
       client.orders.get.mockRejectedValue(new Error("Not found"));
 
       const result = await getCheckoutCart(testContext(client), "cart-1");

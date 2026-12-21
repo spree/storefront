@@ -32,6 +32,7 @@ vi.mock("@/lib/spree", () => ({
 }));
 vi.mock("../checkout", () => ({
   resolveSurfaceForCart: vi.fn().mockResolvedValue("dtc"),
+  resolveSurfaceForCheckoutWrite: vi.fn().mockResolvedValue("dtc"),
 }));
 vi.mock("../payment", () => ({ createCheckoutPaymentSession: vi.fn() }));
 vi.mock("next/cache", () => ({ updateTag: vi.fn() }));

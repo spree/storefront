@@ -102,6 +102,25 @@ function cartTag(surface: Surface): string {
 }
 
 /**
+ * The surface a checkout write to `cartId` runs on, confirmed against the
+ * cart's own channel when the cookie doesn't already name it: a wholesale
+ * checkout whose cookie was lost or replaced still writes through the
+ * wholesale client and invalidates the wholesale tags. Throws when the channel
+ * can't be confirmed, so a write never goes through the wrong surface.
+ */
+export async function resolveSurfaceForCheckoutWrite(
+  cartId: string,
+): Promise<Surface> {
+  const surface = await resolveSurfaceForCartVerified(cartId);
+  if (surface === "unverified") {
+    throw new Error(
+      "Couldn't confirm your cart yet. Please try again in a moment.",
+    );
+  }
+  return surface;
+}
+
+/**
  * The cart the checkout page shows for `cartId`, or the order it became,
  * marked complete so the page moves on to the order-placed page. Also runs in
  * Server Components, so cookie changes are best-effort.
@@ -138,7 +157,7 @@ async function checkoutWrite(
   cartId: string,
   write: (context: StorefrontContext) => Promise<CartResult>,
 ): Promise<{ cart: Cart }> {
-  const surface = await resolveSurfaceForCart(cartId);
+  const surface = await resolveSurfaceForCheckoutWrite(cartId);
   const context = await getStorefrontContext(surface);
   const result = await settleCartCall(surface, write(context));
   updateTag(checkoutTag(surface));
@@ -200,7 +219,7 @@ export async function updateCartCustomFields(
   entries: CustomFieldEntry[],
 ): Promise<UpdateCartCustomFieldsResult> {
   try {
-    const surface = await resolveSurfaceForCart(cartId);
+    const surface = await resolveSurfaceForCheckoutWrite(cartId);
     const context = await getStorefrontContext(surface);
     const result = await settleCartCall(
       surface,

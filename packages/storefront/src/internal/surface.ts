@@ -9,16 +9,16 @@ import { rememberCart } from "./options";
  * without this a remembered id holding another surface's cart would bring
  * that cart back.
  *
- * True when the cart's channel is unknown. When the channel lookup fails it is
- * true too, so this never hides a legitimate cart, unless `strict` asks for a
- * confirmed match, as opening a cart at checkout does.
+ * True when the cart's channel is unknown or the lookup fails, so this never
+ * hides a legitimate cart, unless `strict` asks for a confirmed match, as
+ * opening or remembering a cart at checkout does.
  */
 export async function cartBelongsToSurface(
   context: StorefrontContext,
   cart: Cart,
   { strict = false }: { strict?: boolean } = {},
 ): Promise<boolean> {
-  if (!cart.channel_id) return true;
+  if (!cart.channel_id) return !strict;
 
   try {
     const channel = await context.client.channel.get();

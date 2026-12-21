@@ -53,7 +53,16 @@ vi.mock("@/lib/spree", () => ({
 }));
 
 vi.mock("next/cache", () => ({ updateTag: vi.fn() }));
-vi.mock("../wholesale", () => ({ getWholesaleChannel: vi.fn() }));
+// A cart other than the wholesale cookie's is confirmed on the DTC channel.
+vi.mock("../wholesale", () => ({
+  getWholesaleChannel: vi.fn().mockResolvedValue({ id: "ch-wholesale" }),
+}));
+vi.mock("../cart", () => ({
+  getCart: vi.fn(async (id: string) => ({
+    id,
+    channel_id: id === "cart-w" ? "ch-wholesale" : "ch-dtc",
+  })),
+}));
 
 import { updateTag } from "next/cache";
 import {
@@ -69,6 +78,8 @@ import {
   updateCartPoNumber,
   updateOrderAddresses,
 } from "@/lib/data/checkout";
+import { getCartId } from "@/lib/spree";
+import { getWholesaleChannel } from "../wholesale";
 
 const cart = { id: "cart-1", current_step: "address" };
 const remember = { type: "set", cartId: "cart-1", spreeToken: "secret" };
@@ -178,6 +189,32 @@ describe("checkout actions", () => {
         expect(result).toEqual({ success: true, cart });
       },
     );
+
+    it("writes a wholesale cart through wholesale when its cookie is gone", async () => {
+      vi.mocked(getCartId).mockResolvedValueOnce(undefined);
+      checkout.updatePoNumber.mockResolvedValue({ cart });
+
+      await updateCartPoNumber("cart-w", "PO-1");
+
+      expect(checkout.updatePoNumber).toHaveBeenCalledWith(
+        { surface: "wholesale" },
+        "cart-w",
+        "PO-1",
+      );
+      expect(updateTag).toHaveBeenCalledWith("checkout-wholesale");
+    });
+
+    it("refuses a write when the cart's channel can't be confirmed", async () => {
+      vi.mocked(getWholesaleChannel).mockResolvedValueOnce(null as never);
+
+      const result = await updateCartPoNumber("cart-1", "PO-1");
+
+      expect(checkout.updatePoNumber).not.toHaveBeenCalled();
+      expect(result).toEqual({
+        success: false,
+        error: "Couldn't confirm your cart yet. Please try again in a moment.",
+      });
+    });
 
     it("returns a write's error with the action's fallback message", async () => {
       checkout.updateAddresses.mockRejectedValueOnce(

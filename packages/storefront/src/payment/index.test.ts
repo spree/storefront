@@ -347,8 +347,9 @@ describe("payment", () => {
       expect(result).toMatchObject({ success: true, order });
     });
 
-    it("counts a cart that is gone as completed meanwhile", async () => {
-      client.carts.get.mockRejectedValue(new Error("Not found"));
+    it("asks for a retry when neither the cart nor its order can be read", async () => {
+      client.carts.get.mockRejectedValue(new Error("Timeout"));
+      client.orders.get.mockRejectedValue(new Error("Timeout"));
 
       const result = await confirmPaymentAndComplete(
         testContext(client),
@@ -356,8 +357,13 @@ describe("payment", () => {
         { sessionId: "session-1" },
       );
 
+      expect(client.carts.paymentSessions.complete).not.toHaveBeenCalled();
       expect(client.carts.complete).not.toHaveBeenCalled();
-      expect(result).toEqual({ success: true, order: null, staleCart: false });
+      expect(result).toEqual({
+        success: false,
+        error: "Couldn't confirm your order yet. Please try again in a moment.",
+        staleCart: false,
+      });
     });
 
     it("returns the order a webhook placed meanwhile", async () => {

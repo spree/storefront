@@ -13,6 +13,7 @@ import {
 import {
   resolveSurfaceForCart,
   resolveSurfaceForCartVerified,
+  resolveSurfaceForCheckoutWrite,
 } from "./checkout";
 import { actionResult } from "./utils";
 
@@ -24,9 +25,9 @@ function cartTag(surface: Surface): string {
   return `cart${cacheTagSuffix(surface)}`;
 }
 
-/** The context for the surface `cartId` belongs to. */
+/** The context for the surface `cartId` belongs to, confirmed by its channel. */
 async function contextForCart(cartId: string) {
-  const surface = await resolveSurfaceForCart(cartId);
+  const surface = await resolveSurfaceForCheckoutWrite(cartId);
   return { surface, context: await getStorefrontContext(surface) };
 }
 

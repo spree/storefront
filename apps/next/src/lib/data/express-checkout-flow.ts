@@ -12,7 +12,7 @@ import {
   getStorefrontContext,
   settleCartCall,
 } from "@/lib/spree";
-import { resolveSurfaceForCart } from "./checkout";
+import { resolveSurfaceForCheckoutWrite } from "./checkout";
 import { createCheckoutPaymentSession } from "./payment";
 import { actionResult } from "./utils";
 
@@ -28,7 +28,7 @@ async function expressStep<T extends WithCartTokens>(
   run: (context: StorefrontContext) => Promise<T>,
   { placesOrder = false }: { placesOrder?: boolean } = {},
 ) {
-  const surface = await resolveSurfaceForCart(cartId);
+  const surface = await resolveSurfaceForCheckoutWrite(cartId);
   const context = await getStorefrontContext(surface);
   try {
     return await settleCartCall(surface, run(context));
