@@ -16,7 +16,10 @@ import {
   FORGET_CART,
   localeOptions,
 } from "../internal/options";
-import { cartBelongsToSurface } from "../internal/surface";
+import {
+  cartBelongsToSurface,
+  rememberUnrememberedCart,
+} from "../internal/surface";
 import {
   type CheckoutOrderFields,
   type CustomFieldEntry,
@@ -63,9 +66,9 @@ export async function getCheckoutCart(
   if (
     cart &&
     cart.id === cartId &&
-    (await cartBelongsToSurface(context, cart))
+    (await cartBelongsToSurface(context, cart, { strict: true }))
   ) {
-    return { cart };
+    return { cart, tokens: await rememberUnrememberedCart(context, cart) };
   }
 
   const order = await findOrder(context, cartId);
@@ -147,7 +150,7 @@ export async function updateAddresses(
     params,
     cartOptions(context),
   );
-  return { cart };
+  return { cart, tokens: await rememberUnrememberedCart(context, cart) };
 }
 
 /** Sets the purchase order number; a blank one clears it. */
@@ -161,7 +164,7 @@ export async function updatePoNumber(
     { po_number: poNumber.trim() || null },
     cartOptions(context),
   );
-  return { cart };
+  return { cart, tokens: await rememberUnrememberedCart(context, cart) };
 }
 
 /** Moves the cart to another currency and language, as a market switch does. */
@@ -175,7 +178,7 @@ export async function updateMarket(
     params,
     cartOptions(context),
   );
-  return { cart };
+  return { cart, tokens: await rememberUnrememberedCart(context, cart) };
 }
 
 /**
@@ -194,7 +197,7 @@ export async function selectDeliveryRate(
     { selected_delivery_rate_id: deliveryRateId },
     cartOptions(context),
   );
-  return { cart };
+  return { cart, tokens: await rememberUnrememberedCart(context, cart) };
 }
 
 /**
@@ -284,7 +287,11 @@ export async function updateOrderFields(
       { custom_fields: entries },
       cartOptions(context),
     );
-    return { success: true, cart };
+    return {
+      success: true,
+      cart,
+      tokens: await rememberUnrememberedCart(context, cart),
+    };
   } catch (error) {
     return {
       success: false,

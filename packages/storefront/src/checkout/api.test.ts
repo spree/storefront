@@ -136,6 +136,31 @@ describe("checkout", () => {
       expect(result.cart).toBeNull();
     });
 
+    it("doesn't open a cart whose channel can't be confirmed", async () => {
+      client.channel.get.mockRejectedValue(new Error("Timeout"));
+      client.carts.get.mockResolvedValue({ ...cart, channel_id: "ch-b2b" });
+      client.orders.get.mockRejectedValue(new Error("Not found"));
+
+      const result = await getCheckoutCart(testContext(client), "cart-1");
+
+      expect(result.cart).toBeNull();
+    });
+
+    it("remembers the cart for a signed-in shopper with none remembered", async () => {
+      const opened = { ...cart, token: "t1" };
+      client.carts.get.mockResolvedValue(opened);
+
+      const result = await getCheckoutCart(
+        testContext(client, { cartId: undefined, token: "jwt" }),
+        "cart-1",
+      );
+
+      expect(result).toEqual({
+        cart: opened,
+        tokens: { type: "set", cartId: "cart-1", spreeToken: "t1" },
+      });
+    });
+
     it("forgets nothing when neither the cart nor an order can be read", async () => {
       client.carts.get.mockRejectedValue(new Error("Timeout"));
       client.orders.get.mockRejectedValue(new Error("Timeout"));
@@ -291,6 +316,22 @@ describe("checkout", () => {
         { selected_delivery_rate_id: "rate-1" },
         CART_OPTIONS,
       );
+    });
+
+    it("remembers the written cart for a signed-in shopper with none remembered", async () => {
+      client.carts.update.mockResolvedValue({ ...cart, token: "t1" });
+
+      const result = await updateAddresses(
+        testContext(client, { cartId: undefined, token: "jwt" }),
+        "cart-1",
+        { email: "a@b.c" },
+      );
+
+      expect(result.tokens).toEqual({
+        type: "set",
+        cartId: "cart-1",
+        spreeToken: "t1",
+      });
     });
 
     it("writes to the cart the page shows, not the remembered one", async () => {

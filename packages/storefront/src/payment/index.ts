@@ -11,6 +11,7 @@ import {
   customerOptions,
   errorMessage,
 } from "../internal/options";
+import { rememberUnrememberedCart } from "../internal/surface";
 
 export {
   PAYMENT_SOURCE_LOGOS,
@@ -51,7 +52,12 @@ export async function createPaymentSession(
     },
     cartOptions(context),
   );
-  return { session, cart: await readBack(context, cartId) };
+  const cart = await readBack(context, cartId);
+  return {
+    session,
+    cart,
+    tokens: await rememberUnrememberedCart(context, cart),
+  };
 }
 
 /**
@@ -71,7 +77,12 @@ export async function updatePaymentSession(
     params,
     cartOptions(context),
   );
-  return { session, cart: await readBack(context, cartId) };
+  const cart = await readBack(context, cartId);
+  return {
+    session,
+    cart,
+    tokens: await rememberUnrememberedCart(context, cart),
+  };
 }
 
 /** Reads a payment session, to see whether it is still open after a failed completion, say. */
@@ -118,7 +129,12 @@ export async function createPayment(
     { payment_method_id: paymentMethodId },
     cartOptions(context),
   );
-  return { payment, cart: await readBack(context, cartId) };
+  const cart = await readBack(context, cartId);
+  return {
+    payment,
+    cart,
+    tokens: await rememberUnrememberedCart(context, cart),
+  };
 }
 
 /** What the gateway handed back to the return URL of an offsite payment. */

@@ -6,6 +6,7 @@ import type { Cart, CartAddressParams, CountryCode } from "@spree/sdk";
 import { type CartResult, getCart } from "../cart";
 import { attachCartTokens, type StorefrontContext } from "../context";
 import { cartOptions } from "../internal/options";
+import { rememberUnrememberedCart } from "../internal/surface";
 import { completePaymentSession } from "../payment";
 import { type CompleteOrderResult, completeOrder } from "./api";
 
@@ -62,7 +63,7 @@ export async function resolveExpressShipping(
   // Read by id, so the cart that comes back is the sheet's own.
   const { cart } = await getCart(context, { cartId });
   if (!cart) throw new Error("Failed to fetch cart after address update");
-  return { cart };
+  return { cart, tokens: await rememberUnrememberedCart(context, cart) };
 }
 
 /**
@@ -90,7 +91,7 @@ export async function selectExpressRates(
   }
 
   if (!cart) throw new Error("No fulfillment selections provided");
-  return { cart };
+  return { cart, tokens: await rememberUnrememberedCart(context, cart) };
 }
 
 /**
@@ -118,7 +119,7 @@ export async function prepareExpressPayment(
     ),
     "Failed to update addresses",
   );
-  return { cart };
+  return { cart, tokens: await rememberUnrememberedCart(context, cart) };
 }
 
 /**
