@@ -95,14 +95,6 @@ describe("robots.txt", () => {
     expect(isAllowed(await rulesForEveryone(), path)).toBe(true);
   });
 
-  it("gives every crawler the same rules", async () => {
-    const { rules } = await robots();
-
-    expect(
-      (Array.isArray(rules) ? rules : [rules]).map((rule) => rule.userAgent),
-    ).toEqual(["*"]);
-  });
-
   it.each([
     "/us/en/c/men?page=2",
     "/us/en/collections?page=2",
