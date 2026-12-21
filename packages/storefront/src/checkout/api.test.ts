@@ -98,6 +98,34 @@ describe("checkout", () => {
       expect(result.cart).toEqual({ ...orderGroup, current_step: "complete" });
     });
 
+    it("reads the checkout's cart by id, not the one the context remembers", async () => {
+      client.carts.get.mockResolvedValue(cart);
+
+      const result = await getCheckoutCart(
+        testContext(client, { cartId: "cart-remembered", token: "jwt" }),
+        "cart-1",
+      );
+
+      expect(client.carts.list).not.toHaveBeenCalled();
+      expect(client.carts.get).toHaveBeenCalledWith("cart-1", {
+        spreeToken: "order-token-123",
+        token: "jwt",
+      });
+      expect(result).toEqual({ cart });
+    });
+
+    it("keeps the remembered cart when another checkout's cart is gone", async () => {
+      client.carts.get.mockRejectedValue(new Error("Not found"));
+      client.orders.get.mockResolvedValue(placedOrder);
+
+      const result = await getCheckoutCart(
+        testContext(client, { cartId: "cart-remembered" }),
+        "cart-1",
+      );
+
+      expect(result.tokens).toBeUndefined();
+    });
+
     it("answers with the placed order when a newer cart is open", async () => {
       client.carts.get.mockResolvedValue({ ...cart, id: "cart_new" });
       client.orders.get.mockResolvedValue(placedOrder);

@@ -10,7 +10,12 @@ import type {
 import { SpreeError } from "@spree/sdk";
 import { type CartResult, getCart } from "../cart";
 import type { StorefrontContext, WithCartTokens } from "../context";
-import { cartOptions, errorMessage, localeOptions } from "../internal/options";
+import {
+  cartOptions,
+  errorMessage,
+  FORGET_CART,
+  localeOptions,
+} from "../internal/options";
 import {
   type CheckoutOrderFields,
   type CustomFieldEntry,
@@ -41,24 +46,27 @@ async function findOrder(
 /**
  * The cart a checkout page shows for `cartId`.
  *
- * The shopper's current cart when it is that one. Otherwise the order it
- * became, marked `current_step: "complete"`: a Spree 6 order has no checkout
- * step, and checkout sends a completed one to the order-placed page instead
- * of reopening it. Null when it is neither.
+ * The open cart itself, read by its id with the shopper's credentials, so the
+ * page reads the same cart its writes go to, whichever cart the context
+ * remembers. Otherwise the order it became, marked `current_step: "complete"`:
+ * a Spree 6 order has no checkout step, and checkout sends a completed one to
+ * the order-placed page instead of reopening it. Null when it is neither.
  */
 export async function getCheckoutCart(
   context: StorefrontContext,
   cartId: string,
 ): Promise<WithCartTokens & { cart: Cart | null }> {
-  const current = await getCart(context);
-  if (current.cart && current.cart.id === cartId) return current;
+  const { cart } = await getCart(context, { cartId });
+  if (cart && cart.id === cartId) return { cart };
 
   const order = await findOrder(context, cartId);
   return {
     cart: order
       ? ({ ...order, current_step: "complete" } as unknown as Cart)
       : null,
-    tokens: current.tokens,
+    // The remembered cart is no longer open (an order was placed from it):
+    // forget it.
+    ...(context.cartId === cartId && { tokens: FORGET_CART }),
   };
 }
 
