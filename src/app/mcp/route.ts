@@ -1,5 +1,5 @@
 import { connection } from "next/server";
-import { storeMcpHandler } from "@/lib/mcp/store-mcp";
+import { storeMcpResponse } from "@/lib/mcp/store-mcp";
 
 /**
  * The store's MCP endpoint for shoppers' AI agents, on the storefront's own
@@ -11,7 +11,7 @@ import { storeMcpHandler } from "@/lib/mcp/store-mcp";
 async function handle(request: Request): Promise<Response> {
   // Keeps GET and HEAD from being prerendered at build time.
   await connection();
-  return storeMcpHandler()(request);
+  return storeMcpResponse(request);
 }
 
 export {
