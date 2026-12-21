@@ -4,22 +4,18 @@
 
 import type { Cart, CartAddressParams, CountryCode } from "@spree/sdk";
 import type { CartResult } from "../cart";
-import {
-  attachCartTokens,
-  type CartTokenChange,
-  cartTokensOf,
-  latestCartTokens,
-  type StorefrontContext,
-  withCartTokens,
-} from "../context";
+import { attachCartTokens, type StorefrontContext } from "../context";
+import { cartOptions } from "../internal/options";
 import { completePaymentSession } from "../payment";
 import {
   type CompleteOrderResult,
   completeOrder,
   getCheckoutCart,
-  selectDeliveryRate,
-  updateAddresses,
 } from "./api";
+
+// Every step names the cart the sheet opened on (`cartId`), never one resolved
+// again from the context: the total the sheet shows, the rates it quotes and
+// the payment it takes all belong to that one cart.
 
 /** The part of the shipping address a wallet sheet shares before payment. */
 export interface ExpressCheckoutPartialAddress {
@@ -29,24 +25,12 @@ export interface ExpressCheckoutPartialAddress {
   state_name?: string;
 }
 
-/**
- * Turns a non-Error failure into an Error carrying the step's own message,
- * and keeps on it the token change of the steps before (`earlier`) and of
- * this one, so the caller still remembers a cart adopted on the way.
- */
-async function step<T>(
-  work: Promise<T>,
-  fallback: string,
-  earlier?: CartTokenChange,
-): Promise<T> {
+/** Turns a non-Error failure into an Error carrying the step's own message. */
+async function step<T>(work: Promise<T>, fallback: string): Promise<T> {
   try {
     return await work;
   } catch (error) {
-    const tokens = latestCartTokens(earlier, cartTokensOf(error));
-    throw attachCartTokens(
-      error instanceof Error ? error : new Error(fallback),
-      tokens,
-    );
+    throw error instanceof Error ? error : new Error(fallback);
   }
 }
 
@@ -62,32 +46,31 @@ export async function resolveExpressShipping(
   cartId: string,
   address: ExpressCheckoutPartialAddress,
 ): Promise<CartResult> {
-  const updated = await step(
-    updateAddresses(context, {
-      shipping_address: {
-        ...address,
-        first_name: "Express",
-        last_name: "Checkout",
-        address1: "TBD",
-        quick_checkout: true,
+  await step(
+    context.client.carts.update(
+      cartId,
+      {
+        shipping_address: {
+          ...address,
+          first_name: "Express",
+          last_name: "Checkout",
+          address1: "TBD",
+          quick_checkout: true,
+        },
       },
-    }),
+      cartOptions(context),
+    ),
     "Failed to update addresses",
   );
 
-  const { cart, tokens } = await getCheckoutCart(
-    withCartTokens(context, updated.tokens),
-    cartId,
-  );
-  const latest = latestCartTokens(updated.tokens, tokens);
+  const { cart, tokens } = await getCheckoutCart(context, cartId);
   if (!cart) {
     throw attachCartTokens(
       new Error("Failed to fetch cart after address update"),
-      latest,
+      tokens,
     );
   }
-
-  return { cart, tokens: latest };
+  return { cart, tokens };
 }
 
 /**
@@ -98,27 +81,24 @@ export async function resolveExpressShipping(
  */
 export async function selectExpressRates(
   context: StorefrontContext,
+  cartId: string,
   selections: Array<{ fulfillmentId: string; rateId: string }>,
 ): Promise<CartResult> {
   let cart: Cart | null = null;
-  let tokens: CartResult["tokens"];
-
   for (const { fulfillmentId, rateId } of selections) {
-    const result = await step(
-      selectDeliveryRate(
-        withCartTokens(context, tokens),
+    cart = await step(
+      context.client.carts.fulfillments.update(
+        cartId,
         fulfillmentId,
-        rateId,
+        { selected_delivery_rate_id: rateId },
+        cartOptions(context),
       ),
       "Failed to select delivery rate",
-      tokens,
     );
-    cart = result.cart;
-    tokens = latestCartTokens(tokens, result.tokens);
   }
 
   if (!cart) throw new Error("No fulfillment selections provided");
-  return { cart, tokens };
+  return { cart };
 }
 
 /**
@@ -127,20 +107,26 @@ export async function selectExpressRates(
  */
 export async function prepareExpressPayment(
   context: StorefrontContext,
+  cartId: string,
   params: {
     email: string;
     shipAddress: CartAddressParams;
     billAddress: CartAddressParams;
   },
 ): Promise<CartResult> {
-  return step(
-    updateAddresses(context, {
-      email: params.email,
-      shipping_address: { ...params.shipAddress, quick_checkout: true },
-      billing_address: { ...params.billAddress, quick_checkout: true },
-    }),
+  const cart = await step(
+    context.client.carts.update(
+      cartId,
+      {
+        email: params.email,
+        shipping_address: { ...params.shipAddress, quick_checkout: true },
+        billing_address: { ...params.billAddress, quick_checkout: true },
+      },
+      cartOptions(context),
+    ),
     "Failed to update addresses",
   );
+  return { cart };
 }
 
 /**

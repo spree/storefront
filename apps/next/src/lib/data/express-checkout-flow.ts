@@ -58,7 +58,7 @@ export async function expressCheckoutSelectRates(
 ): Promise<{ success: true; cart: Cart } | { success: false; error: string }> {
   return actionResult(async () => {
     const { cart } = await expressStep(cartId, (context) =>
-      checkout.selectExpressRates(context, selections),
+      checkout.selectExpressRates(context, cartId, selections),
     );
     return { cart };
   }, "Failed to select shipping rates");
@@ -74,7 +74,7 @@ export async function expressCheckoutPreparePayment(
 ): Promise<{ success: true; cart: Cart } | { success: false; error: string }> {
   return actionResult(async () => {
     const { cart } = await expressStep(cartId, (context) =>
-      checkout.prepareExpressPayment(context, params),
+      checkout.prepareExpressPayment(context, cartId, params),
     );
     return { cart };
   }, "Failed to prepare payment");

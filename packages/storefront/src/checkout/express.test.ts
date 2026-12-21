@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { cartTokensOf } from "../context";
 import { CART_OPTIONS, testContext } from "../test/context";
 import {
   finalizeExpressCheckout,
@@ -91,7 +90,7 @@ describe("express checkout", () => {
         .mockResolvedValueOnce({ ...cart, step: 1 })
         .mockResolvedValueOnce({ ...cart, step: 2 });
 
-      const result = await selectExpressRates(testContext(client), [
+      const result = await selectExpressRates(testContext(client), "cart-1", [
         { fulfillmentId: "f1", rateId: "r1" },
         { fulfillmentId: "f2", rateId: "r2" },
       ]);
@@ -101,33 +100,27 @@ describe("express checkout", () => {
     });
 
     it("fails with nothing to choose", async () => {
-      await expect(selectExpressRates(testContext(client), [])).rejects.toThrow(
-        "No fulfillment selections provided",
-      );
+      await expect(
+        selectExpressRates(testContext(client), "cart-1", []),
+      ).rejects.toThrow("No fulfillment selections provided");
     });
 
-    it("keeps a cart adopted by an earlier choice when a later one fails", async () => {
-      client.carts.list.mockResolvedValue({
-        data: [{ id: "cart-9", token: "adopted-token" }],
-      });
-      client.carts.fulfillments.update
-        .mockResolvedValueOnce(cart)
-        .mockRejectedValueOnce(new Error("Rate gone"));
+    it("chooses the rates on the sheet's cart, not the remembered one", async () => {
+      client.carts.fulfillments.update.mockResolvedValue(cart);
 
-      const error = await selectExpressRates(
-        testContext(client, { cartId: undefined, token: "jwt" }),
-        [
-          { fulfillmentId: "f1", rateId: "r1" },
-          { fulfillmentId: "f2", rateId: "r2" },
-        ],
-      ).catch((caught: unknown) => caught);
+      await selectExpressRates(
+        testContext(client, { cartId: "cart-remembered" }),
+        "cart-1",
+        [{ fulfillmentId: "f1", rateId: "r1" }],
+      );
 
-      expect(error).toBeInstanceOf(Error);
-      expect(cartTokensOf(error)).toEqual({
-        type: "set",
-        cartId: "cart-9",
-        spreeToken: "adopted-token",
-      });
+      expect(client.carts.list).not.toHaveBeenCalled();
+      expect(client.carts.fulfillments.update).toHaveBeenCalledWith(
+        "cart-1",
+        "f1",
+        { selected_delivery_rate_id: "r1" },
+        CART_OPTIONS,
+      );
     });
   });
 
@@ -137,7 +130,7 @@ describe("express checkout", () => {
       const ship = { first_name: "Ada", city: "Berlin" } as never;
       const bill = { first_name: "Ada", city: "Paris" } as never;
 
-      await prepareExpressPayment(testContext(client), {
+      await prepareExpressPayment(testContext(client), "cart-1", {
         email: "ada@example.com",
         shipAddress: ship,
         billAddress: bill,
