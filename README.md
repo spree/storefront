@@ -213,7 +213,7 @@ Agents see what a guest sees: prices and stock for the country and language in t
 - Every method other than `POST` answers `405`.
 - The profile names your storefront URL setting (Settings → Storefront in the Spree dashboard) followed by `/mcp`. Without that setting, `/.well-known/ucp` answers `404`.
 
-To turn it off, delete `src/app/mcp/`, `src/app/.well-known/ucp/` and the "AI agents" section of `packages/storefront/src/seo/llms-txt.ts`.
+To turn it off, delete `src/app/mcp/` and `src/app/.well-known/ucp/`, and set `agentEndpoints` to `false` in `src/app/llms.txt/route.ts` so `/llms.txt` stops linking them.
 
 Working on the storefront with a coding agent? [AGENTS.md](AGENTS.md) holds the project's conventions and the Spree 6 patterns to follow, and `.agents/skills/ui-sdk` links to the UI SDK skill for the version installed in `apps/next` (available after `pnpm install`).
 

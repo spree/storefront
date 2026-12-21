@@ -5,6 +5,7 @@ const emptyData: LlmsTxtData = {
   store: { name: "Acme", meta_description: null },
   homeUrl: "https://shop.example/us/en",
   marketplace: false,
+  agentEndpoints: true,
   categories: [],
   policies: [],
   otherMarkets: [],
@@ -100,6 +101,14 @@ Markdown listings show one page of products or collections at a time. Add \`?pag
     });
 
     expect(text).toContain("- [MCP server](https://example.com/shop/mcp):");
+  });
+
+  it("leaves out the AI agents section when the storefront serves no MCP server", () => {
+    const text = buildLlmsTxt({ ...emptyData, agentEndpoints: false });
+
+    expect(text).not.toContain("## AI agents");
+    expect(text).not.toContain("/mcp");
+    expect(text).not.toContain("/.well-known/ucp");
   });
 
   it("lists sellers on a marketplace and numbers sitemap parts", () => {
