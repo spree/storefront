@@ -11,7 +11,6 @@ import {
   settleCartCall,
 } from "@/lib/spree";
 import {
-  resolveSurfaceForCart,
   resolveSurfaceForCartVerified,
   resolveSurfaceForCheckoutWrite,
 } from "./checkout";
@@ -143,7 +142,8 @@ export async function completeCheckoutOrder(
   | { success: true; order: Order | OrderGroup | null }
   | { success: false; error: string }
 > {
-  const surface = knownSurface ?? (await resolveSurfaceForCart(cartId));
+  const surface =
+    knownSurface ?? (await resolveSurfaceForCheckoutWrite(cartId));
   try {
     const context = await getStorefrontContext(surface);
     const { staleCart, ...result } = await settleCartCall(

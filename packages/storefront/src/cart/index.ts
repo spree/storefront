@@ -250,6 +250,17 @@ export type ApplyCodeResult = WithCartTokens &
 const INVALID_CODE = "The entered code is not valid";
 
 /**
+ * The cart a code write goes to: the one `cartId` names (the cart a checkout
+ * page shows), or else the remembered cart, adopting one when needed.
+ */
+async function codeTarget(
+  context: StorefrontContext,
+  cartId: string | undefined,
+): Promise<{ cartId: string; tokens?: CartTokenChange }> {
+  return cartId ? { cartId } : requireCartId(context);
+}
+
+/**
  * Applies a code the shopper typed: a discount code first, as the more common
  * kind, then a gift card. One input takes both, and the API decides which it
  * is.
@@ -263,13 +274,18 @@ const INVALID_CODE = "The entered code is not valid";
 export async function applyCode(
   context: StorefrontContext,
   code: string,
+  options: { cartId?: string } = {},
 ): Promise<ApplyCodeResult> {
-  const { cartId, tokens } = await requireCartId(context);
-  const options = cartOptions(withCartTokens(context, tokens));
+  const { cartId, tokens } = await codeTarget(context, options.cartId);
+  const requestOptions = cartOptions(withCartTokens(context, tokens));
   const { client } = context;
 
   try {
-    const cart = await client.carts.discountCodes.apply(cartId, code, options);
+    const cart = await client.carts.discountCodes.apply(
+      cartId,
+      code,
+      requestOptions,
+    );
     return { success: true, cart, type: "discount", tokens };
   } catch (discountError) {
     const isNotFound =
@@ -285,7 +301,11 @@ export async function applyCode(
     }
 
     try {
-      const cart = await client.carts.giftCards.apply(cartId, code, options);
+      const cart = await client.carts.giftCards.apply(
+        cartId,
+        code,
+        requestOptions,
+      );
       return { success: true, cart, type: "gift_card", tokens };
     } catch (giftCardError) {
       // A specific refusal (expired, already redeemed) is the gift card's to
@@ -312,8 +332,9 @@ export async function applyCode(
 export async function removeDiscountCode(
   context: StorefrontContext,
   code: string,
+  options: { cartId?: string } = {},
 ): Promise<CartResult> {
-  const { cartId, tokens } = await requireCartId(context);
+  const { cartId, tokens } = await codeTarget(context, options.cartId);
   const cart = await keepingCartTokens(tokens, () =>
     context.client.carts.discountCodes.remove(
       cartId,
@@ -328,8 +349,9 @@ export async function removeDiscountCode(
 export async function removeGiftCard(
   context: StorefrontContext,
   giftCardId: string,
+  options: { cartId?: string } = {},
 ): Promise<CartResult> {
-  const { cartId, tokens } = await requireCartId(context);
+  const { cartId, tokens } = await codeTarget(context, options.cartId);
   const cart = await keepingCartTokens(tokens, () =>
     context.client.carts.giftCards.remove(
       cartId,

@@ -79,8 +79,11 @@ export async function resolveSurfaceForCartVerified(
   // "dtc". Anything else (fetch threw, cart null, channel null) is "unverified"
   // so the caller fails closed instead of defaulting to DTC.
   try {
+    // Read with the storefront's credentials: a DTC guest's cart token lives
+    // there, and a wholesale cart is always a signed-in customer's, whose JWT
+    // the storefront context carries too. The read is by id, across channels.
     const [cart, channel] = await Promise.all([
-      getCart(cartId, "wholesale"),
+      getCart(cartId, "dtc"),
       getWholesaleChannel(),
     ]);
     if (!cart || !channel) return "unverified";
@@ -105,19 +108,16 @@ function cartTag(surface: Surface): string {
  * The surface a checkout write to `cartId` runs on, confirmed against the
  * cart's own channel when the cookie doesn't already name it: a wholesale
  * checkout whose cookie was lost or replaced still writes through the
- * wholesale client and invalidates the wholesale tags. Throws when the channel
- * can't be confirmed, so a write never goes through the wrong surface.
+ * wholesale client and invalidates the wholesale tags. When the channel can't
+ * be confirmed it is the cookie's surface, as before, so a passing failure
+ * never blocks a checkout (or an order after its payment) that the cookie
+ * still routes.
  */
 export async function resolveSurfaceForCheckoutWrite(
   cartId: string,
 ): Promise<Surface> {
   const surface = await resolveSurfaceForCartVerified(cartId);
-  if (surface === "unverified") {
-    throw new Error(
-      "Couldn't confirm your cart yet. Please try again in a moment.",
-    );
-  }
-  return surface;
+  return surface === "unverified" ? resolveSurfaceForCart(cartId) : surface;
 }
 
 /**
@@ -275,11 +275,11 @@ export async function selectDeliveryRate(
  * Single input field on checkout, backend determines the type.
  */
 export async function applyCode(cartId: string, code: string) {
-  const surface = await resolveSurfaceForCart(cartId);
+  const surface = await resolveSurfaceForCheckoutWrite(cartId);
   const context = await getStorefrontContext(surface);
   const result = await settleCartCall(
     surface,
-    storefrontCart.applyCode(context, code),
+    storefrontCart.applyCode(context, code, { cartId }),
   );
   if (result.success) {
     updateTag(checkoutTag(surface));
@@ -290,11 +290,11 @@ export async function applyCode(cartId: string, code: string) {
 
 export async function removeDiscountCode(cartId: string, code: string) {
   return actionResult(async () => {
-    const surface = await resolveSurfaceForCart(cartId);
+    const surface = await resolveSurfaceForCheckoutWrite(cartId);
     const context = await getStorefrontContext(surface);
     const result = await settleCartCall(
       surface,
-      storefrontCart.removeDiscountCode(context, code),
+      storefrontCart.removeDiscountCode(context, code, { cartId }),
     );
     updateTag(checkoutTag(surface));
     updateTag(cartTag(surface));
@@ -304,11 +304,11 @@ export async function removeDiscountCode(cartId: string, code: string) {
 
 export async function removeGiftCard(cartId: string, giftCardId: string) {
   return actionResult(async () => {
-    const surface = await resolveSurfaceForCart(cartId);
+    const surface = await resolveSurfaceForCheckoutWrite(cartId);
     const context = await getStorefrontContext(surface);
     const result = await settleCartCall(
       surface,
-      storefrontCart.removeGiftCard(context, giftCardId),
+      storefrontCart.removeGiftCard(context, giftCardId, { cartId }),
     );
     updateTag(checkoutTag(surface));
     updateTag(cartTag(surface));

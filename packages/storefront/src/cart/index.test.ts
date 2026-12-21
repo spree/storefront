@@ -466,6 +466,23 @@ describe("cart", () => {
       expect(client.carts.giftCards.apply).not.toHaveBeenCalled();
     });
 
+    it("applies the code to the cart a checkout names, not the remembered one", async () => {
+      client.carts.discountCodes.apply.mockResolvedValue(cart);
+
+      await applyCode(
+        testContext(client, { cartId: "cart-remembered" }),
+        "SAVE10",
+        { cartId: "cart-1" },
+      );
+
+      expect(client.carts.list).not.toHaveBeenCalled();
+      expect(client.carts.discountCodes.apply).toHaveBeenCalledWith(
+        "cart-1",
+        "SAVE10",
+        CART_OPTIONS,
+      );
+    });
+
     it("falls back to a gift card when the discount code is unknown", async () => {
       client.carts.discountCodes.apply.mockRejectedValue(
         spreeError("processing_error", "Coupon not found", 422),

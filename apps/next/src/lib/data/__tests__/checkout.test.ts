@@ -79,6 +79,7 @@ import {
   updateOrderAddresses,
 } from "@/lib/data/checkout";
 import { getCartId } from "@/lib/spree";
+import { getCart } from "../cart";
 import { getWholesaleChannel } from "../wholesale";
 
 const cart = { id: "cart-1", current_step: "address" };
@@ -204,16 +205,27 @@ describe("checkout actions", () => {
       expect(updateTag).toHaveBeenCalledWith("checkout-wholesale");
     });
 
-    it("refuses a write when the cart's channel can't be confirmed", async () => {
+    it("confirms the channel with the storefront's credentials", async () => {
+      vi.mocked(getCartId).mockResolvedValueOnce(undefined);
+      checkout.updatePoNumber.mockResolvedValue({ cart });
+
+      await updateCartPoNumber("cart-w", "PO-1");
+
+      expect(getCart).toHaveBeenCalledWith("cart-w", "dtc");
+    });
+
+    it("writes through the cookie's surface when the channel can't be confirmed", async () => {
       vi.mocked(getWholesaleChannel).mockResolvedValueOnce(null as never);
+      checkout.updatePoNumber.mockResolvedValue({ cart });
 
       const result = await updateCartPoNumber("cart-1", "PO-1");
 
-      expect(checkout.updatePoNumber).not.toHaveBeenCalled();
-      expect(result).toEqual({
-        success: false,
-        error: "Couldn't confirm your cart yet. Please try again in a moment.",
-      });
+      expect(checkout.updatePoNumber).toHaveBeenCalledWith(
+        { surface: "dtc" },
+        "cart-1",
+        "PO-1",
+      );
+      expect(result).toEqual({ success: true, cart });
     });
 
     it("returns a write's error with the action's fallback message", async () => {
@@ -284,6 +296,12 @@ describe("checkout actions", () => {
 
       const result = await applyCode("cart-1", "SAVE10");
 
+      // The code goes to the cart the checkout shows.
+      expect(storefrontCart.applyCode).toHaveBeenCalledWith(
+        { surface: "dtc" },
+        "SAVE10",
+        { cartId: "cart-1" },
+      );
       expect(updateTag).toHaveBeenCalledWith("checkout");
       expect(updateTag).toHaveBeenCalledWith("cart");
       expect(result).toEqual({ success: true, cart, type: "discount" });
