@@ -173,24 +173,27 @@ describe("POST /api/webhooks/spree — collection events", () => {
 
   const collection = { id: "coll_4kRt8xLq", permalink: "new-arrivals" };
 
-  it.each(["collection.published", "collection.unpublished"])(
-    "expires collection lists and the collection on %s",
-    async (name) => {
-      const response = await POST(signedRequest(name, collection));
+  it.each([
+    "collection.created",
+    "collection.updated",
+    "collection.deleted",
+    "collection.published",
+    "collection.unpublished",
+  ])("expires collection lists and the collection on %s", async (name) => {
+    const response = await POST(signedRequest(name, collection));
 
-      expect(await response.json()).toEqual({ received: true, handled: true });
-      const tags = mockRevalidateTag.mock.calls.map(([tag]) => tag);
-      expect(tags).toEqual([
-        "collections",
-        "collection:coll_4kRt8xLq",
-        "collection:new-arrivals",
-        "collection-products:coll_4kRt8xLq",
-      ]);
-      for (const [, profile] of mockRevalidateTag.mock.calls) {
-        expect(profile).toEqual({ expire: 0 });
-      }
-    },
-  );
+    expect(await response.json()).toEqual({ received: true, handled: true });
+    const tags = mockRevalidateTag.mock.calls.map(([tag]) => tag);
+    expect(tags).toEqual([
+      "collections",
+      "collection:coll_4kRt8xLq",
+      "collection:new-arrivals",
+      "collection-products:coll_4kRt8xLq",
+    ]);
+    for (const [, profile] of mockRevalidateTag.mock.calls) {
+      expect(profile).toEqual({ expire: 0 });
+    }
+  });
 
   it.each(["product_collection.created", "product_collection.deleted"])(
     "expires the collection's products and the lists on %s",
@@ -210,4 +213,114 @@ describe("POST /api/webhooks/spree — collection events", () => {
       ]);
     },
   );
+});
+
+describe("POST /api/webhooks/spree — category events", () => {
+  beforeEach(() => {
+    vi.stubEnv("SPREE_WEBHOOK_SECRET", SECRET);
+  });
+
+  afterEach(() => {
+    vi.clearAllMocks();
+    vi.unstubAllEnvs();
+  });
+
+  const category = { id: "ctg_9sLq2wXa", permalink: "women/outerwear" };
+
+  it.each([
+    "category.created",
+    "category.updated",
+    "category.deleted",
+    "category.published",
+    "category.unpublished",
+  ])("expires category lists, pages and products on %s", async (name) => {
+    const response = await POST(signedRequest(name, category));
+
+    expect(await response.json()).toEqual({ received: true, handled: true });
+    expect(mockRevalidateTag.mock.calls.map(([tag]) => tag)).toEqual([
+      "categories",
+      "category",
+      "category-banner",
+      "category-products:ctg_9sLq2wXa",
+      "product-filters",
+      "product-filters-wholesale",
+    ]);
+    for (const [, profile] of mockRevalidateTag.mock.calls) {
+      expect(profile).toEqual({ expire: 0 });
+    }
+  });
+
+  it.each(["product_category.created", "product_category.deleted"])(
+    "expires the category's products and the product on %s",
+    async (name) => {
+      const response = await POST(
+        signedRequest(name, {
+          id: "pcat_1",
+          product_id: "prod_86Rf07xd4z",
+          category_id: "ctg_9sLq2wXa",
+        }),
+      );
+
+      expect(await response.json()).toEqual({ received: true, handled: true });
+      expect(mockRevalidateTag.mock.calls.map(([tag]) => tag)).toEqual([
+        "category-products:ctg_9sLq2wXa",
+        "product:prod_86Rf07xd4z",
+        "product:prod_86Rf07xd4z-wholesale",
+        "product-filters",
+        "product-filters-wholesale",
+      ]);
+    },
+  );
+});
+
+describe("POST /api/webhooks/spree — seller events", () => {
+  beforeEach(() => {
+    vi.stubEnv("SPREE_WEBHOOK_SECRET", SECRET);
+  });
+
+  afterEach(() => {
+    vi.clearAllMocks();
+    vi.unstubAllEnvs();
+  });
+
+  const seller = { id: "sel_3hTz8kPq", slug: "north-wind-outfitters" };
+  const sellerTags = [
+    "sellers",
+    "seller:sel_3hTz8kPq",
+    "seller:north-wind-outfitters",
+    "seller-products:sel_3hTz8kPq",
+  ];
+
+  it.each(["seller.created", "seller.updated"])(
+    "expires the seller's profile and products on %s",
+    async (name) => {
+      const response = await POST(signedRequest(name, seller));
+
+      expect(await response.json()).toEqual({ received: true, handled: true });
+      expect(mockRevalidateTag.mock.calls.map(([tag]) => tag)).toEqual(
+        sellerTags,
+      );
+    },
+  );
+
+  it.each([
+    "seller.approved",
+    "seller.suspended",
+    "seller.rejected",
+    "seller.deleted",
+  ])("also expires every product listing on %s", async (name) => {
+    const response = await POST(signedRequest(name, seller));
+
+    expect(await response.json()).toEqual({ received: true, handled: true });
+    expect(mockRevalidateTag.mock.calls.map(([tag]) => tag)).toEqual([
+      ...sellerTags,
+      "products",
+      "product-filters",
+      "products-wholesale",
+      "product-filters-wholesale",
+    ]);
+    for (const [, profile] of mockRevalidateTag.mock.calls) {
+      expect(profile).toEqual({ expire: 0 });
+    }
+  });
 });

@@ -5,9 +5,14 @@ import {
   type WebhookHandlers,
 } from "@/lib/spree/webhooks";
 import {
+  type CategoryEvent,
+  handleCategoryChanged,
+  handleCategoryProductsChanged,
+} from "@/lib/webhooks/categories";
+import {
   type CollectionEvent,
+  handleCollectionChanged,
   handleCollectionProductsChanged,
-  handleCollectionPublicationChanged,
 } from "@/lib/webhooks/collections";
 import {
   handleDataRequestConfirmation,
@@ -21,6 +26,11 @@ import {
   handleProductChanged,
   type ProductCatalogEvent,
 } from "@/lib/webhooks/products";
+import {
+  handleSellerChanged,
+  handleSellerVisibilityChanged,
+  type SellerEvent,
+} from "@/lib/webhooks/sellers";
 import { handleStoreUpdated } from "@/lib/webhooks/store";
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
@@ -56,13 +66,34 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       "product.drafted": handleProductChanged,
       "product.archived": handleProductChanged,
       // Collections: the home hero and shelves, and collection pages.
-      "collection.published": handleCollectionPublicationChanged,
-      "collection.unpublished": handleCollectionPublicationChanged,
+      "collection.created": handleCollectionChanged,
+      "collection.updated": handleCollectionChanged,
+      "collection.deleted": handleCollectionChanged,
+      "collection.published": handleCollectionChanged,
+      "collection.unpublished": handleCollectionChanged,
       "product_collection.created": handleCollectionProductsChanged,
       "product_collection.deleted": handleCollectionProductsChanged,
+      // Categories: navigation, category pages and listings, filters.
+      "category.created": handleCategoryChanged,
+      "category.updated": handleCategoryChanged,
+      "category.deleted": handleCategoryChanged,
+      "category.published": handleCategoryChanged,
+      "category.unpublished": handleCategoryChanged,
+      "product_category.created": handleCategoryProductsChanged,
+      "product_category.deleted": handleCategoryProductsChanged,
+      // Sellers: profiles, and every listing when a seller comes or goes.
+      "seller.created": handleSellerChanged,
+      "seller.updated": handleSellerChanged,
+      "seller.deleted": handleSellerVisibilityChanged,
+      "seller.approved": handleSellerVisibilityChanged,
+      "seller.suspended": handleSellerVisibilityChanged,
+      "seller.rejected": handleSellerVisibilityChanged,
       // Store settings: name, SEO metadata, logo, social accounts.
       "store.updated": handleStoreUpdated,
-    } satisfies Record<ProductCatalogEvent | CollectionEvent, unknown> &
+    } satisfies Record<
+      ProductCatalogEvent | CollectionEvent | CategoryEvent | SellerEvent,
+      unknown
+    > &
       WebhookHandlers,
   });
 
