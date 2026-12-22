@@ -904,6 +904,8 @@
     "continue": "Continue to checkout",
     "continuing": "Opening checkout…",
     "continueHelp": "When you continue, this cart moves to this browser and the link stops working, so the assistant can no longer change it.",
+    "unfinished": "Finish opening your cart",
+    "unfinishedDescription": "You started moving this cart to this browser, but it did not finish. Continue below to finish.",
     "invalidLink": "This link no longer works",
     "invalidLinkDescription": "There is no cart to continue from this link. It may have moved to another browser, been emptied, or become an order. Ask the assistant for a new link, or start a new cart.",
     "loadError": "We could not open your cart",

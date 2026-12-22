@@ -384,9 +384,16 @@ export async function selectDeliveryRate(
  * Single input field on checkout, backend determines the type.
  */
 export async function applyCode(cartId: string, code: string) {
-  const surface = await resolveSurfaceForCart(cartId);
-  const options = await getCartOptions(surface);
-  const id = await requireCartId(surface, cartId);
+  let surface: Surface;
+  let options: Awaited<ReturnType<typeof getCartOptions>>;
+  let id: string;
+  try {
+    surface = await resolveSurfaceForCart(cartId);
+    options = await getCartOptions(surface);
+    id = await requireCartId(surface, cartId);
+  } catch (error) {
+    return { success: false, error: errorMessage(error) } as const;
+  }
   const client = getClientForSurface(surface);
 
   // Try discount code first (more common)

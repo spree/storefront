@@ -83,13 +83,18 @@ describe("agent checkout links", () => {
       new SpreeError({ error: { code: "test", message: "forbidden" } }, 403),
     );
 
-    const result = await continueAgentCheckout(
-      cart.id,
-      "used-token",
-      "takeover-1",
-    );
-    expect(result.success).toBe(false);
+    await expect(
+      continueAgentCheckout(cart.id, "used-token", "takeover-1"),
+    ).resolves.toEqual({ success: false, reason: "invalid" });
     expect(setCartCookies).not.toHaveBeenCalled();
+  });
+
+  it("calls a takeover that failed for another reason retryable", async () => {
+    mockClient.carts.rotateToken.mockRejectedValue(new Error("network"));
+
+    await expect(
+      continueAgentCheckout(cart.id, "link-token", "takeover-1"),
+    ).resolves.toEqual({ success: false, reason: "error" });
   });
 
   it("refuses a takeover without an Idempotency-Key a retry could reuse", async () => {

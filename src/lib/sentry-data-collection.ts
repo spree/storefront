@@ -42,3 +42,18 @@ export const PRIVATE_DATA_COLLECTION = {
   databaseQueryData: false,
   stackFrameVariables: false,
 } satisfies DataCollection;
+
+/**
+ * What `SENTRY_SEND_DEFAULT_PII=true` collects: Sentry's defaults, which
+ * include personal data, but never a credential. Sentry filters names such
+ * as `token` itself only by default, so the denylists keep the middleware's
+ * copy of the query (`x-spree-request-search`) out too.
+ */
+export const PII_DATA_COLLECTION = {
+  cookies: { deny: CREDENTIAL_KEY_SNIPPETS },
+  httpHeaders: {
+    request: { deny: CREDENTIAL_KEY_SNIPPETS },
+    response: true,
+  },
+  urlQueryParams: { deny: CREDENTIAL_KEY_SNIPPETS },
+} satisfies DataCollection;

@@ -904,6 +904,8 @@
     "continue": "Passer au paiement",
     "continuing": "Ouverture du paiement…",
     "continueHelp": "En continuant, le panier passe dans ce navigateur et le lien ne fonctionne plus : l'assistant ne peut plus le modifier.",
+    "unfinished": "Terminez l’ouverture de votre panier",
+    "unfinishedDescription": "Vous avez commencé à transférer ce panier dans ce navigateur, mais l’opération n’a pas abouti. Continuez ci-dessous pour terminer.",
     "invalidLink": "Ce lien ne fonctionne plus",
     "invalidLinkDescription": "Ce lien ne permet de reprendre aucun panier. Il a peut-être été ouvert dans un autre navigateur, vidé, ou est déjà devenu une commande. Demandez un nouveau lien à l’assistant, ou créez un nouveau panier.",
     "loadError": "Impossible d'ouvrir votre panier",

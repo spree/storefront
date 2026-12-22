@@ -904,6 +904,8 @@
     "continue": "Doorgaan naar afrekenen",
     "continuing": "Afrekenen wordt geopend…",
     "continueHelp": "Als je doorgaat, gaat de winkelwagen naar deze browser en werkt de link niet meer, zodat de assistent hem niet meer kan wijzigen.",
+    "unfinished": "Je winkelwagen verder openen",
+    "unfinishedDescription": "Je bent begonnen deze winkelwagen naar deze browser te halen, maar dat is niet afgerond. Ga hieronder verder om het af te ronden.",
     "invalidLink": "Deze link werkt niet meer",
     "invalidLinkDescription": "Er is geen winkelwagen om via deze link verder te gaan. Hij is misschien in een andere browser geopend, leeggemaakt of al besteld. Vraag de assistent om een nieuwe link, of begin een nieuwe winkelwagen.",
     "loadError": "We konden je winkelwagen niet openen",

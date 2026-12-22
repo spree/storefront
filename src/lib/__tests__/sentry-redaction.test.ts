@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   CREDENTIAL_KEY_SNIPPETS,
+  PII_DATA_COLLECTION,
   PRIVATE_DATA_COLLECTION,
 } from "@/lib/sentry-data-collection";
 import { redactRequest } from "@/lib/sentry-request-error";
@@ -44,6 +45,16 @@ describe("PRIVATE_DATA_COLLECTION", () => {
       expect(PRIVATE_DATA_COLLECTION.httpHeaders.request.deny).toContain(
         snippet,
       );
+    }
+  });
+});
+
+describe("PII_DATA_COLLECTION", () => {
+  it("keeps cart tokens out when personal data collection is on", () => {
+    for (const snippet of CREDENTIAL_KEY_SNIPPETS) {
+      expect(PII_DATA_COLLECTION.urlQueryParams.deny).toContain(snippet);
+      expect(PII_DATA_COLLECTION.httpHeaders.request.deny).toContain(snippet);
+      expect(PII_DATA_COLLECTION.cookies.deny).toContain(snippet);
     }
   });
 });

@@ -36,6 +36,8 @@ vi.mock("@/lib/spree", () => ({
     token: undefined,
   }),
   requireCartId: vi.fn().mockResolvedValue("cart-1"),
+  holdsAnotherCart: vi.fn().mockResolvedValue(false),
+  CART_MISMATCH_MESSAGE: "Reload the page",
 }));
 
 vi.mock("next/cache", () => ({
@@ -260,6 +262,16 @@ describe("payment server actions", () => {
   });
 
   describe("completeCheckoutOrder", () => {
+    it("refuses to complete a cart this browser no longer holds", async () => {
+      const { holdsAnotherCart } = await import("@/lib/spree");
+      vi.mocked(holdsAnotherCart).mockResolvedValueOnce(true);
+
+      const result = await completeCheckoutOrder("cart-1");
+
+      expect(result).toEqual({ success: false, error: "Reload the page" });
+      expect(mockClient.carts.complete).not.toHaveBeenCalled();
+    });
+
     it("returns success with order", async () => {
       mockClient.carts.complete.mockResolvedValue(mockOrder);
 

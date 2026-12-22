@@ -503,6 +503,19 @@ describe("checkout server actions", () => {
   });
 
   describe("applyCode", () => {
+    it("returns a refusal for a cart this browser no longer holds", async () => {
+      const { requireCartId } = await import("@/lib/spree");
+      vi.mocked(requireCartId).mockRejectedValueOnce(
+        new Error("Reload the page"),
+      );
+
+      const result = await applyCode("order-1", "SAVE10");
+
+      expect(result).toEqual({ success: false, error: "Reload the page" });
+      expect(mockClient.carts.discountCodes.apply).not.toHaveBeenCalled();
+      expect(mockClient.carts.giftCards.apply).not.toHaveBeenCalled();
+    });
+
     it("applies discount code when valid", async () => {
       mockClient.carts.discountCodes.apply.mockResolvedValue(mockOrder);
 

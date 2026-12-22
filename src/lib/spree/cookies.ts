@@ -208,6 +208,21 @@ export async function getCartOptions(
 
 // --- Cart ID (required) ---
 
+export const CART_MISMATCH_MESSAGE =
+  "This page shows a cart this browser no longer has open. Reload the page to continue with your current cart.";
+
+/**
+ * Whether this browser's cart cookie names a cart other than `cartId`. A
+ * browser with no cart cookie holds no other cart.
+ */
+export async function holdsAnotherCart(
+  surface: Surface,
+  cartId: string,
+): Promise<boolean> {
+  const held = await getCartId(surface);
+  return Boolean(held) && held !== cartId;
+}
+
 /**
  * The cart this browser holds for the surface. Pass `expected`, the cart a
  * page shows, from a checkout write: a tab left open on one cart must not
@@ -220,9 +235,7 @@ export async function requireCartId(
 ): Promise<string> {
   const cartId = await resolveCartId(surface);
   if (expected !== undefined && cartId !== expected) {
-    throw new Error(
-      "This page shows a cart this browser no longer has open. Reload the page to continue with your current cart.",
-    );
+    throw new Error(CART_MISMATCH_MESSAGE);
   }
   return cartId;
 }

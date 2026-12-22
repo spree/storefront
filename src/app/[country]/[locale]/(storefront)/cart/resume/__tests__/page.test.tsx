@@ -53,7 +53,7 @@ describe("ResumeAgentCartPage", () => {
   it("sends the same Idempotency-Key when Continue is pressed again", async () => {
     getAgentCart.mockResolvedValue({ found: true, cart });
     continueAgentCheckout
-      .mockResolvedValueOnce({ success: false, error: "lost" })
+      .mockResolvedValueOnce({ success: false, reason: "error" })
       .mockResolvedValueOnce({ success: true, cartId: cart.id });
     render(<ResumeAgentCartPage />);
 
@@ -72,20 +72,42 @@ describe("ResumeAgentCartPage", () => {
     expect(stored.size).toBe(0);
   });
 
-  it("finishes a takeover whose answer was lost when the link is opened again", async () => {
+  it("asks again before finishing a takeover whose answer was lost", async () => {
     stored.set("spree-agent-checkout:cart_abc123", "kept-key");
     getAgentCart.mockResolvedValue({ found: false, reason: "invalid" });
     continueAgentCheckout.mockResolvedValue({ success: true, cartId: cart.id });
     render(<ResumeAgentCartPage />);
 
-    await waitFor(() =>
-      expect(continueAgentCheckout).toHaveBeenCalledWith(
-        "cart_abc123",
-        "link-token",
-        "kept-key",
-      ),
+    await screen.findByText("unfinished");
+    expect(continueAgentCheckout).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "continue" }));
+
+    expect(continueAgentCheckout).toHaveBeenCalledWith(
+      "cart_abc123",
+      "link-token",
+      "kept-key",
     );
-    expect(replace).toHaveBeenCalledWith("/us/en/checkout/cart_abc123");
+    await waitFor(() =>
+      expect(replace).toHaveBeenCalledWith("/us/en/checkout/cart_abc123"),
+    );
+  });
+
+  it("keeps a failed finish retryable, and gives up once Spree refuses it", async () => {
+    stored.set("spree-agent-checkout:cart_abc123", "kept-key");
+    getAgentCart.mockResolvedValue({ found: false, reason: "invalid" });
+    continueAgentCheckout
+      .mockResolvedValueOnce({ success: false, reason: "error" })
+      .mockResolvedValueOnce({ success: false, reason: "invalid" });
+    render(<ResumeAgentCartPage />);
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "continue" }),
+    );
+    await screen.findByText("genericError");
+    await userEvent.click(screen.getByRole("button", { name: "continue" }));
+
+    await screen.findByText("invalidLink");
+    expect(stored.size).toBe(0);
   });
 
   it("never takes a cart over on opening without a takeover this browser started", async () => {

@@ -904,6 +904,8 @@
     "continue": "Weiter zur Kasse",
     "continuing": "Kasse wird geöffnet…",
     "continueHelp": "Wenn Sie fortfahren, wechselt der Warenkorb in diesen Browser und der Link funktioniert nicht mehr, sodass der Assistent ihn nicht mehr ändern kann.",
+    "unfinished": "Warenkorb fertig öffnen",
+    "unfinishedDescription": "Du hast begonnen, diesen Warenkorb in diesen Browser zu übernehmen, aber es wurde nicht abgeschlossen. Fahre unten fort, um es abzuschließen.",
     "invalidLink": "Dieser Link funktioniert nicht mehr",
     "invalidLinkDescription": "Über diesen Link gibt es keinen Warenkorb zum Fortsetzen. Er wurde vielleicht in einem anderen Browser geöffnet, geleert oder bereits bestellt. Bitte den Assistenten um einen neuen Link oder lege einen neuen Warenkorb an.",
     "loadError": "Ihr Warenkorb konnte nicht geöffnet werden",

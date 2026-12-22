@@ -3,9 +3,11 @@
 import type { Order, OrderGroup } from "@spree/sdk";
 import { updateTag } from "next/cache";
 import {
+  CART_MISMATCH_MESSAGE,
   cacheTagSuffix,
   getCartOptions,
   getClientForSurface,
+  holdsAnotherCart,
   requireCartId,
   type Surface,
 } from "@/lib/spree";
@@ -154,6 +156,10 @@ export async function completeCheckoutOrder(
   knownSurface?: Surface,
 ) {
   const surface = knownSurface ?? (await resolveSurfaceForCart(cartId));
+  // A refusal for another cart's token would read as "already completed".
+  if (await holdsAnotherCart(surface, cartId)) {
+    return { success: false as const, error: CART_MISMATCH_MESSAGE };
+  }
   try {
     const options = await getCartOptions(surface);
     const order: Order | OrderGroup = await getClientForSurface(

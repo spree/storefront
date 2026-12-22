@@ -19,7 +19,12 @@ vi.mock("../buyer-ip", () => ({
   getBuyerIpOptions: async () => ({}),
 }));
 
-import { getCartOptions, getLiveAccessToken, requireCartId } from "../cookies";
+import {
+  getCartOptions,
+  getLiveAccessToken,
+  holdsAnotherCart,
+  requireCartId,
+} from "../cookies";
 
 function jwtExpiringIn(seconds: number): string {
   const exp = Math.floor(Date.now() / 1000) + seconds;
@@ -88,5 +93,12 @@ describe("requireCartId", () => {
     await expect(requireCartId("dtc", "cart_earlier")).rejects.toThrow(
       /no longer has open/,
     );
+  });
+
+  it("tells whether the browser holds a cart other than the page's", async () => {
+    await expect(holdsAnotherCart("dtc", "cart_current")).resolves.toBe(false);
+    await expect(holdsAnotherCart("dtc", "cart_earlier")).resolves.toBe(true);
+    mockCookieValues.clear();
+    await expect(holdsAnotherCart("dtc", "cart_earlier")).resolves.toBe(false);
   });
 });

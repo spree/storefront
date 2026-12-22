@@ -24,7 +24,9 @@ type PageState =
   | { step: "loading" }
   | { step: "invalid" }
   | { step: "error" }
-  | { step: "ready"; cart: Cart };
+  | { step: "ready"; cart: Cart }
+  // This browser pressed Continue before and lost the answer.
+  | { step: "unfinished"; cartId: string };
 
 const TAKEOVER_KEY_PREFIX = "spree-agent-checkout:";
 
@@ -114,21 +116,6 @@ export default function ResumeAgentCartPage() {
   const [error, setError] = useState<string | null>(null);
   const takeoverKey = useRef<string | null>(null);
 
-  const takeOver = useCallback(
-    async (cartId: string, token: string, key: string) => {
-      const result = await continueAgentCheckout(cartId, token, key).catch(
-        () => null,
-      );
-      if (!result?.success) return false;
-      forgetTakeoverKey(cartId);
-      router.replace(
-        `${basePath}/checkout/${encodeURIComponent(result.cartId)}`,
-      );
-      return true;
-    },
-    [basePath, router],
-  );
-
   const load = useCallback(async () => {
     if (!link.id || !link.token) {
       setState({ step: "invalid" });
@@ -142,17 +129,21 @@ export default function ResumeAgentCartPage() {
       return;
     }
     if (!lookup.found) {
-      // This browser pressed Continue before and lost the answer: the same
-      // key gets the token that takeover was given.
-      const kept = lookup.reason === "invalid" && storedTakeoverKey(link.id);
-      if (kept && (await takeOver(link.id, link.token, kept))) return;
-      setState({ step: lookup.reason });
+      // The kept key gets the token that takeover was given, but only on a
+      // new press: the shopper may have chosen another cart since.
+      const unfinished =
+        lookup.reason === "invalid" && storedTakeoverKey(link.id);
+      setState(
+        unfinished
+          ? { step: "unfinished", cartId: link.id }
+          : { step: lookup.reason },
+      );
     } else if (lookup.cart.items.length === 0) {
       setState({ step: "invalid" });
     } else {
       setState({ step: "ready", cart: lookup.cart });
     }
-  }, [link, takeOver]);
+  }, [link]);
 
   useEffect(() => {
     if (link.token)
@@ -168,10 +159,51 @@ export default function ResumeAgentCartPage() {
     setSubmitting(true);
 
     takeoverKey.current ??= takeoverKeyFor(cartId);
-    if (await takeOver(cartId, token, takeoverKey.current)) return;
-    setError(t("genericError"));
+    const result = await continueAgentCheckout(
+      cartId,
+      token,
+      takeoverKey.current,
+    ).catch(() => null);
+    if (result?.success) {
+      forgetTakeoverKey(cartId);
+      router.replace(
+        `${basePath}/checkout/${encodeURIComponent(result.cartId)}`,
+      );
+      return;
+    }
     setSubmitting(false);
+    if (result?.reason === "invalid") {
+      forgetTakeoverKey(cartId);
+      setState({ step: "invalid" });
+      return;
+    }
+    setError(t("genericError"));
   };
+
+  const continueControls = (cartId: string) => (
+    <>
+      {error && (
+        <Alert variant="destructive">
+          <CircleAlert />
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
+
+      <Button
+        size="lg"
+        className="w-full"
+        disabled={submitting}
+        data-agent-confirm={t("continue")}
+        onClick={() => handleContinue(cartId, link.token ?? "")}
+      >
+        {submitting ? t("continuing") : t("continue")}
+      </Button>
+
+      <p className="text-sm text-muted-foreground text-center">
+        {t("continueHelp")}
+      </p>
+    </>
+  );
 
   const backToStore = (
     <CardFooter className="justify-center">
@@ -215,6 +247,20 @@ export default function ResumeAgentCartPage() {
     );
   }
 
+  if (state.step === "unfinished") {
+    return (
+      <StatusCard
+        title={t("unfinished")}
+        description={t("unfinishedDescription")}
+      >
+        <CardContent className="space-y-4">
+          {continueControls(state.cartId)}
+        </CardContent>
+        {backToStore}
+      </StatusCard>
+    );
+  }
+
   const { cart } = state;
 
   return (
@@ -232,27 +278,7 @@ export default function ResumeAgentCartPage() {
 
       <CardContent className="space-y-4">
         <Summary cart={cart} />
-
-        {error && (
-          <Alert variant="destructive">
-            <CircleAlert />
-            <AlertDescription>{error}</AlertDescription>
-          </Alert>
-        )}
-
-        <Button
-          size="lg"
-          className="w-full"
-          disabled={submitting}
-          data-agent-confirm={t("continue")}
-          onClick={() => handleContinue(cart.id, link.token ?? "")}
-        >
-          {submitting ? t("continuing") : t("continue")}
-        </Button>
-
-        <p className="text-sm text-muted-foreground text-center">
-          {t("continueHelp")}
-        </p>
+        {continueControls(cart.id)}
       </CardContent>
 
       {backToStore}

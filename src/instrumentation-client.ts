@@ -1,6 +1,9 @@
 import * as Sentry from "@sentry/nextjs";
 import { guardAgainstBrowserTranslation } from "@/lib/browser-translation-guard";
-import { PRIVATE_DATA_COLLECTION } from "@/lib/sentry-data-collection";
+import {
+  PII_DATA_COLLECTION,
+  PRIVATE_DATA_COLLECTION,
+} from "@/lib/sentry-data-collection";
 
 // Runs before React hydrates, so the first commit after Google Translate
 // rewrites the page already goes through the guard.
@@ -16,7 +19,9 @@ const sendDefaultPii =
 if (dsn) {
   Sentry.init({
     dsn,
-    dataCollection: sendDefaultPii ? undefined : PRIVATE_DATA_COLLECTION,
+    dataCollection: sendDefaultPii
+      ? PII_DATA_COLLECTION
+      : PRIVATE_DATA_COLLECTION,
     tracesSampleRate: process.env.NODE_ENV === "development" ? 1.0 : 0.1,
     ignoreErrors: [
       // Microsoft's Safe Links scanner opens links from Outlook emails (order
