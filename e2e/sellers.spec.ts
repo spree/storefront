@@ -55,3 +55,23 @@ test("a seller's profile shows its breadcrumb, policies and products", async ({
     page.getByRole("link", { name: /E2E Seller Mug/ }).first(),
   ).toBeVisible();
 });
+
+test("the desktop menu's Sellers panel opens a seller's profile", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto(BASE_PATH);
+  const trigger = page
+    .getByRole("navigation", { name: "Main navigation" })
+    .getByRole("link", { name: "Sellers", exact: true });
+  await waitForHydration(trigger);
+  await trigger.hover();
+
+  await page
+    .getByRole("link", { name: "E2E Seller", exact: true })
+    .first()
+    .click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "E2E Seller" }),
+  ).toBeVisible({ timeout: 30_000 });
+});
