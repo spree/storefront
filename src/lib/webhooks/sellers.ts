@@ -4,9 +4,10 @@ import { cacheTagSuffix, SURFACES } from "@/lib/spree/surface";
 
 /**
  * Seller events that change what a marketplace storefront shows: the sellers
- * list, each seller's profile and products, and, when a seller appears or
- * disappears, every product listing. The webhook endpoint must be subscribed
- * to these events; storefront sync in Spree Admin subscribes to them for you.
+ * list, each seller's profile and products, and, when a seller changes, every
+ * product listing and page, which show its name, link and availability. The
+ * webhook endpoint must be subscribed to these events; storefront sync in
+ * Spree Admin subscribes to them for you.
  */
 export const SELLER_EVENTS = [
   "seller.created",
@@ -32,8 +33,8 @@ function sellerTags({ id, slug }: Pick<Seller, "id" | "slug">): string[] {
 }
 
 /**
- * A seller was created or changed its profile: expire the sellers list and
- * the seller's own profile and products.
+ * A seller was created: expire the sellers list and the seller's own profile
+ * and products. A new seller sells nothing until it is approved.
  */
 export async function handleSellerChanged(event: {
   data: Pick<Seller, "id" | "slug">;
@@ -44,9 +45,10 @@ export async function handleSellerChanged(event: {
 }
 
 /**
- * A seller was approved, suspended, rejected or deleted, which brings its
- * products onto the storefront or takes them off: expire the seller as above,
- * and every product list, search and filter.
+ * A seller was changed, approved, suspended, rejected or deleted. Product
+ * pages show its name and profile link, and a status or holiday change makes
+ * its products available or not: expire the seller as above, and every
+ * product list, page, search and filter.
  */
 export async function handleSellerVisibilityChanged(event: {
   data: Pick<Seller, "id" | "slug">;

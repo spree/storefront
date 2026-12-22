@@ -293,19 +293,17 @@ describe("POST /api/webhooks/spree — seller events", () => {
     "seller-products:sel_3hTz8kPq",
   ];
 
-  it.each(["seller.created", "seller.updated"])(
-    "expires the seller's profile and products on %s",
-    async (name) => {
-      const response = await POST(signedRequest(name, seller));
+  it("expires the seller's profile and products on seller.created", async () => {
+    const response = await POST(signedRequest("seller.created", seller));
 
-      expect(await response.json()).toEqual({ received: true, handled: true });
-      expect(mockRevalidateTag.mock.calls.map(([tag]) => tag)).toEqual(
-        sellerTags,
-      );
-    },
-  );
+    expect(await response.json()).toEqual({ received: true, handled: true });
+    expect(mockRevalidateTag.mock.calls.map(([tag]) => tag)).toEqual(
+      sellerTags,
+    );
+  });
 
   it.each([
+    "seller.updated",
     "seller.approved",
     "seller.suspended",
     "seller.rejected",

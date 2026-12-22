@@ -81,9 +81,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       "category.unpublished": handleCategoryChanged,
       "product_category.created": handleCategoryProductsChanged,
       "product_category.deleted": handleCategoryProductsChanged,
-      // Sellers: profiles, and every listing when a seller comes or goes.
+      // Sellers: profiles, and every product page and listing they appear on.
       "seller.created": handleSellerChanged,
-      "seller.updated": handleSellerChanged,
+      "seller.updated": handleSellerVisibilityChanged,
       "seller.deleted": handleSellerVisibilityChanged,
       "seller.approved": handleSellerVisibilityChanged,
       "seller.suspended": handleSellerVisibilityChanged,
