@@ -21,6 +21,7 @@ vi.mock("next/cache", () => ({
   cacheTag: vi.fn(),
 }));
 
+import { cacheTag } from "next/cache";
 import {
   getProduct,
   getProductFilters,
@@ -70,4 +71,17 @@ describe("products data", () => {
       });
     },
   );
+
+  it("tags a collection's facets so collection webhooks can expire them", async () => {
+    getLiveAccessToken.mockResolvedValue(undefined);
+
+    await getProductFilters({ collection_id: "coll_1" });
+    expect(cacheTag).toHaveBeenCalledWith("collection-filters:coll_1");
+
+    vi.mocked(cacheTag).mockClear();
+    await getProductFilters({ q: "polo" });
+    expect(cacheTag).not.toHaveBeenCalledWith(
+      expect.stringMatching(/^collection-filters:/),
+    );
+  });
 });

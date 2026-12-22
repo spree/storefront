@@ -106,6 +106,11 @@ async function cachedGetProductFilters(
   "use cache: remote";
   cacheLife("catalog");
   cacheTag(`product-filters${cacheTagSuffix(surface)}`);
+  // A collection's facets carry its sort order and counts, so collection
+  // webhooks expire them by this tag (src/lib/webhooks/collections.ts).
+  if (typeof params?.collection_id === "string") {
+    cacheTag(`collection-filters:${params.collection_id}`);
+  }
   return getClientForSurface(surface).products.filters(params, {
     ...options,
     ...(userToken ? { token: userToken } : undefined),

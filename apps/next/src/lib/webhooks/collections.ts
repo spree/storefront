@@ -27,7 +27,8 @@ const EXPIRE_NOW = { expire: 0 };
 /**
  * A collection was created, changed, deleted, published or unpublished:
  * expire every collection list (home hero and shelves) and the collection's
- * own entries, keyed by ID or permalink as the pages look them up.
+ * own entries, keyed by ID or permalink as the pages look them up, with its
+ * filters, whose default sort is the collection's sort order.
  */
 export async function handleCollectionChanged(event: {
   data: Pick<Collection, "id" | "permalink">;
@@ -38,6 +39,7 @@ export async function handleCollectionChanged(event: {
     `collection:${id}`,
     ...(permalink ? [`collection:${permalink}`] : []),
     `collection-products:${id}`,
+    `collection-filters:${id}`,
   ]) {
     revalidateTag(tag, EXPIRE_NOW);
   }
@@ -45,8 +47,8 @@ export async function handleCollectionChanged(event: {
 
 /**
  * A product joined or left a collection: expire the collection's product
- * list, and the collection lists, whose product counts decide which shelves
- * the home page shows.
+ * list and filter counts, and the collection lists, whose product counts
+ * decide which shelves the home page shows.
  */
 export async function handleCollectionProductsChanged(event: {
   data: { collection_id: string };
@@ -54,6 +56,7 @@ export async function handleCollectionProductsChanged(event: {
   for (const tag of [
     "collections",
     `collection-products:${event.data.collection_id}`,
+    `collection-filters:${event.data.collection_id}`,
   ]) {
     revalidateTag(tag, EXPIRE_NOW);
   }

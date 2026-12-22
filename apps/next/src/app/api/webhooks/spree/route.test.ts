@@ -189,6 +189,7 @@ describe("POST /api/webhooks/spree — collection events", () => {
       "collection:coll_4kRt8xLq",
       "collection:new-arrivals",
       "collection-products:coll_4kRt8xLq",
+      "collection-filters:coll_4kRt8xLq",
     ]);
     for (const [, profile] of mockRevalidateTag.mock.calls) {
       expect(profile).toEqual({ expire: 0 });
@@ -210,6 +211,7 @@ describe("POST /api/webhooks/spree — collection events", () => {
       expect(mockRevalidateTag.mock.calls.map(([tag]) => tag)).toEqual([
         "collections",
         "collection-products:coll_4kRt8xLq",
+        "collection-filters:coll_4kRt8xLq",
       ]);
     },
   );
