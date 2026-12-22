@@ -26,6 +26,6 @@ minimumReleaseAgeExclude:
   - '@spree/*'
 
 # Until @spree/mcp and the next @spree/sdk are on npm, both come from pkg.pr.new
-# builds of spree/spree's main at 38457cf (the merge of spree/spree#15684). pnpm blocks dependencies of tarball URLs
+# builds of spree/spree's main at becb690 (the merge of spree/spree#15660). pnpm blocks dependencies of tarball URLs
 # (here @spree/core) unless this is off. Remove both with the npm release.
 blockExoticSubdeps: false
