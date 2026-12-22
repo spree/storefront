@@ -180,7 +180,7 @@ The storefront can render and send its own order, shipment, and account emails w
 
 ## Catalog Cache Revalidation
 
-Product lists, search, product pages, collections, categories, seller profiles and store settings are cached, for up to 10 minutes (store settings for up to an hour). The storefront clears those caches when Spree tells it something changed, through the webhook endpoint at `/api/webhooks/spree`, signed with `SPREE_WEBHOOK_SECRET`.
+Product lists, search, product pages, collections, category pages and seller profiles are cached for up to 10 minutes, and the category list and store settings for up to an hour. The storefront clears those caches when Spree tells it something changed, through the webhook endpoint at `/api/webhooks/spree`, signed with `SPREE_WEBHOOK_SECRET`.
 
 The easiest way to connect it is **storefront sync**: save the storefront URL in Spree Admin → Settings → Storefront & checkout, and the dashboard creates the endpoint, subscribes it to the events below and shows the sync key to set as `SPREE_WEBHOOK_SECRET`. To set the endpoint up by hand instead, subscribe it to:
 

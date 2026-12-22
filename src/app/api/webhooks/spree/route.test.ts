@@ -242,7 +242,9 @@ describe("POST /api/webhooks/spree — category events", () => {
       "category",
       "category-banner",
       "category-products:ctg_9sLq2wXa",
+      "products",
       "product-filters",
+      "products-wholesale",
       "product-filters-wholesale",
     ]);
     for (const [, profile] of mockRevalidateTag.mock.calls) {
@@ -251,7 +253,7 @@ describe("POST /api/webhooks/spree — category events", () => {
   });
 
   it.each(["product_category.created", "product_category.deleted"])(
-    "expires the category's products and the product on %s",
+    "expires the category's products and product pages on %s",
     async (name) => {
       const response = await POST(
         signedRequest(name, {
@@ -264,9 +266,9 @@ describe("POST /api/webhooks/spree — category events", () => {
       expect(await response.json()).toEqual({ received: true, handled: true });
       expect(mockRevalidateTag.mock.calls.map(([tag]) => tag)).toEqual([
         "category-products:ctg_9sLq2wXa",
-        "product:prod_86Rf07xd4z",
-        "product:prod_86Rf07xd4z-wholesale",
+        "products",
         "product-filters",
+        "products-wholesale",
         "product-filters-wholesale",
       ]);
     },
