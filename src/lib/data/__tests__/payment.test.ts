@@ -272,6 +272,17 @@ describe("payment server actions", () => {
       expect(mockClient.carts.complete).not.toHaveBeenCalled();
     });
 
+    it("never completes with a replaced cart's token, also with no cart held", async () => {
+      const { getCartOptions } = await import("@/lib/spree");
+      vi.mocked(getCartOptions).mockClear();
+      mockClient.carts.complete.mockResolvedValue(mockOrder);
+
+      await completeCheckoutOrder("cart-1");
+
+      // Naming the cart is what asks for a replaced cart's token.
+      expect(vi.mocked(getCartOptions).mock.calls).toEqual([["dtc"]]);
+    });
+
     it("does not read a refusal as placed when the browser holds another cart", async () => {
       const { holdsAnotherCart } = await import("@/lib/spree");
       vi.mocked(holdsAnotherCart).mockResolvedValueOnce(true);

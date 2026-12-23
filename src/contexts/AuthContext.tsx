@@ -22,6 +22,7 @@ import {
   register as registerAction,
   syncSession,
 } from "@/lib/data/customer";
+import { whileUsingCart } from "@/lib/utils/cart-lock";
 
 export interface User {
   id: string;
@@ -129,7 +130,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Login
   const login = useCallback(
     async (email: string, password: string) => {
-      const result = await loginAction(email, password);
+      // Signing in gives the browser's cart to the customer.
+      const result = await whileUsingCart(() => loginAction(email, password));
       if (result.success && result.user) {
         setUser(toUser(result.user));
         identifyKlaviyo(result.user.email);
@@ -152,7 +154,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       metadata?: Record<string, unknown>;
       terms_of_service?: boolean;
     }) => {
-      const result = await registerAction(params);
+      const result = await whileUsingCart(() => registerAction(params));
       if (result.success && result.user) {
         setUser(toUser(result.user));
         identifyKlaviyo(result.user.email);

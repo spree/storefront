@@ -161,16 +161,17 @@ export async function completeCheckoutOrder(
   if (await holdsAnotherCart(surface, cartId)) {
     return { success: false as const, error: CART_MISMATCH_MESSAGE };
   }
-  return completeCart(cartId, surface);
+  // Never the token of a replaced cart, also once this browser holds none.
+  return completeCart(cartId, surface, await getCartOptions(surface));
 }
 
-/**
- * Completes the cart whichever cart this browser holds now, for a shopper back
- * from paying for it.
- */
-async function completeCart(cartId: string, surface: Surface) {
+/** Completes the cart as whoever `options` says, whichever cart this browser holds. */
+async function completeCart(
+  cartId: string,
+  surface: Surface,
+  options: Awaited<ReturnType<typeof getCartOptions>>,
+) {
   try {
-    const options = await getCartOptions(surface, cartId);
     const order: Order | OrderGroup = await getClientForSurface(
       surface,
     ).carts.complete(cartId, options);
@@ -310,7 +311,11 @@ export async function confirmPaymentAndCompleteCart(
     // it after another one replaced it.
     const result =
       sessionId || redirectResult
-        ? await completeCart(cartId, surface)
+        ? await completeCart(
+            cartId,
+            surface,
+            await getCartOptions(surface, cartId),
+          )
         : await completeCheckoutOrder(cartId, surface);
     if (result.success) {
       return { success: true, order: result.order };
