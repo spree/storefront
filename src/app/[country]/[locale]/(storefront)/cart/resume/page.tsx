@@ -68,6 +68,21 @@ function forgetTakeoverKey(cartId: string) {
   }
 }
 
+/**
+ * One takeover at a time across this browser's tabs: two at once would leave
+ * it with the cart whose answer came last, not the one chosen last.
+ */
+async function oneAtATime<T>(takeover: () => Promise<T>): Promise<T> {
+  return navigator.locks
+    ? await navigator.locks.request("spree-agent-checkout", takeover)
+    : takeover();
+}
+
+/** Whether continuing would replace items the shopper has in another cart. */
+function replacesItems(current: Cart | null, cartId: string): boolean {
+  return current !== null && current.id !== cartId && current.items.length > 0;
+}
+
 function PageCard({ children }: { children: React.ReactNode }) {
   return (
     <div className="max-w-md mx-auto px-4 sm:px-6 lg:px-8 py-16">
@@ -111,12 +126,17 @@ export default function ResumeAgentCartPage() {
   const pathname = usePathname();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { cart: currentCart, loading: currentCartLoading } = useCart();
+  const {
+    cart: currentCart,
+    loading: currentCartLoading,
+    refreshCart,
+  } = useCart();
   const basePath = extractBasePath(pathname);
   // Read once: the token is removed from the address bar right after.
   const [link] = useState<CheckoutLink>(() => {
+    const id = searchParams.get("id");
     const token = searchParams.get("token");
-    return token ? { id: searchParams.get("id"), token } : keptLink();
+    return id || token ? { id, token } : keptLink();
   });
 
   const [state, setState] = useState<PageState>({ step: "loading" });
@@ -173,12 +193,20 @@ export default function ResumeAgentCartPage() {
     setError(null);
     setSubmitting(true);
 
-    takeoverKey.current ??= takeoverKeyFor(cartId);
-    const result = await continueAgentCheckout(
-      cartId,
-      token,
-      takeoverKey.current,
-    ).catch(() => null);
+    const result = await oneAtATime(async () => {
+      // Another tab may have changed the cart since the page showed it. Show
+      // the warning, and leave the decision to another press.
+      const held = await refreshCart();
+      if (replacesItems(held, cartId) && held?.id !== currentCart?.id) {
+        return "warned" as const;
+      }
+      takeoverKey.current ??= takeoverKeyFor(cartId);
+      return continueAgentCheckout(cartId, token, takeoverKey.current);
+    }).catch(() => null);
+    if (result === "warned") {
+      setSubmitting(false);
+      return;
+    }
     if (result?.success) {
       forgetLink();
       forgetTakeoverKey(cartId);
@@ -199,14 +227,12 @@ export default function ResumeAgentCartPage() {
 
   const continueControls = (cartId: string) => (
     <>
-      {currentCart &&
-        currentCart.id !== cartId &&
-        currentCart.items.length > 0 && (
-          <Alert>
-            <CircleAlert />
-            <AlertDescription>{t("replacesCart")}</AlertDescription>
-          </Alert>
-        )}
+      {replacesItems(currentCart, cartId) && (
+        <Alert>
+          <CircleAlert />
+          <AlertDescription>{t("replacesCart")}</AlertDescription>
+        </Alert>
+      )}
 
       {error && (
         <Alert variant="destructive">

@@ -39,6 +39,8 @@ const targetCountry = {
   supported_locales: ["de", "en"],
 } as unknown as CountryWithMarket;
 
+const usdCart = { id: "cart-1", currency: "USD", locale: "en" };
+
 describe("useCountrySwitch", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -47,13 +49,8 @@ describe("useCountrySwitch", () => {
       cart: null as never,
     } as never);
     mockUseCart.mockReturnValue({
-      cart: {
-        id: "cart-1",
-        currency: "USD",
-        locale: "en",
-      } as never,
       loading: false,
-      refreshCart: vi.fn().mockResolvedValue(undefined),
+      refreshCart: vi.fn().mockResolvedValue(usdCart),
     } as never);
   });
 
@@ -90,13 +87,10 @@ describe("useCountrySwitch", () => {
   });
 
   it("updates the cart and preserves the current path when switching", async () => {
-    const refreshCart = vi.fn().mockResolvedValue(undefined);
+    const refreshCart = vi.fn().mockResolvedValue(usdCart);
     mockUseCart.mockReturnValue({
-      cart: {
-        id: "cart-1",
-        currency: "USD",
-        locale: "en",
-      } as never,
+      // What this tab last read, before another tab replaced the cart.
+      cart: { id: "cart-0", currency: "EUR", locale: "de" } as never,
       loading: false,
       refreshCart,
     } as never);

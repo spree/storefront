@@ -18,6 +18,12 @@ const PII_KEY_SNIPPETS = ["forwarded", "-ip", "remote-", "via", "-user"];
 export const CREDENTIAL_KEY_SNIPPETS = ["token", "request-search"];
 
 /**
+ * Response headers that can repeat a request's query, and so a cart token: the
+ * middleware's copy of it, and the target of a country or language redirect.
+ */
+const CREDENTIAL_RESPONSE_SNIPPETS = [...CREDENTIAL_KEY_SNIPPETS, "location"];
+
+/**
  * Sentry v11 replaced `sendDefaultPii` with `dataCollection`, and its defaults
  * collect user info (IP addresses), cookies, IP-carrying headers and query
  * params, request bodies and stack-frame local variables. This keeps the
@@ -34,7 +40,7 @@ export const PRIVATE_DATA_COLLECTION = {
   cookies: false,
   httpHeaders: {
     request: { deny: [...PII_KEY_SNIPPETS, ...CREDENTIAL_KEY_SNIPPETS] },
-    response: { deny: PII_KEY_SNIPPETS },
+    response: { deny: [...PII_KEY_SNIPPETS, ...CREDENTIAL_RESPONSE_SNIPPETS] },
   },
   httpBodies: [],
   urlQueryParams: { deny: [...PII_KEY_SNIPPETS, ...CREDENTIAL_KEY_SNIPPETS] },
@@ -55,7 +61,7 @@ export const PII_DATA_COLLECTION = {
   cookies: { deny: CREDENTIAL_KEY_SNIPPETS },
   httpHeaders: {
     request: { deny: CREDENTIAL_KEY_SNIPPETS },
-    response: true,
+    response: { deny: CREDENTIAL_RESPONSE_SNIPPETS },
   },
   httpBodies: [],
   urlQueryParams: { deny: CREDENTIAL_KEY_SNIPPETS },

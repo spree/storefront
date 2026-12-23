@@ -37,7 +37,8 @@ interface CartContextType {
   ) => Promise<boolean>;
   updateItem: (lineItemId: string, quantity: number) => Promise<void>;
   removeItem: (lineItemId: string) => Promise<void>;
-  refreshCart: () => Promise<void>;
+  /** Resolves the cart this browser holds now, which another tab may have changed. */
+  refreshCart: () => Promise<Cart | null>;
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
@@ -65,8 +66,10 @@ export function CartProvider({
     try {
       const cartData = await getCartAction(undefined, surface);
       setCart(cartData);
+      return cartData;
     } catch {
       setCart(null);
+      return null;
     } finally {
       setLoading(false);
     }

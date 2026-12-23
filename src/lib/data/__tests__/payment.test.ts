@@ -262,14 +262,15 @@ describe("payment server actions", () => {
   });
 
   describe("completeCheckoutOrder", () => {
-    it("refuses to complete a cart this browser no longer holds", async () => {
+    it("does not read a refusal as placed when the browser holds another cart", async () => {
       const { holdsAnotherCart } = await import("@/lib/spree");
       vi.mocked(holdsAnotherCart).mockResolvedValueOnce(true);
+      mockClient.carts.complete.mockRejectedValue({ status: 403 });
+      mockClient.orders.get.mockRejectedValue(new Error("Not found"));
 
       const result = await completeCheckoutOrder("cart-1");
 
       expect(result).toEqual({ success: false, error: "Reload the page" });
-      expect(mockClient.carts.complete).not.toHaveBeenCalled();
     });
 
     it("returns success with order", async () => {
@@ -455,6 +456,27 @@ describe("payment server actions", () => {
       const result = await confirmPaymentAndCompleteCart("cart-1", "session-1");
 
       expect(result).toEqual({ success: false, error: "Reload the page" });
+    });
+
+    it("finishes the paid cart when the browser holds another one now", async () => {
+      const { requireCartId } = await import("@/lib/spree");
+      vi.mocked(requireCartId).mockRejectedValue(new Error("Reload the page"));
+      mockClient.carts.get.mockResolvedValue({
+        id: "cart-1",
+        current_step: "payment",
+      });
+      mockClient.carts.paymentSessions.complete.mockResolvedValue({
+        status: "completed",
+      });
+      mockClient.carts.complete.mockResolvedValue(mockOrder);
+
+      const result = await confirmPaymentAndCompleteCart("cart-1", "session-1");
+
+      expect(mockClient.carts.paymentSessions.complete.mock.calls[0][0]).toBe(
+        "cart-1",
+      );
+      expect(result).toEqual({ success: true, order: mockOrder });
+      vi.mocked(requireCartId).mockReset().mockResolvedValue("cart-1");
     });
 
     it("returns error when complete throws non-403 error", async () => {

@@ -49,6 +49,25 @@ describe("PRIVATE_DATA_COLLECTION", () => {
   });
 });
 
+describe("response headers", () => {
+  it.each([
+    ["by default", PRIVATE_DATA_COLLECTION],
+    ["with personal data on", PII_DATA_COLLECTION],
+  ])(
+    "keep out the query a middleware answer repeats, %s",
+    (_name, collection) => {
+      const denied = (header: string) =>
+        collection.httpHeaders.response.deny.some((snippet) =>
+          header.includes(snippet),
+        );
+
+      expect(denied("x-middleware-request-x-spree-request-search")).toBe(true);
+      expect(denied("location")).toBe(true);
+      expect(denied("content-type")).toBe(false);
+    },
+  );
+});
+
 describe("PII_DATA_COLLECTION", () => {
   it("keeps cart tokens out when personal data collection is on", () => {
     for (const snippet of CREDENTIAL_KEY_SNIPPETS) {

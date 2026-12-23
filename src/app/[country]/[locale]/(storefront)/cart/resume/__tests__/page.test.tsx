@@ -13,7 +13,11 @@ const {
   const replace = vi.fn();
   return {
     address: { search: "" },
-    current: { cart: null as unknown, loading: false },
+    current: {
+      cart: null as unknown,
+      loading: false,
+      refreshCart: vi.fn(),
+    },
     getAgentCart: vi.fn(),
     continueAgentCheckout: vi.fn(),
     replace,
@@ -60,6 +64,38 @@ describe("ResumeAgentCartPage", () => {
     address.search = "id=cart_abc123&token=link-token";
     current.cart = null;
     current.loading = false;
+    current.refreshCart.mockImplementation(async () => current.cart);
+  });
+
+  it("warns, and waits for another press, when another tab changed the cart", async () => {
+    getAgentCart.mockResolvedValue({ found: true, cart });
+    continueAgentCheckout.mockResolvedValue({ success: true, cartId: cart.id });
+    current.refreshCart.mockImplementation(async () => {
+      current.cart = { id: "cart_other", items: [{ id: "li_2" }] };
+      return current.cart;
+    });
+    render(<ResumeAgentCartPage />);
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "continue" }),
+    );
+    await screen.findByText("replacesCart");
+    expect(continueAgentCheckout).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole("button", { name: "continue" }));
+    expect(continueAgentCheckout).toHaveBeenCalledOnce();
+  });
+
+  it("does not open the kept link for a link that lost its token", async () => {
+    window.sessionStorage.setItem(
+      "spree-agent-checkout-link",
+      JSON.stringify({ id: "cart_kept", token: "kept-token" }),
+    );
+    address.search = "id=cart_abc123";
+    render(<ResumeAgentCartPage />);
+
+    await screen.findByText("invalidLink");
+    expect(getAgentCart).not.toHaveBeenCalled();
   });
 
   it("warns before replacing a cart that holds items", async () => {
