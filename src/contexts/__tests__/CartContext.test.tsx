@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/data/cart", () => ({
-  getCart: vi.fn(),
+  lookUpCart: vi.fn(),
   addToCart: vi.fn(),
   updateCartItem: vi.fn(),
   removeCartItem: vi.fn(),
@@ -21,12 +21,12 @@ import { toast } from "sonner";
 import { CartProvider, useCart } from "@/contexts/CartContext";
 import {
   addToCart,
-  getCart,
+  lookUpCart,
   removeCartItem,
   updateCartItem,
 } from "@/lib/data/cart";
 
-const mockGetCart = vi.mocked(getCart);
+const mockLookUpCart = vi.mocked(lookUpCart);
 const mockAddToCart = vi.mocked(addToCart);
 const mockUpdateCartItem = vi.mocked(updateCartItem);
 const mockRemoveCartItem = vi.mocked(removeCartItem);
@@ -56,7 +56,7 @@ function wrapper({ children }: { children: ReactNode }) {
 describe("CartContext", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockGetCart.mockResolvedValue(mockCart);
+    mockLookUpCart.mockResolvedValue({ success: true, cart: mockCart });
   });
 
   it("throws when used outside CartProvider", () => {
@@ -72,7 +72,7 @@ describe("CartContext", () => {
       expect(result.current.loading).toBe(false);
     });
 
-    expect(mockGetCart).toHaveBeenCalledOnce();
+    expect(mockLookUpCart).toHaveBeenCalledOnce();
     expect(result.current.cart).toBe(mockCart);
   });
 
@@ -86,8 +86,8 @@ describe("CartContext", () => {
     expect(result.current.itemCount).toBe(3); // 2 + 1
   });
 
-  it("sets cart to null when initial load fails", async () => {
-    mockGetCart.mockRejectedValue(new Error("Network error"));
+  it("has no cart when the initial load fails", async () => {
+    mockLookUpCart.mockRejectedValue(new Error("Network error"));
 
     const { result } = renderHook(() => useCart(), { wrapper });
 
@@ -97,6 +97,20 @@ describe("CartContext", () => {
 
     expect(result.current.cart).toBeNull();
     expect(result.current.itemCount).toBe(0);
+  });
+
+  it("keeps the cart shown when a refresh cannot read it", async () => {
+    const { result } = renderHook(() => useCart(), { wrapper });
+    await waitFor(() => expect(result.current.cart).toBe(mockCart));
+
+    mockLookUpCart.mockResolvedValue({ success: false, error: "Outage" });
+    await act(async () => {
+      expect(await result.current.refreshCart()).toMatchObject({
+        success: false,
+      });
+    });
+
+    expect(result.current.cart).toBe(mockCart);
   });
 
   describe("addItem", () => {

@@ -15,11 +15,12 @@ import {
 import { toast } from "sonner";
 import {
   addToCart as addToCartAction,
-  getCart as getCartAction,
+  lookUpCart,
   removeCartItem as removeCartItemAction,
   updateCartItem as updateCartItemAction,
 } from "@/lib/data/cart";
 import type { Surface } from "@/lib/spree/surface";
+import { whileReadingCart } from "@/lib/utils/cart-lock";
 
 interface CartContextType {
   cart: Cart | null;
@@ -37,9 +38,16 @@ interface CartContextType {
   ) => Promise<boolean>;
   updateItem: (lineItemId: string, quantity: number) => Promise<void>;
   removeItem: (lineItemId: string) => Promise<void>;
-  /** Resolves the cart this browser holds now, which another tab may have changed. */
-  refreshCart: () => Promise<Cart | null>;
+  /**
+   * Resolves the cart this browser holds now, which another tab may have
+   * changed. When it could not be read, the cart shown stays.
+   */
+  refreshCart: () => Promise<CartLookup>;
 }
+
+type CartLookup =
+  | { success: true; cart: Cart | null }
+  | { success: false; error: string };
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
@@ -63,16 +71,12 @@ export function CartProvider({
   const closeCart = useCallback(() => setIsOpen(false), []);
 
   const refreshCart = useCallback(async () => {
-    try {
-      const cartData = await getCartAction(undefined, surface);
-      setCart(cartData);
-      return cartData;
-    } catch {
-      setCart(null);
-      return null;
-    } finally {
-      setLoading(false);
-    }
+    const lookup = await whileReadingCart(() => lookUpCart(surface)).catch(
+      (): CartLookup => ({ success: false, error: "" }),
+    );
+    if (lookup.success) setCart(lookup.cart);
+    setLoading(false);
+    return lookup;
   }, [surface]);
 
   const mutateCart = useCallback(

@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const {
   getAgentCart,
   continueAgentCheckout,
+  lookUpCart,
   replace,
   router,
   address,
@@ -19,6 +20,7 @@ const {
       refreshCart: vi.fn(),
     },
     getAgentCart: vi.fn(),
+    lookUpCart: vi.fn(),
     continueAgentCheckout: vi.fn(),
     replace,
     // Next.js gives the same router object on every render.
@@ -40,6 +42,8 @@ vi.mock("@/lib/data/agent-checkout", () => ({
   getAgentCart,
   continueAgentCheckout,
 }));
+
+vi.mock("@/lib/data/cart", () => ({ lookUpCart }));
 
 vi.mock("@/contexts/CartContext", () => ({ useCart: () => current }));
 
@@ -64,26 +68,53 @@ describe("ResumeAgentCartPage", () => {
     address.search = "id=cart_abc123&token=link-token";
     current.cart = null;
     current.loading = false;
-    current.refreshCart.mockImplementation(async () => current.cart);
+    lookUpCart.mockImplementation(async () => ({
+      success: true,
+      cart: current.cart,
+    }));
   });
 
-  it("warns, and waits for another press, when another tab changed the cart", async () => {
+  it.each([
+    ["opened another cart", null],
+    ["filled the empty cart", { id: "cart_other", items: [] }],
+  ])(
+    "warns, and waits for another press, when another tab %s",
+    async (_name, shown) => {
+      const held = { id: "cart_other", items: [{ id: "li_2" }] };
+      current.cart = shown;
+      lookUpCart.mockResolvedValue({ success: true, cart: held });
+      current.refreshCart.mockImplementation(async () => {
+        current.cart = held;
+      });
+      getAgentCart.mockResolvedValue({ found: true, cart });
+      continueAgentCheckout.mockResolvedValue({
+        success: true,
+        cartId: cart.id,
+      });
+      render(<ResumeAgentCartPage />);
+
+      await userEvent.click(
+        await screen.findByRole("button", { name: "continue" }),
+      );
+      await screen.findByText("replacesCart");
+      expect(continueAgentCheckout).not.toHaveBeenCalled();
+
+      await userEvent.click(screen.getByRole("button", { name: "continue" }));
+      expect(continueAgentCheckout).toHaveBeenCalledOnce();
+    },
+  );
+
+  it("does not take the cart over when the browser's own cart cannot be read", async () => {
     getAgentCart.mockResolvedValue({ found: true, cart });
-    continueAgentCheckout.mockResolvedValue({ success: true, cartId: cart.id });
-    current.refreshCart.mockImplementation(async () => {
-      current.cart = { id: "cart_other", items: [{ id: "li_2" }] };
-      return current.cart;
-    });
+    lookUpCart.mockResolvedValue({ success: false, error: "Outage" });
     render(<ResumeAgentCartPage />);
 
     await userEvent.click(
       await screen.findByRole("button", { name: "continue" }),
     );
-    await screen.findByText("replacesCart");
+    await screen.findByText("genericError");
     expect(continueAgentCheckout).not.toHaveBeenCalled();
-
-    await userEvent.click(screen.getByRole("button", { name: "continue" }));
-    expect(continueAgentCheckout).toHaveBeenCalledOnce();
+    expect(screen.getByRole("button", { name: "continue" })).toBeEnabled();
   });
 
   it("does not open the kept link for a link that lost its token", async () => {

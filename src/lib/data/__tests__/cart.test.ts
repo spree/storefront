@@ -1,3 +1,4 @@
+import { SpreeError } from "@spree/sdk";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockClient = {
@@ -57,6 +58,7 @@ import {
   clearCart,
   getCart,
   getOrCreateCart,
+  lookUpCart,
   removeCartItem,
   updateCartItem,
 } from "@/lib/data/cart";
@@ -70,6 +72,10 @@ const mockCart = {
   items: [],
   total: "0.00",
 };
+
+function spreeError(status: number) {
+  return new SpreeError({ error: { code: "x", message: "Refused" } }, status);
+}
 
 describe("cart server actions", () => {
   beforeEach(async () => {
@@ -128,6 +134,25 @@ describe("cart server actions", () => {
 
       expect(result).toBeNull();
       expect(clearCartCookies).toHaveBeenCalledWith("dtc");
+    });
+
+    it("clears the cookies of a cart Spree no longer has", async () => {
+      const { clearCartCookies } = await import("@/lib/spree");
+      mockClient.carts.get.mockRejectedValue(spreeError(404));
+
+      expect(await lookUpCart()).toEqual({ success: true, cart: null });
+      expect(clearCartCookies).toHaveBeenCalledWith("dtc");
+    });
+
+    it("keeps the cart through an outage, and starts no new one", async () => {
+      const { clearCartCookies } = await import("@/lib/spree");
+      mockClient.carts.get.mockRejectedValue(spreeError(503));
+
+      expect(await lookUpCart()).toMatchObject({ success: false });
+      expect(await getCart()).toBeNull();
+      expect(await addToCart("variant-1", 1)).toMatchObject({ success: false });
+      expect(clearCartCookies).not.toHaveBeenCalled();
+      expect(mockClient.carts.create).not.toHaveBeenCalled();
     });
 
     it("keeps a cookie cart whose channel_id matches the surface", async () => {

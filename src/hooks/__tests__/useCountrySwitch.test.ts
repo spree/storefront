@@ -50,7 +50,7 @@ describe("useCountrySwitch", () => {
     } as never);
     mockUseCart.mockReturnValue({
       loading: false,
-      refreshCart: vi.fn().mockResolvedValue(usdCart),
+      refreshCart: vi.fn().mockResolvedValue({ success: true, cart: usdCart }),
     } as never);
   });
 
@@ -87,7 +87,9 @@ describe("useCountrySwitch", () => {
   });
 
   it("updates the cart and preserves the current path when switching", async () => {
-    const refreshCart = vi.fn().mockResolvedValue(usdCart);
+    const refreshCart = vi
+      .fn()
+      .mockResolvedValue({ success: true, cart: usdCart });
     mockUseCart.mockReturnValue({
       // What this tab last read, before another tab replaced the cart.
       cart: { id: "cart-0", currency: "EUR", locale: "de" } as never,
@@ -117,6 +119,25 @@ describe("useCountrySwitch", () => {
     expect(refreshCart).toHaveBeenCalledOnce();
     expect(mockSetStoreCookies).toHaveBeenCalledWith("de", "de");
     expect(mockAssign).toHaveBeenCalledWith("/de/de/products");
+  });
+
+  it("does not switch the region when the cart could not be read", async () => {
+    mockUseCart.mockReturnValue({
+      loading: false,
+      refreshCart: vi.fn().mockResolvedValue({ success: false, error: "" }),
+    } as never);
+
+    const { result } = renderHook(() =>
+      useCountrySwitch({ currentCountry: "us", currentLocale: "en" }),
+    );
+    let switched = true;
+    await act(async () => {
+      switched = await result.current.handleCountrySelect(targetCountry, "de");
+    });
+
+    expect(switched).toBe(false);
+    expect(mockUpdateCartMarket).not.toHaveBeenCalled();
+    expect(mockSetStoreCookies).not.toHaveBeenCalled();
   });
 
   it("rebases a login return target when switching market", async () => {

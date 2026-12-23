@@ -1,6 +1,6 @@
 "use server";
 
-import { type Cart, SpreeError } from "@spree/sdk";
+import type { Cart } from "@spree/sdk";
 import {
   getAccessToken,
   getBuyerIpOptions,
@@ -9,6 +9,7 @@ import {
   setCartCookies,
   withAuthRefresh,
 } from "@/lib/spree";
+import { isCartGone } from "@/lib/utils/cart-gone";
 
 export type AgentCartLookup =
   | { found: true; cart: Cart }
@@ -60,12 +61,7 @@ export async function getAgentCart(
  * meanwhile, is "invalid"; any other failure is "error".
  */
 function refusal(error: unknown): "invalid" | "error" {
-  if (!(error instanceof SpreeError)) return "error";
-  return error.status === 404 ||
-    error.status === 403 ||
-    error.code === "cart_invalid_state"
-    ? "invalid"
-    : "error";
+  return isCartGone(error) ? "invalid" : "error";
 }
 
 export type AgentCheckoutResult =

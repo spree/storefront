@@ -22,6 +22,7 @@ import {
   type Surface,
   setCartCookies,
 } from "@/lib/spree";
+import { isCartGone } from "@/lib/utils/cart-gone";
 import { actionResult } from "./utils";
 
 /** Cache tag for a surface's cart, so DTC and wholesale carts invalidate independently. */
@@ -56,11 +57,33 @@ async function cartBelongsToSurface(
 }
 
 /**
- * Get the current cart for a surface. Returns null if no cart exists.
+ * Get the current cart for a surface. Returns null if no cart exists or it
+ * could not be read; `lookUpCart` tells the two apart.
  */
 export async function getCart(
   explicitCartId?: string,
   surface: Surface = DEFAULT_SURFACE,
+): Promise<Cart | null> {
+  try {
+    return await loadCart(explicitCartId, surface);
+  } catch (error) {
+    unstable_rethrow(error);
+    return null;
+  }
+}
+
+/** The cart this browser holds, or null when it holds none; a failed read is no success. */
+export async function lookUpCart(surface: Surface = DEFAULT_SURFACE) {
+  return actionResult(
+    async () => ({ cart: await loadCart(undefined, surface) }),
+    "Failed to load cart",
+  );
+}
+
+/** Throws when the cart could not be read, which says nothing about the cart. */
+async function loadCart(
+  explicitCartId: string | undefined,
+  surface: Surface,
 ): Promise<Cart | null> {
   const spreeToken = await getCartToken(surface);
   const token = await getAccessToken();
@@ -104,7 +127,7 @@ export async function getCart(
 
     return null;
   } catch (error) {
-    unstable_rethrow(error);
+    if (!isCartGone(error)) throw error;
     // Cart not found (e.g., order was completed) — clear stale cookies.
     // Wrapped in try/catch because clearCartCookies sets cookies, which
     // is not allowed in Server Components (only in Server Actions).
@@ -133,7 +156,8 @@ export async function getOrCreateCart(
   params?: CreateCartParams,
   surface: Surface = DEFAULT_SURFACE,
 ): Promise<Cart> {
-  const existing = await getCart(undefined, surface);
+  // A cart that could not be read is not replaced with a new one.
+  const existing = await loadCart(undefined, surface);
   if (existing) return existing;
 
   const token = await getAccessToken();

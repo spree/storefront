@@ -25,6 +25,8 @@ import {
   keptLink,
 } from "@/lib/agent-checkout-link";
 import { continueAgentCheckout, getAgentCart } from "@/lib/data/agent-checkout";
+import { lookUpCart } from "@/lib/data/cart";
+import { whileReplacingCart } from "@/lib/utils/cart-lock";
 import { extractBasePath } from "@/lib/utils/path";
 
 type PageState =
@@ -66,16 +68,6 @@ function forgetTakeoverKey(cartId: string) {
   } catch {
     // Nothing was kept.
   }
-}
-
-/**
- * One takeover at a time across this browser's tabs: two at once would leave
- * it with the cart whose answer came last, not the one chosen last.
- */
-async function oneAtATime<T>(takeover: () => Promise<T>): Promise<T> {
-  return navigator.locks
-    ? await navigator.locks.request("spree-agent-checkout", takeover)
-    : takeover();
 }
 
 /** Whether continuing would replace items the shopper has in another cart. */
@@ -193,17 +185,20 @@ export default function ResumeAgentCartPage() {
     setError(null);
     setSubmitting(true);
 
-    const result = await oneAtATime(async () => {
-      // Another tab may have changed the cart since the page showed it. Show
-      // the warning, and leave the decision to another press.
-      const held = await refreshCart();
-      if (replacesItems(held, cartId) && held?.id !== currentCart?.id) {
-        return "warned" as const;
-      }
+    const result = await whileReplacingCart(async () => {
+      // Another tab may have changed the cart since the page showed it.
+      const held = await lookUpCart();
+      if (!held.success) return null;
+      const warned =
+        currentCart?.id === held.cart?.id && replacesItems(currentCart, cartId);
+      if (replacesItems(held.cart, cartId) && !warned) return "warn" as const;
+
       takeoverKey.current ??= takeoverKeyFor(cartId);
       return continueAgentCheckout(cartId, token, takeoverKey.current);
     }).catch(() => null);
-    if (result === "warned") {
+    if (result === "warn") {
+      // Shows the warning, and leaves the decision to another press.
+      await refreshCart();
       setSubmitting(false);
       return;
     }

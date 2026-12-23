@@ -77,7 +77,10 @@ export function useCountrySwitch({
 
     try {
       // Not the cart this tab last read: another tab may have replaced it.
-      const cart = await refreshCart();
+      const lookup = await refreshCart();
+      if (!lookup.success) return false;
+
+      const { cart } = lookup;
       if (
         cart &&
         (cart.currency !== newCurrency || cart.locale !== newLocale)
