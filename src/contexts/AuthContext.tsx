@@ -22,6 +22,10 @@ import {
   register as registerAction,
   syncSession,
 } from "@/lib/data/customer";
+import {
+  announceSessionChanged,
+  onSessionChangedElsewhere,
+} from "@/lib/session-broadcast";
 import { whileReplacingCart, whileUsingCart } from "@/lib/utils/cart-lock";
 
 export interface User {
@@ -54,36 +58,6 @@ interface AuthContextType {
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
-
-const SESSION_CHANGED_MESSAGE = "session-changed";
-let sessionChannel: BroadcastChannel | undefined;
-
-// One channel posts and listens, because a channel never hears its own messages.
-function getSessionChannel(): BroadcastChannel | undefined {
-  if (typeof BroadcastChannel === "undefined") return undefined;
-  sessionChannel ??= new BroadcastChannel("spree-session");
-  return sessionChannel;
-}
-
-/** Tells this browser's other tabs that the shopper signed in or out. */
-function announceSessionChanged(): void {
-  getSessionChannel()?.postMessage(SESSION_CHANGED_MESSAGE);
-}
-
-/**
- * Calls `onChange` when another tab of this browser signs in or out.
- *
- * @returns a function that stops listening
- */
-function onSessionChangedElsewhere(onChange: () => void): () => void {
-  const channel = getSessionChannel();
-  if (!channel) return () => {};
-  const onMessage = (event: MessageEvent) => {
-    if (event.data === SESSION_CHANGED_MESSAGE) onChange();
-  };
-  channel.addEventListener("message", onMessage);
-  return () => channel.removeEventListener("message", onMessage);
-}
 
 function toUser(customer: User): User {
   return {
@@ -143,7 +117,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       setUser(customer ? toUser(customer) : null);
     } catch {
-      // Unexpected failure — leave the existing session untouched.
+      // Unexpected failure — leave the existing session untouched, but like a
+      // stale sync, an unknown first answer can't serve as the baseline.
+      if (syncedUserIdRef.current === undefined) {
+        unknownBaselineRef.current = true;
+      }
     }
   }, [router]);
 

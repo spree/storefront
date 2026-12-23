@@ -14,6 +14,7 @@ import {
 import { PasswordField } from "@/components/account/PasswordField";
 import { Button } from "@/components/ui/button";
 import { resetPassword } from "@/lib/data/customer";
+import { announceSessionChanged } from "@/lib/session-broadcast";
 import { whileUsingCart } from "@/lib/utils/cart-lock";
 import { extractBasePath } from "@/lib/utils/path";
 
@@ -67,6 +68,8 @@ export default function ResetPasswordPage() {
         resetPassword(token, password, passwordConfirmation),
       );
       if (result.success) {
+        // The reset signs the shopper in: other tabs drop what they cached.
+        announceSessionChanged();
         setSuccess(true);
       } else {
         setError(result.error || t("linkExpired"));

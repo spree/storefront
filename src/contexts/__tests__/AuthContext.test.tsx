@@ -145,6 +145,16 @@ describe("AuthContext session sync", () => {
     expect(mockRefresh).toHaveBeenCalledTimes(1);
   });
 
+  it("refreshes once when the first successful sync follows a failed one", async () => {
+    mockSyncSession.mockRejectedValueOnce(new Error("network"));
+    renderHook(() => useAuth(), { wrapper });
+    await waitFor(() => expect(mockSyncSession).toHaveBeenCalledTimes(1));
+
+    mockSyncSession.mockResolvedValue({ customer: null, refreshed: false });
+    await returnToTab(31_000);
+    await waitFor(() => expect(mockRefresh).toHaveBeenCalledTimes(1));
+  });
+
   it("refreshes when another tab announces a session change", async () => {
     renderHook(() => useAuth(), { wrapper });
     await waitFor(() => expect(mockSyncSession).toHaveBeenCalledTimes(1));

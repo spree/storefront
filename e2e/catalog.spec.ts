@@ -268,6 +268,11 @@ async function visitCategoryAndReturnHome(page: Page): Promise<{
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible({
     timeout: 30_000,
   });
+  // The listing streams in after the heading; leave only once it has, so
+  // the revisit has a fully loaded page to reuse.
+  await expect(
+    page.getByRole("main").getByRole("heading", { level: 3 }).first(),
+  ).toBeVisible({ timeout: 30_000 });
 
   await page
     .getByRole("navigation", { name: "Breadcrumb" })
