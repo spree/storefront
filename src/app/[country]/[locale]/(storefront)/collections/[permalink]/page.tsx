@@ -28,7 +28,10 @@ import { redirectToCurrentPermalink } from "@/lib/utils/permalink-redirect";
  * behind its loading.tsx skeleton. A Server Action that calls updateTag or
  * changes a cookie (cart, wishlist, sign-in, account) clears the client
  * cache, and back/forward navigation reuses the cached page whatever its
- * age. Must be a literal: Next.js reads it at build time.
+ * age. Webhook expiry can't reach the client cache, so a browser that
+ * already shows the page sees a webhook's change within five minutes,
+ * not at once (README, Catalog Cache Revalidation). Must be a literal:
+ * Next.js reads it at build time.
  */
 export const unstable_dynamicStaleTime = 300;
 
