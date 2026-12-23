@@ -1,9 +1,11 @@
 import type { LocaleCode } from "@spree/sdk";
 import Link from "next/link";
 import { type ReactNode, Suspense } from "react";
+import { DemoNotice } from "@/components/layout/DemoNotice";
 import { routeParams } from "@/i18n/route-params";
 import type { RouteCountry } from "@/lib/codes";
 import { getPolicyLinks } from "@/lib/data/policy-links";
+import { isDemoStore } from "@/lib/spree";
 import { CheckoutShell } from "./CheckoutShell";
 
 interface CheckoutLayoutProps {
@@ -44,7 +46,7 @@ export default async function CheckoutLayout({
 }: CheckoutLayoutProps) {
   const { country, locale } = routeParams(await params);
 
-  return (
+  const checkout = (
     <CheckoutShell
       policyLinks={
         <Suspense fallback={null}>
@@ -58,5 +60,14 @@ export default async function CheckoutLayout({
     >
       {children}
     </CheckoutShell>
+  );
+
+  if (!isDemoStore()) return checkout;
+
+  return (
+    <>
+      <DemoNotice locale={locale} />
+      {checkout}
+    </>
   );
 }

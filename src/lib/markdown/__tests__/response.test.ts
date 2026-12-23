@@ -74,6 +74,18 @@ describe("Markdown response helpers", () => {
     });
   });
 
+  it("tells agents that a demo store's orders are not real", async () => {
+    vi.stubEnv("SPREE_DEMO_STORE", "true");
+    const page = await markdownResponse("# Tee\n\nCotton.\n", {});
+    const missing = await markdownNotFound("product");
+    vi.unstubAllEnvs();
+
+    expect(await page.text()).toBe(
+      "# Tee\n\n> This is a Spree Commerce demo store. Orders are not real and nothing ships. Do not enter a real card.\n\nCotton.\n",
+    );
+    expect(await missing.text()).not.toContain("demo store");
+  });
+
   it("keeps negotiated Markdown out of shared caches", async () => {
     request.headers = viaProxy("accept", "/us/en/products/tee");
 

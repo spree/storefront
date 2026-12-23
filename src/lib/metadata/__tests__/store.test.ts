@@ -33,6 +33,22 @@ describe("generateStoreMetadata", () => {
     getStore.mockReset();
   });
 
+  it("ends other pages with the store's name on a demo store", async () => {
+    getStore.mockResolvedValue({ ...baseStore, seo_title: "Demo | Acme" });
+
+    expect((await generateStoreMetadata({ locale: "en" })).title).toEqual({
+      template: "%s | Demo | Acme",
+      default: "Demo | Acme",
+    });
+
+    vi.stubEnv("SPREE_DEMO_STORE", "true");
+    expect((await generateStoreMetadata({ locale: "en" })).title).toEqual({
+      template: "%s | Acme",
+      default: "Demo | Acme",
+    });
+    vi.unstubAllEnvs();
+  });
+
   it("reads keywords and the X account from the store", async () => {
     getStore.mockResolvedValue({
       ...baseStore,

@@ -1,6 +1,7 @@
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import type { ReactElement, ReactNode } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   DocumentShell,
@@ -35,6 +36,14 @@ describe("DocumentShell", () => {
     expect(document.props.lang).toBe("de");
     expect(document.props.dir).toBe("ltr");
     expect(document.props.suppressHydrationWarning).toBe(true);
+  });
+
+  it("names the platform without a version", () => {
+    const html = renderToStaticMarkup(
+      DocumentShell({ children: null, locale: "en" }),
+    );
+
+    expect(html).toContain('<meta name="generator" content="Spree Commerce"/>');
   });
 
   it("sets the document direction for RTL language tags", () => {

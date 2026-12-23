@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   getClient,
   getWholesaleClient,
+  isDemoStore,
   resetClient,
   STORE_API_READ_TIMEOUT_MS,
   storeApiFetch,
@@ -222,4 +223,19 @@ describe("shared clients", () => {
       expect(fetchSpy).toHaveBeenCalledTimes(3);
     },
   );
+});
+
+describe("isDemoStore", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it.each([
+    [undefined, false],
+    ["", false],
+    ["false", false],
+    ["true", true],
+    [" TRUE ", true],
+  ])("reads SPREE_DEMO_STORE=%s as %s", (value, expected) => {
+    vi.stubEnv("SPREE_DEMO_STORE", value);
+    expect(isDemoStore()).toBe(expected);
+  });
 });

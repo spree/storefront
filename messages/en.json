@@ -57,6 +57,8 @@
   },
   "announcement": {
     "label": "Store announcements",
+    "demoStore": "Demo store: orders are not real",
+    "demoCheckout": "This is a Spree Commerce demo store. Orders are not real and nothing ships. Please do not enter a real card.",
     "newArrivals": "New arrivals just landed."
   },
   "search": {
@@ -97,6 +99,9 @@
     "orderHistory": "Order History",
     "cart": "Cart",
     "policies": "Policies",
+    "demoStore": "Build your own with <platform>Spree Commerce, the free and open source ecommerce platform</platform>.",
+    "demoPortals": "This storefront combines a DTC store, a multi-vendor marketplace, and a gated wholesale portal.",
+    "getStarted": "Get started with Spree Commerce",
     "poweredBy": "Powered by",
     "resources": "Resources",
     "copyright": "© {year} {storeName}. Powered by Spree Commerce.",

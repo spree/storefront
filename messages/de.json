@@ -57,6 +57,8 @@
   },
   "announcement": {
     "label": "Shop-Ankündigungen",
+    "demoStore": "Demo-Shop: Bestellungen sind nicht echt",
+    "demoCheckout": "Dies ist ein Demo-Shop von Spree Commerce. Bestellungen sind nicht echt und es wird nichts verschickt. Bitte geben Sie keine echte Karte ein.",
     "newArrivals": "Neuheiten sind eingetroffen."
   },
   "search": {
@@ -97,6 +99,9 @@
     "orderHistory": "Bestellverlauf",
     "cart": "Warenkorb",
     "policies": "Richtlinien",
+    "demoStore": "Bauen Sie Ihren eigenen Shop mit <platform>Spree Commerce, der kostenlosen Open-Source-E-Commerce-Plattform</platform>.",
+    "demoPortals": "Diese Storefront vereint einen DTC-Shop, einen Marktplatz mit mehreren Verkäufern und ein zugangsbeschränktes Großhandelsportal.",
+    "getStarted": "Mit Spree Commerce starten",
     "poweredBy": "Betrieben von",
     "resources": "Ressourcen",
     "copyright": "© {year} {storeName}. Unterstützt durch Spree Commerce.",

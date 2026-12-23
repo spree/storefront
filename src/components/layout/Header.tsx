@@ -16,7 +16,11 @@ import { StoreLogo } from "@/components/layout/StoreLogo";
 import { WishlistLink } from "@/components/layout/WishlistLink";
 import { User } from "@/components/ui/icons";
 import { getStore } from "@/lib/data/store";
-import { isMarketplaceEnabled, isWholesaleEnabled } from "@/lib/spree";
+import {
+  isDemoStore,
+  isMarketplaceEnabled,
+  isWholesaleEnabled,
+} from "@/lib/spree";
 import { cn } from "@/lib/utils";
 
 const LazyMobileMenu = dynamic(
@@ -186,7 +190,7 @@ export async function Header({
     <header className="sticky top-0 z-30 bg-background">
       <AnnouncementBar
         label={ta("label")}
-        messages={[ta("newArrivals")]}
+        messages={[isDemoStore() ? ta("demoStore") : ta("newArrivals")]}
         aside={<LazyRegionPreferences variant="header" />}
       />
       {/* Its height is --site-header-height in globals.css. */}

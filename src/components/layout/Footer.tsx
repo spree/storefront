@@ -7,7 +7,11 @@ import { chromeLinkClass } from "@/components/layout/link-styles";
 import { NewsletterSignup } from "@/components/layout/NewsletterSignup";
 import type { PolicyLink } from "@/lib/data/policy-links";
 import { getStore } from "@/lib/data/store";
-import { isMarketplaceEnabled, isWholesaleEnabled } from "@/lib/spree";
+import {
+  isDemoStore,
+  isMarketplaceEnabled,
+  isWholesaleEnabled,
+} from "@/lib/spree";
 import { CurrentYear } from "./CurrentYear";
 
 // Demo-only: Remove for production.
@@ -15,6 +19,7 @@ const githubUrl = "https://github.com/spree/storefront";
 const quickstartUrl =
   "https://spreecommerce.org/docs/developer/getting-started/quickstart";
 const learnMoreUrl = "https://spreecommerce.org";
+const getStartedUrl = "https://spreecommerce.org/get-started/";
 
 const LazyRegionPreferences = dynamic(
   () =>
@@ -186,8 +191,11 @@ export async function Footer({
                 </FooterLink>
               </li>
               <li>
-                <FooterLink href={learnMoreUrl} external>
-                  {t("learnMore")}
+                <FooterLink
+                  href={isDemoStore() ? getStartedUrl : learnMoreUrl}
+                  external
+                >
+                  {t(isDemoStore() ? "getStarted" : "learnMore")}
                 </FooterLink>
               </li>
             </FooterColumn>
@@ -209,6 +217,23 @@ export async function Footer({
             <LazyRegionPreferences variant="footer" />
           </div>
 
+          {isDemoStore() && (
+            <p className="mt-5 max-w-3xl text-sm text-foreground">
+              {marketplaceEnabled && wholesaleEnabled && `${t("demoPortals")} `}
+              {t.rich("demoStore", {
+                platform: (chunks) => (
+                  <a
+                    href={learnMoreUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline decoration-1 underline-offset-4 hover:no-underline"
+                  >
+                    {chunks}
+                  </a>
+                ),
+              })}
+            </p>
+          )}
           <div className="mt-5 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex flex-wrap gap-x-6 gap-y-3">{policyLinks}</div>
 

@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { DemoNotice } from "@/components/layout/DemoNotice";
 import { routeParams } from "@/i18n/route-params";
 import { isWholesaleEnabled } from "@/lib/spree";
 
@@ -17,13 +18,18 @@ interface WholesaleLayoutProps {
  * 404s here in one place (PLP/PDP/cart/quick-order/apply), so a DTC-only
  * storefront never exposes a broken gate.
  */
-export default function WholesaleLayout({ children }: WholesaleLayoutProps) {
+export default async function WholesaleLayout({
+  children,
+  params,
+}: WholesaleLayoutProps) {
   if (!isWholesaleEnabled()) notFound();
+  const { locale } = routeParams(await params);
 
   return (
     // The wholesale header has no announcement bar: only its bar (h-16,
     // xl:h-18) and border sit above sticky content such as the filter bar.
     <div className="flex min-h-screen flex-col bg-background [--site-header-height:calc(4rem+1px)] xl:[--site-header-height:calc(4.5rem+1px)]">
+      <DemoNotice locale={locale} />
       {children}
     </div>
   );
