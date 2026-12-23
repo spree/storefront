@@ -287,6 +287,17 @@ test.describe("catalog revisits", () => {
     page.on("request", (request) => {
       if (isPagePayloadRequest(request, path)) refetches.push(request.url());
     });
+    // Records whether a loading skeleton (the only pulsing blocks in the
+    // page's main content) is shown at any point during the navigation.
+    await page.evaluate(() => {
+      const w = window as unknown as { skeletonShown?: boolean };
+      w.skeletonShown = false;
+      new MutationObserver(() => {
+        if (document.querySelector("main .animate-pulse")) {
+          w.skeletonShown = true;
+        }
+      }).observe(document.body, { childList: true, subtree: true });
+    });
     await link.click();
     await expect(page).toHaveURL(new RegExp(`${path}$`));
     await expect(
@@ -294,6 +305,11 @@ test.describe("catalog revisits", () => {
     ).toBeVisible();
 
     expect(refetches).toEqual([]);
+    expect(
+      await page.evaluate(
+        () => (window as unknown as { skeletonShown?: boolean }).skeletonShown,
+      ),
+    ).toBe(false);
   });
 
   test("signing out in another tab drops this tab's cached pages", async ({
