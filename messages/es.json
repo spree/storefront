@@ -57,6 +57,8 @@
   },
   "announcement": {
     "label": "Avisos de la tienda",
+    "demoStore": "Tienda de demostración: los pedidos no son reales",
+    "demoCheckout": "Esta es una tienda de demostración de Spree Commerce. Los pedidos no son reales y no se envía nada. No introduzcas una tarjeta real.",
     "newArrivals": "Acaban de llegar novedades."
   },
   "search": {
@@ -97,6 +99,9 @@
     "orderHistory": "Historial de pedidos",
     "cart": "Carrito",
     "policies": "Politicas",
+    "demoStore": "Crea la tuya con <platform>Spree Commerce, la plataforma de comercio electrónico gratuita y de código abierto</platform>.",
+    "demoPortals": "Esta tienda reúne una tienda DTC, un marketplace con varios vendedores y un portal mayorista de acceso restringido.",
+    "getStarted": "Empieza con Spree Commerce",
     "poweredBy": "Impulsado por",
     "resources": "Recursos",
     "copyright": "© {year} {storeName}. Impulsado por Spree Commerce.",

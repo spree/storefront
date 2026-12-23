@@ -11,6 +11,7 @@ import {
   markdownViaOf,
 } from "@/lib/markdown/traffic";
 import { buildCanonicalUrl } from "@/lib/seo";
+import { isDemoStore } from "@/lib/spree/config";
 import { isUnsafePathSegment } from "@/lib/spree/path-segment";
 import { getStoreUrl } from "@/lib/store";
 
@@ -57,6 +58,15 @@ function markdownCacheControl(status: number, negotiated: boolean): string {
       : NOT_FOUND_CACHE_CONTROL;
   }
   return "no-store";
+}
+
+const DEMO_NOTE =
+  "> This is a Spree Commerce demo store. Orders are not real and nothing ships. Do not enter a real card.";
+
+/** On a demo store, the note goes under the page's heading, for agents. */
+function withDemoNote(body: string): string {
+  if (!isDemoStore()) return body;
+  return body.replace(/^(# .*)$/m, (heading) => `${heading}\n\n${DEMO_NOTE}`);
 }
 
 export interface MarkdownMarket {
@@ -134,7 +144,10 @@ export async function markdownResponse(
       userAgent: requestHeaders.get("user-agent"),
     });
   }
-  return new Response(body, { status, headers });
+  return new Response(status === 200 ? withDemoNote(body) : body, {
+    status,
+    headers,
+  });
 }
 
 export function markdownNotFound(what: string): Promise<Response> {

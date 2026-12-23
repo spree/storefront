@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { getStore, storeSeoTitle } from "@/lib/data/store";
 import { SOCIAL_IMAGE_PATH, twitterHandle } from "@/lib/seo";
+import { isDemoStore } from "@/lib/spree/config";
 import { getStoreUrl } from "@/lib/store";
 
 /**
@@ -52,7 +53,8 @@ export async function generateStoreMetadata({
   return {
     ...metadataBaseSpread,
     title: {
-      template: `%s | ${seoTitle}`,
+      // A demo store's SEO title sells the demo; other pages end with its name.
+      template: `%s | ${isDemoStore() ? store.name : seoTitle}`,
       default: seoTitle,
     },
     description: metaDescription,

@@ -57,6 +57,8 @@
   },
   "announcement": {
     "label": "Annonces de la boutique",
+    "demoStore": "Boutique de démonstration : commandes fictives",
+    "demoCheckout": "Ceci est une boutique de démonstration Spree Commerce. Les commandes sont fictives et rien n’est expédié. N’utilisez pas de vraie carte.",
     "newArrivals": "Les nouveautés viennent d’arriver."
   },
   "search": {
@@ -97,6 +99,9 @@
     "orderHistory": "Historique des commandes",
     "cart": "Panier",
     "policies": "Politiques",
+    "demoStore": "Créez la vôtre avec <platform>Spree Commerce, la plateforme e-commerce gratuite et open source</platform>.",
+    "demoPortals": "Cette vitrine réunit une boutique DTC, une marketplace multivendeur et un portail de vente en gros à accès restreint.",
+    "getStarted": "Démarrer avec Spree Commerce",
     "poweredBy": "Propulse par",
     "resources": "Ressources",
     "copyright": "© {year} {storeName}. Propulse par Spree Commerce.",

@@ -131,6 +131,14 @@ export function isMarketplaceEnabled(): boolean {
   return process.env.SPREE_MARKETPLACE_ENABLED?.trim().toLowerCase() === "true";
 }
 
+/**
+ * Whether this storefront is a demo: shows a notice above every page and
+ * above the checkout. Opt-in via `SPREE_DEMO_STORE=true`.
+ */
+export function isDemoStore(): boolean {
+  return process.env.SPREE_DEMO_STORE?.trim().toLowerCase() === "true";
+}
+
 /** Whether the wholesale portal addon is enabled for this storefront. */
 export function isWholesaleEnabled(): boolean {
   return getWholesaleChannelCode() !== null;

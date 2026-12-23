@@ -57,6 +57,8 @@
   },
   "announcement": {
     "label": "Winkelmededelingen",
+    "demoStore": "Demowinkel: bestellingen zijn niet echt",
+    "demoCheckout": "Dit is een demowinkel van Spree Commerce. Bestellingen zijn niet echt en er wordt niets verzonden. Vul geen echte kaart in.",
     "newArrivals": "Er zijn net nieuwe producten binnen."
   },
   "search": {
@@ -97,6 +99,9 @@
     "orderHistory": "Bestelgeschiedenis",
     "cart": "Winkelwagen",
     "policies": "Beleid",
+    "demoStore": "Bouw je eigen winkel met <platform>Spree Commerce, het gratis opensource-e-commerceplatform</platform>.",
+    "demoPortals": "Deze storefront combineert een DTC-winkel, een marktplaats met meerdere verkopers en een afgeschermd groothandelsportaal.",
+    "getStarted": "Aan de slag met Spree Commerce",
     "poweredBy": "Mogelijk gemaakt door",
     "resources": "Bronnen",
     "copyright": "© {year} {storeName}. Mogelijk gemaakt door Spree Commerce.",

@@ -18,6 +18,7 @@ export {
   getWholesaleChannelCode,
   getWholesaleClient,
   initSpreeNext,
+  isDemoStore,
   isMarketplaceEnabled,
   isWholesaleEnabled,
 } from "./config";
