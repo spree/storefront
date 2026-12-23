@@ -16,7 +16,6 @@ const getCartId = vi.fn();
 
 vi.mock("@/lib/spree", () => ({
   getClient: () => mockClient,
-  getClientForSurface: () => mockClient,
   keepReplacedCart: (...args: unknown[]) => keepReplacedCart(...args),
   setCartCookies: (...args: unknown[]) => setCartCookies(...args),
   getAccessToken: () => getAccessToken(),
@@ -64,6 +63,16 @@ describe("agent checkout links", () => {
     await expect(getAgentCart(cart.id, "link-token")).resolves.toEqual({
       found: false,
       reason: "invalid",
+    });
+  });
+
+  it("offers a retry when the cart's channel cannot be checked", async () => {
+    mockClient.carts.get.mockResolvedValue({ ...cart, channel_id: "ch_b2b" });
+    mockClient.channel.get.mockRejectedValue(new Error("Outage"));
+
+    await expect(getAgentCart(cart.id, "link-token")).resolves.toEqual({
+      found: false,
+      reason: "error",
     });
   });
 

@@ -157,6 +157,18 @@ export async function completeCheckoutOrder(
   knownSurface?: Surface,
 ) {
   const surface = knownSurface ?? (await resolveSurfaceForCart(cartId));
+  // A tab left open on a cart the shopper has replaced places no order.
+  if (await holdsAnotherCart(surface, cartId)) {
+    return { success: false as const, error: CART_MISMATCH_MESSAGE };
+  }
+  return completeCart(cartId, surface);
+}
+
+/**
+ * Completes the cart whichever cart this browser holds now, for a shopper back
+ * from paying for it.
+ */
+async function completeCart(cartId: string, surface: Surface) {
   try {
     const options = await getCartOptions(surface, cartId);
     const order: Order | OrderGroup = await getClientForSurface(
@@ -294,8 +306,12 @@ export async function confirmPaymentAndCompleteCart(
     }
 
     // Pass the verified surface so completion doesn't re-resolve from the
-    // (possibly cleared) cookie.
-    const result = await completeCheckoutOrder(cartId, surface);
+    // (possibly cleared) cookie. Only a payment made for this cart completes
+    // it after another one replaced it.
+    const result =
+      sessionId || redirectResult
+        ? await completeCart(cartId, surface)
+        : await completeCheckoutOrder(cartId, surface);
     if (result.success) {
       return { success: true, order: result.order };
     }

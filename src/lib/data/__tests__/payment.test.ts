@@ -262,13 +262,31 @@ describe("payment server actions", () => {
   });
 
   describe("completeCheckoutOrder", () => {
+    it("places no order from a tab whose cart was replaced", async () => {
+      const { holdsAnotherCart } = await import("@/lib/spree");
+      vi.mocked(holdsAnotherCart).mockResolvedValueOnce(true);
+
+      const result = await completeCheckoutOrder("cart-1");
+
+      expect(result).toEqual({ success: false, error: "Reload the page" });
+      expect(mockClient.carts.complete).not.toHaveBeenCalled();
+    });
+
     it("does not read a refusal as placed when the browser holds another cart", async () => {
       const { holdsAnotherCart } = await import("@/lib/spree");
       vi.mocked(holdsAnotherCart).mockResolvedValueOnce(true);
       mockClient.carts.complete.mockRejectedValue({ status: 403 });
       mockClient.orders.get.mockRejectedValue(new Error("Not found"));
 
-      const result = await completeCheckoutOrder("cart-1");
+      mockClient.carts.get.mockResolvedValue({
+        id: "cart-1",
+        current_step: "payment",
+      });
+      mockClient.carts.paymentSessions.complete.mockResolvedValue({
+        status: "completed",
+      });
+
+      const result = await confirmPaymentAndCompleteCart("cart-1", "session-1");
 
       expect(result).toEqual({ success: false, error: "Reload the page" });
     });
@@ -459,8 +477,9 @@ describe("payment server actions", () => {
     });
 
     it("finishes the paid cart when the browser holds another one now", async () => {
-      const { requireCartId } = await import("@/lib/spree");
+      const { holdsAnotherCart, requireCartId } = await import("@/lib/spree");
       vi.mocked(requireCartId).mockRejectedValue(new Error("Reload the page"));
+      vi.mocked(holdsAnotherCart).mockResolvedValue(true);
       mockClient.carts.get.mockResolvedValue({
         id: "cart-1",
         current_step: "payment",
@@ -477,6 +496,7 @@ describe("payment server actions", () => {
       );
       expect(result).toEqual({ success: true, order: mockOrder });
       vi.mocked(requireCartId).mockReset().mockResolvedValue("cart-1");
+      vi.mocked(holdsAnotherCart).mockReset().mockResolvedValue(false);
     });
 
     it("returns error when complete throws non-403 error", async () => {

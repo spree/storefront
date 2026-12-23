@@ -16,6 +16,7 @@ const DEFAULT_ACCESS_TOKEN_COOKIE = "_spree_jwt";
 const DEFAULT_REFRESH_TOKEN_COOKIE = "_spree_refresh_token";
 const CART_TOKEN_MAX_AGE = 60 * 60 * 24 * 30; // 30 days
 const REPLACED_CART_MAX_AGE = 60 * 60 * 24; // 1 day
+const MAX_REPLACED_CARTS = 5;
 const ACCESS_TOKEN_MAX_AGE = 60 * 60 * 24 * 7; // 7 days
 const REFRESH_TOKEN_MAX_AGE = 60 * 60 * 24 * 30; // 30 days
 
@@ -80,12 +81,21 @@ export async function getCartToken(
     cartId &&
     cookieStore.get(getCartIdCookieName(surface))?.value !== cartId
   ) {
-    const [id, token] =
-      cookieStore.get(getReplacedCartCookieName(surface))?.value.split(":") ??
-      [];
-    if (id === cartId && token) return token;
+    const replaced = (await getReplacedCarts(surface)).find(
+      ([id]) => id === cartId,
+    );
+    if (replaced) return replaced[1];
   }
   return cookieStore.get(getCartCookieName(surface))?.value;
+}
+
+/** The carts replaced in this browser lately, newest first, as [id, token]. */
+async function getReplacedCarts(surface: Surface): Promise<string[][]> {
+  const cookieStore = await cookies();
+  const value = cookieStore.get(getReplacedCartCookieName(surface))?.value;
+  return (value?.split(",") ?? [])
+    .map((entry) => entry.split(":"))
+    .filter(([id, token]) => id && token);
 }
 
 /**
@@ -99,8 +109,13 @@ export async function keepReplacedCart(
 ): Promise<void> {
   const [id, token] = [await getCartId(surface), await getCartToken(surface)];
   if (!id || !token || id === nextCartId) return;
+  const earlier = (await getReplacedCarts(surface)).filter(
+    ([earlierId]) => earlierId !== id,
+  );
+  const kept = [[id, token], ...earlier].slice(0, MAX_REPLACED_CARTS);
   const cookieStore = await cookies();
-  cookieStore.set(getReplacedCartCookieName(surface), `${id}:${token}`, {
+  const value = kept.map((entry) => entry.join(":")).join(",");
+  cookieStore.set(getReplacedCartCookieName(surface), value, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
@@ -282,14 +297,22 @@ export async function requireCartId(
   surface: Surface = DEFAULT_SURFACE,
   expected?: string,
 ): Promise<string> {
-  const cartId = await resolveCartId(surface);
+  const cartId = await resolveCartId(surface, expected === undefined);
   if (expected !== undefined && cartId !== expected) {
     throw new Error(CART_MISMATCH_MESSAGE);
   }
   return cartId;
 }
 
-async function resolveCartId(surface: Surface): Promise<string> {
+/**
+ * `adopt` stores a cart found on the customer's account as this browser's. A
+ * checkout write only checks its page's cart, and its late answer must not
+ * overwrite a cart taken over meanwhile.
+ */
+async function resolveCartId(
+  surface: Surface,
+  adopt: boolean,
+): Promise<string> {
   const cartId = await getCartId(surface);
   // Reject a cookie that was cross-written with the other surface's cart id
   // (pre-channel-scoped-listing poisoning); fall through to re-resolve cleanly.
@@ -306,7 +329,7 @@ async function resolveCartId(surface: Surface): Promise<string> {
     const response = await getClientForSurface(surface).carts.list({ token });
     if (response.data.length > 0) {
       const cart = response.data[0];
-      await setCartCookies(cart.id, cart.token, surface);
+      if (adopt) await setCartCookies(cart.id, cart.token, surface);
       return cart.id;
     }
   }

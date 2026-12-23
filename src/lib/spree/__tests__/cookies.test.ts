@@ -122,6 +122,11 @@ describe("keepReplacedCart", () => {
     expect(await tokenFor("cart_agent")).toBe("agent-token");
     expect(await tokenFor("cart_other")).toBe("agent-token");
     expect(await tokenFor()).toBe("agent-token");
+
+    await keepReplacedCart("cart_agent_2");
+    await setCartCookies("cart_agent_2", "agent-token-2");
+    expect(await tokenFor("cart_paid")).toBe("paid-token");
+    expect(await tokenFor("cart_agent")).toBe("agent-token");
   });
 
   it("keeps nothing when the browser takes over the cart it holds", async () => {

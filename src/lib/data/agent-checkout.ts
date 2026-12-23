@@ -11,7 +11,6 @@ import {
   withAuthRefresh,
 } from "@/lib/spree";
 import { isCartGone } from "@/lib/utils/cart-gone";
-import { cartBelongsToSurface } from "./cart-channel";
 
 export type AgentCartLookup =
   | { found: true; cart: Cart }
@@ -49,10 +48,14 @@ export async function getAgentCart(
       { ...(await getBuyerIpOptions()), spreeToken: token },
     );
     // Spree reads a cart of any channel. Agents build theirs in this one, so
-    // a wholesale cart has no place here.
-    return (await cartBelongsToSurface(cart, "dtc"))
-      ? { found: true, cart }
-      : { found: false, reason: "invalid" };
+    // a wholesale cart has no place here. A failed lookup is an "error".
+    if (cart.channel_id) {
+      const channel = await getClient().channel.get();
+      if (channel.id !== cart.channel_id) {
+        return { found: false, reason: "invalid" };
+      }
+    }
+    return { found: true, cart };
   } catch (error) {
     const reason = refusal(error);
     const held = reason === "invalid" && (await getCartId()) === cartId;
