@@ -1,4 +1,6 @@
 // @vitest-environment node
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GET } from "./route";
 
@@ -9,6 +11,7 @@ vi.mock("@/lib/spree", () => ({
   }),
 }));
 
+const realFetch = globalThis.fetch;
 const fetchMock = vi.fn<typeof fetch>();
 const consoleError = vi.fn();
 
@@ -157,6 +160,37 @@ describe("product feed route", () => {
     expect(response.headers.get("cache-control")).toBe("no-store");
     expect(await response.text()).toBe("");
     expect(consoleError).toHaveBeenCalledWith(expect.stringContaining(reason));
+  });
+
+  it("does not follow a redirect, which could take the key to another site", async () => {
+    const asked: string[] = [];
+    const server = createServer((request, response) => {
+      asked.push(request.url ?? "");
+      response.writeHead(302, { location: "/elsewhere" }).end();
+    });
+    await new Promise<void>((resolve) =>
+      server.listen(0, "127.0.0.1", resolve),
+    );
+    const { port } = server.address() as AddressInfo;
+    fetchMock.mockImplementation((url, init) => {
+      const { pathname, search } = new URL(String(url));
+      return realFetch(`http://127.0.0.1:${port}${pathname}${search}`, init);
+    });
+
+    try {
+      const response = await get();
+
+      expect(response.status).toBe(502);
+      expect(asked).toEqual([
+        "/api/v3/store/data_feeds/google?country=us&locale=en",
+      ]);
+      expect(consoleError).toHaveBeenCalledWith(
+        expect.stringContaining("redirected"),
+        expect.any(Error),
+      );
+    } finally {
+      server.close();
+    }
   });
 
   it("answers 502 when the Store API does not answer in time", async () => {

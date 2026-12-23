@@ -78,6 +78,8 @@ async function fetchFeedFile(
         method: request.method,
         headers,
         cache: "no-store",
+        // Following one could send the key to another site.
+        redirect: "error",
         signal: AbortSignal.any([request.signal, deadline.signal]),
       },
     );
@@ -109,7 +111,10 @@ export async function GET(
   } catch (error) {
     // The client closed the connection, so nobody reads this answer.
     if (request.signal.aborted) return new Response(null, { status: 499 });
-    return unavailable("the Store API could not be reached.", error);
+    return unavailable(
+      "the Store API could not be reached, or it redirected the request. SPREE_API_URL must be its final address.",
+      error,
+    );
   }
 
   if (!answer.ok && answer.status !== 304) {
