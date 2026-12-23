@@ -57,4 +57,9 @@ describe("PII_DATA_COLLECTION", () => {
       expect(PII_DATA_COLLECTION.cookies.deny).toContain(snippet);
     }
   });
+
+  it("collects no request bodies or local variables, which cannot be filtered", () => {
+    expect(PII_DATA_COLLECTION.httpBodies).toEqual([]);
+    expect(PII_DATA_COLLECTION.stackFrameVariables).toBe(false);
+  });
 });

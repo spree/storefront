@@ -904,6 +904,7 @@
     "continue": "Passer au paiement",
     "continuing": "Ouverture du paiement…",
     "continueHelp": "En continuant, le panier passe dans ce navigateur et le lien ne fonctionne plus : l'assistant ne peut plus le modifier.",
+    "replacesCart": "Vous avez déjà des articles dans votre panier. Si vous continuez, ce panier les remplacera.",
     "unfinished": "Terminez l’ouverture de votre panier",
     "unfinishedDescription": "Vous avez commencé à transférer ce panier dans ce navigateur, mais l’opération n’a pas abouti. Continuez ci-dessous pour terminer.",
     "invalidLink": "Ce lien ne fonctionne plus",

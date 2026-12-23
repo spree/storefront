@@ -5,13 +5,21 @@ const mockClient = {
   carts: {
     get: vi.fn(),
     rotateToken: vi.fn(),
+    associate: vi.fn(),
   },
 };
 const setCartCookies = vi.fn();
+const getAccessToken = vi.fn();
+const getCartId = vi.fn();
 
 vi.mock("@/lib/spree", () => ({
   getClient: () => mockClient,
   setCartCookies: (...args: unknown[]) => setCartCookies(...args),
+  getAccessToken: () => getAccessToken(),
+  getCartId: () => getCartId(),
+  getBuyerIpOptions: async () => ({ buyerIp: "203.0.113.7" }),
+  withAuthRefresh: (fn: (options: object) => Promise<unknown>) =>
+    fn({ token: "jwt" }),
 }));
 
 import { continueAgentCheckout, getAgentCart } from "../agent-checkout";
@@ -25,6 +33,8 @@ const cart = {
 describe("agent checkout links", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    getAccessToken.mockResolvedValue(undefined);
+    getCartId.mockResolvedValue(undefined);
   });
 
   it("reads the cart with the link's token and leaves the token alone", async () => {
@@ -37,7 +47,7 @@ describe("agent checkout links", () => {
     expect(mockClient.carts.get).toHaveBeenCalledWith(
       cart.id,
       {},
-      { spreeToken: "link-token" },
+      { spreeToken: "link-token", buyerIp: "203.0.113.7" },
     );
     expect(mockClient.carts.rotateToken).not.toHaveBeenCalled();
     expect(setCartCookies).not.toHaveBeenCalled();
@@ -72,10 +82,59 @@ describe("agent checkout links", () => {
       continueAgentCheckout(cart.id, "link-token", "takeover-1"),
     ).resolves.toEqual({ success: true, cartId: cart.id });
     expect(mockClient.carts.rotateToken).toHaveBeenCalledWith(cart.id, {
+      buyerIp: "203.0.113.7",
       spreeToken: "link-token",
       idempotencyKey: "takeover-1",
     });
     expect(setCartCookies).toHaveBeenCalledWith(cart.id, "new-token");
+  });
+
+  it("tells a used link whose cart this browser holds from a dead one", async () => {
+    getCartId.mockResolvedValue(cart.id);
+    mockClient.carts.get.mockRejectedValue(
+      new SpreeError({ error: { code: "test", message: "forbidden" } }, 403),
+    );
+
+    await expect(getAgentCart(cart.id, "used-token")).resolves.toEqual({
+      found: false,
+      reason: "held",
+    });
+  });
+
+  it("sends no request for an id that is not a cart's", async () => {
+    await expect(getAgentCart("../products", "t")).resolves.toEqual({
+      found: false,
+      reason: "invalid",
+    });
+    await expect(
+      continueAgentCheckout("../products", "t", "takeover-1"),
+    ).resolves.toEqual({ success: false, reason: "invalid" });
+    expect(mockClient.carts.get).not.toHaveBeenCalled();
+    expect(mockClient.carts.rotateToken).not.toHaveBeenCalled();
+  });
+
+  it("gives the cart to a signed-in customer", async () => {
+    getAccessToken.mockResolvedValue("jwt");
+    mockClient.carts.rotateToken.mockResolvedValue(cart);
+
+    await continueAgentCheckout(cart.id, "link-token", "takeover-1");
+
+    expect(mockClient.carts.associate).toHaveBeenCalledWith(cart.id, {
+      token: "jwt",
+      spreeToken: "new-token",
+    });
+  });
+
+  it("still hands the cart over when it cannot be given to the customer", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    getAccessToken.mockResolvedValue("jwt");
+    mockClient.carts.rotateToken.mockResolvedValue(cart);
+    mockClient.carts.associate.mockRejectedValue(new Error("network"));
+
+    await expect(
+      continueAgentCheckout(cart.id, "link-token", "takeover-1"),
+    ).resolves.toEqual({ success: true, cartId: cart.id });
+    log.mockRestore();
   });
 
   it("keeps no cookie when the link was already used", async () => {
@@ -87,6 +146,19 @@ describe("agent checkout links", () => {
       continueAgentCheckout(cart.id, "used-token", "takeover-1"),
     ).resolves.toEqual({ success: false, reason: "invalid" });
     expect(setCartCookies).not.toHaveBeenCalled();
+  });
+
+  it("gives up on a cart that became an order during the takeover", async () => {
+    mockClient.carts.rotateToken.mockRejectedValue(
+      new SpreeError(
+        { error: { code: "cart_invalid_state", message: "completed" } },
+        409,
+      ),
+    );
+
+    await expect(
+      continueAgentCheckout(cart.id, "link-token", "takeover-1"),
+    ).resolves.toEqual({ success: false, reason: "invalid" });
   });
 
   it("calls a takeover that failed for another reason retryable", async () => {

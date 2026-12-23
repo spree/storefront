@@ -447,6 +447,16 @@ describe("payment server actions", () => {
       expect(result).toEqual({ success: true, order: null });
     });
 
+    it("does not report an unreadable cart as placed when the browser holds another", async () => {
+      const { holdsAnotherCart } = await import("@/lib/spree");
+      vi.mocked(holdsAnotherCart).mockResolvedValueOnce(true);
+      mockClient.carts.get.mockRejectedValue(new Error("Forbidden"));
+
+      const result = await confirmPaymentAndCompleteCart("cart-1", "session-1");
+
+      expect(result).toEqual({ success: false, error: "Reload the page" });
+    });
+
     it("returns error when complete throws non-403 error", async () => {
       mockClient.carts.get.mockResolvedValue({
         id: "cart-1",

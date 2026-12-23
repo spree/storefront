@@ -904,6 +904,7 @@
     "continue": "Continuar al pago",
     "continuing": "Abriendo el pago…",
     "continueHelp": "Al continuar, el carrito pasa a este navegador y el enlace deja de funcionar, así que el asistente ya no podrá cambiarlo.",
+    "replacesCart": "Ya tienes artículos en tu carrito. Si continúas, este carrito los reemplazará.",
     "unfinished": "Termina de abrir tu carrito",
     "unfinishedDescription": "Empezaste a traer este carrito a este navegador, pero no terminó. Continúa abajo para terminar.",
     "invalidLink": "Este enlace ya no funciona",

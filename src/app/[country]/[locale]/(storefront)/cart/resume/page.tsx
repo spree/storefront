@@ -17,6 +17,13 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { CircleAlert } from "@/components/ui/icons";
+import { useCart } from "@/contexts/CartContext";
+import {
+  type CheckoutLink,
+  forgetLink,
+  keepLink,
+  keptLink,
+} from "@/lib/agent-checkout-link";
 import { continueAgentCheckout, getAgentCart } from "@/lib/data/agent-checkout";
 import { extractBasePath } from "@/lib/utils/path";
 
@@ -104,12 +111,13 @@ export default function ResumeAgentCartPage() {
   const pathname = usePathname();
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { cart: currentCart, loading: currentCartLoading } = useCart();
   const basePath = extractBasePath(pathname);
   // Read once: the token is removed from the address bar right after.
-  const [link] = useState(() => ({
-    id: searchParams.get("id"),
-    token: searchParams.get("token"),
-  }));
+  const [link] = useState<CheckoutLink>(() => {
+    const token = searchParams.get("token");
+    return token ? { id: searchParams.get("id"), token } : keptLink();
+  });
 
   const [state, setState] = useState<PageState>({ step: "loading" });
   const [submitting, setSubmitting] = useState(false);
@@ -129,25 +137,32 @@ export default function ResumeAgentCartPage() {
       return;
     }
     if (!lookup.found) {
+      const { reason } = lookup;
+      if (reason === "held") {
+        forgetLink();
+        forgetTakeoverKey(link.id);
+        router.replace(`${basePath}/checkout/${encodeURIComponent(link.id)}`);
+        return;
+      }
       // The kept key gets the token that takeover was given, but only on a
       // new press: the shopper may have chosen another cart since.
-      const unfinished =
-        lookup.reason === "invalid" && storedTakeoverKey(link.id);
-      setState(
-        unfinished
-          ? { step: "unfinished", cartId: link.id }
-          : { step: lookup.reason },
-      );
+      if (reason === "invalid" && storedTakeoverKey(link.id)) {
+        setState({ step: "unfinished", cartId: link.id });
+        return;
+      }
+      if (reason === "invalid") forgetLink();
+      setState({ step: reason });
     } else if (lookup.cart.items.length === 0) {
       setState({ step: "invalid" });
     } else {
       setState({ step: "ready", cart: lookup.cart });
     }
-  }, [link]);
+  }, [link, router, basePath]);
 
   useEffect(() => {
-    if (link.token)
-      window.history.replaceState(null, "", window.location.pathname);
+    if (!link.token) return;
+    keepLink(link);
+    window.history.replaceState(null, "", window.location.pathname);
   }, [link]);
 
   useEffect(() => {
@@ -165,6 +180,7 @@ export default function ResumeAgentCartPage() {
       takeoverKey.current,
     ).catch(() => null);
     if (result?.success) {
+      forgetLink();
       forgetTakeoverKey(cartId);
       router.replace(
         `${basePath}/checkout/${encodeURIComponent(result.cartId)}`,
@@ -173,6 +189,7 @@ export default function ResumeAgentCartPage() {
     }
     setSubmitting(false);
     if (result?.reason === "invalid") {
+      forgetLink();
       forgetTakeoverKey(cartId);
       setState({ step: "invalid" });
       return;
@@ -182,6 +199,15 @@ export default function ResumeAgentCartPage() {
 
   const continueControls = (cartId: string) => (
     <>
+      {currentCart &&
+        currentCart.id !== cartId &&
+        currentCart.items.length > 0 && (
+          <Alert>
+            <CircleAlert />
+            <AlertDescription>{t("replacesCart")}</AlertDescription>
+          </Alert>
+        )}
+
       {error && (
         <Alert variant="destructive">
           <CircleAlert />
@@ -192,7 +218,8 @@ export default function ResumeAgentCartPage() {
       <Button
         size="lg"
         className="w-full"
-        disabled={submitting}
+        // Wait for the current cart, to warn before replacing it.
+        disabled={submitting || currentCartLoading}
         data-agent-confirm={t("continue")}
         onClick={() => handleContinue(cartId, link.token ?? "")}
       >

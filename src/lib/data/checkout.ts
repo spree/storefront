@@ -348,7 +348,9 @@ export async function updateCartMarket(
   return actionResult(async () => {
     const surface = await resolveSurfaceForCart(cartId);
     const options = await getCartOptions(surface);
-    const id = await requireCartId(surface, cartId);
+    // The region applies to the whole browser, so to the cart it holds now,
+    // which another tab may have changed since this page read it.
+    const id = await requireCartId(surface);
     const cart = await getClientForSurface(surface).carts.update(
       id,
       params,

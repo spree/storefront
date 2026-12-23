@@ -2,18 +2,25 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { getAgentCart, continueAgentCheckout, replace, router } = vi.hoisted(
-  () => {
-    const replace = vi.fn();
-    return {
-      getAgentCart: vi.fn(),
-      continueAgentCheckout: vi.fn(),
-      replace,
-      // Next.js gives the same router object on every render.
-      router: { replace },
-    };
-  },
-);
+const {
+  getAgentCart,
+  continueAgentCheckout,
+  replace,
+  router,
+  address,
+  current,
+} = vi.hoisted(() => {
+  const replace = vi.fn();
+  return {
+    address: { search: "" },
+    current: { cart: null as unknown, loading: false },
+    getAgentCart: vi.fn(),
+    continueAgentCheckout: vi.fn(),
+    replace,
+    // Next.js gives the same router object on every render.
+    router: { replace },
+  };
+});
 
 vi.mock("next-intl", () => ({
   useTranslations: () => (key: string) => key,
@@ -22,14 +29,15 @@ vi.mock("next-intl", () => ({
 vi.mock("next/navigation", () => ({
   usePathname: () => "/us/en/cart/resume",
   useRouter: () => router,
-  useSearchParams: () =>
-    new URLSearchParams({ id: "cart_abc123", token: "link-token" }),
+  useSearchParams: () => new URLSearchParams(address.search),
 }));
 
 vi.mock("@/lib/data/agent-checkout", () => ({
   getAgentCart,
   continueAgentCheckout,
 }));
+
+vi.mock("@/contexts/CartContext", () => ({ useCart: () => current }));
 
 vi.mock("@/components/checkout/Summary", () => ({ Summary: () => null }));
 
@@ -48,6 +56,65 @@ describe("ResumeAgentCartPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     stored.clear();
+    window.sessionStorage.clear();
+    address.search = "id=cart_abc123&token=link-token";
+    current.cart = null;
+    current.loading = false;
+  });
+
+  it("warns before replacing a cart that holds items", async () => {
+    current.cart = { id: "cart_other", items: [{ id: "li_2" }] };
+    getAgentCart.mockResolvedValue({ found: true, cart });
+    render(<ResumeAgentCartPage />);
+
+    await screen.findByText("replacesCart");
+  });
+
+  it.each([
+    ["no cart", null],
+    ["an empty cart", { id: "cart_other", items: [] }],
+    ["this cart", cart],
+  ])("does not warn a browser that holds %s", async (_name, held) => {
+    current.cart = held;
+    getAgentCart.mockResolvedValue({ found: true, cart });
+    render(<ResumeAgentCartPage />);
+
+    await screen.findByRole("button", { name: "continue" });
+    expect(screen.queryByText("replacesCart")).toBeNull();
+  });
+
+  it("holds Continue back until the browser's own cart is known", async () => {
+    current.loading = true;
+    getAgentCart.mockResolvedValue({ found: true, cart });
+    render(<ResumeAgentCartPage />);
+
+    expect(
+      await screen.findByRole("button", { name: "continue" }),
+    ).toBeDisabled();
+  });
+
+  it("keeps the link through a reload without its query", async () => {
+    getAgentCart.mockResolvedValue({ found: true, cart });
+    const { unmount } = render(<ResumeAgentCartPage />);
+    await screen.findByRole("button", { name: "continue" });
+    unmount();
+
+    address.search = "";
+    render(<ResumeAgentCartPage />);
+
+    await screen.findByRole("button", { name: "continue" });
+    expect(getAgentCart).toHaveBeenLastCalledWith("cart_abc123", "link-token");
+  });
+
+  it("goes to checkout when this browser already took the cart over", async () => {
+    getAgentCart.mockResolvedValue({ found: false, reason: "held" });
+    render(<ResumeAgentCartPage />);
+
+    await waitFor(() =>
+      expect(replace).toHaveBeenCalledWith("/us/en/checkout/cart_abc123"),
+    );
+    expect(continueAgentCheckout).not.toHaveBeenCalled();
+    expect(window.sessionStorage.length).toBe(0);
   });
 
   it("sends the same Idempotency-Key when Continue is pressed again", async () => {

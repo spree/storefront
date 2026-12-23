@@ -236,6 +236,11 @@ export async function confirmPaymentAndCompleteCart(
       const completedOrder = await getCompletedOrder(cartId, surface).catch(
         () => null,
       );
+      // Another cart's token cannot read this one, so nothing found here is
+      // no sign that the order was placed.
+      if (!completedOrder && (await holdsAnotherCart(surface, cartId))) {
+        return { success: false, error: CART_MISMATCH_MESSAGE };
+      }
       return { success: true, order: completedOrder };
     }
 

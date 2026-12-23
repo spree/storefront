@@ -904,6 +904,7 @@
     "continue": "Continue to checkout",
     "continuing": "Opening checkout…",
     "continueHelp": "When you continue, this cart moves to this browser and the link stops working, so the assistant can no longer change it.",
+    "replacesCart": "You already have items in your cart. If you continue, this cart replaces them.",
     "unfinished": "Finish opening your cart",
     "unfinishedDescription": "You started moving this cart to this browser, but it did not finish. Continue below to finish.",
     "invalidLink": "This link no longer works",

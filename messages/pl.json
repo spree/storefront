@@ -904,6 +904,7 @@
     "continue": "Przejdź do kasy",
     "continuing": "Otwieranie kasy…",
     "continueHelp": "Gdy przejdziesz dalej, koszyk trafi do tej przeglądarki, a link przestanie działać, więc asystent nie będzie mógł go już zmienić.",
+    "replacesCart": "Masz już produkty w koszyku. Jeśli przejdziesz dalej, ten koszyk je zastąpi.",
     "unfinished": "Dokończ otwieranie koszyka",
     "unfinishedDescription": "Rozpoczęto przenoszenie tego koszyka do tej przeglądarki, ale operacja się nie zakończyła. Kontynuuj poniżej, aby ją dokończyć.",
     "invalidLink": "Ten link już nie działa",

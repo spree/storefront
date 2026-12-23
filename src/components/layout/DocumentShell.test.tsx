@@ -25,6 +25,19 @@ vi.mock("@vercel/speed-insights/next", () => ({
 }));
 
 describe("DocumentShell", () => {
+  function renderedTypes(node: ReactNode): unknown[] {
+    if (Array.isArray(node)) return node.flatMap(renderedTypes);
+    if (!node || typeof node !== "object" || !("props" in node)) return [];
+    const element = node as ReactElement<{ children?: ReactNode }>;
+    return [element.type, ...renderedTypes(element.props.children)];
+  }
+
+  function shellTypes() {
+    return renderedTypes(
+      DocumentShell({ children: <main>Storefront</main>, locale: "en" }),
+    );
+  }
+
   it("renders the route locale and tolerates extension root mutations", () => {
     const document = DocumentShell({
       children: <main>Storefront</main>,
@@ -59,15 +72,7 @@ describe("DocumentShell", () => {
     }
 
     it("is part of every document", () => {
-      const document = DocumentShell({
-        children: <main>Storefront</main>,
-        locale: "en",
-      }) as ReactElement<{ children: ReactNode }>;
-      const children = [document.props.children].flat() as ReactElement[];
-
-      expect(children.some((child) => child?.type === KlaviyoScript)).toBe(
-        true,
-      );
+      expect(shellTypes()).toContain(KlaviyoScript);
     });
 
     it("loads Klaviyo's script when KLAVIYO_COMPANY_ID is set", () => {
@@ -95,19 +100,6 @@ describe("DocumentShell", () => {
     afterEach(() => {
       vi.unstubAllEnvs();
     });
-
-    function renderedTypes(node: ReactNode): unknown[] {
-      if (Array.isArray(node)) return node.flatMap(renderedTypes);
-      if (!node || typeof node !== "object" || !("props" in node)) return [];
-      const element = node as ReactElement<{ children?: ReactNode }>;
-      return [element.type, ...renderedTypes(element.props.children)];
-    }
-
-    function shellTypes() {
-      return renderedTypes(
-        DocumentShell({ children: <main>Storefront</main>, locale: "en" }),
-      );
-    }
 
     it("renders Analytics and Speed Insights on Vercel", () => {
       vi.stubEnv("VERCEL", "1");

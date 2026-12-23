@@ -1,37 +1,71 @@
 "use server";
 
 import { type Cart, SpreeError } from "@spree/sdk";
-import { getClient, setCartCookies } from "@/lib/spree";
+import {
+  getAccessToken,
+  getBuyerIpOptions,
+  getCartId,
+  getClient,
+  setCartCookies,
+  withAuthRefresh,
+} from "@/lib/spree";
 
 export type AgentCartLookup =
   | { found: true; cart: Cart }
-  | { found: false; reason: "invalid" | "error" };
+  | { found: false; reason: "invalid" | "held" | "error" };
+
+/** The link's id goes into a Store API path, so it may not hold a separator. */
+const CART_ID = /^\w+$/;
+
+function isLink(cartId: unknown, token: unknown): boolean {
+  return (
+    typeof cartId === "string" &&
+    CART_ID.test(cartId) &&
+    typeof token === "string" &&
+    token.length > 0
+  );
+}
 
 /**
  * Read the cart a shopping agent's checkout link names, without taking it
  * over. A link preview or a mail scanner that opens the link only reads it.
  * A cart Spree does not find with this token is "invalid": the link was
- * already used, or the order was placed. Anything else is "error", so the
- * page can offer a retry rather than calling a good link broken.
+ * already used, or the order was placed. When this browser is the one that
+ * used it, the cart is "held" here. Anything else is "error", so the page can
+ * offer a retry rather than calling a good link broken.
  */
 export async function getAgentCart(
   cartId: string,
   token: string,
 ): Promise<AgentCartLookup> {
+  if (!isLink(cartId, token)) return { found: false, reason: "invalid" };
   try {
     return {
       found: true,
-      cart: await getClient().carts.get(cartId, {}, { spreeToken: token }),
+      cart: await getClient().carts.get(
+        cartId,
+        {},
+        { ...(await getBuyerIpOptions()), spreeToken: token },
+      ),
     };
   } catch (error) {
-    return { found: false, reason: refusal(error) };
+    const reason = refusal(error);
+    const held = reason === "invalid" && (await getCartId()) === cartId;
+    return { found: false, reason: held ? "held" : reason };
   }
 }
 
-/** A link Spree refuses for its token is "invalid"; any other failure is "error". */
+/**
+ * A link Spree refuses for its token, or because the cart became an order
+ * meanwhile, is "invalid"; any other failure is "error".
+ */
 function refusal(error: unknown): "invalid" | "error" {
-  const status = error instanceof SpreeError ? error.status : undefined;
-  return status === 404 || status === 403 ? "invalid" : "error";
+  if (!(error instanceof SpreeError)) return "error";
+  return error.status === 404 ||
+    error.status === 403 ||
+    error.code === "cart_invalid_state"
+    ? "invalid"
+    : "error";
 }
 
 export type AgentCheckoutResult =
@@ -60,14 +94,35 @@ export async function continueAgentCheckout(
   ) {
     return { success: false, reason: "error" };
   }
+  if (!isLink(cartId, token)) return { success: false, reason: "invalid" };
   try {
     const cart = await getClient().carts.rotateToken(cartId, {
+      ...(await getBuyerIpOptions()),
       spreeToken: token,
       idempotencyKey,
     });
     await setCartCookies(cart.id, cart.token);
+    await adoptCart(cart);
     return { success: true, cartId: cart.id };
   } catch (error) {
     return { success: false, reason: refusal(error) };
+  }
+}
+
+/**
+ * Give the cart to the signed-in customer, as signing in does with a guest
+ * cart. If that fails the cart stays a guest's, which can still check out.
+ */
+async function adoptCart(cart: Cart): Promise<void> {
+  if (!(await getAccessToken())) return;
+  try {
+    await withAuthRefresh((options) =>
+      getClient().carts.associate(cart.id, {
+        ...options,
+        spreeToken: cart.token,
+      }),
+    );
+  } catch (error) {
+    console.error(error);
   }
 }
