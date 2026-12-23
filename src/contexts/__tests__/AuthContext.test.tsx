@@ -277,6 +277,26 @@ describe("AuthContext Klaviyo identify", () => {
     expect(logoutAction).toHaveBeenCalledOnce();
   });
 
+  it("tells other tabs after signing in", async () => {
+    vi.mocked(login).mockResolvedValue({
+      success: true,
+      user: mockCustomer,
+    } as never);
+    const otherTab = new BroadcastChannel("spree-session");
+    const received = new Promise((resolve) => {
+      otherTab.onmessage = (event) => resolve(event.data);
+    });
+    const { result } = renderHook(() => useAuth(), { wrapper });
+
+    await act(async () => {
+      await result.current.login("test@example.com", "secret");
+    });
+
+    await expect(received).resolves.toBe("session-changed");
+    expect(mockRefresh).toHaveBeenCalled();
+    otherTab.close();
+  });
+
   it("tells other tabs after signing out", async () => {
     vi.mocked(logoutAction).mockResolvedValue(undefined as never);
     vi.mocked(forgetKlaviyo).mockResolvedValue(false);

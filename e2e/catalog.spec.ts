@@ -317,6 +317,27 @@ test.describe("catalog revisits", () => {
     ).toBe(false);
   });
 
+  test("signing in in another tab drops this tab's cached pages", async ({
+    context,
+  }) => {
+    // Loaded as a guest.
+    const page = await context.newPage();
+    const { link, path } = await visitCategoryAndReturnHome(page);
+
+    // Signing up signs the new customer in.
+    const accountTab = await context.newPage();
+    await signUp(accountTab);
+
+    // The category loaded as a guest is not reused for the customer.
+    const refetch = page.waitForRequest(
+      (request) => isPagePayloadRequest(request, path),
+      { timeout: 30_000 },
+    );
+    await link.click();
+    await refetch;
+    await expect(page).toHaveURL(new RegExp(`${path}$`));
+  });
+
   test("signing out in another tab drops this tab's cached pages", async ({
     context,
   }) => {
