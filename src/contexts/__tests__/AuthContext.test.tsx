@@ -127,6 +127,38 @@ describe("AuthContext session sync", () => {
     expect(mockRefresh).not.toHaveBeenCalled();
   });
 
+  it("refreshes once when the first successful sync follows a stale one", async () => {
+    mockSyncSession.mockResolvedValueOnce({
+      customer: null,
+      refreshed: false,
+      stale: true,
+    } as never);
+    renderHook(() => useAuth(), { wrapper });
+    await waitFor(() => expect(mockSyncSession).toHaveBeenCalledTimes(1));
+
+    mockSyncSession.mockResolvedValue({ customer: null, refreshed: false });
+    await returnToTab(31_000);
+    await waitFor(() => expect(mockRefresh).toHaveBeenCalledTimes(1));
+
+    await returnToTab(62_000);
+    await waitFor(() => expect(mockSyncSession).toHaveBeenCalledTimes(3));
+    expect(mockRefresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("refreshes when another tab announces a session change", async () => {
+    renderHook(() => useAuth(), { wrapper });
+    await waitFor(() => expect(mockSyncSession).toHaveBeenCalledTimes(1));
+
+    const otherTab = new BroadcastChannel("spree-session");
+    otherTab.postMessage("session-changed");
+    otherTab.close();
+
+    await waitFor(() => expect(mockRefresh).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(mockSyncSession).toHaveBeenCalledTimes(2));
+    // The re-sync it starts doesn't refresh a second time.
+    expect(mockRefresh).toHaveBeenCalledTimes(1);
+  });
+
   it("clears the user when the session is gone", async () => {
     mockSyncSession.mockResolvedValue({ customer: null, refreshed: false });
 
@@ -233,6 +265,23 @@ describe("AuthContext Klaviyo identify", () => {
       expect.any(Function),
     );
     expect(logoutAction).toHaveBeenCalledOnce();
+  });
+
+  it("tells other tabs after signing out", async () => {
+    vi.mocked(logoutAction).mockResolvedValue(undefined as never);
+    vi.mocked(forgetKlaviyo).mockResolvedValue(false);
+    const otherTab = new BroadcastChannel("spree-session");
+    const received = new Promise((resolve) => {
+      otherTab.onmessage = (event) => resolve(event.data);
+    });
+    const { result } = renderHook(() => useAuth(), { wrapper });
+
+    await act(async () => {
+      await result.current.logout();
+    });
+
+    await expect(received).resolves.toBe("session-changed");
+    otherTab.close();
   });
 
   it("listens for sign-outs in other tabs", () => {

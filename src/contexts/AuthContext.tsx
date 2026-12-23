@@ -55,6 +55,36 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+const SESSION_CHANGED_MESSAGE = "session-changed";
+let sessionChannel: BroadcastChannel | undefined;
+
+// One channel posts and listens, because a channel never hears its own messages.
+function getSessionChannel(): BroadcastChannel | undefined {
+  if (typeof BroadcastChannel === "undefined") return undefined;
+  sessionChannel ??= new BroadcastChannel("spree-session");
+  return sessionChannel;
+}
+
+/** Tells this browser's other tabs that the shopper signed in or out. */
+function announceSessionChanged(): void {
+  getSessionChannel()?.postMessage(SESSION_CHANGED_MESSAGE);
+}
+
+/**
+ * Calls `onChange` when another tab of this browser signs in or out.
+ *
+ * @returns a function that stops listening
+ */
+function onSessionChangedElsewhere(onChange: () => void): () => void {
+  const channel = getSessionChannel();
+  if (!channel) return () => {};
+  const onMessage = (event: MessageEvent) => {
+    if (event.data === SESSION_CHANGED_MESSAGE) onChange();
+  };
+  channel.addEventListener("message", onMessage);
+  return () => channel.removeEventListener("message", onMessage);
+}
+
 function toUser(customer: User): User {
   return {
     id: customer.id,
@@ -71,6 +101,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // The customer id the last session sync returned (null for a guest), or
   // undefined before the first sync.
   const syncedUserIdRef = useRef<string | null | undefined>(undefined);
+  // Set when a sync came back stale before any sync succeeded, so the first
+  // successful one can't tell whether the session changed in between.
+  const unknownBaselineRef = useRef(false);
 
   // Fetch current user from server, refreshing an expired JWT when possible.
   // A transparent refresh persists a new token via a Server Action (cookie
@@ -88,18 +121,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       // A transient fetch failure returns `stale` — keep the current session
       // rather than flashing the user to logged-out on a blip.
-      if (stale) return;
+      if (stale) {
+        if (syncedUserIdRef.current === undefined) {
+          unknownBaselineRef.current = true;
+        }
+        return;
+      }
       const userId = customer?.id ?? null;
       const previousUserId = syncedUserIdRef.current;
+      const sessionChanged =
+        previousUserId === undefined
+          ? unknownBaselineRef.current
+          : previousUserId !== userId;
       syncedUserIdRef.current = userId;
+      unknownBaselineRef.current = false;
       // The session changed outside this tab (signed out or in elsewhere).
       // Re-render server components and drop the client router cache, which
       // can hold catalog pages rendered for the previous shopper.
-      if (
-        !refreshed &&
-        previousUserId !== undefined &&
-        previousUserId !== userId
-      ) {
+      if (!refreshed && sessionChanged) {
         router.refresh();
       }
       setUser(customer ? toUser(customer) : null);
@@ -143,6 +182,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => reloadOnKlaviyoSignOut(), []);
 
+  // Another tab signed in, signed up or signed out: drop this tab's client
+  // router cache at once, rather than waiting for a focus re-sync (throttled)
+  // or Klaviyo's reload (only when Klaviyo runs).
+  useEffect(
+    () =>
+      onSessionChangedElsewhere(() => {
+        syncedUserIdRef.current = undefined;
+        unknownBaselineRef.current = false;
+        lastSyncRef.current = Date.now();
+        router.refresh();
+        void refreshUser();
+      }),
+    [router, refreshUser],
+  );
+
   // Login
   const login = useCallback(
     async (email: string, password: string) => {
@@ -151,6 +205,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (result.success && result.user) {
         syncedUserIdRef.current = result.user.id;
         setUser(toUser(result.user));
+        announceSessionChanged();
         identifyKlaviyo(result.user.email);
         router.refresh();
       }
@@ -175,6 +230,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (result.success && result.user) {
         syncedUserIdRef.current = result.user.id;
         setUser(toUser(result.user));
+        announceSessionChanged();
         identifyKlaviyo(result.user.email);
         router.refresh();
       }
@@ -190,6 +246,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await whileReplacingCart(() => logoutAction());
     syncedUserIdRef.current = null;
     setUser(null);
+    announceSessionChanged();
     // Klaviyo also holds the shopper in memory, so dropping its cookie takes a
     // full load before the next person on this browser browses anonymously.
     if (await forgetKlaviyo()) {
