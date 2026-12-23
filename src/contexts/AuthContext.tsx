@@ -68,6 +68,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
+  // The customer id the last session sync returned (null for a guest), or
+  // undefined before the first sync.
+  const syncedUserIdRef = useRef<string | null | undefined>(undefined);
 
   // Fetch current user from server, refreshing an expired JWT when possible.
   // A transparent refresh persists a new token via a Server Action (cookie
@@ -86,6 +89,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // A transient fetch failure returns `stale` — keep the current session
       // rather than flashing the user to logged-out on a blip.
       if (stale) return;
+      const userId = customer?.id ?? null;
+      const previousUserId = syncedUserIdRef.current;
+      syncedUserIdRef.current = userId;
+      // The session changed outside this tab (signed out or in elsewhere).
+      // Re-render server components and drop the client router cache, which
+      // can hold catalog pages rendered for the previous shopper.
+      if (
+        !refreshed &&
+        previousUserId !== undefined &&
+        previousUserId !== userId
+      ) {
+        router.refresh();
+      }
       setUser(customer ? toUser(customer) : null);
     } catch {
       // Unexpected failure — leave the existing session untouched.
@@ -133,6 +149,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Signing in gives the browser's cart to the customer.
       const result = await whileUsingCart(() => loginAction(email, password));
       if (result.success && result.user) {
+        syncedUserIdRef.current = result.user.id;
         setUser(toUser(result.user));
         identifyKlaviyo(result.user.email);
         router.refresh();
@@ -156,6 +173,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }) => {
       const result = await whileUsingCart(() => registerAction(params));
       if (result.success && result.user) {
+        syncedUserIdRef.current = result.user.id;
         setUser(toUser(result.user));
         identifyKlaviyo(result.user.email);
         router.refresh();
@@ -170,6 +188,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Signing out drops the browser's carts. On its own across tabs, so no
     // late answer about a cart puts the customer's cart back.
     await whileReplacingCart(() => logoutAction());
+    syncedUserIdRef.current = null;
     setUser(null);
     // Klaviyo also holds the shopper in memory, so dropping its cookie takes a
     // full load before the next person on this browser browses anonymously.

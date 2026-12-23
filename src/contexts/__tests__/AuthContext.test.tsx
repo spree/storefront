@@ -106,6 +106,27 @@ describe("AuthContext session sync", () => {
     await waitFor(() => expect(mockRefresh).toHaveBeenCalledTimes(1));
   });
 
+  it("refreshes server components when another tab signed out", async () => {
+    renderHook(() => useAuth(), { wrapper });
+    await waitFor(() => expect(mockSyncSession).toHaveBeenCalledTimes(1));
+    expect(mockRefresh).not.toHaveBeenCalled();
+
+    mockSyncSession.mockResolvedValue({ customer: null, refreshed: false });
+    await returnToTab(31_000);
+
+    await waitFor(() => expect(mockRefresh).toHaveBeenCalledTimes(1));
+  });
+
+  it("does not refresh when a re-sync finds the same shopper", async () => {
+    renderHook(() => useAuth(), { wrapper });
+    await waitFor(() => expect(mockSyncSession).toHaveBeenCalledTimes(1));
+
+    await returnToTab(31_000);
+    await waitFor(() => expect(mockSyncSession).toHaveBeenCalledTimes(2));
+
+    expect(mockRefresh).not.toHaveBeenCalled();
+  });
+
   it("clears the user when the session is gone", async () => {
     mockSyncSession.mockResolvedValue({ customer: null, refreshed: false });
 

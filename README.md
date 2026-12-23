@@ -192,7 +192,7 @@ The easiest way to connect it is **storefront sync**: save the storefront URL in
 
 You can use the same endpoint as for emails.
 
-A browser also keeps a product, category or collection page it has already shown for up to 5 minutes, so going back to it doesn't show the loading skeleton again. A webhook clears the server's copy at once, but a shopper who already opened a page can see the old version there for up to 5 minutes, unless they reload it. Adding to the cart, signing in or changing anything else in a shopper's session clears the browser's copy at once.
+A browser also reuses a product, category or collection page it has already shown when a shopper follows a link back to it within 5 minutes, so that visit doesn't show the loading skeleton. Going back or forward reuses the page whatever its age, and an open page isn't refreshed on a timer. A webhook clears the server's copy at once, but a shopper can see the old version until they reload the page or the 5 minutes pass. Adding to the cart, signing in or out (in any tab) or changing anything else in a shopper's session clears the browser's copy.
 
 ## AI Agents
 
