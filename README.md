@@ -219,6 +219,12 @@ To turn it off, delete `src/app/mcp/`, `src/app/.well-known/ucp/` and the "AI ag
 
 Working on the storefront with a coding agent? [AGENTS.md](AGENTS.md) holds the project's conventions and the Spree 6 patterns to follow, and `.agents/skills/ui-sdk` links to the UI SDK skill for the installed version (available after `pnpm install`).
 
+## Product Feeds
+
+Google Merchant Center and similar services read the store's products from a feed file on the storefront's own domain, such as `https://shop.example/us/en/feeds/google-shopping.xml`. Turn a feed on in Spree Admin → Settings → Product feeds, which lists the address of its file for each market and language.
+
+Spree generates the files, and `src/app/[country]/[locale]/feeds/[file]/route.ts` passes them on. `SPREE_PUBLISHABLE_KEY` must be a server-side key: otherwise the address answers `502` and the server log says what to fix. A file that is not generated yet answers `404`. A CDN in front of the storefront may keep a file for up to 10 minutes. Product feeds need Spree 6.2 or newer.
+
 ## Rate Limits per Shopper
 
 Every Store API call leaves from the storefront's server, so Spree would count all shoppers as one visitor. The storefront sends each shopper's IP address with their requests (sign-in, sign-up, password reset, cart, checkout and account), taken from the `x-forwarded-for` header the host's proxy sets. Spree uses it only when `SPREE_PUBLISHABLE_KEY` is a key marked as **Server-side key** in Spree Admin → Settings → API keys. New publishable keys are server-side by default; tick the setting on a key created before Spree 6.1. Run the storefront behind a proxy that sets `x-forwarded-for`, as Vercel and most hosts do. See [Rate Limiting](https://spreecommerce.org/docs/api-reference/store-api/rate-limitting#server-side-storefronts).
