@@ -5,9 +5,14 @@ import { describe, expect, it } from "vitest";
 // Next.js reads `unstable_dynamicStaleTime` from the page source at build
 // time, so the test reads the source too rather than importing the page.
 const CATALOG_PAGES = [
-  "c/[...permalink]/page.tsx",
-  "collections/[permalink]/page.tsx",
+  "page.tsx",
+  "products/page.tsx",
   "products/[slug]/page.tsx",
+  "c/[...permalink]/page.tsx",
+  "collections/page.tsx",
+  "collections/[permalink]/page.tsx",
+  "sellers/page.tsx",
+  "sellers/[slug]/page.tsx",
 ];
 
 describe("catalog pages' client router cache", () => {
