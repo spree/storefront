@@ -24,6 +24,18 @@ import { initialVariant } from "@/lib/utils/price";
 import { ProductDetails } from "./ProductDetails";
 import { RelatedProducts } from "./RelatedProducts";
 
+/**
+ * Keep this page's dynamic payload in the client router cache for five
+ * minutes, the client stale window of the `catalog` cache profile
+ * (next.config.ts). Without it Next.js reuses nothing from a dynamic page
+ * (`staleTimes.dynamic` is 0), so every revisit fetched the page again
+ * behind its loading.tsx skeleton. A Server Action that calls updateTag or
+ * changes a cookie (cart, wishlist, sign-in, account) clears the client
+ * cache, and back/forward navigation reuses the cached page whatever its
+ * age. Must be a literal: Next.js reads it at build time.
+ */
+export const unstable_dynamicStaleTime = 300;
+
 interface ProductPageProps {
   params: Promise<{
     country: string;
