@@ -124,6 +124,15 @@ describe("product feed route", () => {
     expect(consoleError).not.toHaveBeenCalled();
   });
 
+  it("still answers when the connection breaks after the Store API's status", async () => {
+    const body = new ReadableStream({
+      start: (controller) => controller.error(new TypeError("terminated")),
+    });
+    fetchMock.mockResolvedValue(new Response(body, { status: 404 }));
+
+    expect((await get()).status).toBe(404);
+  });
+
   it("sends a rate limit back with its Retry-After", async () => {
     fetchMock.mockResolvedValue(
       new Response("{}", { status: 429, headers: { "retry-after": "30" } }),

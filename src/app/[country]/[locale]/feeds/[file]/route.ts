@@ -113,8 +113,9 @@ export async function GET(
   }
 
   if (!answer.ok && answer.status !== 304) {
-    // Frees the connection, since the error's body is not passed on.
-    await answer.body?.cancel();
+    // Frees the connection, since the error's body is not passed on. This
+    // fails when the connection broke meanwhile, and is then not needed.
+    await answer.body?.cancel().catch(() => {});
     if (answer.status === 404) return notFound();
     if (answer.status === 429) {
       const retryAfter = answer.headers.get("retry-after");
