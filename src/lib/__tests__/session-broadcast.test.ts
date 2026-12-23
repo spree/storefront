@@ -30,8 +30,11 @@ describe("session broadcast", () => {
     });
 
     it("announces through localStorage", async () => {
+      // Stubbed rather than spied on: which Storage class backs
+      // localStorage depends on the Node version running the tests.
+      const setItem = vi.fn();
+      vi.stubGlobal("localStorage", { setItem });
       const { announceSessionChanged } = await loadModule();
-      const setItem = vi.spyOn(Storage.prototype, "setItem");
 
       announceSessionChanged();
 
@@ -39,7 +42,6 @@ describe("session broadcast", () => {
         "spree-session-changed",
         expect.any(String),
       );
-      setItem.mockRestore();
     });
 
     it("hears another tab's storage event", async () => {
