@@ -221,7 +221,7 @@ Working on the storefront with a coding agent? [AGENTS.md](AGENTS.md) holds the 
 
 ## Product Feeds
 
-Google Merchant Center and similar services read the store's products from a feed file on the storefront's own domain, such as `https://shop.example/us/en/feeds/google.xml`. Turn a feed on in Spree Admin → Settings → Product feeds, which lists the address of its file for each market and language.
+Google Merchant Center, ChatGPT and similar services read the store's products from a feed file on the storefront's own domain, such as `https://shop.example/us/en/feeds/google.xml` or `https://shop.example/us/en/feeds/openai.jsonl`. Turn a feed on in Spree Admin → Settings → Product feeds, which lists the address of each of its files.
 
 Spree generates the files, and `src/app/[country]/[locale]/feeds/[file]/route.ts` passes them on. `SPREE_PUBLISHABLE_KEY` must be a server-side key: otherwise the address answers `502` and the server log says what to fix. `SPREE_API_URL` must be Spree's final address, because this route does not follow redirects. A file that is not generated yet answers `404`. A CDN in front of the storefront may keep a file for up to 10 minutes. Product feeds need Spree 6.2 or newer.
 
