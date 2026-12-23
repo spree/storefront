@@ -1,12 +1,24 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { type ReactNode, useEffect } from "react";
+import { type ReactNode, Suspense, useEffect } from "react";
 import { forgetLink, isCheckoutLinkPage } from "@/lib/agent-checkout-link";
 
 function ForgetCheckoutLink() {
   useEffect(forgetLink, []);
   return null;
+}
+
+function OffCheckoutLinkPage({ children }: { children: ReactNode }) {
+  if (isCheckoutLinkPage(usePathname())) return null;
+
+  return (
+    <>
+      {/* First: effects run in order, and the scripts load in theirs. */}
+      <ForgetCheckoutLink />
+      {children}
+    </>
+  );
 }
 
 /**
@@ -16,13 +28,10 @@ function ForgetCheckoutLink() {
  * checkout, after the token this tab kept is dropped.
  */
 export function ThirdPartyScripts({ children }: { children: ReactNode }) {
-  if (isCheckoutLinkPage(usePathname())) return null;
-
+  // A page prerendered without its route params does not know its path yet.
   return (
-    <>
-      {/* First: effects run in order, and the scripts load in theirs. */}
-      <ForgetCheckoutLink />
-      {children}
-    </>
+    <Suspense fallback={null}>
+      <OffCheckoutLinkPage>{children}</OffCheckoutLinkPage>
+    </Suspense>
   );
 }
