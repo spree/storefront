@@ -198,7 +198,7 @@ export default function ResumeAgentCartPage() {
     }).catch(() => null);
     if (result === "warn") {
       // Shows the warning, and leaves the decision to another press.
-      await refreshCart();
+      if (!(await refreshCart()).success) setError(t("genericError"));
       setSubmitting(false);
       return;
     }

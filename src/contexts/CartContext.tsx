@@ -20,7 +20,7 @@ import {
   updateCartItem as updateCartItemAction,
 } from "@/lib/data/cart";
 import type { Surface } from "@/lib/spree/surface";
-import { whileReadingCart } from "@/lib/utils/cart-lock";
+import { whileUsingCart } from "@/lib/utils/cart-lock";
 
 interface CartContextType {
   cart: Cart | null;
@@ -71,7 +71,7 @@ export function CartProvider({
   const closeCart = useCallback(() => setIsOpen(false), []);
 
   const refreshCart = useCallback(async () => {
-    const lookup = await whileReadingCart(() => lookUpCart(surface)).catch(
+    const lookup = await whileUsingCart(() => lookUpCart(surface)).catch(
       (): CartLookup => ({ success: false, error: "" }),
     );
     if (lookup.success) setCart(lookup.cart);
@@ -91,7 +91,7 @@ export function CartProvider({
     ) => {
       setUpdating(true);
       try {
-        const result = await action();
+        const result = await whileUsingCart(action);
         if (result.success) {
           setCart(result.cart ?? null);
           onSuccess?.();
@@ -145,9 +145,9 @@ export function CartProvider({
   );
 
   // Re-fetch cart on navigation (e.g., after checkout completes, the stale
-  // cart token will be cleared by getCart and the cart state will update).
+  // cart token will be cleared by lookUpCart and the cart state will update).
   // On the order-placed page, skip refreshCart to avoid a race condition:
-  // getCart() auto-clears the cart token cookie on error (completed order
+  // lookUpCart() clears the cart token cookie on a 404 (completed order
   // is no longer a cart), which removes the only auth token guest users
   // have before getCheckoutOrder() can use it.
   useEffect(() => {

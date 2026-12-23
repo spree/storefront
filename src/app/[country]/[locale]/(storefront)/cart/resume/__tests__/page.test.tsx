@@ -85,6 +85,7 @@ describe("ResumeAgentCartPage", () => {
       lookUpCart.mockResolvedValue({ success: true, cart: held });
       current.refreshCart.mockImplementation(async () => {
         current.cart = held;
+        return { success: true, cart: held };
       });
       getAgentCart.mockResolvedValue({ found: true, cart });
       continueAgentCheckout.mockResolvedValue({
@@ -103,6 +104,22 @@ describe("ResumeAgentCartPage", () => {
       expect(continueAgentCheckout).toHaveBeenCalledOnce();
     },
   );
+
+  it("shows an error when the warning cannot be shown", async () => {
+    lookUpCart.mockResolvedValue({
+      success: true,
+      cart: { id: "cart_other", items: [{ id: "li_2" }] },
+    });
+    current.refreshCart.mockResolvedValue({ success: false, error: "Outage" });
+    getAgentCart.mockResolvedValue({ found: true, cart });
+    render(<ResumeAgentCartPage />);
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "continue" }),
+    );
+    await screen.findByText("genericError");
+    expect(continueAgentCheckout).not.toHaveBeenCalled();
+  });
 
   it("does not take the cart over when the browser's own cart cannot be read", async () => {
     getAgentCart.mockResolvedValue({ found: true, cart });

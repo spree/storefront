@@ -7,13 +7,17 @@ const mockClient = {
     rotateToken: vi.fn(),
     associate: vi.fn(),
   },
+  channel: { get: vi.fn() },
 };
+const keepReplacedCart = vi.fn();
 const setCartCookies = vi.fn();
 const getAccessToken = vi.fn();
 const getCartId = vi.fn();
 
 vi.mock("@/lib/spree", () => ({
   getClient: () => mockClient,
+  getClientForSurface: () => mockClient,
+  keepReplacedCart: (...args: unknown[]) => keepReplacedCart(...args),
   setCartCookies: (...args: unknown[]) => setCartCookies(...args),
   getAccessToken: () => getAccessToken(),
   getCartId: () => getCartId(),
@@ -51,6 +55,27 @@ describe("agent checkout links", () => {
     );
     expect(mockClient.carts.rotateToken).not.toHaveBeenCalled();
     expect(setCartCookies).not.toHaveBeenCalled();
+  });
+
+  it("does not show a cart of another channel, such as wholesale", async () => {
+    mockClient.carts.get.mockResolvedValue({ ...cart, channel_id: "ch_b2b" });
+    mockClient.channel.get.mockResolvedValue({ id: "ch_online" });
+
+    await expect(getAgentCart(cart.id, "link-token")).resolves.toEqual({
+      found: false,
+      reason: "invalid",
+    });
+  });
+
+  it("keeps the replaced cart before setting the new one's cookies", async () => {
+    mockClient.carts.rotateToken.mockResolvedValue(cart);
+
+    await continueAgentCheckout(cart.id, "link-token", "key-1");
+
+    expect(keepReplacedCart).toHaveBeenCalledWith(cart.id);
+    expect(keepReplacedCart.mock.invocationCallOrder[0]).toBeLessThan(
+      setCartCookies.mock.invocationCallOrder[0],
+    );
   });
 
   it("calls a link whose token no longer opens the cart invalid", async () => {

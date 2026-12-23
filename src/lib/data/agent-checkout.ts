@@ -6,10 +6,12 @@ import {
   getBuyerIpOptions,
   getCartId,
   getClient,
+  keepReplacedCart,
   setCartCookies,
   withAuthRefresh,
 } from "@/lib/spree";
 import { isCartGone } from "@/lib/utils/cart-gone";
+import { cartBelongsToSurface } from "./cart-channel";
 
 export type AgentCartLookup =
   | { found: true; cart: Cart }
@@ -41,14 +43,16 @@ export async function getAgentCart(
 ): Promise<AgentCartLookup> {
   if (!isLink(cartId, token)) return { found: false, reason: "invalid" };
   try {
-    return {
-      found: true,
-      cart: await getClient().carts.get(
-        cartId,
-        {},
-        { ...(await getBuyerIpOptions()), spreeToken: token },
-      ),
-    };
+    const cart = await getClient().carts.get(
+      cartId,
+      {},
+      { ...(await getBuyerIpOptions()), spreeToken: token },
+    );
+    // Spree reads a cart of any channel. Agents build theirs in this one, so
+    // a wholesale cart has no place here.
+    return (await cartBelongsToSurface(cart, "dtc"))
+      ? { found: true, cart }
+      : { found: false, reason: "invalid" };
   } catch (error) {
     const reason = refusal(error);
     const held = reason === "invalid" && (await getCartId()) === cartId;
@@ -97,6 +101,7 @@ export async function continueAgentCheckout(
       spreeToken: token,
       idempotencyKey,
     });
+    await keepReplacedCart(cart.id);
     await setCartCookies(cart.id, cart.token);
     await adoptCart(cart);
     return { success: true, cartId: cart.id };

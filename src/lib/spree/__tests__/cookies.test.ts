@@ -8,6 +8,7 @@ vi.mock("next/headers", () => ({
       const value = mockCookieValues.get(name);
       return value === undefined ? undefined : { name, value };
     },
+    set: (name: string, value: string) => mockCookieValues.set(name, value),
   }),
 }));
 
@@ -23,7 +24,9 @@ import {
   getCartOptions,
   getLiveAccessToken,
   holdsAnotherCart,
+  keepReplacedCart,
   requireCartId,
+  setCartCookies,
 } from "../cookies";
 
 function jwtExpiringIn(seconds: number): string {
@@ -100,5 +103,34 @@ describe("requireCartId", () => {
     await expect(holdsAnotherCart("dtc", "cart_earlier")).resolves.toBe(true);
     mockCookieValues.clear();
     await expect(holdsAnotherCart("dtc", "cart_earlier")).resolves.toBe(false);
+  });
+});
+
+describe("keepReplacedCart", () => {
+  beforeEach(() => {
+    mockCookieValues.clear();
+  });
+
+  it("lets a payment return confirm the cart another one replaced", async () => {
+    await setCartCookies("cart_paid", "paid-token");
+    await keepReplacedCart("cart_agent");
+    await setCartCookies("cart_agent", "agent-token");
+
+    const tokenFor = async (cartId?: string) =>
+      (await getCartOptions("dtc", cartId)).spreeToken;
+    expect(await tokenFor("cart_paid")).toBe("paid-token");
+    expect(await tokenFor("cart_agent")).toBe("agent-token");
+    expect(await tokenFor("cart_other")).toBe("agent-token");
+    expect(await tokenFor()).toBe("agent-token");
+  });
+
+  it("keeps nothing when the browser takes over the cart it holds", async () => {
+    await setCartCookies("cart_agent", "agent-token");
+    await keepReplacedCart("cart_agent");
+
+    expect([...mockCookieValues.keys()]).toEqual([
+      "_spree_cart_token_id",
+      "_spree_cart_token",
+    ]);
   });
 });

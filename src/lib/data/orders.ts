@@ -63,7 +63,7 @@ export async function getOrder(
   surface: Surface = DEFAULT_SURFACE,
 ) {
   return withFallback(async () => {
-    const options = await getCartOptions(surface);
+    const options = await getCartOptions(surface, id);
     return getClientForSurface(surface).orders.get(id, params, options);
   }, null);
 }

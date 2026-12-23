@@ -37,6 +37,7 @@ export {
   getRefreshToken,
   holdsAnotherCart,
   isPoisonedDtcCartId,
+  keepReplacedCart,
   requireCartId,
   setAccessToken,
   setCartCookies,

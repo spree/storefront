@@ -158,7 +158,7 @@ export async function completeCheckoutOrder(
 ) {
   const surface = knownSurface ?? (await resolveSurfaceForCart(cartId));
   try {
-    const options = await getCartOptions(surface);
+    const options = await getCartOptions(surface, cartId);
     const order: Order | OrderGroup = await getClientForSurface(
       surface,
     ).carts.complete(cartId, options);
@@ -254,7 +254,7 @@ export async function confirmPaymentAndCompleteCart(
     // The payment belongs to the cart just read, whichever cart the browser
     // holds now: a signed-in shopper can finish one after opening another.
     if (sessionId) {
-      const options = await getCartOptions(surface);
+      const options = await getCartOptions(surface, cartId);
       const completeResult = await getClientForSurface(
         surface,
       ).carts.paymentSessions.complete(
@@ -272,7 +272,7 @@ export async function confirmPaymentAndCompleteCart(
     } else if (redirectResult) {
       // Adyen redirect flow: redirectResult is appended by Adyen to the return URL.
       // Pass it to the backend which resolves the session and processes the redirect.
-      const options = await getCartOptions(surface);
+      const options = await getCartOptions(surface, cartId);
       const completeResult = await getClientForSurface(
         surface,
       ).carts.paymentSessions.complete(

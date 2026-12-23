@@ -32,7 +32,7 @@ async function lookUpOrder(cartId: string): Promise<ServerOrderLookup> {
     const order = await getClientForSurface(surface).orders.get(
       cartId,
       undefined,
-      await getCartOptions(surface),
+      await getCartOptions(surface, cartId),
     );
     return { status: "found", order };
   } catch (error) {

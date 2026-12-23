@@ -134,9 +134,8 @@ export async function getCheckoutOrder(cartId: string): Promise<Cart | null> {
  * the cart is known to be gone from the incomplete set, so a checkout still in
  * progress is never completed by someone loading the confirmation URL for it.
  *
- * Does not call getCart() for the first probe because getCart() auto-clears the
- * cart token cookie on failure, which would break the lookups that follow for
- * guest users.
+ * Reads the cart itself rather than through getCart(), which answers null for
+ * any failure: only a 404 may lead to the replay.
  */
 export async function getCompletedOrder(
   cartId: string,
@@ -148,7 +147,7 @@ export async function getCompletedOrder(
   if (order) return order;
 
   return withFallback(async () => {
-    const options = await getCartOptions(surface);
+    const options = await getCartOptions(surface, cartId);
     const client = getClientForSurface(surface);
 
     try {

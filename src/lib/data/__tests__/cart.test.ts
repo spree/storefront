@@ -100,14 +100,14 @@ describe("cart server actions", () => {
       expect(result).toBe(mockCart);
     });
 
-    it("drops a DTC cookie poisoned with the wholesale cart id and returns null", async () => {
+    it("drops a DTC cookie poisoned with the wholesale cart id and holds no cart", async () => {
       const { getCartId, clearCartCookies } = await import("@/lib/spree");
       // Both surfaces' cookies point at the same cart — the pre-fix poisoning.
       (getCartId as ReturnType<typeof vi.fn>).mockResolvedValue("cart-1");
 
-      const result = await getCart(undefined, "dtc");
+      const result = await lookUpCart("dtc");
 
-      expect(result).toBeNull();
+      expect(result).toEqual({ success: true, cart: null });
       expect(mockClient.carts.get).not.toHaveBeenCalled();
       expect(clearCartCookies).toHaveBeenCalledWith("dtc");
     });
@@ -130,9 +130,9 @@ describe("cart server actions", () => {
       });
       // DTC surface resolves to ch-dtc (mockClient.channel.get), so ch-wholesale
       // is a confirmed mismatch.
-      const result = await getCart(undefined, "dtc");
+      const result = await lookUpCart("dtc");
 
-      expect(result).toBeNull();
+      expect(result).toEqual({ success: true, cart: null });
       expect(clearCartCookies).toHaveBeenCalledWith("dtc");
     });
 
@@ -142,6 +142,14 @@ describe("cart server actions", () => {
 
       expect(await lookUpCart()).toEqual({ success: true, cart: null });
       expect(clearCartCookies).toHaveBeenCalledWith("dtc");
+    });
+
+    it("leaves the cookies alone when a checkout page reads the cart", async () => {
+      const { clearCartCookies } = await import("@/lib/spree");
+      mockClient.carts.get.mockRejectedValue(spreeError(404));
+
+      expect(await getCart()).toBeNull();
+      expect(clearCartCookies).not.toHaveBeenCalled();
     });
 
     it("keeps the cart through an outage, and starts no new one", async () => {

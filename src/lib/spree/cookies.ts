@@ -15,6 +15,7 @@ const DEFAULT_CART_COOKIE = "_spree_cart_token";
 const DEFAULT_ACCESS_TOKEN_COOKIE = "_spree_jwt";
 const DEFAULT_REFRESH_TOKEN_COOKIE = "_spree_refresh_token";
 const CART_TOKEN_MAX_AGE = 60 * 60 * 24 * 30; // 30 days
+const REPLACED_CART_MAX_AGE = 60 * 60 * 24; // 1 day
 const ACCESS_TOKEN_MAX_AGE = 60 * 60 * 24 * 7; // 7 days
 const REFRESH_TOKEN_MAX_AGE = 60 * 60 * 24 * 30; // 30 days
 
@@ -47,6 +48,10 @@ function getCartIdCookieName(surface: Surface = DEFAULT_SURFACE): string {
   return `${getCartCookieName(surface)}_id`;
 }
 
+function getReplacedCartCookieName(surface: Surface): string {
+  return `${getCartCookieName(surface)}_replaced`;
+}
+
 export function getAccessTokenCookieName(): string {
   try {
     return getConfig().accessTokenCookieName ?? DEFAULT_ACCESS_TOKEN_COOKIE;
@@ -61,11 +66,47 @@ export function getAccessTokenCookieName(): string {
 // cookie pairs so a customer can hold both at once. `surface` defaults to DTC,
 // preserving every existing caller.
 
+/**
+ * This browser's cart token. Pass `cartId` to finish the checkout of that
+ * cart: when an agent's cart replaced it meanwhile, this is the replaced
+ * cart's token (see `keepReplacedCart`).
+ */
 export async function getCartToken(
   surface: Surface = DEFAULT_SURFACE,
+  cartId?: string,
 ): Promise<string | undefined> {
   const cookieStore = await cookies();
+  if (
+    cartId &&
+    cookieStore.get(getCartIdCookieName(surface))?.value !== cartId
+  ) {
+    const [id, token] =
+      cookieStore.get(getReplacedCartCookieName(surface))?.value.split(":") ??
+      [];
+    if (id === cartId && token) return token;
+  }
   return cookieStore.get(getCartCookieName(surface))?.value;
+}
+
+/**
+ * Remembers the cart this browser holds before `nextCartId` replaces it. A
+ * guest may be paying for it on a payment provider's page, and only its token
+ * can confirm that payment when they come back.
+ */
+export async function keepReplacedCart(
+  nextCartId: string,
+  surface: Surface = DEFAULT_SURFACE,
+): Promise<void> {
+  const [id, token] = [await getCartId(surface), await getCartToken(surface)];
+  if (!id || !token || id === nextCartId) return;
+  const cookieStore = await cookies();
+  cookieStore.set(getReplacedCartCookieName(surface), `${id}:${token}`, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: REPLACED_CART_MAX_AGE,
+  });
 }
 
 export async function getCartId(
@@ -111,6 +152,13 @@ export async function clearCartCookies(
  */
 export async function clearAllCartCookies(): Promise<void> {
   await Promise.all(SURFACES.map((surface) => clearCartCookies(surface)));
+  const cookieStore = await cookies();
+  for (const surface of SURFACES) {
+    cookieStore.set(getReplacedCartCookieName(surface), "", {
+      maxAge: -1,
+      path: "/",
+    });
+  }
 }
 
 // --- Access Token (JWT) ---
@@ -191,13 +239,14 @@ export async function clearRefreshToken(): Promise<void> {
 
 export async function getCartOptions(
   surface: Surface = DEFAULT_SURFACE,
+  cartId?: string,
 ): Promise<{
   spreeToken: string | undefined;
   token: string | undefined;
   buyerIp?: string;
   locale?: LocaleCode;
 }> {
-  const spreeToken = await getCartToken(surface);
+  const spreeToken = await getCartToken(surface, cartId);
   const token = await getAccessToken();
   // The shopper's language, so the messages Spree writes (checkout
   // requirements, errors) and line item names come back translated. Not the
