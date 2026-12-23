@@ -13,7 +13,7 @@ const fetchMock = vi.fn<typeof fetch>();
 const consoleError = vi.fn();
 
 function get(
-  file = "google-shopping.xml",
+  file = "google.xml",
   {
     country = "us",
     locale = "en",
@@ -56,7 +56,7 @@ describe("product feed route", () => {
       }),
     );
 
-    const response = await get("google-shopping.xml", {
+    const response = await get("google.xml", {
       country: "de",
       locale: "pt-BR",
       headers: { "x-forwarded-for": "203.0.113.7", cookie: "_spree_jwt=x" },
@@ -66,14 +66,16 @@ describe("product feed route", () => {
     expect(await response.text()).toBe("<rss/>");
     expect(Object.fromEntries(response.headers)).toEqual({
       "cache-control": "public, max-age=0, s-maxage=600, must-revalidate",
+      "content-security-policy": "sandbox",
       "content-type": "application/xml",
       etag: '"abc"',
       "last-modified": "Wed, 23 Dec 2026 10:00:00 GMT",
+      "x-content-type-options": "nosniff",
     });
 
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe(
-      "https://api.internal.example/api/v3/store/data_feeds/google-shopping?country=de&locale=pt-BR",
+      "https://api.internal.example/api/v3/store/data_feeds/google?country=de&locale=pt-BR",
     );
     expect(Object.fromEntries(new Headers(init?.headers))).toEqual({
       "x-spree-api-key": "pk_storefront",
@@ -101,7 +103,7 @@ describe("product feed route", () => {
   });
 
   it.each([
-    "google-shopping",
+    "google",
     ".xml",
     "...xml",
     "../products.xml",
@@ -160,9 +162,21 @@ describe("product feed route", () => {
     );
 
     const pending = get();
-    await vi.advanceTimersByTimeAsync(12_000);
+    await vi.advanceTimersByTimeAsync(30_000);
 
     expect((await pending).status).toBe(502);
+  });
+
+  it("does not log an outage when the client closes the connection", async () => {
+    const client = new AbortController();
+    fetchMock.mockImplementation(async (_url, init) => {
+      client.abort();
+      throw init?.signal?.reason;
+    });
+
+    await get(undefined, { signal: client.signal });
+
+    expect(consoleError).not.toHaveBeenCalled();
   });
 
   it("does not cut off a download that outlasts the time limit", async () => {

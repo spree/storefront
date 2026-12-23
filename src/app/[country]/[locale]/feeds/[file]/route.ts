@@ -1,6 +1,5 @@
 import { getConfig } from "@/lib/spree";
 import { buyerIpFrom } from "@/lib/spree/buyer-ip";
-import { STORE_API_READ_TIMEOUT_MS } from "@/lib/spree/config";
 
 /** A feed's slug as Spree writes it, followed by `.xml`. */
 const FEED_FILE = /^([a-z0-9_-]+)\.xml$/;
@@ -15,6 +14,12 @@ const FILE_HEADERS = ["content-type", "etag", "last-modified"];
  * ten minutes, so repeated requests for a large file do not all reach Spree.
  */
 const FILE_CACHE_CONTROL = "public, max-age=0, s-maxage=600, must-revalidate";
+
+/**
+ * How long Spree may take to start answering. Longer than other reads get:
+ * Spree fetches the whole file from storage before it sends the first byte.
+ */
+const ANSWER_TIMEOUT_MS = 30_000;
 
 /** Short, because a feed answers 404 until its first file is generated. */
 const NOT_FOUND_CACHE_CONTROL = "public, max-age=60, s-maxage=60";
@@ -65,7 +70,7 @@ async function fetchFeedFile(
   if (buyerIp) headers.set("x-spree-buyer-ip", buyerIp);
 
   const deadline = new AbortController();
-  const timer = setTimeout(() => deadline.abort(), STORE_API_READ_TIMEOUT_MS);
+  const timer = setTimeout(() => deadline.abort(), ANSWER_TIMEOUT_MS);
   try {
     return await fetch(
       `${baseUrl.replace(/\/$/, "")}/api/v3/store/data_feeds/${slug}?${new URLSearchParams(market)}`,
@@ -82,7 +87,7 @@ async function fetchFeedFile(
 }
 
 /**
- * A product feed file, such as `/us/en/feeds/google-shopping.xml`, for
+ * A product feed file, such as `/us/en/feeds/google.xml`, for
  * shopping services such as Google Merchant Center. Spree generates the files
  * (Settings → Product feeds) and gives them only to a server-side key, so
  * the storefront passes them on from its own domain. The Store API matches
@@ -102,6 +107,8 @@ export async function GET(
   try {
     answer = await fetchFeedFile(request, slug, { country, locale });
   } catch (error) {
+    // The client closed the connection, so nobody reads this answer.
+    if (request.signal.aborted) return new Response(null, { status: 499 });
     return unavailable("the Store API could not be reached.", error);
   }
 
@@ -122,7 +129,12 @@ export async function GET(
     return unavailable(refusalReason(answer.status));
   }
 
-  const headers = new Headers({ "Cache-Control": FILE_CACHE_CONTROL });
+  const headers = new Headers({
+    "Cache-Control": FILE_CACHE_CONTROL,
+    // A browser that opens the file must not run script found in it.
+    "X-Content-Type-Options": "nosniff",
+    "Content-Security-Policy": "sandbox",
+  });
   for (const name of FILE_HEADERS) {
     const value = answer.headers.get(name);
     if (value) headers.set(name, value);
