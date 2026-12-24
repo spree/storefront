@@ -86,6 +86,22 @@ describe("product feed route", () => {
     });
   });
 
+  it("serves ChatGPT's feed, which is JSON Lines", async () => {
+    fetchMock.mockResolvedValue(
+      new Response('{"item_id":"variant_1"}\n', {
+        headers: { "content-type": "application/jsonl" },
+      }),
+    );
+
+    const response = await get("openai.jsonl");
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toBe("application/jsonl");
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      "https://api.internal.example/api/v3/store/data_feeds/openai?country=us&locale=en",
+    );
+  });
+
   it("answers 304 when the file has not changed", async () => {
     fetchMock.mockResolvedValue(
       new Response(null, { status: 304, headers: { etag: '"abc"' } }),
@@ -108,6 +124,7 @@ describe("product feed route", () => {
   it.each([
     "google",
     ".xml",
+    "openai.json",
     "...xml",
     "../products.xml",
     "a%2Fb.xml",

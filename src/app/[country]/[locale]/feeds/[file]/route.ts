@@ -1,8 +1,8 @@
 import { getConfig } from "@/lib/spree";
 import { buyerIpFrom } from "@/lib/spree/buyer-ip";
 
-/** A feed's slug as Spree writes it, followed by `.xml`. */
-const FEED_FILE = /^([a-z0-9_-]+)\.xml$/;
+/** A feed's slug as Spree writes it, with the extension of its format. */
+const FEED_FILE = /^([a-z0-9_-]+)\.(?:xml|jsonl)$/;
 
 /** What a shopping service sends to skip a file it already has. */
 const REVALIDATION_HEADERS = ["if-none-match", "if-modified-since"];
@@ -89,8 +89,8 @@ async function fetchFeedFile(
 }
 
 /**
- * A product feed file, such as `/us/en/feeds/google.xml`, for
- * shopping services such as Google Merchant Center. Spree generates the files
+ * A product feed file, such as `/us/en/feeds/google.xml` for Google Merchant
+ * Center or `/us/en/feeds/openai.jsonl` for ChatGPT. Spree generates the files
  * (Settings → Product feeds) and gives them only to a server-side key, so
  * the storefront passes them on from its own domain. The Store API matches
  * the country and language exactly.
