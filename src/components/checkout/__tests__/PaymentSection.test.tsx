@@ -1562,3 +1562,62 @@ describe("PaymentSection billing for a digital-only cart", () => {
     );
   });
 });
+
+describe("PaymentSection when the cart turns digital-only after mount", () => {
+  it("drops a stale same-as-shipping choice and saves the cart's billing address", async () => {
+    const ref = createRef<PaymentSectionHandle>();
+    const billing = {
+      id: "addr_bill",
+      first_name: "Ada",
+      last_name: "Lovelace",
+      address1: "1 Main St",
+      city: "New York",
+      postal_code: "10001",
+      country_iso: "US",
+    };
+    const startCart = { ...cart, payment_methods: [directMethod] } as Cart;
+    const onUpdateBillingAddress = vi.fn().mockResolvedValue(startCart);
+    createDirectPayment.mockResolvedValue({ success: true });
+    const props = {
+      ref,
+      countries: [],
+      isAuthenticated: true,
+      fetchStates: vi.fn().mockResolvedValue([]),
+      onUpdateBillingAddress,
+      onPaymentComplete: vi.fn().mockResolvedValue(true),
+      processing: false,
+      setProcessing: vi.fn(),
+    };
+    const { rerender } = render(<PaymentSection {...props} cart={startCart} />);
+    expect(screen.getByRole("radio", { name: "sameAsShipping" })).toBeChecked();
+
+    // The mount save put the address on the cart as both shipping and billing.
+    rerender(
+      <PaymentSection
+        {...props}
+        cart={
+          {
+            ...startCart,
+            billing_address: billing,
+            shipping_address: billing,
+            shipping_eq_billing_address: true,
+          } as unknown as Cart
+        }
+        shippingRequired={false}
+      />,
+    );
+    expect(
+      screen.queryByRole("radio", { name: "sameAsShipping" }),
+    ).not.toBeInTheDocument();
+
+    await act(async () => {
+      await ref.current?.submit();
+    });
+    expect(onUpdateBillingAddress).toHaveBeenCalledWith({
+      billing_address: expect.objectContaining({
+        address1: "1 Main St",
+        last_name: "Lovelace",
+      }),
+    });
+  });
+});

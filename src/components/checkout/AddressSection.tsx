@@ -294,7 +294,12 @@ export function AddressSection({
   // than the initial default.
   useEffect(() => {
     if (mountAutoSaveFiredRef.current) return;
-    if (!shippingRequired) return;
+    // A cart that has no address to ship to gives up the mount save for good,
+    // so it never fires later over what the buyer has done since.
+    if (!shippingRequired) {
+      mountAutoSaveFiredRef.current = true;
+      return;
+    }
     if (!initialSavedAddress || !email.trim()) return;
 
     mountAutoSaveFiredRef.current = true;

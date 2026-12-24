@@ -499,3 +499,28 @@ describe("AddressSection for a digital-only cart", () => {
     expect(onAutoSave).not.toHaveBeenCalled();
   });
 });
+
+describe("AddressSection when a digital-only cart comes to need shipping", () => {
+  it("does not save the initial saved address later in the session", async () => {
+    const savedAddress = {
+      id: "addr_1",
+      first_name: "Ada",
+      last_name: "Lovelace",
+      address1: "1 Main St",
+      city: "New York",
+      postal_code: "10001",
+      country_iso: "US",
+    } as unknown as React.ComponentProps<
+      typeof AddressSection
+    >["selectableAddresses"][number];
+    const { onAutoSave, rerenderWith } = renderSection({
+      shippingRequired: false,
+      selectableAddresses: [savedAddress],
+      user,
+    });
+    await act(async () => {});
+    rerenderWith({ shippingRequired: true });
+    await act(async () => {});
+    expect(onAutoSave).not.toHaveBeenCalled();
+  });
+});

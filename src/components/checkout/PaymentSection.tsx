@@ -288,6 +288,22 @@ export function PaymentSection({
   // A cart with no shipping address to copy can only take its own billing one.
   const useShippingForBilling = shippingRequired && sameAsShippingChosen;
 
+  // The cart can stop or start needing a shipping address while checkout is
+  // open, once the backend proposes its deliveries. The form then starts over
+  // from the cart's own addresses: the one set at mount may be blank, and a
+  // "Same as shipping address" choice left from before would take over
+  // billing unseen.
+  const [prevShippingRequired, setPrevShippingRequired] =
+    useState(shippingRequired);
+  if (prevShippingRequired !== shippingRequired) {
+    setPrevShippingRequired(shippingRequired);
+    const follow = billingFollowsShipping(cart);
+    setUseShippingForBilling(follow);
+    setBillAddress(
+      shippingRequired && follow ? shipAddressData : billAddressData,
+    );
+  }
+
   // The shipping section saves billing along with each address it picks while
   // this is ticked, so it needs to know the current choice.
   const onUseShippingForBillingChangeRef = useRef(
