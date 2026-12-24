@@ -429,3 +429,98 @@ describe("AddressSection flush before Place Order", () => {
     });
   });
 });
+
+describe("AddressSection for a digital-only cart", () => {
+  const savedAddress = {
+    id: "addr_1",
+    first_name: "Ada",
+    last_name: "Lovelace",
+    address1: "1 Main St",
+    city: "New York",
+    postal_code: "10001",
+    country_iso: "US",
+  } as unknown as React.ComponentProps<
+    typeof AddressSection
+  >["selectableAddresses"][number];
+
+  it("asks for the email but shows no shipping address", () => {
+    renderSection({ shippingRequired: false, isAuthenticated: false });
+    expect(
+      screen.getByRole("textbox", { name: "emailAddress" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("shippingAddress")).not.toBeInTheDocument();
+    expect(document.getElementById("ship-address1")).toBeNull();
+  });
+
+  it("saves only the email when it loses focus", async () => {
+    const onEmailBlur = vi.fn().mockResolvedValue(undefined);
+    const { onAutoSave } = renderSection({
+      shippingRequired: false,
+      isAuthenticated: false,
+      onEmailBlur,
+    });
+    const input = screen.getByRole("textbox", { name: "emailAddress" });
+    fireEvent.change(input, { target: { value: "guest@example.com" } });
+    fireEvent.blur(input);
+    await waitFor(() =>
+      expect(onEmailBlur).toHaveBeenCalledWith("guest@example.com"),
+    );
+    expect(onAutoSave).not.toHaveBeenCalled();
+  });
+
+  it("does not put a saved address on the cart", async () => {
+    const { onAutoSave } = renderSection({
+      shippingRequired: false,
+      selectableAddresses: [savedAddress],
+      user,
+    });
+    await act(async () => {});
+    expect(onAutoSave).not.toHaveBeenCalled();
+  });
+
+  it("flushes a typed email the cart does not hold yet, and no address", async () => {
+    const ref = createRef<AddressSectionHandle>();
+    const onEmailBlur = vi.fn().mockResolvedValue(undefined);
+    const { onAutoSave } = renderSection({
+      ref,
+      shippingRequired: false,
+      isAuthenticated: false,
+      onEmailBlur,
+    });
+    fireEvent.change(screen.getByRole("textbox", { name: "emailAddress" }), {
+      target: { value: "guest@example.com" },
+    });
+    let result: { error?: string } | undefined;
+    await act(async () => {
+      result = await ref.current?.flush();
+    });
+    expect(result).toEqual({});
+    expect(onEmailBlur).toHaveBeenCalledWith("guest@example.com");
+    expect(onAutoSave).not.toHaveBeenCalled();
+  });
+});
+
+describe("AddressSection when a digital-only cart comes to need shipping", () => {
+  it("does not save the initial saved address later in the session", async () => {
+    const savedAddress = {
+      id: "addr_1",
+      first_name: "Ada",
+      last_name: "Lovelace",
+      address1: "1 Main St",
+      city: "New York",
+      postal_code: "10001",
+      country_iso: "US",
+    } as unknown as React.ComponentProps<
+      typeof AddressSection
+    >["selectableAddresses"][number];
+    const { onAutoSave, rerenderWith } = renderSection({
+      shippingRequired: false,
+      selectableAddresses: [savedAddress],
+      user,
+    });
+    await act(async () => {});
+    rerenderWith({ shippingRequired: true });
+    await act(async () => {});
+    expect(onAutoSave).not.toHaveBeenCalled();
+  });
+});

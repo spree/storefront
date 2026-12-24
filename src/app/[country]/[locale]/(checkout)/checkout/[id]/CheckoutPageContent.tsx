@@ -87,6 +87,7 @@ import {
   isPaymentRequirement,
 } from "@/lib/utils/custom-fields";
 import { canOfferExpressCheckout } from "@/lib/utils/express-checkout";
+import { isDigitalOnly } from "@/lib/utils/fulfillment";
 import { extractBasePath } from "@/lib/utils/path";
 import type {
   CheckoutOrderFields,
@@ -202,6 +203,9 @@ function CheckoutPageContentInner({
   const [errorSection, setErrorSection] = useState<string | null>(null);
 
   const fulfillments = cart?.fulfillments ?? [];
+  // Digital deliveries need no address and no choice of method, so their
+  // sections are left out and billing is entered on its own.
+  const digitalOnly = isDigitalOnly(fulfillments);
 
   // Runs after the render that shows the section's errors, so delivery
   // options that the same update brought in already exist to be focused.
@@ -931,6 +935,7 @@ function CheckoutPageContentInner({
     // what the next press compares against, so this press is the only one
     // that can tell.
     const deliveryChanged =
+      !isDigitalOnly(freshOrder.fulfillments) &&
       deliveryFingerprint(freshOrder) !== deliveryFingerprint(shownCart);
 
     if (prePaymentReqs.length > 0 || deliveryChanged) {
@@ -1155,6 +1160,7 @@ function CheckoutPageContentInner({
             onUpdateSavedAddress={
               isAuthenticated ? handleUpdateSavedAddress : undefined
             }
+            shippingRequired={!digitalOnly}
             errors={sectionErrors.address}
             saving={saving}
             processing={processing}
@@ -1176,16 +1182,18 @@ function CheckoutPageContentInner({
           </div>
         )}
 
-        {/* Shipping method */}
-        <div id="checkout-section-shipping" className="scroll-mt-8">
-          <DeliveryMethodSection
-            fulfillments={fulfillments}
-            currency={cart.currency}
-            onDeliveryRateSelect={handleDeliveryRateSelect}
-            processing={processing}
-            errors={sectionErrors.shipping}
-          />
-        </div>
+        {/* Shipping method — none to choose for digital deliveries */}
+        {!digitalOnly && (
+          <div id="checkout-section-shipping" className="scroll-mt-8">
+            <DeliveryMethodSection
+              fulfillments={fulfillments}
+              currency={cart.currency}
+              onDeliveryRateSelect={handleDeliveryRateSelect}
+              processing={processing}
+              errors={sectionErrors.shipping}
+            />
+          </div>
+        )}
 
         {/* Order fields the merchant asks shoppers to fill in */}
         {orderFields.failed && (
@@ -1226,6 +1234,7 @@ function CheckoutPageContentInner({
             onSessionMethodChange={setIsSessionPayment}
             onShopperActionChange={setShopperAction}
             onUseShippingForBillingChange={handleUseShippingForBillingChange}
+            shippingRequired={!digitalOnly}
             errors={sectionErrors.payment}
           />
         </div>

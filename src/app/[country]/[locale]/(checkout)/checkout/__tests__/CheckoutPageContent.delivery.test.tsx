@@ -356,4 +356,36 @@ describe("CheckoutPageContent Place Order delivery", () => {
 
     expect(submitPayment).toHaveBeenCalledOnce();
   });
+
+  it("shows no delivery method for a digital-only cart and pays without one", async () => {
+    const digital = {
+      id: "ful_d1",
+      fulfillment_type: "digital",
+      status: "unfulfilled",
+      stock_location: null,
+      delivery_rates: [{ id: "rate_digital", name: "Digital", selected: true }],
+    };
+    renderCheckout(buildCart([digital]));
+    // A rebuild proposes the digital delivery again under new ids.
+    mockGetCheckoutOrder.mockResolvedValue(
+      buildCart([
+        {
+          ...digital,
+          id: "ful_d2",
+          delivery_rates: [
+            { id: "rate_digital_2", name: "Digital", selected: true },
+          ],
+        },
+      ]),
+    );
+    expect(screen.queryByText("shippingMethod")).not.toBeInTheDocument();
+    expect(
+      document.getElementById("checkout-section-shipping"),
+    ).not.toBeInTheDocument();
+
+    await pressPlaceOrder();
+
+    expect(submitPayment).toHaveBeenCalledOnce();
+    expect(screen.queryByText("chooseDeliveryMethod")).not.toBeInTheDocument();
+  });
 });
