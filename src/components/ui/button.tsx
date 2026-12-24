@@ -100,4 +100,22 @@ function Button({
   );
 }
 
-export { Button, buttonVariants };
+/**
+ * A button without our styles, for a trigger whose popup loads on demand. The
+ * agent bridge lists ui-sdk components only: a plain `<button>` here would hide
+ * the menu or dialog from it until a shopper has opened it.
+ */
+function TriggerButton({
+  onClick,
+  ...props
+}: React.ComponentProps<typeof ButtonPrimitive>) {
+  return (
+    <ButtonPrimitive
+      type="button"
+      onClick={reportingErrors(onClick)}
+      {...props}
+    />
+  );
+}
+
+export { Button, buttonVariants, TriggerButton };

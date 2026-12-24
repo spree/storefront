@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import type { MobileMenuProps } from "@/components/layout/MobileMenuDrawer";
+import { TriggerButton } from "@/components/ui/button";
 import { iconButtonClass } from "@/components/ui/close-icon";
 import { Menu, X } from "@/components/ui/icons";
 import { useOverlayMounted } from "@/hooks/useLazyOverlay";
@@ -50,9 +51,8 @@ export function MobileMenu(props: MobileMenuProps) {
 
   return (
     <>
-      <button
+      <TriggerButton
         ref={setTrigger}
-        type="button"
         aria-label={open ? t("closeMenu") : t("openMenu")}
         aria-expanded={open}
         aria-haspopup="dialog"
@@ -66,7 +66,7 @@ export function MobileMenu(props: MobileMenuProps) {
         ) : (
           <Menu aria-hidden="true" className="size-6" />
         )}
-      </button>
+      </TriggerButton>
 
       {mounted && (
         <MobileMenuDrawer

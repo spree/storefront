@@ -132,6 +132,30 @@ describe("RegionPreferences", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
+  it("closes on Escape while its button has focus", async () => {
+    const user = userEvent.setup();
+    mockUseCountrySwitch.mockReturnValue({
+      handleCountrySelect: vi.fn(),
+      isCartLoading: false,
+      isCountryNavigating: false,
+    });
+
+    render(<RegionPreferences variant="header" />);
+    const button = screen.getByRole("button", { name: "Region and language" });
+    await user.click(button);
+    const region = await screen.findByRole("combobox", { name: "Region" });
+    await waitFor(() => expect(region).toHaveFocus());
+
+    await user.tab({ shift: true });
+    expect(button).toHaveFocus();
+    await user.keyboard("{Escape}");
+
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    expect(button).toHaveAttribute("aria-expanded", "false");
+  });
+
   it("keeps a language the shopper picks after choosing a country", async () => {
     const user = userEvent.setup();
     const handleCountrySelect = vi.fn().mockResolvedValue(true);

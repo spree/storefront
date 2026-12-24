@@ -60,14 +60,13 @@ export function CartDrawerSheet() {
   const viewCartFiredRef = useRef(false);
   const prevPathnameRef = useRef(pathname);
 
-  // Close when navigating
+  // `CartDrawer` closes the drawer when navigating.
   useEffect(() => {
     if (prevPathnameRef.current !== pathname) {
       prevPathnameRef.current = pathname;
-      closeCart();
       setExpressProcessing(false);
     }
-  }, [pathname, closeCart]);
+  }, [pathname]);
 
   // Track view_cart when drawer opens with items (fire once per open)
   useEffect(() => {

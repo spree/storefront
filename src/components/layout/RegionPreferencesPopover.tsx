@@ -107,7 +107,8 @@ export function RegionPreferencesPopover({
   }
 
   // Pressing the trigger closes the popover through its own click. Closing it
-  // on the press as well would let that click open it again.
+  // on the press as well would let that click open it again. Escape still
+  // closes it while the trigger has focus.
   function handleOpenChange(
     nextOpen: boolean,
     details: PopoverChangeDetails,
@@ -118,7 +119,12 @@ export function RegionPreferencesPopover({
       event instanceof FocusEvent && event.type === "focusout"
         ? event.relatedTarget
         : event?.target;
-    if (!nextOpen && target instanceof Node && trigger?.contains(target)) {
+    if (
+      !nextOpen &&
+      details.reason !== "escape-key" &&
+      target instanceof Node &&
+      trigger?.contains(target)
+    ) {
       details.cancel();
       return;
     }

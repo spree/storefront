@@ -1,8 +1,10 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import { TriggerButton } from "@/components/ui/button";
 import { CountryFlag } from "@/components/ui/country-flag";
 import { Globe } from "@/components/ui/icons";
 import { useStore } from "@/contexts/StoreContext";
@@ -39,7 +41,16 @@ export function RegionPreferences({ variant }: RegionPreferencesProps) {
   const { country, currency, locale } = useStore();
   const [open, setOpen] = useState(false);
   const [trigger, setTrigger] = useState<HTMLButtonElement | null>(null);
+  const pathname = usePathname();
+  const [lastPathname, setLastPathname] = useState(pathname);
   const mounted = useOverlayMounted(open);
+
+  // A navigation closes it, so a popover whose code is still loading doesn't
+  // open on the next page.
+  if (lastPathname !== pathname) {
+    setLastPathname(pathname);
+    setOpen(false);
+  }
 
   const summary = (
     <span className="flex cursor-pointer items-center gap-2 text-sm leading-none font-light text-foreground">
@@ -55,9 +66,8 @@ export function RegionPreferences({ variant }: RegionPreferencesProps) {
   return (
     <>
       {variant === "header" ? (
-        <button
+        <TriggerButton
           ref={setTrigger}
-          type="button"
           aria-expanded={open}
           aria-haspopup="dialog"
           onClick={() => setOpen(!open)}
@@ -68,11 +78,10 @@ export function RegionPreferences({ variant }: RegionPreferencesProps) {
         >
           <span>{countryName(countryCodeOf(country), locale)}</span>
           <Globe aria-hidden="true" className="size-5" />
-        </button>
+        </TriggerButton>
       ) : (
-        <button
+        <TriggerButton
           ref={setTrigger}
-          type="button"
           aria-expanded={open}
           aria-haspopup="dialog"
           onClick={() => setOpen(!open)}
@@ -86,7 +95,7 @@ export function RegionPreferences({ variant }: RegionPreferencesProps) {
           }
         >
           {summary}
-        </button>
+        </TriggerButton>
       )}
       {mounted && (
         <RegionPreferencesPopover

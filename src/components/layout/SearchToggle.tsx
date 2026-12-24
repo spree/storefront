@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useState } from "react";
 import { headerIconActionClass } from "@/components/layout/link-styles";
@@ -32,7 +33,16 @@ interface SearchToggleProps {
 export function SearchToggle({ basePath, suggestions }: SearchToggleProps) {
   const t = useTranslations("header");
   const [open, setOpen] = useState(false);
+  const pathname = usePathname();
+  const [lastPathname, setLastPathname] = useState(pathname);
   const mounted = useOverlayMounted(open);
+
+  // A navigation closes it, so a drawer whose code is still loading doesn't
+  // open on the next page.
+  if (lastPathname !== pathname) {
+    setLastPathname(pathname);
+    setOpen(false);
+  }
 
   return (
     <>

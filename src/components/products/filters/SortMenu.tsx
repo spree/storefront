@@ -7,6 +7,7 @@ import type {
   SortMenuFocus,
   SortMenuListProps,
 } from "@/components/products/filters/SortMenuList";
+import { TriggerButton } from "@/components/ui/button";
 import { ChevronDown } from "@/components/ui/icons";
 import { useOverlayMounted } from "@/hooks/useLazyOverlay";
 import { cn } from "@/lib/utils";
@@ -47,9 +48,8 @@ export function SortMenu({ className, ...list }: SortMenuProps) {
 
   return (
     <>
-      <button
+      <TriggerButton
         ref={setTrigger}
-        type="button"
         aria-label={t("sort")}
         aria-expanded={open}
         aria-haspopup="menu"
@@ -77,7 +77,7 @@ export function SortMenu({ className, ...list }: SortMenuProps) {
           aria-hidden="true"
           className="size-4 transition-transform group-data-[open]:rotate-180 motion-reduce:transition-none"
         />
-      </button>
+      </TriggerButton>
 
       {mounted && (
         <SortMenuList
