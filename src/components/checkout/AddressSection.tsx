@@ -74,6 +74,9 @@ interface AddressSectionProps {
     id: string,
     data: AddressUpdateParams,
   ) => Promise<Address | null>;
+  /** False for a digital-only cart: only the email is asked for, and no
+   * shipping address is shown or saved. */
+  shippingRequired?: boolean;
   errors?: string[];
   saving?: boolean;
   processing?: boolean;
@@ -117,6 +120,7 @@ export function AddressSection({
   onEmailBlur,
   onAutoSave,
   onUpdateSavedAddress,
+  shippingRequired = true,
   errors,
   saving,
   processing,
@@ -290,6 +294,7 @@ export function AddressSection({
   // than the initial default.
   useEffect(() => {
     if (mountAutoSaveFiredRef.current) return;
+    if (!shippingRequired) return;
     if (!initialSavedAddress || !email.trim()) return;
 
     mountAutoSaveFiredRef.current = true;
@@ -299,6 +304,7 @@ export function AddressSection({
       selectedSavedAddressId,
     );
   }, [
+    shippingRequired,
     initialSavedAddress,
     email,
     shipAddress,
@@ -326,6 +332,10 @@ export function AddressSection({
   };
 
   const handleEmailBlur = () => {
+    if (!shippingRequired) {
+      track(onEmailBlur(email));
+      return;
+    }
     // If address is complete, tryAutoSave sends email + address in one call.
     // Only call onEmailBlur (email-only save) when address is incomplete.
     if (isAddressComplete(shipAddress) || selectedSavedAddressId) {
@@ -373,6 +383,15 @@ export function AddressSection({
       while (inFlightRef.current !== operation) {
         operation = inFlightRef.current;
         await operation;
+      }
+      // With no shipping address to settle, only a typed email that has not
+      // reached the cart yet is left to send.
+      if (!shippingRequired) {
+        const currentEmail = emailRef.current.trim();
+        if (currentEmail && currentEmail !== cartRef.current.email) {
+          await track(onEmailBlur(currentEmail));
+        }
+        return {};
       }
       const form = formRef.current;
       if (
@@ -477,57 +496,59 @@ export function AddressSection({
           </div>
         </section>
 
-        {/* Delivery section */}
-        <section className="scroll-mt-8 space-y-5">
-          <CheckoutSectionHeader
-            title={t("shippingAddress")}
-            description={t("deliveryDescription")}
-            action={
-              saving && (
-                <span className="flex items-center gap-1.5 text-sm font-light text-muted-foreground">
-                  <Loader2
-                    aria-hidden="true"
-                    className="h-3 w-3 animate-spin motion-reduce:animate-none"
-                  />
-                  {tc("saving")}
-                </span>
-              )
-            }
-          />
-          {isAuthenticated && addressGroupsHaveEntries ? (
-            <AddressSelector
-              groups={addressGroups}
-              currentAddress={shipAddress}
-              selectedSavedAddressId={selectedSavedAddressId}
-              countries={countries}
-              states={shipStates}
-              loadingStates={isPendingShip}
-              onChange={updateShipAddress}
-              onSelectSavedAddress={handleSelectSavedAddress}
-              onEditAddress={
-                onUpdateSavedAddress
-                  ? (address) => setEditingAddress(address)
-                  : undefined
+        {/* Delivery section — a digital-only cart has nothing to ship */}
+        {shippingRequired && (
+          <section className="scroll-mt-8 space-y-5">
+            <CheckoutSectionHeader
+              title={t("shippingAddress")}
+              description={t("deliveryDescription")}
+              action={
+                saving && (
+                  <span className="flex items-center gap-1.5 text-sm font-light text-muted-foreground">
+                    <Loader2
+                      aria-hidden="true"
+                      className="h-3 w-3 animate-spin motion-reduce:animate-none"
+                    />
+                    {tc("saving")}
+                  </span>
+                )
               }
-              onFieldBlur={handleFieldBlur}
-              idPrefix="ship"
-              autoCompleteSection="shipping"
-              user={user}
             />
-          ) : (
-            <div onBlur={handleContainerBlur}>
-              <AddressFormFields
-                address={shipAddress}
+            {isAuthenticated && addressGroupsHaveEntries ? (
+              <AddressSelector
+                groups={addressGroups}
+                currentAddress={shipAddress}
+                selectedSavedAddressId={selectedSavedAddressId}
                 countries={countries}
                 states={shipStates}
                 loadingStates={isPendingShip}
                 onChange={updateShipAddress}
+                onSelectSavedAddress={handleSelectSavedAddress}
+                onEditAddress={
+                  onUpdateSavedAddress
+                    ? (address) => setEditingAddress(address)
+                    : undefined
+                }
+                onFieldBlur={handleFieldBlur}
                 idPrefix="ship"
                 autoCompleteSection="shipping"
+                user={user}
               />
-            </div>
-          )}
-        </section>
+            ) : (
+              <div onBlur={handleContainerBlur}>
+                <AddressFormFields
+                  address={shipAddress}
+                  countries={countries}
+                  states={shipStates}
+                  loadingStates={isPendingShip}
+                  onChange={updateShipAddress}
+                  idPrefix="ship"
+                  autoCompleteSection="shipping"
+                />
+              </div>
+            )}
+          </section>
+        )}
       </div>
 
       {/* Edit Address Modal */}

@@ -114,6 +114,9 @@ interface PaymentSectionProps {
   onShopperActionChange?: (shown: boolean) => void;
   /** Whether "Same as shipping address" is ticked, on mount and on change. */
   onUseShippingForBillingChange?: (checked: boolean) => void;
+  /** False for a digital-only cart, which has no shipping address for
+   * billing to follow: the billing address is then always entered here. */
+  shippingRequired?: boolean;
   errors?: string[];
 }
 
@@ -194,6 +197,7 @@ export function PaymentSection({
   onSessionMethodChange,
   onShopperActionChange,
   onUseShippingForBillingChange,
+  shippingRequired = true,
   errors,
 }: PaymentSectionProps) {
   const t = useTranslations("checkout");
@@ -279,8 +283,10 @@ export function PaymentSection({
   const [billAddress, setBillAddress] = useState<AddressFormData>(
     initialUseShipping ? shipAddressData : billAddressData,
   );
-  const [useShippingForBilling, setUseShippingForBilling] =
+  const [sameAsShippingChosen, setUseShippingForBilling] =
     useState(initialUseShipping);
+  // A cart with no shipping address to copy can only take its own billing one.
+  const useShippingForBilling = shippingRequired && sameAsShippingChosen;
 
   // The shipping section saves billing along with each address it picks while
   // this is ticked, so it needs to know the current choice.
@@ -1123,31 +1129,40 @@ export function PaymentSection({
       <h3 className="text-lg font-light text-foreground">
         {t("billingAddress")}
       </h3>
-      <RadioGroup
-        aria-label={t("billingAddress")}
-        value={useShippingForBilling ? "same" : "different"}
-        onValueChange={(value) => handleUseShippingChange(value === "same")}
-        className="gap-0 overflow-hidden rounded-none border border-border"
-      >
-        <CheckoutRadioOption
-          value="same"
-          label={t("sameAsShipping")}
-          className={cn(
-            "px-4 py-3",
-            checkoutOptionRowClassName(useShippingForBilling, 0),
-          )}
-        />
-        <CheckoutRadioOption
-          value="different"
-          label={t("useDifferentBillingAddress")}
-          className={cn(
-            "px-4 py-3",
-            checkoutOptionRowClassName(!useShippingForBilling, 1),
-          )}
-        />
-      </RadioGroup>
+      {shippingRequired && (
+        <RadioGroup
+          aria-label={t("billingAddress")}
+          value={useShippingForBilling ? "same" : "different"}
+          onValueChange={(value) => handleUseShippingChange(value === "same")}
+          className="gap-0 overflow-hidden rounded-none border border-border"
+        >
+          <CheckoutRadioOption
+            value="same"
+            label={t("sameAsShipping")}
+            className={cn(
+              "px-4 py-3",
+              checkoutOptionRowClassName(useShippingForBilling, 0),
+            )}
+          />
+          <CheckoutRadioOption
+            value="different"
+            label={t("useDifferentBillingAddress")}
+            className={cn(
+              "px-4 py-3",
+              checkoutOptionRowClassName(!useShippingForBilling, 1),
+            )}
+          />
+        </RadioGroup>
+      )}
       {!useShippingForBilling && (
-        <div className="-mt-4 border-x border-b border-border px-4 pt-5 pb-4">
+        <div
+          className={cn(
+            "px-4 pt-5 pb-4",
+            shippingRequired
+              ? "-mt-4 border-x border-b border-border"
+              : "border border-border",
+          )}
+        >
           <AddressFormFields
             address={billAddress}
             countries={countries}
