@@ -13,9 +13,11 @@ function LoadedOverlay({ open }: OverlayProps) {
 function Harness({
   load,
   onOuterEscape,
+  preload = false,
 }: {
   load: () => Promise<ComponentType<OverlayProps>>;
   onOuterEscape: () => void;
+  preload?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -24,7 +26,12 @@ function Harness({
         Open
       </button>
       <button type="button">Elsewhere</button>
-      <LazyOverlay load={load} open={open} onCancel={() => setOpen(false)}>
+      <LazyOverlay
+        load={load}
+        open={open}
+        preload={preload}
+        onCancel={() => setOpen(false)}
+      >
         {(Overlay) => <Overlay open={open} />}
       </LazyOverlay>
       <output>{open ? "wanted" : "not wanted"}</output>
@@ -117,5 +124,53 @@ describe("LazyOverlay", () => {
     arrive();
     expect(await screen.findByText("Overlay open")).toBeInTheDocument();
     vi.restoreAllMocks();
+  });
+
+  it("opens after a failure while the overlay is still being preloaded", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    let fail = (): void => {};
+    const load = vi
+      .fn<() => Promise<ComponentType<OverlayProps>>>()
+      .mockReturnValueOnce(
+        new Promise((_, reject) => {
+          fail = () => reject(new Error("Failed to load chunk"));
+        }),
+      )
+      .mockResolvedValue(LoadedOverlay);
+    render(<Harness load={load} onOuterEscape={() => {}} preload />);
+    await userEvent.click(openButton());
+    fail();
+    expect(await screen.findByText("not wanted")).toBeInTheDocument();
+
+    await userEvent.click(openButton());
+
+    expect(await screen.findByText("Overlay open")).toBeInTheDocument();
+    vi.restoreAllMocks();
+  });
+
+  it("gives Escape to the newest of two pending overlays", async () => {
+    const load = () => new Promise<ComponentType<OverlayProps>>(() => {});
+    const cancelOlder = vi.fn();
+    const cancelNewer = vi.fn();
+    const overlays = (newerOpen: boolean) => (
+      <>
+        <LazyOverlay load={load} open={newerOpen} onCancel={cancelNewer}>
+          {(Overlay) => <Overlay open />}
+        </LazyOverlay>
+        <LazyOverlay load={load} open onCancel={cancelOlder}>
+          {(Overlay) => <Overlay open />}
+        </LazyOverlay>
+      </>
+    );
+    const { rerender } = render(overlays(false));
+    rerender(overlays(true));
+
+    await userEvent.keyboard("{Escape}");
+    expect(cancelNewer).toHaveBeenCalledOnce();
+    expect(cancelOlder).not.toHaveBeenCalled();
+
+    rerender(overlays(false));
+    await userEvent.keyboard("{Escape}");
+    expect(cancelOlder).toHaveBeenCalledOnce();
   });
 });

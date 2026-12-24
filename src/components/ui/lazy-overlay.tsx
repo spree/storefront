@@ -7,6 +7,7 @@ import {
   type ReactNode,
   Suspense,
   useEffect,
+  useEffectEvent,
   useState,
 } from "react";
 
@@ -55,6 +56,8 @@ export function LazyOverlay<P>({
   );
   // `lazy` remembers a failed import for good, so a retry needs a new one.
   const [Overlay, setOverlay] = useState(() => lazyComponent(load));
+  // Keys the error boundary, which also holds on to a failure.
+  const [failures, setFailures] = useState(0);
 
   if (request !== lastRequest) {
     setLastRequest(request);
@@ -67,12 +70,13 @@ export function LazyOverlay<P>({
 
   const handleLoadError = (): void => {
     setOverlay(() => lazyComponent(load));
+    setFailures((count) => count + 1);
     setStatus("failed");
     if (open) onCancel();
   };
 
   return (
-    <LoadErrorBoundary onLoadError={handleLoadError}>
+    <LoadErrorBoundary key={failures} onLoadError={handleLoadError}>
       <Suspense fallback={open ? <CancelOnEscape onCancel={onCancel} /> : null}>
         {children(Overlay)}
       </Suspense>
@@ -123,28 +127,48 @@ class LoadErrorBoundary extends Component<
   }
 }
 
+interface PendingOpen {
+  /** What had focus when the overlay was asked for. */
+  opener: Element | null;
+  cancel: () => void;
+}
+
+/** The open overlays whose code is still loading, oldest first. */
+const pendingOpens: PendingOpen[] = [];
+
+function handlePendingKeyDown(event: KeyboardEvent): void {
+  const newest = pendingOpens.at(-1);
+  if (!newest || event.key !== "Escape" || event.isComposing) return;
+  if (document.activeElement === newest.opener) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }
+  newest.cancel();
+}
+
 /**
  * Lets Escape call off an overlay that is still loading, which can't listen
- * for the key itself yet. While focus is where it was when the overlay was
- * asked for, it takes the key for itself, so a dialog around the overlay's
- * button stays open. Once focus has moved, the key also reaches whatever the
- * shopper opened since.
+ * for the key itself yet. With several loading, it calls off the newest. While
+ * focus is where it was when the overlay was asked for, it takes the key for
+ * itself, so a dialog around the overlay's button stays open. Once focus has
+ * moved, the key also reaches whatever the shopper opened since.
  */
 function CancelOnEscape({ onCancel }: { onCancel: () => void }) {
   const [opener] = useState(() => document.activeElement);
+  const cancel = useEffectEvent(onCancel);
 
   useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent): void => {
-      if (event.key !== "Escape" || event.isComposing) return;
-      if (document.activeElement === opener) {
-        event.preventDefault();
-        event.stopImmediatePropagation();
+    const pending: PendingOpen = { opener, cancel: () => cancel() };
+    pendingOpens.push(pending);
+    // Adding the same listener again does nothing.
+    window.addEventListener("keydown", handlePendingKeyDown, true);
+    return () => {
+      pendingOpens.splice(pendingOpens.indexOf(pending), 1);
+      if (pendingOpens.length === 0) {
+        window.removeEventListener("keydown", handlePendingKeyDown, true);
       }
-      onCancel();
     };
-    window.addEventListener("keydown", handleKeyDown, true);
-    return () => window.removeEventListener("keydown", handleKeyDown, true);
-  }, [opener, onCancel]);
+  }, [opener]);
 
   return null;
 }
