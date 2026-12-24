@@ -26,6 +26,8 @@ vi.mock("@/contexts/WishlistContext", () => ({
 }));
 
 import { WishlistButton } from "../WishlistButton";
+// Loaded on demand by the component; imported here so no test waits for it.
+import "@/components/wishlist/WishlistSignInPrompt";
 
 const props = {
   productId: "prod_1",
@@ -82,7 +84,7 @@ describe("WishlistButton", () => {
     await user.click(screen.getByRole("button", { name: "save:Tote" }));
 
     expect(mocks.toggle).not.toHaveBeenCalled();
-    const dialog = screen.getByRole("dialog", { name: "signInTitle" });
+    const dialog = await screen.findByRole("dialog", { name: "signInTitle" });
     const returnTo = encodeURIComponent("/us/en/products/tote?color=red");
     expect(
       dialog.querySelector(`a[href="/us/en/account?redirect=${returnTo}"]`),

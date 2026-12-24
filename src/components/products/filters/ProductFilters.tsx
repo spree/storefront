@@ -5,19 +5,32 @@ import type {
   PriceRangeFilter,
   ProductFiltersResponse,
 } from "@spree/sdk";
+import dynamic from "next/dynamic";
 import { useLocale, useTranslations } from "next-intl";
 import type { JSX } from "react";
 import { useRef, useState } from "react";
 import { FilterBarSkeleton } from "@/components/products/filters/FilterBarSkeleton";
 import { FilterChips } from "@/components/products/filters/FilterChips";
-import { FilterDrawer } from "@/components/products/filters/FilterDrawer";
 import { getFilterButtonClassName } from "@/components/products/filters/filter-ui";
 import { SortMenu } from "@/components/products/filters/SortMenu";
 import { SlidersHorizontal } from "@/components/ui/icons";
-import { Sheet } from "@/components/ui/sheet";
+import { useOverlayMounted } from "@/hooks/useLazyOverlay";
 import { getActiveFilterCount } from "@/lib/utils/filters";
 import { generatePriceBuckets } from "@/lib/utils/price-buckets";
 import type { ActiveFilters } from "@/types/filters";
+
+const loadFilterDrawer = () =>
+  import("@/components/products/filters/FilterDrawer");
+
+/** Start downloading the drawer on intent, so it opens at once. */
+const preloadFilterDrawer = (): void => {
+  void loadFilterDrawer();
+};
+
+const FilterDrawer = dynamic(
+  () => loadFilterDrawer().then((mod) => ({ default: mod.FilterDrawer })),
+  { loading: () => null },
+);
 
 interface FilterBarProps {
   filtersData: ProductFiltersResponse | null;
@@ -54,6 +67,7 @@ export function FilterBar({
   const t = useTranslations("products");
   const locale = useLocale();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const drawerMounted = useOverlayMounted(drawerOpen);
   const [draft, setDraft] = useState<ActiveFilters>(activeFilters);
   const [expandedSection, setExpandedSection] = useState<string | null>(null);
   // The drawer has no dialog trigger (each filter button opens it at its own
@@ -146,7 +160,7 @@ export function FilterBar({
   };
 
   return (
-    <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
+    <>
       <div className={TOOLBAR_CLASS_NAME} data-product-listing-toolbar="">
         <div className="flex items-center justify-between gap-4 md:hidden">
           <button
@@ -154,6 +168,8 @@ export function FilterBar({
             aria-haspopup="dialog"
             className={getFilterButtonClassName(hasActiveFilters, "h-10 px-4")}
             disabled={toolbarFilters.length === 0}
+            onPointerEnter={preloadFilterDrawer}
+            onFocus={preloadFilterDrawer}
             onClick={(event) => openDrawer(event.currentTarget)}
           >
             <SlidersHorizontal aria-hidden="true" className="size-4" />
@@ -181,6 +197,8 @@ export function FilterBar({
                   type="button"
                   aria-haspopup="dialog"
                   className={getFilterButtonClassName(filter.badgeCount > 0)}
+                  onPointerEnter={preloadFilterDrawer}
+                  onFocus={preloadFilterDrawer}
                   onClick={(event) =>
                     openDrawer(event.currentTarget, filter.id)
                   }
@@ -232,20 +250,24 @@ export function FilterBar({
         )}
       </div>
 
-      <FilterDrawer
-        filtersData={filtersData}
-        draft={draft}
-        onDraftChange={setDraft}
-        priceBuckets={priceBuckets}
-        expandedSection={expandedSection}
-        onToggleSection={(sectionId) =>
-          setExpandedSection((current) =>
-            current === sectionId ? null : sectionId,
-          )
-        }
-        onApply={applyDraft}
-        onCloseAutoFocus={() => openerRef.current?.focus()}
-      />
-    </Sheet>
+      {drawerMounted && (
+        <FilterDrawer
+          open={drawerOpen}
+          onOpenChange={setDrawerOpen}
+          filtersData={filtersData}
+          draft={draft}
+          onDraftChange={setDraft}
+          priceBuckets={priceBuckets}
+          expandedSection={expandedSection}
+          onToggleSection={(sectionId) =>
+            setExpandedSection((current) =>
+              current === sectionId ? null : sectionId,
+            )
+          }
+          onApply={applyDraft}
+          onCloseAutoFocus={() => openerRef.current?.focus()}
+        />
+      )}
+    </>
   );
 }

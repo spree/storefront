@@ -1,6 +1,6 @@
 import type { Category, LocaleCode } from "@spree/sdk";
-import Link from "next/link";
 import { getTranslations } from "next-intl/server";
+import { IntentLink } from "@/components/navigation/IntentLink";
 import { ChevronRight } from "@/components/ui/icons";
 
 interface BreadcrumbsProps {
@@ -61,12 +61,12 @@ export async function Breadcrumbs({
                   {item.name}
                 </span>
               ) : (
-                <Link
+                <IntentLink
                   href={item.href}
                   className="text-primary hover:text-primary/70"
                 >
                   {item.name}
-                </Link>
+                </IntentLink>
               )}
             </li>
           );

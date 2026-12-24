@@ -1,12 +1,12 @@
 "use client";
 
 import type { LineItem } from "@spree/sdk";
-import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { CartLineItemOptions } from "@/components/cart/CartLineItemOptions";
 import { CartPrice } from "@/components/cart/CartPrice";
 import { CartQuantitySelector } from "@/components/cart/CartQuantitySelector";
 import { LineItemGiftCardDetails } from "@/components/gift-cards/LineItemGiftCardDetails";
+import { IntentLink } from "@/components/navigation/IntentLink";
 import { ProductImage } from "@/components/ui/product-image";
 
 type CartPageLineItemProps = {
@@ -39,7 +39,7 @@ export function CartPageLineItem({
       <div className="flex items-stretch gap-5 py-8 lg:gap-6">
         {/* The name link below carries the accessible name; this one repeats
             it for pointer users only. */}
-        <Link
+        <IntentLink
           href={productHref}
           tabIndex={-1}
           aria-hidden="true"
@@ -52,18 +52,18 @@ export function CartPageLineItem({
             className="h-full w-full object-cover object-center transition duration-500 group-hover:scale-[1.02] motion-reduce:transition-none"
             sizes="(min-width: 640px) 144px, 128px"
           />
-        </Link>
+        </IntentLink>
 
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="grid grid-cols-[minmax(0,1fr)_max-content] items-start gap-x-4">
             <div className="max-w-xl min-w-0">
               <h3 className="text-body font-light">
-                <Link
+                <IntentLink
                   href={productHref}
                   className="block text-body font-light text-foreground transition-colors hover:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                 >
                   {item.name}
-                </Link>
+                </IntentLink>
               </h3>
               <CartLineItemOptions
                 item={item}

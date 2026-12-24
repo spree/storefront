@@ -1,3 +1,4 @@
+import { navigation } from "next/cache";
 import { unstable_rethrow } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { ProductCard } from "@/components/products/ProductCard";
@@ -29,6 +30,10 @@ export async function RelatedProducts({
   locale,
   productId,
 }: RelatedProductsProps) {
+  // Below the fold: leave it out of prefetches, and load it once the shopper
+  // opens the page.
+  await navigation();
+
   let products;
   try {
     // One extra, since the current product may be among them.

@@ -1,12 +1,12 @@
 "use client";
 
 import type { LineItem } from "@spree/sdk";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef } from "react";
 import { CartOrderSummary } from "@/components/cart/CartOrderSummary";
 import { CartPageLineItem } from "@/components/cart/CartPageLineItem";
+import { IntentLink } from "@/components/navigation/IntentLink";
 import { Button } from "@/components/ui/button";
 import { useCart } from "@/contexts/CartContext";
 import { trackRemoveFromCart, trackViewCart } from "@/lib/analytics/gtm";
@@ -64,16 +64,16 @@ export default function CartPage() {
           </p>
           <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
             <Button className="min-w-56 px-8" asChild>
-              <Link href={`${basePath}/products`}>
+              <IntentLink href={`${basePath}/products`}>
                 {tc("continueShopping")}
-              </Link>
+              </IntentLink>
             </Button>
-            <Link
+            <IntentLink
               href={`${basePath}/policies/shipping-policy`}
               className="text-sm font-light text-muted-foreground underline decoration-1 underline-offset-4 transition hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
             >
               {tp("shippingPolicy")}
-            </Link>
+            </IntentLink>
           </div>
         </div>
       </section>

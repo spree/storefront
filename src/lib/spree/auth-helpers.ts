@@ -1,5 +1,6 @@
 import type { RequestOptions } from "@spree/sdk";
 import { SpreeError } from "@spree/sdk";
+import { io } from "next/cache";
 import { getBuyerIpOptions } from "./buyer-ip";
 import { getClient } from "./config";
 import {
@@ -42,6 +43,9 @@ export async function getAuthOptions(): Promise<RequestOptions> {
   if (!token) {
     return buyerIpOptions;
   }
+
+  // The expiry check reads the clock, which a link prefetch must not do.
+  await io();
 
   // Refresh proactively when the JWT is within 5 minutes of expiry.
   if (isJwtExpired(token, 300)) {

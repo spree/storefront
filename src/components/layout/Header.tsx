@@ -14,6 +14,7 @@ import { toNavCategories } from "@/components/layout/navigation";
 import { SearchToggle } from "@/components/layout/SearchToggle";
 import { StoreLogo } from "@/components/layout/StoreLogo";
 import { WishlistLink } from "@/components/layout/WishlistLink";
+import { IntentLink } from "@/components/navigation/IntentLink";
 import { User } from "@/components/ui/icons";
 import { getStore } from "@/lib/data/store";
 import { isMarketplaceEnabled, isWholesaleEnabled } from "@/lib/spree";
@@ -134,13 +135,13 @@ export async function HeaderSearchCategories({
       </h2>
       <div className="flex flex-wrap gap-2">
         {rootCategories.map((category) => (
-          <Link
+          <IntentLink
             key={category.id}
             href={`${basePath}/c/${category.permalink}`}
             className="inline-flex min-h-9 items-center rounded-full border border-border px-4 text-sm font-light text-foreground transition-colors hover:not-focus-visible:border-foreground/40 focus-visible:border-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none"
           >
             {category.name}
-          </Link>
+          </IntentLink>
         ))}
       </div>
     </section>

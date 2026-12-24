@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  createMenuController,
   MenuCheckboxItem as MenuCheckboxItemPrimitive,
   MenuContent as MenuContentPrimitive,
   MenuGroup as MenuGroupPrimitive,
@@ -275,6 +276,7 @@ function DropdownMenuSubContent({
 }
 
 export {
+  createMenuController as createDropdownMenuController,
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,

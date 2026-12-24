@@ -2,6 +2,8 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MobileMenu } from "@/components/layout/MobileMenu";
+// Loaded on demand by the component; imported here so no test waits for it.
+import "@/components/layout/MobileMenuDrawer";
 
 vi.mock("next-intl", () => ({
   useTranslations: () => (key: string) =>
@@ -46,7 +48,7 @@ describe("MobileMenu", () => {
     );
     await user.click(screen.getByRole("button", { name: "Open menu" }));
 
-    const menu = screen.getByRole("dialog", { name: "Menu" });
+    const menu = await screen.findByRole("dialog", { name: "Menu" });
     const wholesale = within(menu).getByRole("link", { name: "Wholesale" });
     const myAccount = within(menu).getByRole("link", { name: "My Account" });
     const regionPreferences = within(menu).getByRole("button", {
@@ -75,7 +77,7 @@ describe("MobileMenu", () => {
     );
     await user.click(screen.getByRole("button", { name: "Open menu" }));
 
-    const menu = screen.getByRole("dialog", { name: "Menu" });
+    const menu = await screen.findByRole("dialog", { name: "Menu" });
     expect(
       within(menu).queryByRole("link", { name: "Wholesale" }),
     ).not.toBeInTheDocument();
@@ -97,9 +99,12 @@ describe("MobileMenu", () => {
     );
     await user.click(screen.getByRole("button", { name: "Open menu" }));
     expect(
-      within(screen.getByRole("dialog", { name: "Menu" })).getByRole("link", {
-        name: "Sellers",
-      }),
+      within(await screen.findByRole("dialog", { name: "Menu" })).getByRole(
+        "link",
+        {
+          name: "Sellers",
+        },
+      ),
     ).toHaveAttribute("href", "/us/en/sellers");
     unmount();
 
@@ -112,9 +117,12 @@ describe("MobileMenu", () => {
     );
     await user.click(screen.getByRole("button", { name: "Open menu" }));
     expect(
-      within(screen.getByRole("dialog", { name: "Menu" })).queryByRole("link", {
-        name: "Sellers",
-      }),
+      within(await screen.findByRole("dialog", { name: "Menu" })).queryByRole(
+        "link",
+        {
+          name: "Sellers",
+        },
+      ),
     ).not.toBeInTheDocument();
   });
 
@@ -133,7 +141,7 @@ describe("MobileMenu", () => {
       />,
     );
     await user.click(screen.getByRole("button", { name: "Open menu" }));
-    const menu = screen.getByRole("dialog", { name: "Menu" });
+    const menu = await screen.findByRole("dialog", { name: "Menu" });
     await user.click(within(menu).getByRole("button", { name: "Collections" }));
 
     expect(within(menu).getByRole("link", { name: "On Sale" })).toHaveAttribute(
@@ -161,9 +169,12 @@ describe("MobileMenu", () => {
     await user.click(screen.getByRole("button", { name: "Open menu" }));
 
     expect(
-      within(screen.getByRole("dialog", { name: "Menu" })).getByRole("link", {
-        name: "Collections",
-      }),
+      within(await screen.findByRole("dialog", { name: "Menu" })).getByRole(
+        "link",
+        {
+          name: "Collections",
+        },
+      ),
     ).toHaveAttribute("href", "/us/en/collections");
   });
 });
@@ -196,7 +207,7 @@ describe("MobileMenu category panels", () => {
       />,
     );
     await user.click(screen.getByRole("button", { name: "Open menu" }));
-    const menu = screen.getByRole("dialog", { name: "Menu" });
+    const menu = await screen.findByRole("dialog", { name: "Menu" });
     await user.click(within(menu).getByRole("button", { name: "Women" }));
 
     const panel = within(menu).getByRole("navigation", { name: "Women" });

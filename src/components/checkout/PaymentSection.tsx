@@ -21,7 +21,6 @@ import {
   useRef,
   useState,
 } from "react";
-import { PaymentIcon } from "react-svg-credit-card-payment-icons";
 import { AddressFormFields } from "@/components/checkout/AddressFormFields";
 import {
   AdyenPaymentForm,
@@ -44,6 +43,7 @@ import {
   StripePaymentForm,
   type StripePaymentFormHandle,
 } from "@/components/checkout/StripePaymentForm";
+import { CardBrandIcon } from "@/components/ui/card-brand-icon";
 import { CircleAlert, CreditCard, Loader2 } from "@/components/ui/icons";
 import { RadioGroup } from "@/components/ui/radio-group";
 import { useCountryStates } from "@/hooks/useCountryStates";
@@ -61,7 +61,7 @@ import {
   formDataToAddress,
   updateAddressField,
 } from "@/lib/utils/address";
-import { getCardIconType, getCardLabel } from "@/lib/utils/credit-card";
+import { getCardLabel } from "@/lib/utils/credit-card";
 import { extractBasePath } from "@/lib/utils/path";
 import {
   adyenMinorUnits,
@@ -1273,10 +1273,9 @@ export function PaymentSection({
                             value={card.gateway_payment_profile_id ?? card.id}
                             label={
                               <span className="inline-flex items-center gap-2">
-                                <PaymentIcon
-                                  type={getCardIconType(card.brand)}
-                                  format="flatRounded"
-                                  width={28}
+                                <CardBrandIcon
+                                  brand={card.brand}
+                                  className="w-7"
                                 />
                                 {t("savedCardLabel", {
                                   brand: getCardLabel(card.brand),

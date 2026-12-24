@@ -1,6 +1,15 @@
-import type { PaymentType } from "react-svg-credit-card-payment-icons";
+export type CardIconType =
+  | "AmericanExpress"
+  | "DinersClub"
+  | "Discover"
+  | "Generic"
+  | "JCB"
+  | "Maestro"
+  | "Mastercard"
+  | "UnionPay"
+  | "Visa";
 
-const CC_TYPE_MAP: Record<string, PaymentType> = {
+const CC_TYPE_MAP: Record<string, CardIconType> = {
   visa: "Visa",
   mastercard: "Mastercard",
   master: "Mastercard",
@@ -13,7 +22,7 @@ const CC_TYPE_MAP: Record<string, PaymentType> = {
   unionpay: "UnionPay",
 };
 
-export function getCardIconType(ccType: string): PaymentType {
+export function getCardIconType(ccType: string): CardIconType {
   return CC_TYPE_MAP[ccType.toLowerCase()] ?? "Generic";
 }
 

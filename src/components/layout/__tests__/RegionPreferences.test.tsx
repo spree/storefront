@@ -1,7 +1,9 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { RegionPreferences } from "@/components/layout/RegionPreferences";
+// Loaded on demand by the component; imported here so no test waits for it.
+import "@/components/layout/RegionPreferencesPopover";
 import type { CountryWithMarket } from "@/contexts/StoreContext";
 import { useStore } from "@/contexts/StoreContext";
 import { useCountrySwitch } from "@/hooks/useCountrySwitch";
@@ -84,7 +86,7 @@ describe("RegionPreferences", () => {
     );
 
     expect(
-      screen.getByRole("dialog", { name: "Region and language" }),
+      await screen.findByRole("dialog", { name: "Region and language" }),
     ).toBeInTheDocument();
 
     const region = screen.getByRole("combobox", { name: "Region" });
@@ -96,10 +98,38 @@ describe("RegionPreferences", () => {
     expect(screen.getByLabelText("Language")).toHaveValue("fr");
 
     await user.click(
-      screen.getByRole("button", { name: "Update preferences" }),
+      await screen.findByRole("button", { name: "Update preferences" }),
     );
 
     expect(handleCountrySelect).toHaveBeenCalledWith(countries[1], "fr");
+  });
+
+  it("closes when its button is pressed again, and gives focus back on Escape", async () => {
+    const user = userEvent.setup();
+    mockUseCountrySwitch.mockReturnValue({
+      handleCountrySelect: vi.fn(),
+      isCartLoading: false,
+      isCountryNavigating: false,
+    });
+
+    render(<RegionPreferences variant="header" />);
+    const button = screen.getByRole("button", { name: "Region and language" });
+    await user.click(button);
+    const region = await screen.findByRole("combobox", { name: "Region" });
+    await waitFor(() => expect(region).toHaveFocus());
+    expect(button).toHaveAttribute("aria-expanded", "true");
+
+    await user.click(button);
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    expect(button).toHaveAttribute("aria-expanded", "false");
+
+    await user.click(button);
+    await screen.findByRole("dialog");
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(button).toHaveFocus());
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("keeps a language the shopper picks after choosing a country", async () => {
@@ -115,11 +145,11 @@ describe("RegionPreferences", () => {
     await user.click(
       screen.getByRole("button", { name: "Region and language" }),
     );
-    await user.click(screen.getByRole("combobox", { name: "Region" }));
+    await user.click(await screen.findByRole("combobox", { name: "Region" }));
     await user.click(screen.getByRole("option", { name: "Canada (USD)" }));
     await user.selectOptions(screen.getByLabelText("Language"), "en");
     await user.click(
-      screen.getByRole("button", { name: "Update preferences" }),
+      await screen.findByRole("button", { name: "Update preferences" }),
     );
 
     expect(handleCountrySelect).toHaveBeenCalledWith(countries[1], "en");
@@ -139,7 +169,7 @@ describe("RegionPreferences", () => {
     );
 
     expect(
-      screen.getByRole("button", { name: "Update preferences" }),
+      await screen.findByRole("button", { name: "Update preferences" }),
     ).toBeDisabled();
   });
 
@@ -156,7 +186,7 @@ describe("RegionPreferences", () => {
       screen.getByRole("button", { name: "Region and language" }),
     );
     await user.click(
-      screen.getByRole("button", { name: "Update preferences" }),
+      await screen.findByRole("button", { name: "Update preferences" }),
     );
 
     expect(

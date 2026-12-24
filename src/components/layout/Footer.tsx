@@ -5,6 +5,7 @@ import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { chromeLinkClass } from "@/components/layout/link-styles";
 import { NewsletterSignup } from "@/components/layout/NewsletterSignup";
+import { IntentLink } from "@/components/navigation/IntentLink";
 import type { PolicyLink } from "@/lib/data/policy-links";
 import { getStore } from "@/lib/data/store";
 import { isMarketplaceEnabled, isWholesaleEnabled } from "@/lib/spree";
@@ -38,14 +39,22 @@ interface FooterLinkProps {
 }
 
 function FooterLink({ href, children, external = false }: FooterLinkProps) {
+  if (external) {
+    return (
+      <Link
+        href={href}
+        className={chromeLinkClass}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        {children}
+      </Link>
+    );
+  }
   return (
-    <Link
-      href={href}
-      className={chromeLinkClass}
-      {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-    >
+    <IntentLink href={href} className={chromeLinkClass}>
       {children}
-    </Link>
+    </IntentLink>
   );
 }
 

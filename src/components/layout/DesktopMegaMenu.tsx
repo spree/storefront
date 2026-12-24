@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
@@ -13,6 +12,7 @@ import {
   isSaleCategory,
   type NavCategory,
 } from "@/components/layout/navigation";
+import { IntentLink } from "@/components/navigation/IntentLink";
 import { ProductImage } from "@/components/ui/product-image";
 import { cn } from "@/lib/utils";
 
@@ -175,7 +175,7 @@ export function DesktopMegaMenu({
           const isOpen = activeId === category.id;
 
           return (
-            <Link
+            <IntentLink
               key={category.id}
               href={categoryHref(basePath, category)}
               ref={(node) => {
@@ -199,11 +199,11 @@ export function DesktopMegaMenu({
               )}
             >
               {category.name}
-            </Link>
+            </IntentLink>
           );
         })}
         {links.map((link) => (
-          <Link
+          <IntentLink
             key={link.key}
             href={link.href}
             data-underline-active={
@@ -214,7 +214,7 @@ export function DesktopMegaMenu({
             className={cn(headerLinkClass, "text-foreground")}
           >
             {link.label}
-          </Link>
+          </IntentLink>
         ))}
       </nav>
 
@@ -252,7 +252,7 @@ export function DesktopMegaMenu({
                       aria-label={activeCategory.name}
                       className="mt-6 space-y-3"
                     >
-                      <Link
+                      <IntentLink
                         href={categoryHref(basePath, activeCategory)}
                         onClick={closeMenu}
                         data-underline-active={
@@ -263,9 +263,9 @@ export function DesktopMegaMenu({
                         className={panelLinkClass}
                       >
                         {t("allInCategory", { category: activeCategory.name })}
-                      </Link>
+                      </IntentLink>
                       {activeCategory.children.map((child) => (
-                        <Link
+                        <IntentLink
                           key={child.id}
                           href={categoryHref(basePath, child)}
                           onClick={closeMenu}
@@ -277,13 +277,13 @@ export function DesktopMegaMenu({
                           className={panelLinkClass}
                         >
                           {child.name}
-                        </Link>
+                        </IntentLink>
                       ))}
                     </nav>
                   </div>
 
                   {activeCategory.image_url && (
-                    <Link
+                    <IntentLink
                       href={categoryHref(basePath, activeCategory)}
                       onClick={closeMenu}
                       className="group block max-w-[17rem] text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
@@ -301,7 +301,7 @@ export function DesktopMegaMenu({
                       <p className="pt-3 text-body font-light underline decoration-1 underline-offset-4">
                         {t("shopCategory", { category: activeCategory.name })}
                       </p>
-                    </Link>
+                    </IntentLink>
                   )}
                 </div>
               </div>

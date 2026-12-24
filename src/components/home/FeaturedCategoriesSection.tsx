@@ -1,9 +1,9 @@
 import type { Category, LocaleCode } from "@spree/sdk";
-import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { HomeSectionMessage } from "@/components/home/HomeSectionMessage";
+import { IntentLink } from "@/components/navigation/IntentLink";
 import { CategoryImage } from "@/components/ui/category-image";
 import { type RouteCountry, storeApiOptions } from "@/lib/codes";
 import { getCategories } from "@/lib/data/categories";
@@ -53,7 +53,7 @@ export async function FeaturedCategoriesSection({
     content = categories.map((category) => {
       const imageUrl = categoryImageUrl(category);
       return (
-        <Link
+        <IntentLink
           key={category.id}
           href={`${basePath}/c/${category.permalink}`}
           className="group block text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-foreground focus-visible:ring-offset-4"
@@ -79,7 +79,7 @@ export async function FeaturedCategoriesSection({
               {t("shopAll")}
             </span>
           </div>
-        </Link>
+        </IntentLink>
       );
     });
   }

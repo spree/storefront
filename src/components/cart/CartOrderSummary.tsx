@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import { IntentLink } from "@/components/navigation/IntentLink";
 import { Button } from "@/components/ui/button";
 import { useFormatMoney } from "@/hooks/useFormatMoney";
 
@@ -130,12 +131,12 @@ export function CartOrderSummary({
                 {t("proceedToCheckout")}
               </Link>
             </Button>
-            <Link
+            <IntentLink
               href={`${basePath}/products`}
               className="mt-3 inline-flex w-full justify-center text-center text-sm font-light text-muted-foreground underline decoration-1 underline-offset-4 transition hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
             >
               {tc("continueShopping")}
-            </Link>
+            </IntentLink>
           </>
         )}
 
@@ -144,18 +145,18 @@ export function CartOrderSummary({
             {t("shippingNote")}
           </p>
           <div className="mt-4 grid gap-3 text-sm font-light text-foreground sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-            <Link
+            <IntentLink
               href={`${basePath}/policies/shipping-policy`}
               className={LINK_CLASS}
             >
               {tp("shippingPolicy")}
-            </Link>
-            <Link
+            </IntentLink>
+            <IntentLink
               href={`${basePath}/policies/returns-policy`}
               className={LINK_CLASS}
             >
               {tp("returnsPolicy")}
-            </Link>
+            </IntentLink>
           </div>
         </div>
       </section>

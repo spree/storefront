@@ -1,9 +1,9 @@
 "use client";
 
 import type { Order } from "@spree/sdk";
-import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { LineItemGiftCardDetails } from "@/components/gift-cards/LineItemGiftCardDetails";
+import { IntentLink } from "@/components/navigation/IntentLink";
 import { ProductImage } from "@/components/ui/product-image";
 import { useFormatMoney } from "@/hooks/useFormatMoney";
 import { lineItemAmount } from "@/lib/utils/price";
@@ -22,7 +22,7 @@ export function LineItemCard({ item, basePath }: LineItemCardProps) {
 
   return (
     <div className="flex flex-col gap-5 border border-border bg-muted p-4 sm:flex-row sm:items-start sm:gap-6 sm:p-5">
-      <Link
+      <IntentLink
         href={productHref}
         tabIndex={-1}
         aria-hidden="true"
@@ -35,16 +35,16 @@ export function LineItemCard({ item, basePath }: LineItemCardProps) {
           className="object-cover"
           sizes="112px"
         />
-      </Link>
+      </IntentLink>
 
       <div className="min-w-0 flex-1">
         <h3 className="text-body font-light text-foreground">
-          <Link
+          <IntentLink
             href={productHref}
             className="transition-colors hover:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
           >
             {item.name}
-          </Link>
+          </IntentLink>
         </h3>
         {item.options_text && (
           <p className="mt-1 text-sm font-light text-muted-foreground">
@@ -60,12 +60,12 @@ export function LineItemCard({ item, basePath }: LineItemCardProps) {
             {formatMoney(item.price, item.currency, { unitPrice: true })}
           </span>
         </div>
-        <Link
+        <IntentLink
           href={productHref}
           className="mt-4 inline-flex w-fit max-w-full items-center gap-1 text-body font-light text-foreground underline decoration-1 underline-offset-4 transition-colors hover:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
         >
           {t("orderAgain")}
-        </Link>
+        </IntentLink>
       </div>
 
       <div className="sm:w-32 sm:text-right">
