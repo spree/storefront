@@ -1,14 +1,34 @@
 "use client";
 
-import { type ReactNode, Suspense, useEffect, useState } from "react";
+import {
+  Component,
+  type ComponentType,
+  lazy,
+  type ReactNode,
+  Suspense,
+  useEffect,
+  useState,
+} from "react";
 
-interface LazyOverlayProps {
-  /** Whether the overlay is open, or about to be. */
-  needed: boolean;
-  /** Closes the overlay. Called for an Escape before its code has arrived. */
+interface LazyOverlayProps<P> {
+  /** Imports the overlay's component. */
+  load: () => Promise<ComponentType<P>>;
+  /** Whether the overlay is open. */
+  open: boolean;
+  /** Mounts the overlay closed, for when it is about to open. */
+  preload?: boolean;
+  /**
+   * Closes the overlay. Called when Escape is pressed before its code has
+   * arrived, and when the code fails to arrive.
+   */
   onCancel: () => void;
-  /** The overlay, a `lazy()` component. */
-  children: ReactNode;
+  /** Renders the overlay, given its loaded component. */
+  children: (Overlay: ComponentType<P>) => ReactNode;
+}
+
+/** Starts downloading an overlay's code. Opening it retries a failure. */
+export function preloadOverlay(load: () => Promise<unknown>): void {
+  load().catch(() => undefined);
 }
 
 /**
@@ -16,38 +36,115 @@ interface LazyOverlayProps {
  * needed and then for good. Nothing loads before that, and the overlay stays
  * mounted afterwards so closing it still animates.
  *
- * The boundary keeps the page in place while the chunk loads: without one the
- * overlay would suspend the page around it, which hides the page and drops
- * focus from the button that was pressed.
+ * The page stays in place whatever happens to the chunk. While it loads, the
+ * boundary keeps the overlay from suspending the page around it, which would
+ * hide the page and drop focus from the button that was pressed. If it fails
+ * to load, the overlay closes, and opening it again retries.
  */
-export function LazyOverlay({ needed, onCancel, children }: LazyOverlayProps) {
-  const [mounted, setMounted] = useState(needed);
-  if (needed && !mounted) setMounted(true);
-  if (!mounted && !needed) return null;
+export function LazyOverlay<P>({
+  load,
+  open,
+  preload = false,
+  onCancel,
+  children,
+}: LazyOverlayProps<P>) {
+  const request = open ? "open" : preload ? "preload" : "none";
+  const [lastRequest, setLastRequest] = useState(request);
+  const [status, setStatus] = useState<"idle" | "mounted" | "failed">(
+    request === "none" ? "idle" : "mounted",
+  );
+  // `lazy` remembers a failed import for good, so a retry needs a new one.
+  const [Overlay, setOverlay] = useState(() => lazyComponent(load));
+
+  if (request !== lastRequest) {
+    setLastRequest(request);
+    if (status !== "mounted") {
+      setStatus(request === "none" ? "idle" : "mounted");
+    }
+  }
+
+  if (status !== "mounted") return null;
+
+  const handleLoadError = (): void => {
+    setOverlay(() => lazyComponent(load));
+    setStatus("failed");
+    if (open) onCancel();
+  };
 
   return (
-    <Suspense fallback={needed ? <CancelOnEscape onCancel={onCancel} /> : null}>
-      {children}
-    </Suspense>
+    <LoadErrorBoundary onLoadError={handleLoadError}>
+      <Suspense fallback={open ? <CancelOnEscape onCancel={onCancel} /> : null}>
+        {children(Overlay)}
+      </Suspense>
+    </LoadErrorBoundary>
   );
+}
+
+class OverlayLoadError extends Error {}
+
+function lazyComponent<P>(
+  load: () => Promise<ComponentType<P>>,
+): ComponentType<P> {
+  return lazy(() =>
+    load().then(
+      (component) => ({ default: component }),
+      (cause) => {
+        throw new OverlayLoadError("An overlay failed to load", { cause });
+      },
+    ),
+  ) as unknown as ComponentType<P>;
+}
+
+interface LoadErrorBoundaryProps {
+  onLoadError: () => void;
+  children: ReactNode;
+}
+
+/** Catches a failed download. An error from the overlay itself passes on. */
+class LoadErrorBoundary extends Component<
+  LoadErrorBoundaryProps,
+  { error: unknown }
+> {
+  state = { error: null as unknown };
+
+  static getDerivedStateFromError(error: unknown) {
+    return { error };
+  }
+
+  componentDidCatch(error: unknown) {
+    if (error instanceof OverlayLoadError) this.props.onLoadError();
+  }
+
+  render() {
+    const { error } = this.state;
+    if (error === null) return this.props.children;
+    if (error instanceof OverlayLoadError) return null;
+    throw error;
+  }
 }
 
 /**
  * Lets Escape call off an overlay that is still loading, which can't listen
- * for the key itself yet. It takes the key for itself, so a dialog around the
- * overlay's button stays open.
+ * for the key itself yet. While focus is where it was when the overlay was
+ * asked for, it takes the key for itself, so a dialog around the overlay's
+ * button stays open. Once focus has moved, the key also reaches whatever the
+ * shopper opened since.
  */
-function CancelOnEscape({ onCancel }: Pick<LazyOverlayProps, "onCancel">) {
+function CancelOnEscape({ onCancel }: { onCancel: () => void }) {
+  const [opener] = useState(() => document.activeElement);
+
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent): void => {
       if (event.key !== "Escape" || event.isComposing) return;
-      event.preventDefault();
-      event.stopImmediatePropagation();
+      if (document.activeElement === opener) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
       onCancel();
     };
     window.addEventListener("keydown", handleKeyDown, true);
     return () => window.removeEventListener("keydown", handleKeyDown, true);
-  }, [onCancel]);
+  }, [opener, onCancel]);
 
   return null;
 }

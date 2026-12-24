@@ -1,14 +1,12 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { lazy, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { loadCartDrawer } from "@/components/cart/load-cart-drawer";
 import { LazyOverlay } from "@/components/ui/lazy-overlay";
 import { useCart } from "@/contexts/CartContext";
 
-const CartDrawerSheet = lazy(() =>
-  loadCartDrawer().then((mod) => ({ default: mod.CartDrawerSheet })),
-);
+const importOverlay = () => loadCartDrawer().then((mod) => mod.CartDrawerSheet);
 
 /**
  * The cart drawer, on every page. Its code loads when it first opens, or as
@@ -29,8 +27,13 @@ export function CartDrawer() {
   }, [pathname, closeCart]);
 
   return (
-    <LazyOverlay needed={isOpen || updating} onCancel={closeCart}>
-      <CartDrawerSheet />
+    <LazyOverlay
+      load={importOverlay}
+      open={isOpen}
+      preload={updating}
+      onCancel={closeCart}
+    >
+      {(CartDrawerSheet) => <CartDrawerSheet />}
     </LazyOverlay>
   );
 }

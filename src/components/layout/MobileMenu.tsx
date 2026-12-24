@@ -2,24 +2,22 @@
 
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { lazy, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import type { MobileMenuProps } from "@/components/layout/MobileMenuDrawer";
 import { TriggerButton } from "@/components/ui/button";
 import { iconButtonClass } from "@/components/ui/close-icon";
 import { Menu, X } from "@/components/ui/icons";
-import { LazyOverlay } from "@/components/ui/lazy-overlay";
+import { LazyOverlay, preloadOverlay } from "@/components/ui/lazy-overlay";
 import { cn } from "@/lib/utils";
 
 const loadDrawer = () => import("@/components/layout/MobileMenuDrawer");
 
 /** Start downloading the drawer on intent, so it opens at once. */
 const preloadDrawer = (): void => {
-  void loadDrawer();
+  preloadOverlay(loadDrawer);
 };
 
-const MobileMenuDrawer = lazy(() =>
-  loadDrawer().then((mod) => ({ default: mod.MobileMenuDrawer })),
-);
+const importOverlay = () => loadDrawer().then((mod) => mod.MobileMenuDrawer);
 
 /** The menu below `xl`: the header's menu button and the drawer it opens. */
 export function MobileMenu(props: MobileMenuProps) {
@@ -65,13 +63,19 @@ export function MobileMenu(props: MobileMenuProps) {
         )}
       </TriggerButton>
 
-      <LazyOverlay needed={open} onCancel={() => setOpen(false)}>
-        <MobileMenuDrawer
-          {...props}
-          trigger={trigger}
-          open={open}
-          onOpenChange={setOpen}
-        />
+      <LazyOverlay
+        load={importOverlay}
+        open={open}
+        onCancel={() => setOpen(false)}
+      >
+        {(MobileMenuDrawer) => (
+          <MobileMenuDrawer
+            {...props}
+            trigger={trigger}
+            open={open}
+            onOpenChange={setOpen}
+          />
+        )}
       </LazyOverlay>
     </>
   );

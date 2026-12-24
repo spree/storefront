@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { type ComponentType, lazy, useState } from "react";
+import { type ComponentType, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { LazyOverlay } from "@/components/ui/lazy-overlay";
 
@@ -11,10 +11,10 @@ function LoadedOverlay({ open }: OverlayProps) {
 }
 
 function Harness({
-  Overlay,
+  load,
   onOuterEscape,
 }: {
-  Overlay: ComponentType<OverlayProps>;
+  load: () => Promise<ComponentType<OverlayProps>>;
   onOuterEscape: () => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -23,8 +23,9 @@ function Harness({
       <button type="button" onClick={() => setOpen(!open)}>
         Open
       </button>
-      <LazyOverlay needed={open} onCancel={() => setOpen(false)}>
-        <Overlay open={open} />
+      <button type="button">Elsewhere</button>
+      <LazyOverlay load={load} open={open} onCancel={() => setOpen(false)}>
+        {(Overlay) => <Overlay open={open} />}
       </LazyOverlay>
       <output>{open ? "wanted" : "not wanted"}</output>
     </div>
@@ -33,25 +34,34 @@ function Harness({
 
 function setup() {
   let arrive = (): void => {};
+  let fail = (): void => {};
   const load = vi.fn(
     () =>
-      new Promise<{ default: ComponentType<OverlayProps> }>((resolve) => {
-        arrive = () => resolve({ default: LoadedOverlay });
+      new Promise<ComponentType<OverlayProps>>((resolve, reject) => {
+        arrive = () => resolve(LoadedOverlay);
+        fail = () => reject(new Error("Failed to load chunk"));
       }),
   );
   const onOuterEscape = vi.fn();
-  render(<Harness Overlay={lazy(load)} onOuterEscape={onOuterEscape} />);
-  return { load, onOuterEscape, arrive: () => arrive() };
+  render(<Harness load={load} onOuterEscape={onOuterEscape} />);
+  return {
+    load,
+    onOuterEscape,
+    arrive: () => arrive(),
+    fail: () => fail(),
+  };
 }
+
+const openButton = () => screen.getByRole("button", { name: "Open" });
 
 describe("LazyOverlay", () => {
   it("loads nothing until needed, and keeps the button in place meanwhile", async () => {
     const { load, arrive } = setup();
     expect(load).not.toHaveBeenCalled();
 
-    await userEvent.click(screen.getByRole("button"));
+    await userEvent.click(openButton());
     expect(load).toHaveBeenCalledOnce();
-    expect(screen.getByRole("button")).toHaveFocus();
+    expect(openButton()).toHaveFocus();
 
     arrive();
     expect(await screen.findByText("Overlay open")).toBeInTheDocument();
@@ -59,7 +69,7 @@ describe("LazyOverlay", () => {
 
   it("stays closed when Escape is pressed before the code arrives", async () => {
     const { arrive, onOuterEscape } = setup();
-    await userEvent.click(screen.getByRole("button"));
+    await userEvent.click(openButton());
 
     await userEvent.keyboard("{Escape}");
     expect(screen.getByText("not wanted")).toBeInTheDocument();
@@ -72,12 +82,40 @@ describe("LazyOverlay", () => {
 
   it("leaves Escape to the overlay once it has loaded", async () => {
     const { arrive } = setup();
-    await userEvent.click(screen.getByRole("button"));
+    await userEvent.click(openButton());
     arrive();
     await screen.findByText("Overlay open");
 
     await userEvent.keyboard("{Escape}");
 
     expect(screen.getByText("wanted")).toBeInTheDocument();
+  });
+
+  it("cancels but shares Escape once focus has moved elsewhere", async () => {
+    const { onOuterEscape } = setup();
+    await userEvent.click(openButton());
+    screen.getByRole("button", { name: "Elsewhere" }).focus();
+
+    await userEvent.keyboard("{Escape}");
+
+    expect(screen.getByText("not wanted")).toBeInTheDocument();
+    expect(onOuterEscape).toHaveBeenCalledOnce();
+  });
+
+  it("closes when the code fails to load, and retries on the next open", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { load, fail, arrive } = setup();
+    await userEvent.click(openButton());
+
+    fail();
+    expect(await screen.findByText("not wanted")).toBeInTheDocument();
+    expect(openButton()).toHaveFocus();
+    expect(load).toHaveBeenCalledOnce();
+
+    await userEvent.click(openButton());
+    expect(load).toHaveBeenCalledTimes(2);
+    arrive();
+    expect(await screen.findByText("Overlay open")).toBeInTheDocument();
+    vi.restoreAllMocks();
   });
 });

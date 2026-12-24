@@ -2,11 +2,11 @@
 
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { lazy, useState } from "react";
+import { useState } from "react";
 import { TriggerButton } from "@/components/ui/button";
 import { CountryFlag } from "@/components/ui/country-flag";
 import { Globe } from "@/components/ui/icons";
-import { LazyOverlay } from "@/components/ui/lazy-overlay";
+import { LazyOverlay, preloadOverlay } from "@/components/ui/lazy-overlay";
 import { useStore } from "@/contexts/StoreContext";
 import { countryCodeOf } from "@/lib/codes";
 import { countryName } from "@/lib/utils/format";
@@ -16,12 +16,11 @@ const loadPopover = () =>
 
 /** Start downloading the popover on intent, so it opens at once. */
 const preloadPopover = (): void => {
-  void loadPopover();
+  preloadOverlay(loadPopover);
 };
 
-const RegionPreferencesPopover = lazy(() =>
-  loadPopover().then((mod) => ({ default: mod.RegionPreferencesPopover })),
-);
+const importOverlay = () =>
+  loadPopover().then((mod) => mod.RegionPreferencesPopover);
 
 interface RegionPreferencesProps {
   /**
@@ -93,13 +92,19 @@ export function RegionPreferences({ variant }: RegionPreferencesProps) {
           {summary}
         </TriggerButton>
       )}
-      <LazyOverlay needed={open} onCancel={() => setOpen(false)}>
-        <RegionPreferencesPopover
-          variant={variant}
-          trigger={trigger}
-          open={open}
-          onOpenChange={setOpen}
-        />
+      <LazyOverlay
+        load={importOverlay}
+        open={open}
+        onCancel={() => setOpen(false)}
+      >
+        {(RegionPreferencesPopover) => (
+          <RegionPreferencesPopover
+            variant={variant}
+            trigger={trigger}
+            open={open}
+            onOpenChange={setOpen}
+          />
+        )}
       </LazyOverlay>
     </>
   );

@@ -1,14 +1,14 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { lazy, useState } from "react";
+import { useState } from "react";
 import type {
   SortMenuFocus,
   SortMenuListProps,
 } from "@/components/products/filters/SortMenuList";
 import { TriggerButton } from "@/components/ui/button";
 import { ChevronDown } from "@/components/ui/icons";
-import { LazyOverlay } from "@/components/ui/lazy-overlay";
+import { LazyOverlay, preloadOverlay } from "@/components/ui/lazy-overlay";
 import { cn } from "@/lib/utils";
 import { getSortOptionLabel } from "@/lib/utils/filters";
 import { getFilterButtonClassName } from "./filter-ui";
@@ -18,12 +18,10 @@ const loadSortMenuList = () =>
 
 /** Start downloading the menu on intent, so it opens at once. */
 const preloadSortMenuList = (): void => {
-  void loadSortMenuList();
+  preloadOverlay(loadSortMenuList);
 };
 
-const SortMenuList = lazy(() =>
-  loadSortMenuList().then((mod) => ({ default: mod.SortMenuList })),
-);
+const importOverlay = () => loadSortMenuList().then((mod) => mod.SortMenuList);
 
 interface SortMenuProps extends SortMenuListProps {
   className?: string;
@@ -76,13 +74,19 @@ export function SortMenu({ className, ...list }: SortMenuProps) {
         />
       </TriggerButton>
 
-      <LazyOverlay needed={open} onCancel={() => setOpenWith(null)}>
-        <SortMenuList
-          {...list}
-          trigger={trigger}
-          openWith={openWith}
-          onClose={() => setOpenWith(null)}
-        />
+      <LazyOverlay
+        load={importOverlay}
+        open={open}
+        onCancel={() => setOpenWith(null)}
+      >
+        {(SortMenuList) => (
+          <SortMenuList
+            {...list}
+            trigger={trigger}
+            openWith={openWith}
+            onClose={() => setOpenWith(null)}
+          />
+        )}
       </LazyOverlay>
     </>
   );

@@ -8,10 +8,11 @@ import {
   headerIconActionClass,
 } from "@/components/layout/link-styles";
 import { ShoppingBag } from "@/components/ui/icons";
+import { preloadOverlay } from "@/components/ui/lazy-overlay";
 import { useCart } from "@/contexts/CartContext";
 
 const preloadCartDrawer = (): void => {
-  void loadCartDrawer();
+  preloadOverlay(loadCartDrawer);
 };
 
 /** The cart action: a cart icon with the number of items in a small badge. */

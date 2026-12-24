@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { lazy, type MouseEvent, useState } from "react";
+import { type MouseEvent, useState } from "react";
 import { iconButtonClass } from "@/components/ui/close-icon";
 import { Heart } from "@/components/ui/icons";
 import { LazyOverlay } from "@/components/ui/lazy-overlay";
@@ -11,11 +11,10 @@ import { useWishlist } from "@/contexts/WishlistContext";
 import { cn } from "@/lib/utils";
 import { extractBasePath } from "@/lib/utils/path";
 
-const WishlistSignInPrompt = lazy(() =>
-  import("@/components/wishlist/WishlistSignInPrompt").then((mod) => ({
-    default: mod.WishlistSignInPrompt,
-  })),
-);
+const importOverlay = () =>
+  import("@/components/wishlist/WishlistSignInPrompt").then(
+    (mod) => mod.WishlistSignInPrompt,
+  );
 
 export interface WishlistButtonProps {
   productId: string;
@@ -71,14 +70,17 @@ export function WishlistButton({
       </button>
 
       <LazyOverlay
-        needed={returnTo !== null}
+        load={importOverlay}
+        open={returnTo !== null}
         onCancel={() => setReturnTo(null)}
       >
-        <WishlistSignInPrompt
-          basePath={basePath}
-          returnTo={returnTo}
-          onClose={() => setReturnTo(null)}
-        />
+        {(WishlistSignInPrompt) => (
+          <WishlistSignInPrompt
+            basePath={basePath}
+            returnTo={returnTo}
+            onClose={() => setReturnTo(null)}
+          />
+        )}
       </LazyOverlay>
     </>
   );

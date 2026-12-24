@@ -1,17 +1,19 @@
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   pathname: "/us/en",
   closeCart: vi.fn(),
+  isOpen: true,
+  updating: false,
 }));
 
 vi.mock("next/navigation", () => ({ usePathname: () => mocks.pathname }));
 vi.mock("@/contexts/CartContext", () => ({
   useCart: () => ({
-    isOpen: true,
-    updating: false,
+    isOpen: mocks.isOpen,
+    updating: mocks.updating,
     closeCart: mocks.closeCart,
   }),
 }));
@@ -25,6 +27,8 @@ import { CartDrawer } from "@/components/cart/CartDrawer";
 describe("CartDrawer", () => {
   beforeEach(() => {
     mocks.pathname = "/us/en";
+    mocks.isOpen = true;
+    mocks.updating = false;
     mocks.closeCart.mockClear();
   });
 
@@ -44,5 +48,23 @@ describe("CartDrawer", () => {
     await userEvent.keyboard("{Escape}");
 
     expect(mocks.closeCart).toHaveBeenCalledOnce();
+  });
+
+  it("leaves Escape alone while a cart change loads it in the background", async () => {
+    mocks.isOpen = false;
+    mocks.updating = true;
+    const onEscape = vi.fn();
+    render(
+      <div role="none" onKeyDown={onEscape}>
+        <button type="button">Quantity</button>
+        <CartDrawer />
+      </div>,
+    );
+    screen.getByRole("button").focus();
+
+    await userEvent.keyboard("{Escape}");
+
+    expect(onEscape).toHaveBeenCalledOnce();
+    expect(mocks.closeCart).not.toHaveBeenCalled();
   });
 });

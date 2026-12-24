@@ -2,21 +2,19 @@
 
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { lazy, type ReactNode, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { headerIconActionClass } from "@/components/layout/link-styles";
 import { Search } from "@/components/ui/icons";
-import { LazyOverlay } from "@/components/ui/lazy-overlay";
+import { LazyOverlay, preloadOverlay } from "@/components/ui/lazy-overlay";
 
 const loadSearchDrawer = () => import("@/components/layout/SearchDrawer");
 
 /** Start downloading the search drawer on intent, so it opens at once. */
 const preloadSearchDrawer = (): void => {
-  void loadSearchDrawer();
+  preloadOverlay(loadSearchDrawer);
 };
 
-const SearchDrawer = lazy(() =>
-  loadSearchDrawer().then((mod) => ({ default: mod.SearchDrawer })),
-);
+const importOverlay = () => loadSearchDrawer().then((mod) => mod.SearchDrawer);
 
 interface SearchToggleProps {
   basePath: string;
@@ -56,13 +54,19 @@ export function SearchToggle({ basePath, suggestions }: SearchToggleProps) {
         <Search aria-hidden="true" className="size-6" />
       </button>
 
-      <LazyOverlay needed={open} onCancel={() => setOpen(false)}>
-        <SearchDrawer
-          basePath={basePath}
-          open={open}
-          onOpenChange={setOpen}
-          suggestions={suggestions}
-        />
+      <LazyOverlay
+        load={importOverlay}
+        open={open}
+        onCancel={() => setOpen(false)}
+      >
+        {(SearchDrawer) => (
+          <SearchDrawer
+            basePath={basePath}
+            open={open}
+            onOpenChange={setOpen}
+            suggestions={suggestions}
+          />
+        )}
       </LazyOverlay>
     </>
   );
