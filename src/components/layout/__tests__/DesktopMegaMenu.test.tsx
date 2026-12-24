@@ -86,4 +86,47 @@ describe("DesktopMegaMenu", () => {
     expect(screen.queryByRole("region", { name: "Women" })).toBeNull();
     expect(trigger).toHaveAttribute("aria-expanded", "false");
   });
+
+  it("shows up to four pictures of the pages in a panel", () => {
+    const items = ["Vases", "Rugs", "Mirrors", "Frames", "Curtains"].map(
+      (name) => ({
+        id: name,
+        name,
+        href: `/us/en/collections/${name}`,
+        image_url: `https://example.com/${name}.jpg`,
+      }),
+    );
+    render(
+      <DesktopMegaMenu
+        categories={[]}
+        links={[
+          { key: "collections", href: "/c", label: "Collections", items },
+        ]}
+        basePath="/us/en"
+      />,
+    );
+
+    fireEvent.focus(screen.getByRole("link", { name: "Collections" }));
+    const panel = screen.getByRole("region", { name: "Collections" });
+    const pictures = within(panel).getByRole("list");
+    expect(within(pictures).getAllByRole("link")).toHaveLength(4);
+    expect(within(panel).getByRole("link", { name: "Curtains" })).toBeVisible();
+  });
+
+  it("falls back to the category's own picture", () => {
+    render(
+      <DesktopMegaMenu
+        categories={[
+          { ...categories[0], image_url: "https://example.com/women.jpg" },
+        ]}
+        links={[]}
+        basePath="/us/en"
+      />,
+    );
+
+    fireEvent.focus(screen.getByRole("link", { name: "Women" }));
+    expect(
+      screen.getByRole("link", { name: /shopCategory Women/ }),
+    ).toHaveAttribute("href", "/us/en/c/women");
+  });
 });

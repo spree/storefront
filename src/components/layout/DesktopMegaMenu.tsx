@@ -17,16 +17,27 @@ import { ProductImage } from "@/components/ui/product-image";
 import { cn } from "@/lib/utils";
 
 const MENU_CLOSE_DELAY_MS = 140;
+/** Pictures shown beside the links of an open panel. */
+const PANEL_IMAGE_LIMIT = 4;
+
+export interface DesktopMenuItem {
+  id: string;
+  name: string;
+  href: string;
+  image_url: string | null;
+}
 
 export interface DesktopMenuLink {
   key: string;
   href: string;
   label: string;
+  /** Pages listed in the link's panel. Without any, it is a plain link. */
+  items?: DesktopMenuItem[];
 }
 
 interface DesktopMegaMenuProps {
   categories: NavCategory[];
-  /** Links after the categories, with no panel: collections, sellers, … */
+  /** Links after the categories: collections, sellers, … */
   links: DesktopMenuLink[];
   basePath: string;
 }
@@ -35,13 +46,33 @@ function categoryHref(basePath: string, category: NavCategory): string {
   return `${basePath}/c/${category.permalink}`;
 }
 
+interface MenuPanel {
+  id: string;
+  name: string;
+  href: string;
+  allLabel: string;
+  items: DesktopMenuItem[];
+  images: DesktopMenuItem[];
+}
+
+/** The pictures of a panel: its own pages first, else the section's picture. */
+function panelImages(
+  items: DesktopMenuItem[],
+  fallback?: DesktopMenuItem,
+): DesktopMenuItem[] {
+  const withImage = items.filter((item) => item.image_url);
+  if (withImage.length > 0) return withImage.slice(0, PANEL_IMAGE_LIMIT);
+  return fallback?.image_url ? [fallback] : [];
+}
+
 function isWithin(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
 /**
- * The top-level categories inline from `xl`. Hovering or focusing one with
- * subcategories opens a full-width panel under the header listing them.
+ * The top-level categories and other sections inline from `xl`. Hovering or
+ * focusing one with pages under it opens a full-width panel below the header
+ * listing them, with up to four of their pictures.
  */
 export function DesktopMegaMenu({
   categories,
@@ -64,10 +95,43 @@ export function DesktopMegaMenu({
     setActiveId(null);
   }
 
-  const activeCategory =
-    categories.find((category) => category.id === activeId) ?? null;
-  const activePanelId = activeCategory
-    ? `desktop-mega-menu-panel-${activeCategory.id}`
+  const activePanel = ((): MenuPanel | null => {
+    const category = categories.find(({ id }) => id === activeId);
+    if (category) {
+      const href = categoryHref(basePath, category);
+      const items = category.children.map((child) => ({
+        id: child.id,
+        name: child.name,
+        href: categoryHref(basePath, child),
+        image_url: child.image_url,
+      }));
+      return {
+        id: category.id,
+        name: category.name,
+        href,
+        allLabel: t("allInCategory", { category: category.name }),
+        items,
+        images: panelImages(items, {
+          id: category.id,
+          name: t("shopCategory", { category: category.name }),
+          href,
+          image_url: category.image_url,
+        }),
+      };
+    }
+    const link = links.find(({ key }) => key === activeId);
+    if (!link?.items?.length) return null;
+    return {
+      id: link.key,
+      name: link.label,
+      href: link.href,
+      allLabel: t("allInCategory", { category: link.label }),
+      items: link.items,
+      images: panelImages(link.items),
+    };
+  })();
+  const activePanelId = activePanel
+    ? `desktop-mega-menu-panel-${activePanel.id}`
     : undefined;
   const currentCategoryId =
     categories.find((category) =>
@@ -202,23 +266,36 @@ export function DesktopMegaMenu({
             </Link>
           );
         })}
-        {links.map((link) => (
-          <Link
-            key={link.key}
-            href={link.href}
-            data-underline-active={
-              isWithin(pathname, link.href) ? "true" : undefined
-            }
-            onFocus={() => handleItemEnter(link.key, false)}
-            onPointerEnter={() => handleItemEnter(link.key, false)}
-            className={cn(headerLinkClass, "text-foreground")}
-          >
-            {link.label}
-          </Link>
-        ))}
+        {links.map((link) => {
+          const hasPanel = Boolean(link.items?.length);
+          const isOpen = activeId === link.key;
+
+          return (
+            <Link
+              key={link.key}
+              href={link.href}
+              ref={(node) => {
+                if (node) triggerRefs.current.set(link.key, node);
+                else triggerRefs.current.delete(link.key);
+              }}
+              aria-controls={hasPanel && isOpen ? activePanelId : undefined}
+              aria-expanded={hasPanel ? isOpen : undefined}
+              aria-haspopup={hasPanel ? "true" : undefined}
+              data-underline-active={
+                isOpen || isWithin(pathname, link.href) ? "true" : undefined
+              }
+              onClick={closeMenu}
+              onFocus={() => handleItemEnter(link.key, hasPanel)}
+              onPointerEnter={() => handleItemEnter(link.key, hasPanel)}
+              className={cn(headerLinkClass, "text-foreground")}
+            >
+              {link.label}
+            </Link>
+          );
+        })}
       </nav>
 
-      {activeCategory &&
+      {activePanel &&
         activePanelId &&
         createPortal(
           <>
@@ -231,79 +308,70 @@ export function DesktopMegaMenu({
             <section
               ref={panelRef}
               id={activePanelId}
-              aria-label={activeCategory.name}
+              aria-label={activePanel.name}
               className="fixed inset-x-0 top-27 z-50 max-h-[calc(100dvh-6.75rem)] overflow-y-auto overscroll-contain border-b border-border bg-background"
               onPointerEnter={cancelScheduledClose}
               onPointerLeave={scheduleClose}
             >
-              <div className="flex w-full px-8 py-12">
-                <div
-                  className={
-                    activeCategory.image_url
-                      ? "grid grid-cols-[minmax(14rem,19rem)_17rem] items-start gap-x-24"
-                      : "grid grid-cols-[minmax(14rem,19rem)] items-start"
-                  }
-                >
-                  <div className="min-w-0">
-                    <p className="text-[0.8125rem] font-normal text-muted-foreground uppercase">
-                      {activeCategory.name}
-                    </p>
-                    <nav
-                      aria-label={activeCategory.name}
-                      className="mt-6 space-y-3"
+              <div className="grid w-full grid-cols-[minmax(12rem,1fr)_4fr] items-start gap-x-12 px-8 py-12">
+                <div className="min-w-0">
+                  <p className="text-[0.8125rem] font-normal text-muted-foreground uppercase">
+                    {activePanel.name}
+                  </p>
+                  <nav aria-label={activePanel.name} className="mt-6 space-y-3">
+                    <Link
+                      href={activePanel.href}
+                      onClick={closeMenu}
+                      data-underline-active={
+                        pathname === activePanel.href ? "true" : undefined
+                      }
+                      className={panelLinkClass}
                     >
+                      {activePanel.allLabel}
+                    </Link>
+                    {activePanel.items.map((item) => (
                       <Link
-                        href={categoryHref(basePath, activeCategory)}
+                        key={item.id}
+                        href={item.href}
                         onClick={closeMenu}
                         data-underline-active={
-                          pathname === categoryHref(basePath, activeCategory)
-                            ? "true"
-                            : undefined
+                          isWithin(pathname, item.href) ? "true" : undefined
                         }
                         className={panelLinkClass}
                       >
-                        {t("allInCategory", { category: activeCategory.name })}
+                        {item.name}
                       </Link>
-                      {activeCategory.children.map((child) => (
-                        <Link
-                          key={child.id}
-                          href={categoryHref(basePath, child)}
-                          onClick={closeMenu}
-                          data-underline-active={
-                            isWithin(pathname, categoryHref(basePath, child))
-                              ? "true"
-                              : undefined
-                          }
-                          className={panelLinkClass}
-                        >
-                          {child.name}
-                        </Link>
-                      ))}
-                    </nav>
-                  </div>
-
-                  {activeCategory.image_url && (
-                    <Link
-                      href={categoryHref(basePath, activeCategory)}
-                      onClick={closeMenu}
-                      className="group block max-w-[17rem] text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
-                    >
-                      <div className="relative flex aspect-square w-full max-w-[17rem] items-center justify-center overflow-hidden bg-muted">
-                        <ProductImage
-                          src={activeCategory.image_url}
-                          alt={activeCategory.name}
-                          fill
-                          sizes="17rem"
-                          fallbackLabel={activeCategory.name}
-                          className="object-cover object-center transition duration-500 group-hover:scale-[1.02] motion-reduce:transition-none"
-                        />
-                      </div>
-                      <p className="pt-3 text-body font-light underline decoration-1 underline-offset-4">
-                        {t("shopCategory", { category: activeCategory.name })}
-                      </p>
-                    </Link>
-                  )}
+                    ))}
+                  </nav>
                 </div>
+
+                {activePanel.images.length > 0 && (
+                  <ul className="grid grid-cols-4 gap-x-5">
+                    {activePanel.images.map((image) => (
+                      <li key={image.id}>
+                        <Link
+                          href={image.href}
+                          onClick={closeMenu}
+                          className="group block text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                        >
+                          <div className="relative flex aspect-square w-full items-center justify-center overflow-hidden bg-muted">
+                            <ProductImage
+                              src={image.image_url}
+                              alt=""
+                              fill
+                              sizes="20vw"
+                              fallbackLabel={image.name}
+                              className="object-cover object-center transition duration-500 group-hover:scale-[1.02] motion-reduce:transition-none"
+                            />
+                          </div>
+                          <p className="pt-3 text-body font-light underline decoration-1 underline-offset-4">
+                            {image.name}
+                          </p>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
             </section>
           </>,

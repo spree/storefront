@@ -1,4 +1,4 @@
-import type { Category, Collection, LocaleCode } from "@spree/sdk";
+import type { Category, Collection, LocaleCode, Seller } from "@spree/sdk";
 import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
 import { connection } from "next/server";
@@ -20,6 +20,8 @@ import { type RouteCountry, storeApiOptions } from "@/lib/codes";
 import { getCategories } from "@/lib/data/categories";
 import { getCollections } from "@/lib/data/collections";
 import { getPolicyLinks } from "@/lib/data/policy-links";
+import { getSellers } from "@/lib/data/sellers";
+import { isMarketplaceEnabled } from "@/lib/spree";
 import { withTimeout } from "@/lib/utils/with-timeout";
 
 interface StorefrontLayoutProps {
@@ -35,9 +37,12 @@ interface StorefrontNavigationProps {
 
 const EMPTY_CATEGORIES: Category[] = [];
 const EMPTY_COLLECTIONS: Collection[] = [];
+const EMPTY_SELLERS: Seller[] = [];
 
 /** Collections listed in the menu; the rest are one "View all" away. */
 const NAV_COLLECTION_LIMIT = 24;
+/** Collections or sellers listed in a desktop menu panel. */
+const NAV_PANEL_LIMIT = 8;
 /** How long the mobile menu waits for collections before rendering without. */
 const NAV_COLLECTION_DEADLINE_MS = 2000;
 
@@ -98,7 +103,7 @@ const getNavCollections = cache(
       {
         limit: NAV_COLLECTION_LIMIT,
         sort: "position",
-        fields: ["id", "name", "permalink"],
+        fields: ["id", "name", "permalink", "image_url", "square_image_url"],
       },
       storeApiOptions({ country, locale }),
     )
@@ -114,6 +119,27 @@ const getNavCollections = cache(
       NAV_COLLECTION_DEADLINE_MS,
       EMPTY_COLLECTIONS,
     );
+  },
+);
+
+/** Sellers for the menu, under the same terms as the collections. */
+const getNavSellers = cache(
+  async (country: RouteCountry, locale: LocaleCode) => {
+    if (!isMarketplaceEnabled()) return EMPTY_SELLERS;
+    await connection();
+
+    const sellers = getSellers(
+      { limit: NAV_PANEL_LIMIT },
+      storeApiOptions({ country, locale }),
+    )
+      .then((res) => res.data)
+      .catch((error) => {
+        unstable_rethrow(error);
+        console.error("StorefrontLayout: failed to load sellers", error);
+        return EMPTY_SELLERS;
+      });
+
+    return withTimeout(sellers, NAV_COLLECTION_DEADLINE_MS, EMPTY_SELLERS);
   },
 );
 
@@ -164,11 +190,17 @@ async function StorefrontDesktopNavigation({
   country,
   locale,
 }: StorefrontNavigationProps) {
-  const rootCategories = await getRootCategories(country, locale);
+  const [rootCategories, collections, sellers] = await Promise.all([
+    getRootCategories(country, locale),
+    getNavCollections(country, locale),
+    getNavSellers(country, locale),
+  ]);
 
   return (
     <HeaderDesktopNavigation
       rootCategories={rootCategories}
+      collections={collections.slice(0, NAV_PANEL_LIMIT)}
+      sellers={sellers}
       basePath={basePath}
       locale={locale as Locale}
     />

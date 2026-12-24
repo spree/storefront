@@ -1,4 +1,4 @@
-import type { Category, Collection } from "@spree/sdk";
+import type { Category, Collection, Seller } from "@spree/sdk";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
@@ -50,6 +50,8 @@ interface HeaderProps {
 
 interface HeaderDesktopNavigationProps {
   rootCategories: Category[];
+  collections?: Collection[];
+  sellers?: Seller[];
   basePath: string;
   locale: Locale;
 }
@@ -57,6 +59,8 @@ interface HeaderDesktopNavigationProps {
 /** The top-level categories and the store's other sections, inline from `xl`. */
 export async function HeaderDesktopNavigation({
   rootCategories,
+  collections = [],
+  sellers = [],
   basePath,
   locale,
 }: HeaderDesktopNavigationProps) {
@@ -66,9 +70,27 @@ export async function HeaderDesktopNavigation({
       key: "collections",
       href: `${basePath}/collections`,
       label: t("collections"),
+      items: collections.map((collection) => ({
+        id: collection.id,
+        name: collection.name,
+        href: `${basePath}/collections/${collection.permalink}`,
+        image_url: collection.square_image_url ?? collection.image_url,
+      })),
     },
     ...(isMarketplaceEnabled()
-      ? [{ key: "sellers", href: `${basePath}/sellers`, label: t("sellers") }]
+      ? [
+          {
+            key: "sellers",
+            href: `${basePath}/sellers`,
+            label: t("sellers"),
+            items: sellers.map((seller) => ({
+              id: seller.id,
+              name: seller.name,
+              href: `${basePath}/sellers/${seller.slug}`,
+              image_url: seller.cover_photo_url,
+            })),
+          },
+        ]
       : []),
     ...(isWholesaleEnabled()
       ? [
