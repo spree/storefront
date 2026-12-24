@@ -15,11 +15,12 @@ import {
 import { toast } from "sonner";
 import {
   addToCart as addToCartAction,
-  getCart as getCartAction,
+  lookUpCart,
   removeCartItem as removeCartItemAction,
   updateCartItem as updateCartItemAction,
 } from "@/lib/data/cart";
 import type { Surface } from "@/lib/spree/surface";
+import { whileUsingCart } from "@/lib/utils/cart-lock";
 
 interface CartContextType {
   cart: Cart | null;
@@ -37,8 +38,16 @@ interface CartContextType {
   ) => Promise<boolean>;
   updateItem: (lineItemId: string, quantity: number) => Promise<void>;
   removeItem: (lineItemId: string) => Promise<void>;
-  refreshCart: () => Promise<void>;
+  /**
+   * Resolves the cart this browser holds now, which another tab may have
+   * changed. When it could not be read, the cart shown stays.
+   */
+  refreshCart: () => Promise<CartLookup>;
 }
+
+type CartLookup =
+  | { success: true; cart: Cart | null }
+  | { success: false; error: string };
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
@@ -62,14 +71,12 @@ export function CartProvider({
   const closeCart = useCallback(() => setIsOpen(false), []);
 
   const refreshCart = useCallback(async () => {
-    try {
-      const cartData = await getCartAction(undefined, surface);
-      setCart(cartData);
-    } catch {
-      setCart(null);
-    } finally {
-      setLoading(false);
-    }
+    const lookup = await whileUsingCart(() => lookUpCart(surface)).catch(
+      (): CartLookup => ({ success: false, error: "" }),
+    );
+    if (lookup.success) setCart(lookup.cart);
+    setLoading(false);
+    return lookup;
   }, [surface]);
 
   const mutateCart = useCallback(
@@ -84,7 +91,7 @@ export function CartProvider({
     ) => {
       setUpdating(true);
       try {
-        const result = await action();
+        const result = await whileUsingCart(action);
         if (result.success) {
           setCart(result.cart ?? null);
           onSuccess?.();
@@ -138,9 +145,9 @@ export function CartProvider({
   );
 
   // Re-fetch cart on navigation (e.g., after checkout completes, the stale
-  // cart token will be cleared by getCart and the cart state will update).
+  // cart token will be cleared by lookUpCart and the cart state will update).
   // On the order-placed page, skip refreshCart to avoid a race condition:
-  // getCart() auto-clears the cart token cookie on error (completed order
+  // lookUpCart() clears the cart token cookie on a 404 (completed order
   // is no longer a cart), which removes the only auth token guest users
   // have before getCheckoutOrder() can use it.
   useEffect(() => {

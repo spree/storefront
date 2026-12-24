@@ -35,7 +35,7 @@ export function useCountrySwitch({
   currentLocale,
   onBeforeNavigate,
 }: UseCountrySwitchOptions): UseCountrySwitchResult {
-  const { cart, loading: isCartLoading, refreshCart } = useCart();
+  const { loading: isCartLoading, refreshCart } = useCart();
   const pathname = usePathname();
   const [isCountryNavigating, setIsCountryNavigating] = useState(false);
 
@@ -76,6 +76,11 @@ export function useCountrySwitch({
     );
 
     try {
+      // Not the cart this tab last read: another tab may have replaced it.
+      const lookup = await refreshCart();
+      if (!lookup.success) return false;
+
+      const { cart } = lookup;
       if (
         cart &&
         (cart.currency !== newCurrency || cart.locale !== newLocale)
@@ -88,8 +93,6 @@ export function useCountrySwitch({
         if (!result.success) {
           return false;
         }
-
-        await refreshCart();
       }
 
       setStoreCookies(nextCountry, newLocale);

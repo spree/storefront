@@ -5,6 +5,7 @@ import type {
   CreateCartParams,
   GiftCardRecipientParams,
 } from "@spree/sdk";
+import { SpreeError } from "@spree/sdk";
 import { updateTag } from "next/cache";
 import { unstable_rethrow } from "next/navigation";
 import {
@@ -17,11 +18,13 @@ import {
   getCartToken,
   getClientForSurface,
   getLocaleOptions,
+  getRefreshToken,
   isPoisonedDtcCartId,
   requireCartId,
   type Surface,
   setCartCookies,
 } from "@/lib/spree";
+import { isCartGone } from "@/lib/utils/cart-gone";
 import { actionResult } from "./utils";
 
 /** Cache tag for a surface's cart, so DTC and wholesale carts invalidate independently. */
@@ -33,7 +36,7 @@ function cartTag(surface: Surface): string {
  * Whether a cart belongs to the given surface's sales channel. Cross-surface
  * isolation guard: a cart carries the channel it was created on (`channel_id`),
  * and each surface only shows its own channel's cart. Prevents a cart-id cookie
- * that was poisoned with another surface's cart (see getCart) from resurrecting
+ * that was poisoned with another surface's cart from resurrecting
  * that cart via the intentionally cross-channel `carts.get` endpoint.
  *
  * Returns true when the cart's channel is unknown (null) or matches — i.e. only
@@ -56,13 +59,43 @@ async function cartBelongsToSurface(
 }
 
 /**
- * Get the current cart for a surface. Returns null if no cart exists.
+ * Get the current cart for a surface. Returns null if no cart exists or it
+ * could not be read; `lookUpCart` tells the two apart.
  */
 export async function getCart(
   explicitCartId?: string,
   surface: Surface = DEFAULT_SURFACE,
 ): Promise<Cart | null> {
-  const spreeToken = await getCartToken(surface);
+  try {
+    return await loadCart(explicitCartId, surface, false);
+  } catch (error) {
+    unstable_rethrow(error);
+    return null;
+  }
+}
+
+/**
+ * The cart this browser holds, or null when it holds none; a failed read is no
+ * success. Clears the cookies of a cart that is gone, so the browser calls it
+ * inside `whileUsingCart`: a late answer must not clear a newer cart's.
+ */
+export async function lookUpCart(surface: Surface = DEFAULT_SURFACE) {
+  return actionResult(
+    async () => ({ cart: await loadCart(undefined, surface, true) }),
+    "Failed to load cart",
+  );
+}
+
+/**
+ * Throws when the cart could not be read, which says nothing about the cart.
+ * `updateCookies` lets it drop a cart that is gone, or keep the one it found.
+ */
+async function loadCart(
+  explicitCartId: string | undefined,
+  surface: Surface,
+  updateCookies: boolean,
+): Promise<Cart | null> {
+  const spreeToken = await getCartToken(surface, explicitCartId);
   const token = await getAccessToken();
   const cartId = explicitCartId ?? (await getCartId(surface));
   const client = getClientForSurface(surface);
@@ -75,14 +108,14 @@ export async function getCart(
       // for an explicit cartId (the shared checkout resolves surface itself and
       // legitimately reads a cart by id across channels).
       if (!explicitCartId && (await isPoisonedDtcCartId(cartId, surface))) {
-        await dropSurfaceCartCookies(surface);
+        if (updateCookies) await dropSurfaceCartCookies(surface);
         return null;
       }
 
       const cart = await client.carts.get(cartId, { spreeToken, token });
 
       if (!explicitCartId && !(await cartBelongsToSurface(cart, surface))) {
-        await dropSurfaceCartCookies(surface);
+        if (updateCookies) await dropSurfaceCartCookies(surface);
         return null;
       }
 
@@ -97,22 +130,39 @@ export async function getCart(
       if (response.data.length > 0) {
         const cart = response.data[0];
         if (!(await cartBelongsToSurface(cart, surface))) return null;
-        await setCartCookies(cart.id, cart.token, surface);
+        if (updateCookies) {
+          await setCartCookies(cart.id, cart.token, surface);
+        }
         return cart;
       }
     }
 
     return null;
   } catch (error) {
-    unstable_rethrow(error);
+    if (!isCartGone(error) && !(await isCartOfEndedSession(error))) throw error;
     // Cart not found (e.g., order was completed) — clear stale cookies.
     // Wrapped in try/catch because clearCartCookies sets cookies, which
     // is not allowed in Server Components (only in Server Actions).
-    if (!explicitCartId) {
+    if (!explicitCartId && updateCookies) {
       await dropSurfaceCartCookies(surface);
     }
     return null;
   }
+}
+
+/**
+ * Whether Spree asks for a sign-in to open the cart while this browser has no
+ * session left to renew: a customer's cart no longer opens with its token
+ * alone. Kept, it would fail every read and every add to cart. The customer
+ * gets it back by signing in.
+ */
+async function isCartOfEndedSession(error: unknown): Promise<boolean> {
+  return (
+    error instanceof SpreeError &&
+    error.code === "authentication_required" &&
+    !(await getAccessToken()) &&
+    !(await getRefreshToken())
+  );
 }
 
 /** Best-effort cookie clear (cookies aren't writable during a Server Component render). */
@@ -133,7 +183,8 @@ export async function getOrCreateCart(
   params?: CreateCartParams,
   surface: Surface = DEFAULT_SURFACE,
 ): Promise<Cart> {
-  const existing = await getCart(undefined, surface);
+  // A cart that could not be read is not replaced with a new one.
+  const existing = await loadCart(undefined, surface, true);
   if (existing) return existing;
 
   const token = await getAccessToken();

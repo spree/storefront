@@ -14,6 +14,7 @@ import {
 import { PasswordField } from "@/components/account/PasswordField";
 import { Button } from "@/components/ui/button";
 import { resetPassword } from "@/lib/data/customer";
+import { whileUsingCart } from "@/lib/utils/cart-lock";
 import { extractBasePath } from "@/lib/utils/path";
 
 export default function ResetPasswordPage() {
@@ -62,7 +63,9 @@ export default function ResetPasswordPage() {
     setSubmitting(true);
 
     try {
-      const result = await resetPassword(token, password, passwordConfirmation);
+      const result = await whileUsingCart(() =>
+        resetPassword(token, password, passwordConfirmation),
+      );
       if (result.success) {
         setSuccess(true);
       } else {

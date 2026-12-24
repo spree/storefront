@@ -1,3 +1,4 @@
+import { SpreeError } from "@spree/sdk";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockClient = {
@@ -30,6 +31,7 @@ vi.mock("@/lib/spree", () => ({
   // implementations, so setting it here would not survive.
   getCartId: mockGetCartId,
   getAccessToken: vi.fn().mockResolvedValue(undefined),
+  getRefreshToken: vi.fn().mockResolvedValue(undefined),
   getLocaleOptions: vi.fn().mockResolvedValue({ locale: "en", country: "us" }),
   setCartCookies: vi.fn(),
   clearCartCookies: vi.fn(),
@@ -57,6 +59,7 @@ import {
   clearCart,
   getCart,
   getOrCreateCart,
+  lookUpCart,
   removeCartItem,
   updateCartItem,
 } from "@/lib/data/cart";
@@ -70,6 +73,10 @@ const mockCart = {
   items: [],
   total: "0.00",
 };
+
+function spreeError(status: number, code = "x") {
+  return new SpreeError({ error: { code, message: "Refused" } }, status);
+}
 
 describe("cart server actions", () => {
   beforeEach(async () => {
@@ -94,14 +101,14 @@ describe("cart server actions", () => {
       expect(result).toBe(mockCart);
     });
 
-    it("drops a DTC cookie poisoned with the wholesale cart id and returns null", async () => {
+    it("drops a DTC cookie poisoned with the wholesale cart id and holds no cart", async () => {
       const { getCartId, clearCartCookies } = await import("@/lib/spree");
       // Both surfaces' cookies point at the same cart — the pre-fix poisoning.
       (getCartId as ReturnType<typeof vi.fn>).mockResolvedValue("cart-1");
 
-      const result = await getCart(undefined, "dtc");
+      const result = await lookUpCart("dtc");
 
-      expect(result).toBeNull();
+      expect(result).toEqual({ success: true, cart: null });
       expect(mockClient.carts.get).not.toHaveBeenCalled();
       expect(clearCartCookies).toHaveBeenCalledWith("dtc");
     });
@@ -124,10 +131,70 @@ describe("cart server actions", () => {
       });
       // DTC surface resolves to ch-dtc (mockClient.channel.get), so ch-wholesale
       // is a confirmed mismatch.
-      const result = await getCart(undefined, "dtc");
+      const result = await lookUpCart("dtc");
 
-      expect(result).toBeNull();
+      expect(result).toEqual({ success: true, cart: null });
       expect(clearCartCookies).toHaveBeenCalledWith("dtc");
+    });
+
+    it("clears the cookies of a cart Spree no longer has", async () => {
+      const { clearCartCookies } = await import("@/lib/spree");
+      mockClient.carts.get.mockRejectedValue(spreeError(404));
+
+      expect(await lookUpCart()).toEqual({ success: true, cart: null });
+      expect(clearCartCookies).toHaveBeenCalledWith("dtc");
+    });
+
+    it("leaves the cookies alone when a checkout page reads the cart", async () => {
+      const { clearCartCookies } = await import("@/lib/spree");
+      mockClient.carts.get.mockRejectedValue(spreeError(404));
+
+      expect(await getCart()).toBeNull();
+      expect(clearCartCookies).not.toHaveBeenCalled();
+    });
+
+    it("keeps the cart through an outage, and starts no new one", async () => {
+      const { clearCartCookies } = await import("@/lib/spree");
+      mockClient.carts.get.mockRejectedValue(spreeError(503));
+
+      expect(await lookUpCart()).toMatchObject({ success: false });
+      expect(await getCart()).toBeNull();
+      expect(await addToCart("variant-1", 1)).toMatchObject({ success: false });
+      expect(clearCartCookies).not.toHaveBeenCalled();
+      expect(mockClient.carts.create).not.toHaveBeenCalled();
+    });
+
+    it("lets go of a customer's cart once the session has ended", async () => {
+      const { clearCartCookies } = await import("@/lib/spree");
+      mockClient.carts.get.mockRejectedValue(
+        spreeError(401, "authentication_required"),
+      );
+      mockClient.carts.create.mockResolvedValue(mockCart);
+      mockClient.carts.items.create.mockResolvedValue(mockCart);
+
+      expect(await lookUpCart()).toEqual({ success: true, cart: null });
+      expect(clearCartCookies).toHaveBeenCalledWith("dtc");
+      expect(await addToCart("variant-1", 1)).toMatchObject({ success: true });
+      expect(mockClient.carts.create).toHaveBeenCalledOnce();
+    });
+
+    it("keeps a customer's cart while the session can be renewed", async () => {
+      const { clearCartCookies, getRefreshToken } = await import("@/lib/spree");
+      vi.mocked(getRefreshToken).mockResolvedValueOnce("refresh-token");
+      mockClient.carts.get.mockRejectedValue(
+        spreeError(401, "authentication_required"),
+      );
+
+      expect(await lookUpCart()).toMatchObject({ success: false });
+      expect(clearCartCookies).not.toHaveBeenCalled();
+    });
+
+    it("keeps the cart when Spree refuses the API key", async () => {
+      const { clearCartCookies } = await import("@/lib/spree");
+      mockClient.carts.get.mockRejectedValue(spreeError(401, "invalid_token"));
+
+      expect(await lookUpCart()).toMatchObject({ success: false });
+      expect(clearCartCookies).not.toHaveBeenCalled();
     });
 
     it("keeps a cookie cart whose channel_id matches the surface", async () => {

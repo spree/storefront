@@ -36,6 +36,8 @@ vi.mock("@/lib/spree", () => ({
     token: undefined,
   }),
   requireCartId: vi.fn().mockResolvedValue("cart-1"),
+  holdsAnotherCart: vi.fn().mockResolvedValue(false),
+  CART_MISMATCH_MESSAGE: "Reload the page",
 }));
 
 vi.mock("next/cache", () => ({
@@ -260,6 +262,46 @@ describe("payment server actions", () => {
   });
 
   describe("completeCheckoutOrder", () => {
+    it("places no order from a tab whose cart was replaced", async () => {
+      const { holdsAnotherCart } = await import("@/lib/spree");
+      vi.mocked(holdsAnotherCart).mockResolvedValueOnce(true);
+
+      const result = await completeCheckoutOrder("cart-1");
+
+      expect(result).toEqual({ success: false, error: "Reload the page" });
+      expect(mockClient.carts.complete).not.toHaveBeenCalled();
+    });
+
+    it("never completes with a replaced cart's token, also with no cart held", async () => {
+      const { getCartOptions } = await import("@/lib/spree");
+      vi.mocked(getCartOptions).mockClear();
+      mockClient.carts.complete.mockResolvedValue(mockOrder);
+
+      await completeCheckoutOrder("cart-1");
+
+      // Naming the cart is what asks for a replaced cart's token.
+      expect(vi.mocked(getCartOptions).mock.calls).toEqual([["dtc"]]);
+    });
+
+    it("does not read a refusal as placed when the browser holds another cart", async () => {
+      const { holdsAnotherCart } = await import("@/lib/spree");
+      vi.mocked(holdsAnotherCart).mockResolvedValueOnce(true);
+      mockClient.carts.complete.mockRejectedValue({ status: 403 });
+      mockClient.orders.get.mockRejectedValue(new Error("Not found"));
+
+      mockClient.carts.get.mockResolvedValue({
+        id: "cart-1",
+        current_step: "payment",
+      });
+      mockClient.carts.paymentSessions.complete.mockResolvedValue({
+        status: "completed",
+      });
+
+      const result = await confirmPaymentAndCompleteCart("cart-1", "session-1");
+
+      expect(result).toEqual({ success: false, error: "Reload the page" });
+    });
+
     it("returns success with order", async () => {
       mockClient.carts.complete.mockResolvedValue(mockOrder);
 
@@ -433,6 +475,39 @@ describe("payment server actions", () => {
 
       expect(mockClient.carts.complete).not.toHaveBeenCalled();
       expect(result).toEqual({ success: true, order: null });
+    });
+
+    it("does not report an unreadable cart as placed when the browser holds another", async () => {
+      const { holdsAnotherCart } = await import("@/lib/spree");
+      vi.mocked(holdsAnotherCart).mockResolvedValueOnce(true);
+      mockClient.carts.get.mockRejectedValue(new Error("Forbidden"));
+
+      const result = await confirmPaymentAndCompleteCart("cart-1", "session-1");
+
+      expect(result).toEqual({ success: false, error: "Reload the page" });
+    });
+
+    it("finishes the paid cart when the browser holds another one now", async () => {
+      const { holdsAnotherCart, requireCartId } = await import("@/lib/spree");
+      vi.mocked(requireCartId).mockRejectedValue(new Error("Reload the page"));
+      vi.mocked(holdsAnotherCart).mockResolvedValue(true);
+      mockClient.carts.get.mockResolvedValue({
+        id: "cart-1",
+        current_step: "payment",
+      });
+      mockClient.carts.paymentSessions.complete.mockResolvedValue({
+        status: "completed",
+      });
+      mockClient.carts.complete.mockResolvedValue(mockOrder);
+
+      const result = await confirmPaymentAndCompleteCart("cart-1", "session-1");
+
+      expect(mockClient.carts.paymentSessions.complete.mock.calls[0][0]).toBe(
+        "cart-1",
+      );
+      expect(result).toEqual({ success: true, order: mockOrder });
+      vi.mocked(requireCartId).mockReset().mockResolvedValue("cart-1");
+      vi.mocked(holdsAnotherCart).mockReset().mockResolvedValue(false);
     });
 
     it("returns error when complete throws non-403 error", async () => {

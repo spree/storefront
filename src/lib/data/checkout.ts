@@ -134,9 +134,8 @@ export async function getCheckoutOrder(cartId: string): Promise<Cart | null> {
  * the cart is known to be gone from the incomplete set, so a checkout still in
  * progress is never completed by someone loading the confirmation URL for it.
  *
- * Does not call getCart() for the first probe because getCart() auto-clears the
- * cart token cookie on failure, which would break the lookups that follow for
- * guest users.
+ * Reads the cart itself rather than through getCart(), which answers null for
+ * any failure: only a 404 may lead to the replay.
  */
 export async function getCompletedOrder(
   cartId: string,
@@ -148,7 +147,7 @@ export async function getCompletedOrder(
   if (order) return order;
 
   return withFallback(async () => {
-    const options = await getCartOptions(surface);
+    const options = await getCartOptions(surface, cartId);
     const client = getClientForSurface(surface);
 
     try {
@@ -181,7 +180,7 @@ export async function updateOrderAddresses(
   return actionResult(async () => {
     const surface = await resolveSurfaceForCart(cartId);
     const options = await getCartOptions(surface);
-    const id = await requireCartId(surface);
+    const id = await requireCartId(surface, cartId);
     const cart = await getClientForSurface(surface).carts.update(
       id,
       addresses,
@@ -196,7 +195,7 @@ export async function updateCartPoNumber(cartId: string, poNumber: string) {
   return actionResult(async () => {
     const surface = await resolveSurfaceForCart(cartId);
     const options = await getCartOptions(surface);
-    const id = await requireCartId(surface);
+    const id = await requireCartId(surface, cartId);
     const cart = await getClientForSurface(surface).carts.update(
       id,
       { po_number: poNumber.trim() || null },
@@ -241,7 +240,7 @@ export async function getCheckoutOrderFields(
     // come with it only on request. `carts.get` takes no `expand` in SDK
     // 6.1.1, so this read goes through `client.request`.
     const options = await getCartOptions(surface);
-    const id = await requireCartId(surface);
+    const id = await requireCartId(surface, cartId);
     const cart = await client.request<Pick<Cart, "custom_fields">>(
       "GET",
       `/carts/${id}`,
@@ -287,7 +286,7 @@ export async function updateCartCustomFields(
   try {
     const surface = await resolveSurfaceForCart(cartId);
     const options = await getCartOptions(surface);
-    const id = await requireCartId(surface);
+    const id = await requireCartId(surface, cartId);
     const cart = await getClientForSurface(surface).carts.update(
       id,
       { custom_fields: entries },
@@ -348,6 +347,8 @@ export async function updateCartMarket(
   return actionResult(async () => {
     const surface = await resolveSurfaceForCart(cartId);
     const options = await getCartOptions(surface);
+    // The region applies to the whole browser, so to the cart it holds now,
+    // which another tab may have changed since this page read it.
     const id = await requireCartId(surface);
     const cart = await getClientForSurface(surface).carts.update(
       id,
@@ -367,7 +368,7 @@ export async function selectDeliveryRate(
   return actionResult(async () => {
     const surface = await resolveSurfaceForCart(cartId);
     const options = await getCartOptions(surface);
-    const id = await requireCartId(surface);
+    const id = await requireCartId(surface, cartId);
     const cart = await getClientForSurface(surface).carts.fulfillments.update(
       id,
       fulfillmentId,
@@ -384,9 +385,16 @@ export async function selectDeliveryRate(
  * Single input field on checkout, backend determines the type.
  */
 export async function applyCode(cartId: string, code: string) {
-  const surface = await resolveSurfaceForCart(cartId);
-  const options = await getCartOptions(surface);
-  const id = await requireCartId(surface);
+  let surface: Surface;
+  let options: Awaited<ReturnType<typeof getCartOptions>>;
+  let id: string;
+  try {
+    surface = await resolveSurfaceForCart(cartId);
+    options = await getCartOptions(surface);
+    id = await requireCartId(surface, cartId);
+  } catch (error) {
+    return { success: false, error: errorMessage(error) } as const;
+  }
   const client = getClientForSurface(surface);
 
   // Try discount code first (more common)
@@ -439,7 +447,7 @@ export async function removeDiscountCode(cartId: string, code: string) {
   return actionResult(async () => {
     const surface = await resolveSurfaceForCart(cartId);
     const options = await getCartOptions(surface);
-    const id = await requireCartId(surface);
+    const id = await requireCartId(surface, cartId);
     const cart = await getClientForSurface(surface).carts.discountCodes.remove(
       id,
       code,
@@ -455,7 +463,7 @@ export async function removeGiftCard(cartId: string, giftCardId: string) {
   return actionResult(async () => {
     const surface = await resolveSurfaceForCart(cartId);
     const options = await getCartOptions(surface);
-    const id = await requireCartId(surface);
+    const id = await requireCartId(surface, cartId);
     const cart = await getClientForSurface(surface).carts.giftCards.remove(
       id,
       giftCardId,

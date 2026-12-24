@@ -194,6 +194,26 @@ describe("AuthContext Klaviyo identify", () => {
     expect(mockRefresh).toHaveBeenCalled();
   });
 
+  it("signs out on its own across tabs, so no late cart answer undoes it", async () => {
+    vi.mocked(logoutAction).mockResolvedValue(undefined as never);
+    vi.mocked(forgetKlaviyo).mockResolvedValue(false);
+    const request = vi.fn((_name, _options, run) => run());
+    vi.stubGlobal("navigator", { locks: { request } });
+    const { result } = renderHook(() => useAuth(), { wrapper });
+
+    await act(async () => {
+      await result.current.logout();
+    });
+    vi.unstubAllGlobals();
+
+    expect(request).toHaveBeenCalledWith(
+      expect.any(String),
+      { mode: "exclusive" },
+      expect.any(Function),
+    );
+    expect(logoutAction).toHaveBeenCalledOnce();
+  });
+
   it("listens for sign-outs in other tabs", () => {
     renderHook(() => useAuth(), { wrapper });
 

@@ -895,5 +895,24 @@
     "emptyDescription": "Touchez le cœur d’un produit pour l’enregistrer ici.",
     "browseProducts": "Voir les produits",
     "updateFailed": "Impossible de mettre à jour votre liste d’envies. Veuillez réessayer."
+  },
+  "agentCheckout": {
+    "loading": "Ouverture de votre panier…",
+    "title": "Votre panier est prêt",
+    "startedBy": "{agent} a préparé ce panier pour vous.",
+    "startedByAnAgent": "Un assistant d'achat a préparé ce panier pour vous.",
+    "continue": "Passer au paiement",
+    "continuing": "Ouverture du paiement…",
+    "continueHelp": "En continuant, le panier passe dans ce navigateur et le lien ne fonctionne plus : l'assistant ne peut plus le modifier.",
+    "replacesCart": "Vous avez déjà des articles dans votre panier. Si vous continuez, ce panier les remplacera.",
+    "unfinished": "Terminez l’ouverture de votre panier",
+    "unfinishedDescription": "Vous avez commencé à transférer ce panier dans ce navigateur, mais l’opération n’a pas abouti. Continuez ci-dessous pour terminer.",
+    "invalidLink": "Ce lien ne fonctionne plus",
+    "invalidLinkDescription": "Ce lien ne permet de reprendre aucun panier. Il a peut-être été ouvert dans un autre navigateur, vidé, ou est déjà devenu une commande. Demandez un nouveau lien à l’assistant, ou créez un nouveau panier.",
+    "loadError": "Impossible d'ouvrir votre panier",
+    "loadErrorDescription": "Un problème est survenu de notre côté. Réessayez dans un instant.",
+    "retry": "Réessayer",
+    "genericError": "Un problème est survenu. Veuillez réessayer.",
+    "backToStore": "Retour à la boutique"
   }
 }

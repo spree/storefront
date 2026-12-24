@@ -23,6 +23,7 @@ export {
 } from "./config";
 // Cookie management
 export {
+  CART_MISMATCH_MESSAGE,
   canPersistCookies,
   clearAccessToken,
   clearAllCartCookies,
@@ -34,7 +35,9 @@ export {
   getCartToken,
   getLiveAccessToken,
   getRefreshToken,
+  holdsAnotherCart,
   isPoisonedDtcCartId,
+  keepReplacedCart,
   requireCartId,
   setAccessToken,
   setCartCookies,

@@ -15,6 +15,8 @@ const DEFAULT_CART_COOKIE = "_spree_cart_token";
 const DEFAULT_ACCESS_TOKEN_COOKIE = "_spree_jwt";
 const DEFAULT_REFRESH_TOKEN_COOKIE = "_spree_refresh_token";
 const CART_TOKEN_MAX_AGE = 60 * 60 * 24 * 30; // 30 days
+const REPLACED_CART_MAX_AGE = 60 * 60 * 24; // 1 day
+const MAX_REPLACED_CARTS = 5;
 const ACCESS_TOKEN_MAX_AGE = 60 * 60 * 24 * 7; // 7 days
 const REFRESH_TOKEN_MAX_AGE = 60 * 60 * 24 * 30; // 30 days
 
@@ -47,6 +49,10 @@ function getCartIdCookieName(surface: Surface = DEFAULT_SURFACE): string {
   return `${getCartCookieName(surface)}_id`;
 }
 
+function getReplacedCartCookieName(surface: Surface): string {
+  return `${getCartCookieName(surface)}_replaced`;
+}
+
 export function getAccessTokenCookieName(): string {
   try {
     return getConfig().accessTokenCookieName ?? DEFAULT_ACCESS_TOKEN_COOKIE;
@@ -61,11 +67,61 @@ export function getAccessTokenCookieName(): string {
 // cookie pairs so a customer can hold both at once. `surface` defaults to DTC,
 // preserving every existing caller.
 
+/**
+ * This browser's cart token. Pass `cartId` to finish the checkout of that
+ * cart: when an agent's cart replaced it meanwhile, this is the replaced
+ * cart's token (see `keepReplacedCart`).
+ */
 export async function getCartToken(
   surface: Surface = DEFAULT_SURFACE,
+  cartId?: string,
 ): Promise<string | undefined> {
   const cookieStore = await cookies();
+  if (
+    cartId &&
+    cookieStore.get(getCartIdCookieName(surface))?.value !== cartId
+  ) {
+    const replaced = (await getReplacedCarts(surface)).find(
+      ([id]) => id === cartId,
+    );
+    if (replaced) return replaced[1];
+  }
   return cookieStore.get(getCartCookieName(surface))?.value;
+}
+
+/** The carts replaced in this browser lately, newest first, as [id, token]. */
+async function getReplacedCarts(surface: Surface): Promise<string[][]> {
+  const cookieStore = await cookies();
+  const value = cookieStore.get(getReplacedCartCookieName(surface))?.value;
+  return (value?.split(",") ?? [])
+    .map((entry) => entry.split(":"))
+    .filter(([id, token]) => id && token);
+}
+
+/**
+ * Remembers the cart this browser holds before `nextCartId` replaces it. A
+ * guest may be paying for it on a payment provider's page, and only its token
+ * can confirm that payment when they come back.
+ */
+export async function keepReplacedCart(
+  nextCartId: string,
+  surface: Surface = DEFAULT_SURFACE,
+): Promise<void> {
+  const [id, token] = [await getCartId(surface), await getCartToken(surface)];
+  if (!id || !token || id === nextCartId) return;
+  const earlier = (await getReplacedCarts(surface)).filter(
+    ([earlierId]) => earlierId !== id,
+  );
+  const kept = [[id, token], ...earlier].slice(0, MAX_REPLACED_CARTS);
+  const cookieStore = await cookies();
+  const value = kept.map((entry) => entry.join(":")).join(",");
+  cookieStore.set(getReplacedCartCookieName(surface), value, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: REPLACED_CART_MAX_AGE,
+  });
 }
 
 export async function getCartId(
@@ -111,6 +167,13 @@ export async function clearCartCookies(
  */
 export async function clearAllCartCookies(): Promise<void> {
   await Promise.all(SURFACES.map((surface) => clearCartCookies(surface)));
+  const cookieStore = await cookies();
+  for (const surface of SURFACES) {
+    cookieStore.set(getReplacedCartCookieName(surface), "", {
+      maxAge: -1,
+      path: "/",
+    });
+  }
 }
 
 // --- Access Token (JWT) ---
@@ -191,13 +254,14 @@ export async function clearRefreshToken(): Promise<void> {
 
 export async function getCartOptions(
   surface: Surface = DEFAULT_SURFACE,
+  cartId?: string,
 ): Promise<{
   spreeToken: string | undefined;
   token: string | undefined;
   buyerIp?: string;
   locale?: LocaleCode;
 }> {
-  const spreeToken = await getCartToken(surface);
+  const spreeToken = await getCartToken(surface, cartId);
   const token = await getAccessToken();
   // The shopper's language, so the messages Spree writes (checkout
   // requirements, errors) and line item names come back translated. Not the
@@ -208,8 +272,46 @@ export async function getCartOptions(
 
 // --- Cart ID (required) ---
 
+export const CART_MISMATCH_MESSAGE =
+  "This page shows a cart this browser no longer has open. Reload the page to continue with your current cart.";
+
+/**
+ * Whether this browser's cart cookie names a cart other than `cartId`. A
+ * browser with no cart cookie holds no other cart.
+ */
+export async function holdsAnotherCart(
+  surface: Surface,
+  cartId: string,
+): Promise<boolean> {
+  const held = await getCartId(surface);
+  return Boolean(held) && held !== cartId;
+}
+
+/**
+ * The cart this browser holds for the surface. Pass `expected`, the cart a
+ * page shows, from a checkout write: a tab left open on one cart must not
+ * write to another one this browser took over since, such as an agent's cart
+ * from its checkout link.
+ */
 export async function requireCartId(
   surface: Surface = DEFAULT_SURFACE,
+  expected?: string,
+): Promise<string> {
+  const cartId = await resolveCartId(surface, expected === undefined);
+  if (expected !== undefined && cartId !== expected) {
+    throw new Error(CART_MISMATCH_MESSAGE);
+  }
+  return cartId;
+}
+
+/**
+ * `adopt` stores a cart found on the customer's account as this browser's. A
+ * checkout write only checks its page's cart, and its late answer must not
+ * overwrite a cart taken over meanwhile.
+ */
+async function resolveCartId(
+  surface: Surface,
+  adopt: boolean,
 ): Promise<string> {
   const cartId = await getCartId(surface);
   // Reject a cookie that was cross-written with the other surface's cart id
@@ -227,7 +329,7 @@ export async function requireCartId(
     const response = await getClientForSurface(surface).carts.list({ token });
     if (response.data.length > 0) {
       const cart = response.data[0];
-      await setCartCookies(cart.id, cart.token, surface);
+      if (adopt) await setCartCookies(cart.id, cart.token, surface);
       return cart.id;
     }
   }

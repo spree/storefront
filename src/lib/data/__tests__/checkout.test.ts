@@ -425,6 +425,22 @@ describe("checkout server actions", () => {
   });
 
   describe("updateCartMarket", () => {
+    it("updates the cart the browser holds now, not the one the page read", async () => {
+      const { requireCartId } = await import("@/lib/spree");
+      vi.mocked(requireCartId).mockClear();
+      vi.mocked(requireCartId).mockResolvedValueOnce("order-2");
+      mockClient.carts.update.mockResolvedValue(mockOrder);
+
+      await updateCartMarket("order-1", { currency: "EUR", locale: "de" });
+
+      expect(requireCartId).toHaveBeenCalledWith("dtc");
+      expect(mockClient.carts.update).toHaveBeenCalledWith(
+        "order-2",
+        { currency: "EUR", locale: "de" },
+        expect.anything(),
+      );
+    });
+
     it("returns success with updated order", async () => {
       const updatedOrder = { ...mockOrder, currency: "EUR", locale: "de" };
       mockClient.carts.update.mockResolvedValue(updatedOrder);
@@ -503,6 +519,19 @@ describe("checkout server actions", () => {
   });
 
   describe("applyCode", () => {
+    it("returns a refusal for a cart this browser no longer holds", async () => {
+      const { requireCartId } = await import("@/lib/spree");
+      vi.mocked(requireCartId).mockRejectedValueOnce(
+        new Error("Reload the page"),
+      );
+
+      const result = await applyCode("order-1", "SAVE10");
+
+      expect(result).toEqual({ success: false, error: "Reload the page" });
+      expect(mockClient.carts.discountCodes.apply).not.toHaveBeenCalled();
+      expect(mockClient.carts.giftCards.apply).not.toHaveBeenCalled();
+    });
+
     it("applies discount code when valid", async () => {
       mockClient.carts.discountCodes.apply.mockResolvedValue(mockOrder);
 

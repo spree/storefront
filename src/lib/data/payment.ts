@@ -3,9 +3,11 @@
 import type { Order, OrderGroup } from "@spree/sdk";
 import { updateTag } from "next/cache";
 import {
+  CART_MISMATCH_MESSAGE,
   cacheTagSuffix,
   getCartOptions,
   getClientForSurface,
+  holdsAnotherCart,
   requireCartId,
   type Surface,
 } from "@/lib/spree";
@@ -33,7 +35,7 @@ export async function createCheckoutPaymentSession(
   return actionResult(async () => {
     const surface = await resolveSurfaceForCart(cartId);
     const options = await getCartOptions(surface);
-    const id = await requireCartId(surface);
+    const id = await requireCartId(surface, cartId);
     const session = await getClientForSurface(
       surface,
     ).carts.paymentSessions.create(
@@ -64,7 +66,7 @@ export async function updateCheckoutPaymentSession(
   return actionResult(async () => {
     const surface = await resolveSurfaceForCart(cartId);
     const options = await getCartOptions(surface);
-    const id = await requireCartId(surface);
+    const id = await requireCartId(surface, cartId);
     const session = await getClientForSurface(
       surface,
     ).carts.paymentSessions.update(id, sessionId, params, options);
@@ -86,7 +88,7 @@ export async function createDirectPayment(
   return actionResult(async () => {
     const surface = await resolveSurfaceForCart(cartId);
     const options = await getCartOptions(surface);
-    const id = await requireCartId(surface);
+    const id = await requireCartId(surface, cartId);
     const payment = await getClientForSurface(surface).carts.payments.create(
       id,
       { payment_method_id: paymentMethodId },
@@ -107,7 +109,7 @@ export async function getCheckoutPaymentSession(
   return actionResult(async () => {
     const surface = await resolveSurfaceForCart(cartId);
     const options = await getCartOptions(surface);
-    const id = await requireCartId(surface);
+    const id = await requireCartId(surface, cartId);
     const session = await getClientForSurface(
       surface,
     ).carts.paymentSessions.get(id, sessionId, options);
@@ -123,7 +125,7 @@ export async function completeCheckoutPaymentSession(
   return actionResult(async () => {
     const surface = await resolveSurfaceForCart(cartId);
     const options = await getCartOptions(surface);
-    const id = await requireCartId(surface);
+    const id = await requireCartId(surface, cartId);
     const session = await getClientForSurface(
       surface,
     ).carts.paymentSessions.complete(id, sessionId, params, options);
@@ -134,7 +136,8 @@ export async function completeCheckoutPaymentSession(
 
 /**
  * Completes the order. A 403 means the cart was already completed (e.g. by a
- * webhook handler), so it counts as success. A 422 counts as success only when
+ * webhook handler), so it counts as success unless this browser holds another
+ * cart, whose token Spree refuses the same way. A 422 counts as success only when
  * the order exists: it is also how the API refuses a cart that cannot be
  * placed (out of stock, undeliverable), and that refusal must reach the buyer.
  *
@@ -154,8 +157,21 @@ export async function completeCheckoutOrder(
   knownSurface?: Surface,
 ) {
   const surface = knownSurface ?? (await resolveSurfaceForCart(cartId));
+  // A tab left open on a cart the shopper has replaced places no order.
+  if (await holdsAnotherCart(surface, cartId)) {
+    return { success: false as const, error: CART_MISMATCH_MESSAGE };
+  }
+  // Never the token of a replaced cart, also once this browser holds none.
+  return completeCart(cartId, surface, await getCartOptions(surface));
+}
+
+/** Completes the cart as whoever `options` says, whichever cart this browser holds. */
+async function completeCart(
+  cartId: string,
+  surface: Surface,
+  options: Awaited<ReturnType<typeof getCartOptions>>,
+) {
   try {
-    const options = await getCartOptions(surface);
     const order: Order | OrderGroup = await getClientForSurface(
       surface,
     ).carts.complete(cartId, options);
@@ -181,6 +197,11 @@ export async function completeCheckoutOrder(
                 ? error.message
                 : "Failed to complete order",
           };
+        }
+        // A 403 can also refuse the token of another cart this browser holds,
+        // which is no sign that the order was placed.
+        if (!completedOrder && (await holdsAnotherCart(surface, cartId))) {
+          return { success: false as const, error: CART_MISMATCH_MESSAGE };
         }
         return { success: true as const, order: completedOrder };
       }
@@ -230,6 +251,11 @@ export async function confirmPaymentAndCompleteCart(
       const completedOrder = await getCompletedOrder(cartId, surface).catch(
         () => null,
       );
+      // Another cart's token cannot read this one, so nothing found here is
+      // no sign that the order was placed.
+      if (!completedOrder && (await holdsAnotherCart(surface, cartId))) {
+        return { success: false, error: CART_MISMATCH_MESSAGE };
+      }
       return { success: true, order: completedOrder };
     }
 
@@ -238,13 +264,14 @@ export async function confirmPaymentAndCompleteCart(
       return { success: true, order: null };
     }
 
+    // The payment belongs to the cart just read, whichever cart the browser
+    // holds now: a signed-in shopper can finish one after opening another.
     if (sessionId) {
-      const options = await getCartOptions(surface);
-      const id = await requireCartId(surface);
+      const options = await getCartOptions(surface, cartId);
       const completeResult = await getClientForSurface(
         surface,
       ).carts.paymentSessions.complete(
-        id,
+        cart.id,
         sessionId,
         sessionResult ? { session_result: sessionResult } : undefined,
         options,
@@ -258,12 +285,11 @@ export async function confirmPaymentAndCompleteCart(
     } else if (redirectResult) {
       // Adyen redirect flow: redirectResult is appended by Adyen to the return URL.
       // Pass it to the backend which resolves the session and processes the redirect.
-      const options = await getCartOptions(surface);
-      const id = await requireCartId(surface);
+      const options = await getCartOptions(surface, cartId);
       const completeResult = await getClientForSurface(
         surface,
       ).carts.paymentSessions.complete(
-        id,
+        cart.id,
         adyenSessionId ?? "",
         {
           external_data: {
@@ -281,8 +307,16 @@ export async function confirmPaymentAndCompleteCart(
     }
 
     // Pass the verified surface so completion doesn't re-resolve from the
-    // (possibly cleared) cookie.
-    const result = await completeCheckoutOrder(cartId, surface);
+    // (possibly cleared) cookie. Only a payment made for this cart completes
+    // it after another one replaced it.
+    const result =
+      sessionId || redirectResult
+        ? await completeCart(
+            cartId,
+            surface,
+            await getCartOptions(surface, cartId),
+          )
+        : await completeCheckoutOrder(cartId, surface);
     if (result.success) {
       return { success: true, order: result.order };
     }

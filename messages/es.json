@@ -895,5 +895,24 @@
     "emptyDescription": "Toca el corazón de cualquier producto para guardarlo aquí.",
     "browseProducts": "Ver productos",
     "updateFailed": "No pudimos actualizar tu lista de deseos. Inténtalo de nuevo."
+  },
+  "agentCheckout": {
+    "loading": "Abriendo tu carrito…",
+    "title": "Tu carrito está listo",
+    "startedBy": "{agent} preparó este carrito para ti.",
+    "startedByAnAgent": "Un asistente de compras preparó este carrito para ti.",
+    "continue": "Continuar al pago",
+    "continuing": "Abriendo el pago…",
+    "continueHelp": "Al continuar, el carrito pasa a este navegador y el enlace deja de funcionar, así que el asistente ya no podrá cambiarlo.",
+    "replacesCart": "Ya tienes artículos en tu carrito. Si continúas, este carrito los reemplazará.",
+    "unfinished": "Termina de abrir tu carrito",
+    "unfinishedDescription": "Empezaste a traer este carrito a este navegador, pero no terminó. Continúa abajo para terminar.",
+    "invalidLink": "Este enlace ya no funciona",
+    "invalidLinkDescription": "No hay ningún carrito que continuar desde este enlace. Puede que se haya abierto en otro navegador, se haya vaciado o ya sea un pedido. Pide al asistente un enlace nuevo o crea un carrito nuevo.",
+    "loadError": "No pudimos abrir tu carrito",
+    "loadErrorDescription": "Algo salió mal por nuestra parte. Inténtalo de nuevo en un momento.",
+    "retry": "Reintentar",
+    "genericError": "Algo salió mal. Inténtalo de nuevo.",
+    "backToStore": "Volver a la tienda"
   }
 }
