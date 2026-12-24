@@ -31,7 +31,11 @@ const cart = {
   id: "cart_UkLWZg9DAJ",
   token: "new-token",
   agent_name: "agent.example.com",
+  market_id: "mkt_eu",
+  locale: "de",
+  shipping_address: null,
 };
+const region = { marketId: "mkt_eu", country: null, locale: "de" };
 
 describe("agent checkout links", () => {
   beforeEach(() => {
@@ -114,7 +118,7 @@ describe("agent checkout links", () => {
 
     await expect(
       continueAgentCheckout(cart.id, "link-token", "takeover-1"),
-    ).resolves.toEqual({ success: true, cartId: cart.id });
+    ).resolves.toEqual({ success: true, cartId: cart.id, region });
     expect(mockClient.carts.rotateToken).toHaveBeenCalledWith(cart.id, {
       buyerIp: "203.0.113.7",
       spreeToken: "link-token",
@@ -167,7 +171,7 @@ describe("agent checkout links", () => {
 
     await expect(
       continueAgentCheckout(cart.id, "link-token", "takeover-1"),
-    ).resolves.toEqual({ success: true, cartId: cart.id });
+    ).resolves.toEqual({ success: true, cartId: cart.id, region });
     log.mockRestore();
   });
 

@@ -31,6 +31,7 @@ vi.mock("@/lib/spree", () => ({
   // implementations, so setting it here would not survive.
   getCartId: mockGetCartId,
   getAccessToken: vi.fn().mockResolvedValue(undefined),
+  getRefreshToken: vi.fn().mockResolvedValue(undefined),
   getLocaleOptions: vi.fn().mockResolvedValue({ locale: "en", country: "us" }),
   setCartCookies: vi.fn(),
   clearCartCookies: vi.fn(),
@@ -73,8 +74,8 @@ const mockCart = {
   total: "0.00",
 };
 
-function spreeError(status: number) {
-  return new SpreeError({ error: { code: "x", message: "Refused" } }, status);
+function spreeError(status: number, code = "x") {
+  return new SpreeError({ error: { code, message: "Refused" } }, status);
 }
 
 describe("cart server actions", () => {
@@ -161,6 +162,39 @@ describe("cart server actions", () => {
       expect(await addToCart("variant-1", 1)).toMatchObject({ success: false });
       expect(clearCartCookies).not.toHaveBeenCalled();
       expect(mockClient.carts.create).not.toHaveBeenCalled();
+    });
+
+    it("lets go of a customer's cart once the session has ended", async () => {
+      const { clearCartCookies } = await import("@/lib/spree");
+      mockClient.carts.get.mockRejectedValue(
+        spreeError(401, "authentication_required"),
+      );
+      mockClient.carts.create.mockResolvedValue(mockCart);
+      mockClient.carts.items.create.mockResolvedValue(mockCart);
+
+      expect(await lookUpCart()).toEqual({ success: true, cart: null });
+      expect(clearCartCookies).toHaveBeenCalledWith("dtc");
+      expect(await addToCart("variant-1", 1)).toMatchObject({ success: true });
+      expect(mockClient.carts.create).toHaveBeenCalledOnce();
+    });
+
+    it("keeps a customer's cart while the session can be renewed", async () => {
+      const { clearCartCookies, getRefreshToken } = await import("@/lib/spree");
+      vi.mocked(getRefreshToken).mockResolvedValueOnce("refresh-token");
+      mockClient.carts.get.mockRejectedValue(
+        spreeError(401, "authentication_required"),
+      );
+
+      expect(await lookUpCart()).toMatchObject({ success: false });
+      expect(clearCartCookies).not.toHaveBeenCalled();
+    });
+
+    it("keeps the cart when Spree refuses the API key", async () => {
+      const { clearCartCookies } = await import("@/lib/spree");
+      mockClient.carts.get.mockRejectedValue(spreeError(401, "invalid_token"));
+
+      expect(await lookUpCart()).toMatchObject({ success: false });
+      expect(clearCartCookies).not.toHaveBeenCalled();
     });
 
     it("keeps a cookie cart whose channel_id matches the surface", async () => {

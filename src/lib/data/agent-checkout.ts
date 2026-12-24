@@ -1,6 +1,7 @@
 "use server";
 
 import type { Cart } from "@spree/sdk";
+import { type CartRegion, cartRegion } from "@/lib/agent-checkout-link";
 import {
   getAccessToken,
   getBuyerIpOptions,
@@ -72,7 +73,7 @@ function refusal(error: unknown): "invalid" | "error" {
 }
 
 export type AgentCheckoutResult =
-  | { success: true; cartId: string }
+  | { success: true; cartId: string; region: CartRegion }
   | { success: false; reason: "invalid" | "error" };
 
 const MAX_IDEMPOTENCY_KEY_LENGTH = 255;
@@ -107,7 +108,7 @@ export async function continueAgentCheckout(
     await keepReplacedCart(cart.id);
     await setCartCookies(cart.id, cart.token);
     await adoptCart(cart);
-    return { success: true, cartId: cart.id };
+    return { success: true, cartId: cart.id, region: cartRegion(cart) };
   } catch (error) {
     return { success: false, reason: refusal(error) };
   }

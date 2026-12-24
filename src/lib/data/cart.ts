@@ -5,6 +5,7 @@ import type {
   CreateCartParams,
   GiftCardRecipientParams,
 } from "@spree/sdk";
+import { SpreeError } from "@spree/sdk";
 import { updateTag } from "next/cache";
 import { unstable_rethrow } from "next/navigation";
 import {
@@ -17,6 +18,7 @@ import {
   getCartToken,
   getClientForSurface,
   getLocaleOptions,
+  getRefreshToken,
   isPoisonedDtcCartId,
   requireCartId,
   type Surface,
@@ -137,7 +139,7 @@ async function loadCart(
 
     return null;
   } catch (error) {
-    if (!isCartGone(error)) throw error;
+    if (!isCartGone(error) && !(await isCartOfEndedSession(error))) throw error;
     // Cart not found (e.g., order was completed) — clear stale cookies.
     // Wrapped in try/catch because clearCartCookies sets cookies, which
     // is not allowed in Server Components (only in Server Actions).
@@ -146,6 +148,21 @@ async function loadCart(
     }
     return null;
   }
+}
+
+/**
+ * Whether Spree asks for a sign-in to open the cart while this browser has no
+ * session left to renew: a customer's cart no longer opens with its token
+ * alone. Kept, it would fail every read and every add to cart. The customer
+ * gets it back by signing in.
+ */
+async function isCartOfEndedSession(error: unknown): Promise<boolean> {
+  return (
+    error instanceof SpreeError &&
+    error.code === "authentication_required" &&
+    !(await getAccessToken()) &&
+    !(await getRefreshToken())
+  );
 }
 
 /** Best-effort cookie clear (cookies aren't writable during a Server Component render). */

@@ -262,6 +262,17 @@ Spree::DeliveryMethod.first_party.find_by!(name: 'Standard').update!(available_t
 end
 RUBY
 
+# A checkout link opens under the default country, whichever market its cart is
+# for, so its spec needs a market next to the default one. It sells in USD,
+# the currency every product here has a price in.
+echo "==> Creating a second market"
+docker compose exec -T web bin/rails runner - <<'RUBY'
+store = Spree::Store.default
+market = Spree::Market.for_country('NZ', store: store) || store.markets.new(name: 'E2E New Zealand')
+market.update!(currency: 'USD', default_locale: 'en', country_codes: ['NZ']) if market.new_record?
+puts "OK: #{market.name} (#{market.country_codes.join(', ')})"
+RUBY
+
 # Created via `bin/rails runner` rather than `spree api-key create`, because the
 # key must be bound to a channel and the CLI has no --channel flag. Sample data
 # seeds three channels ("Online Store", "Wholesale", "Point of Sale"), and a key

@@ -1,3 +1,6 @@
+import type { Cart, CountryCode, LocaleCode } from "@spree/sdk";
+import type { CountryWithMarket } from "@/contexts/StoreContext";
+import { routeCountryOf } from "@/lib/codes";
 import { getPathWithoutPrefix } from "@/lib/utils/path";
 
 const LINK_KEY = "spree-agent-checkout-link";
@@ -5,6 +8,46 @@ const LINK_KEY = "spree-agent-checkout-link";
 export interface CheckoutLink {
   id: string | null;
   token: string | null;
+}
+
+/** Where a cart is sold, and in which language. */
+export interface CartRegion {
+  marketId: string | null;
+  country: CountryCode | null;
+  locale: LocaleCode | null;
+}
+
+export function cartRegion(cart: Cart): CartRegion {
+  return {
+    marketId: cart.market_id ?? null,
+    country: cart.shipping_address?.country_code ?? null,
+    locale: cart.locale ?? null,
+  };
+}
+
+/**
+ * The `/country/locale` prefix a cart is checked out under: the page's own
+ * when it is in the cart's market, or that market is not one the storefront
+ * serves.
+ */
+export function regionBasePath(
+  region: CartRegion | null,
+  basePath: string,
+  countries: CountryWithMarket[],
+): string {
+  const sold = countries.filter(
+    (entry) => region?.marketId && entry.marketId === region.marketId,
+  );
+  const pageCountry = basePath.split("/")[1];
+  if (sold.some((entry) => routeCountryOf(entry.iso) === pageCountry)) {
+    return basePath;
+  }
+  const target = sold.find((entry) => entry.iso === region?.country) ?? sold[0];
+  if (!target) return basePath;
+  const locale =
+    target.supported_locales.find((code) => code === region?.locale) ??
+    target.default_locale;
+  return `/${routeCountryOf(target.iso)}/${locale}`;
 }
 
 /** Whether the page is the one an agent's checkout link opens. */

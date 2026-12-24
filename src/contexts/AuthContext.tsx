@@ -22,7 +22,7 @@ import {
   register as registerAction,
   syncSession,
 } from "@/lib/data/customer";
-import { whileUsingCart } from "@/lib/utils/cart-lock";
+import { whileReplacingCart, whileUsingCart } from "@/lib/utils/cart-lock";
 
 export interface User {
   id: string;
@@ -167,7 +167,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Logout
   const logout = useCallback(async () => {
-    await logoutAction();
+    // Signing out drops the browser's carts. On its own across tabs, so no
+    // late answer about a cart puts the customer's cart back.
+    await whileReplacingCart(() => logoutAction());
     setUser(null);
     // Klaviyo also holds the shopper in memory, so dropping its cookie takes a
     // full load before the next person on this browser browses anonymously.

@@ -18,6 +18,12 @@ const PII_KEY_SNIPPETS = ["forwarded", "-ip", "remote-", "via", "-user"];
 export const CREDENTIAL_KEY_SNIPPETS = ["token", "request-search"];
 
 /**
+ * Request headers that can carry a credential: the referrer repeats the whole
+ * address of the page before, such as a password reset link and its token.
+ */
+const CREDENTIAL_REQUEST_SNIPPETS = [...CREDENTIAL_KEY_SNIPPETS, "referer"];
+
+/**
  * Response headers that can repeat a request's query, and so a cart token: the
  * middleware's copy of it, and the target of a country or language redirect.
  */
@@ -39,7 +45,7 @@ export const PRIVATE_DATA_COLLECTION = {
   userInfo: false,
   cookies: false,
   httpHeaders: {
-    request: { deny: [...PII_KEY_SNIPPETS, ...CREDENTIAL_KEY_SNIPPETS] },
+    request: { deny: [...PII_KEY_SNIPPETS, ...CREDENTIAL_REQUEST_SNIPPETS] },
     response: { deny: [...PII_KEY_SNIPPETS, ...CREDENTIAL_RESPONSE_SNIPPETS] },
   },
   httpBodies: [],
@@ -60,7 +66,7 @@ export const PRIVATE_DATA_COLLECTION = {
 export const PII_DATA_COLLECTION = {
   cookies: { deny: CREDENTIAL_KEY_SNIPPETS },
   httpHeaders: {
-    request: { deny: CREDENTIAL_KEY_SNIPPETS },
+    request: { deny: CREDENTIAL_REQUEST_SNIPPETS },
     response: { deny: CREDENTIAL_RESPONSE_SNIPPETS },
   },
   httpBodies: [],

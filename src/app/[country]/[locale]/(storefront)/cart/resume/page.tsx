@@ -18,14 +18,18 @@ import {
 } from "@/components/ui/card";
 import { CircleAlert } from "@/components/ui/icons";
 import { useCart } from "@/contexts/CartContext";
+import { useStore } from "@/contexts/StoreContext";
 import {
+  type CartRegion,
   type CheckoutLink,
+  cartRegion,
   forgetLink,
   keepLink,
   keptLink,
+  regionBasePath,
 } from "@/lib/agent-checkout-link";
 import { continueAgentCheckout, getAgentCart } from "@/lib/data/agent-checkout";
-import { lookUpCart } from "@/lib/data/cart";
+import { getCart, lookUpCart } from "@/lib/data/cart";
 import { whileReplacingCart } from "@/lib/utils/cart-lock";
 import { extractBasePath } from "@/lib/utils/path";
 
@@ -124,6 +128,21 @@ export default function ResumeAgentCartPage() {
     refreshCart,
   } = useCart();
   const basePath = extractBasePath(pathname);
+  const { countries } = useStore();
+
+  // The link opens under the store's default country, and the agent may have
+  // built the cart for another market. Checkout only offers the addresses of
+  // the market in its URL, so it opens in the cart's.
+  const openCheckout = useCallback(
+    (cartId: string, region: CartRegion | null) => {
+      const checkoutBase = regionBasePath(region, basePath, countries);
+      const path = `${checkoutBase}/checkout/${encodeURIComponent(cartId)}`;
+      if (checkoutBase === basePath) router.replace(path);
+      // Another country or language is another document, as in the region switcher.
+      else window.location.replace(path);
+    },
+    [basePath, countries, router],
+  );
   // Read once: the token is removed from the address bar right after.
   const [link] = useState<CheckoutLink>(() => {
     const id = searchParams.get("id");
@@ -153,7 +172,8 @@ export default function ResumeAgentCartPage() {
       if (reason === "held") {
         forgetLink();
         forgetTakeoverKey(link.id);
-        router.replace(`${basePath}/checkout/${encodeURIComponent(link.id)}`);
+        const held = await getCart(link.id).catch(() => null);
+        openCheckout(link.id, held && cartRegion(held));
         return;
       }
       // The kept key gets the token that takeover was given, but only on a
@@ -169,7 +189,7 @@ export default function ResumeAgentCartPage() {
     } else {
       setState({ step: "ready", cart: lookup.cart });
     }
-  }, [link, router, basePath]);
+  }, [link, openCheckout]);
 
   useEffect(() => {
     if (!link.token) return;
@@ -205,9 +225,7 @@ export default function ResumeAgentCartPage() {
     if (result?.success) {
       forgetLink();
       forgetTakeoverKey(cartId);
-      router.replace(
-        `${basePath}/checkout/${encodeURIComponent(result.cartId)}`,
-      );
+      openCheckout(result.cartId, result.region);
       return;
     }
     setSubmitting(false);

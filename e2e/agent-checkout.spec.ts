@@ -110,4 +110,34 @@ test.describe("an agent's checkout link", () => {
       later.getByRole("heading", { name: "This link no longer works" }),
     ).toBeVisible({ timeout: 30_000 });
   });
+
+  test("opens checkout in the market the agent built the cart for", async ({
+    page,
+    browser,
+  }) => {
+    // The agent's side: a cart for New Zealand.
+    await addToCart(page, await openFirstProduct(page, "/nz/en/products"));
+    // The link opens under the store's default country.
+    const { id, link } = await checkoutLink(page);
+    test.skip(
+      !(await backendReplacesCartTokens(page, id)),
+      "The Spree image has no cart token replacement (Spree 6.2) yet.",
+    );
+
+    const shopper = await openLink(browser, link);
+    const continueButton = shopper.getByRole("button", {
+      name: "Continue to checkout",
+    });
+    await waitForHydration(continueButton);
+    await continueButton.click();
+    await expect(shopper).toHaveURL(new RegExp(`/nz/en/checkout/${id}$`), {
+      timeout: 30_000,
+    });
+
+    // The address form takes an address in the cart's market.
+    const country = shopper.getByLabel(/country/i);
+    await expect(country).toBeVisible({ timeout: 30_000 });
+    await country.selectOption({ label: "New Zealand" });
+    await expect(country).toHaveValue("NZ");
+  });
 });

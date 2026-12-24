@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
   getAgentCart,
+  getCart,
   continueAgentCheckout,
   lookUpCart,
   replace,
@@ -20,6 +21,7 @@ const {
       refreshCart: vi.fn(),
     },
     getAgentCart: vi.fn(),
+    getCart: vi.fn(),
     lookUpCart: vi.fn(),
     continueAgentCheckout: vi.fn(),
     replace,
@@ -43,13 +45,28 @@ vi.mock("@/lib/data/agent-checkout", () => ({
   continueAgentCheckout,
 }));
 
-vi.mock("@/lib/data/cart", () => ({ lookUpCart }));
+vi.mock("@/lib/data/cart", () => ({ getCart, lookUpCart }));
 
 vi.mock("@/contexts/CartContext", () => ({ useCart: () => current }));
+
+vi.mock("@/contexts/StoreContext", () => ({
+  useStore: () => ({ countries: storeCountries }),
+}));
 
 vi.mock("@/components/checkout/Summary", () => ({ Summary: () => null }));
 
 import ResumeAgentCartPage from "../page";
+
+const storeCountries = [
+  ["AT", "mkt_eu", "de", ["de"]],
+  ["DE", "mkt_eu", "de", ["de", "en"]],
+  ["US", "mkt_us", "en", ["en"]],
+].map(([iso, marketId, default_locale, supported_locales]) => ({
+  iso,
+  marketId,
+  default_locale,
+  supported_locales,
+}));
 
 const cart = { id: "cart_abc123", agent_name: null, items: [{ id: "li_1" }] };
 
@@ -192,6 +209,7 @@ describe("ResumeAgentCartPage", () => {
 
   it("goes to checkout when this browser already took the cart over", async () => {
     getAgentCart.mockResolvedValue({ found: false, reason: "held" });
+    getCart.mockResolvedValue(null);
     render(<ResumeAgentCartPage />);
 
     await waitFor(() =>
@@ -199,6 +217,68 @@ describe("ResumeAgentCartPage", () => {
     );
     expect(continueAgentCheckout).not.toHaveBeenCalled();
     expect(window.sessionStorage.length).toBe(0);
+  });
+
+  describe("a cart of a market", () => {
+    const assigned = vi.fn();
+    const original = window.location;
+    beforeEach(() => {
+      vi.stubGlobal("location", {
+        pathname: "/us/en/cart/resume",
+        replace: assigned,
+      });
+      return () => {
+        vi.stubGlobal("location", original);
+      };
+    });
+
+    it.each([
+      ["its address's country", "mkt_eu", "DE", "en", "/de/en"],
+      ["a country of the market", "mkt_eu", null, "fr", "/at/de"],
+    ])(
+      "opens checkout in %s, not the link's country",
+      async (_name, marketId, country, locale, base) => {
+        getAgentCart.mockResolvedValue({ found: true, cart });
+        continueAgentCheckout.mockResolvedValue({
+          success: true,
+          cartId: cart.id,
+          region: { marketId, country, locale },
+        });
+        render(<ResumeAgentCartPage />);
+
+        await userEvent.click(
+          await screen.findByRole("button", { name: "continue" }),
+        );
+        await waitFor(() =>
+          expect(assigned).toHaveBeenCalledWith(`${base}/checkout/cart_abc123`),
+        );
+        expect(replace).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each(["mkt_us", "mkt_unknown", null])(
+      "stays in the page's country for market %s",
+      async (marketId) => {
+        getAgentCart.mockResolvedValue({ found: false, reason: "held" });
+        getCart.mockResolvedValue({ ...cart, market_id: marketId });
+        render(<ResumeAgentCartPage />);
+
+        await waitFor(() =>
+          expect(replace).toHaveBeenCalledWith("/us/en/checkout/cart_abc123"),
+        );
+        expect(assigned).not.toHaveBeenCalled();
+      },
+    );
+
+    it("opens a cart this browser already holds in its market too", async () => {
+      getAgentCart.mockResolvedValue({ found: false, reason: "held" });
+      getCart.mockResolvedValue({ ...cart, market_id: "mkt_eu" });
+      render(<ResumeAgentCartPage />);
+
+      await waitFor(() =>
+        expect(assigned).toHaveBeenCalledWith("/at/de/checkout/cart_abc123"),
+      );
+    });
   });
 
   it("sends the same Idempotency-Key when Continue is pressed again", async () => {

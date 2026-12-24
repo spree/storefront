@@ -28,15 +28,18 @@ function redactQuery(query: string): string {
 /**
  * The request as Sentry may keep it, with credentials taken out: a checkout
  * link carries the cart's token in its query, and the routing middleware
- * copies that query into a header. Sent whatever `SENTRY_SEND_DEFAULT_PII`
- * says, since a token is not personal data the merchant can opt into.
+ * copies that query into a header, as the browser does in the referrer. Taken
+ * out whatever `SENTRY_SEND_DEFAULT_PII` says, since a token is not personal
+ * data the merchant can opt into.
  */
 export function redactRequest(request: RequestInfo): RequestInfo {
   const [path, query] = request.path.split(/\?(.*)/, 2);
   const headers = Object.fromEntries(
     Object.entries(request.headers).map(([name, value]) => [
       name,
-      /token|authorization|request-search/i.test(name) ? REDACTED : value,
+      /token|authorization|request-search|referer/i.test(name)
+        ? REDACTED
+        : value,
     ]),
   );
   return {

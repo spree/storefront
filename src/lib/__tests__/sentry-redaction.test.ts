@@ -16,6 +16,7 @@ describe("redactRequest", () => {
       headers: {
         "x-spree-request-search": "?id=cart_abc123&token=secret",
         "x-spree-token": "secret",
+        referer: "https://shop.test/account/reset-password?token=secret",
         accept: "text/html",
       },
     });
@@ -26,6 +27,7 @@ describe("redactRequest", () => {
     expect(redacted.headers).toEqual({
       "x-spree-request-search": "[Filtered]",
       "x-spree-token": "[Filtered]",
+      referer: "[Filtered]",
       accept: "text/html",
     });
     expect(JSON.stringify(redacted)).not.toContain("secret");
@@ -46,6 +48,15 @@ describe("PRIVATE_DATA_COLLECTION", () => {
         snippet,
       );
     }
+  });
+});
+
+describe("request headers", () => {
+  it.each([
+    ["by default", PRIVATE_DATA_COLLECTION],
+    ["with personal data on", PII_DATA_COLLECTION],
+  ])("keep out the address of the page before, %s", (_name, collection) => {
+    expect(collection.httpHeaders.request.deny).toContain("referer");
   });
 });
 
