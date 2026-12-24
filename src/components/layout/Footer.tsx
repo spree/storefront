@@ -36,9 +36,16 @@ interface FooterLinkProps {
   href: string;
   children: ReactNode;
   external?: boolean;
+  /** A catalog or policy page, whose content is worth fetching on hover. */
+  catalog?: boolean;
 }
 
-function FooterLink({ href, children, external = false }: FooterLinkProps) {
+function FooterLink({
+  href,
+  children,
+  external = false,
+  catalog = false,
+}: FooterLinkProps) {
   if (external) {
     return (
       <Link
@@ -51,10 +58,11 @@ function FooterLink({ href, children, external = false }: FooterLinkProps) {
       </Link>
     );
   }
+  const InternalLink = catalog ? IntentLink : Link;
   return (
-    <IntentLink href={href} className={chromeLinkClass}>
+    <InternalLink href={href} className={chromeLinkClass}>
       {children}
-    </IntentLink>
+    </InternalLink>
   );
 }
 
@@ -91,7 +99,7 @@ export function FooterCategoryLinks({
 }: FooterCategoryLinksProps) {
   return rootCategories.map((category) => (
     <li key={category.id}>
-      <FooterLink href={`${basePath}/c/${category.permalink}`}>
+      <FooterLink href={`${basePath}/c/${category.permalink}`} catalog>
         {category.name}
       </FooterLink>
     </li>
@@ -112,6 +120,7 @@ export function FooterPolicyLinks({
     <span key={policy.id}>
       <FooterLink
         href={`${basePath}/policies/${encodeURIComponent(policy.slug)}`}
+        catalog
       >
         {policy.name}
       </FooterLink>
@@ -140,18 +149,18 @@ export async function Footer({
           <div className="grid grid-cols-2 gap-x-8 gap-y-10 lg:grid-cols-3 lg:gap-x-10 xl:gap-x-16">
             <FooterColumn title={t("shop")}>
               <li>
-                <FooterLink href={`${basePath}/products`}>
+                <FooterLink href={`${basePath}/products`} catalog>
                   {t("allProducts")}
                 </FooterLink>
               </li>
               <li>
-                <FooterLink href={`${basePath}/collections`}>
+                <FooterLink href={`${basePath}/collections`} catalog>
                   {t("collections")}
                 </FooterLink>
               </li>
               {marketplaceEnabled && (
                 <li>
-                  <FooterLink href={`${basePath}/sellers`}>
+                  <FooterLink href={`${basePath}/sellers`} catalog>
                     {t("sellers")}
                   </FooterLink>
                 </li>

@@ -5,16 +5,15 @@ import type {
   PriceRangeFilter,
   ProductFiltersResponse,
 } from "@spree/sdk";
-import dynamic from "next/dynamic";
 import { useLocale, useTranslations } from "next-intl";
 import type { JSX } from "react";
-import { useRef, useState } from "react";
+import { lazy, useRef, useState } from "react";
 import { FilterBarSkeleton } from "@/components/products/filters/FilterBarSkeleton";
 import { FilterChips } from "@/components/products/filters/FilterChips";
 import { getFilterButtonClassName } from "@/components/products/filters/filter-ui";
 import { SortMenu } from "@/components/products/filters/SortMenu";
 import { SlidersHorizontal } from "@/components/ui/icons";
-import { useOverlayMounted } from "@/hooks/useLazyOverlay";
+import { LazyOverlay } from "@/components/ui/lazy-overlay";
 import { getActiveFilterCount } from "@/lib/utils/filters";
 import { generatePriceBuckets } from "@/lib/utils/price-buckets";
 import type { ActiveFilters } from "@/types/filters";
@@ -27,9 +26,8 @@ const preloadFilterDrawer = (): void => {
   void loadFilterDrawer();
 };
 
-const FilterDrawer = dynamic(
-  () => loadFilterDrawer().then((mod) => ({ default: mod.FilterDrawer })),
-  { loading: () => null },
+const FilterDrawer = lazy(() =>
+  loadFilterDrawer().then((mod) => ({ default: mod.FilterDrawer })),
 );
 
 interface FilterBarProps {
@@ -67,7 +65,6 @@ export function FilterBar({
   const t = useTranslations("products");
   const locale = useLocale();
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const drawerMounted = useOverlayMounted(drawerOpen);
   const [draft, setDraft] = useState<ActiveFilters>(activeFilters);
   const [expandedSection, setExpandedSection] = useState<string | null>(null);
   // The drawer has no dialog trigger (each filter button opens it at its own
@@ -250,7 +247,7 @@ export function FilterBar({
         )}
       </div>
 
-      {drawerMounted && (
+      <LazyOverlay needed={drawerOpen} onCancel={() => setDrawerOpen(false)}>
         <FilterDrawer
           open={drawerOpen}
           onOpenChange={setDrawerOpen}
@@ -267,7 +264,7 @@ export function FilterBar({
           onApply={applyDraft}
           onCloseAutoFocus={() => openerRef.current?.focus()}
         />
-      )}
+      </LazyOverlay>
     </>
   );
 }

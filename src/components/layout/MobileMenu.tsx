@@ -1,14 +1,13 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { lazy, useEffect, useState } from "react";
 import type { MobileMenuProps } from "@/components/layout/MobileMenuDrawer";
 import { TriggerButton } from "@/components/ui/button";
 import { iconButtonClass } from "@/components/ui/close-icon";
 import { Menu, X } from "@/components/ui/icons";
-import { useOverlayMounted } from "@/hooks/useLazyOverlay";
+import { LazyOverlay } from "@/components/ui/lazy-overlay";
 import { cn } from "@/lib/utils";
 
 const loadDrawer = () => import("@/components/layout/MobileMenuDrawer");
@@ -18,9 +17,8 @@ const preloadDrawer = (): void => {
   void loadDrawer();
 };
 
-const MobileMenuDrawer = dynamic(
-  () => loadDrawer().then((mod) => ({ default: mod.MobileMenuDrawer })),
-  { loading: () => null },
+const MobileMenuDrawer = lazy(() =>
+  loadDrawer().then((mod) => ({ default: mod.MobileMenuDrawer })),
 );
 
 /** The menu below `xl`: the header's menu button and the drawer it opens. */
@@ -30,7 +28,6 @@ export function MobileMenu(props: MobileMenuProps) {
   const [open, setOpen] = useState(false);
   const [lastPathname, setLastPathname] = useState(pathname);
   const [trigger, setTrigger] = useState<HTMLButtonElement | null>(null);
-  const mounted = useOverlayMounted(open);
 
   // A navigation closes the menu.
   if (lastPathname !== pathname) {
@@ -56,7 +53,7 @@ export function MobileMenu(props: MobileMenuProps) {
         aria-label={open ? t("closeMenu") : t("openMenu")}
         aria-expanded={open}
         aria-haspopup="dialog"
-        onClick={() => setOpen(true)}
+        onClick={() => setOpen(!open)}
         onPointerEnter={preloadDrawer}
         onFocus={preloadDrawer}
         className={cn(iconButtonClass, "z-[60] xl:hidden")}
@@ -68,14 +65,14 @@ export function MobileMenu(props: MobileMenuProps) {
         )}
       </TriggerButton>
 
-      {mounted && (
+      <LazyOverlay needed={open} onCancel={() => setOpen(false)}>
         <MobileMenuDrawer
           {...props}
           trigger={trigger}
           open={open}
           onOpenChange={setOpen}
         />
-      )}
+      </LazyOverlay>
     </>
   );
 }

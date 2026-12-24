@@ -1,12 +1,11 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { type ReactNode, useState } from "react";
+import { lazy, type ReactNode, useState } from "react";
 import { headerIconActionClass } from "@/components/layout/link-styles";
 import { Search } from "@/components/ui/icons";
-import { useOverlayMounted } from "@/hooks/useLazyOverlay";
+import { LazyOverlay } from "@/components/ui/lazy-overlay";
 
 const loadSearchDrawer = () => import("@/components/layout/SearchDrawer");
 
@@ -15,9 +14,8 @@ const preloadSearchDrawer = (): void => {
   void loadSearchDrawer();
 };
 
-const SearchDrawer = dynamic(
-  () => loadSearchDrawer().then((mod) => ({ default: mod.SearchDrawer })),
-  { loading: () => null },
+const SearchDrawer = lazy(() =>
+  loadSearchDrawer().then((mod) => ({ default: mod.SearchDrawer })),
 );
 
 interface SearchToggleProps {
@@ -35,7 +33,6 @@ export function SearchToggle({ basePath, suggestions }: SearchToggleProps) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const [lastPathname, setLastPathname] = useState(pathname);
-  const mounted = useOverlayMounted(open);
 
   // A navigation closes it, so a drawer whose code is still loading doesn't
   // open on the next page.
@@ -59,14 +56,14 @@ export function SearchToggle({ basePath, suggestions }: SearchToggleProps) {
         <Search aria-hidden="true" className="size-6" />
       </button>
 
-      {mounted && (
+      <LazyOverlay needed={open} onCancel={() => setOpen(false)}>
         <SearchDrawer
           basePath={basePath}
           open={open}
           onOpenChange={setOpen}
           suggestions={suggestions}
         />
-      )}
+      </LazyOverlay>
     </>
   );
 }

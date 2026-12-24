@@ -1,4 +1,5 @@
 import { render } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -33,6 +34,14 @@ describe("CartDrawer", () => {
 
     mocks.pathname = "/us/en/products";
     rerender(<CartDrawer />);
+
+    expect(mocks.closeCart).toHaveBeenCalledOnce();
+  });
+
+  it("is called off by Escape while its code is still loading", async () => {
+    render(<CartDrawer />);
+
+    await userEvent.keyboard("{Escape}");
 
     expect(mocks.closeCart).toHaveBeenCalledOnce();
   });

@@ -1,15 +1,13 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { lazy, useEffect, useRef } from "react";
 import { loadCartDrawer } from "@/components/cart/load-cart-drawer";
+import { LazyOverlay } from "@/components/ui/lazy-overlay";
 import { useCart } from "@/contexts/CartContext";
-import { useOverlayMounted } from "@/hooks/useLazyOverlay";
 
-const CartDrawerSheet = dynamic(
-  () => loadCartDrawer().then((mod) => ({ default: mod.CartDrawerSheet })),
-  { loading: () => null },
+const CartDrawerSheet = lazy(() =>
+  loadCartDrawer().then((mod) => ({ default: mod.CartDrawerSheet })),
 );
 
 /**
@@ -18,7 +16,6 @@ const CartDrawerSheet = dynamic(
  */
 export function CartDrawer() {
   const { isOpen, updating, closeCart } = useCart();
-  const mounted = useOverlayMounted(isOpen || updating);
   const pathname = usePathname();
   const prevPathnameRef = useRef(pathname);
 
@@ -31,5 +28,9 @@ export function CartDrawer() {
     }
   }, [pathname, closeCart]);
 
-  return mounted ? <CartDrawerSheet /> : null;
+  return (
+    <LazyOverlay needed={isOpen || updating} onCancel={closeCart}>
+      <CartDrawerSheet />
+    </LazyOverlay>
+  );
 }

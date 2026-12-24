@@ -1,15 +1,14 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { lazy, useState } from "react";
 import type {
   SortMenuFocus,
   SortMenuListProps,
 } from "@/components/products/filters/SortMenuList";
 import { TriggerButton } from "@/components/ui/button";
 import { ChevronDown } from "@/components/ui/icons";
-import { useOverlayMounted } from "@/hooks/useLazyOverlay";
+import { LazyOverlay } from "@/components/ui/lazy-overlay";
 import { cn } from "@/lib/utils";
 import { getSortOptionLabel } from "@/lib/utils/filters";
 import { getFilterButtonClassName } from "./filter-ui";
@@ -22,9 +21,8 @@ const preloadSortMenuList = (): void => {
   void loadSortMenuList();
 };
 
-const SortMenuList = dynamic(
-  () => loadSortMenuList().then((mod) => ({ default: mod.SortMenuList })),
-  { loading: () => null },
+const SortMenuList = lazy(() =>
+  loadSortMenuList().then((mod) => ({ default: mod.SortMenuList })),
 );
 
 interface SortMenuProps extends SortMenuListProps {
@@ -40,7 +38,6 @@ export function SortMenu({ className, ...list }: SortMenuProps) {
   const [openWith, setOpenWith] = useState<SortMenuFocus | null>(null);
   const open = openWith !== null;
   const [trigger, setTrigger] = useState<HTMLButtonElement | null>(null);
-  const mounted = useOverlayMounted(open);
   const active = list.sortOptions.find(
     (option) => option.id === list.activeSortBy,
   );
@@ -79,14 +76,14 @@ export function SortMenu({ className, ...list }: SortMenuProps) {
         />
       </TriggerButton>
 
-      {mounted && (
+      <LazyOverlay needed={open} onCancel={() => setOpenWith(null)}>
         <SortMenuList
           {...list}
           trigger={trigger}
           openWith={openWith}
           onClose={() => setOpenWith(null)}
         />
-      )}
+      </LazyOverlay>
     </>
   );
 }

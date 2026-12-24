@@ -1,23 +1,20 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { type MouseEvent, useState } from "react";
+import { lazy, type MouseEvent, useState } from "react";
 import { iconButtonClass } from "@/components/ui/close-icon";
 import { Heart } from "@/components/ui/icons";
+import { LazyOverlay } from "@/components/ui/lazy-overlay";
 import { useAuth } from "@/contexts/AuthContext";
 import { useWishlist } from "@/contexts/WishlistContext";
-import { useOverlayMounted } from "@/hooks/useLazyOverlay";
 import { cn } from "@/lib/utils";
 import { extractBasePath } from "@/lib/utils/path";
 
-const WishlistSignInPrompt = dynamic(
-  () =>
-    import("@/components/wishlist/WishlistSignInPrompt").then((mod) => ({
-      default: mod.WishlistSignInPrompt,
-    })),
-  { loading: () => null },
+const WishlistSignInPrompt = lazy(() =>
+  import("@/components/wishlist/WishlistSignInPrompt").then((mod) => ({
+    default: mod.WishlistSignInPrompt,
+  })),
 );
 
 export interface WishlistButtonProps {
@@ -44,7 +41,6 @@ export function WishlistButton({
   const { isAuthenticated } = useAuth();
   const { isSaved, toggle } = useWishlist();
   const [returnTo, setReturnTo] = useState<string | null>(null);
-  const promptMounted = useOverlayMounted(returnTo !== null);
   const saved = isAuthenticated && isSaved(productId, variantId);
 
   // The heart can sit inside a product card's link: the click stays here.
@@ -74,13 +70,16 @@ export function WishlistButton({
         <Heart weight={saved ? "fill" : "light"} className="size-6" />
       </button>
 
-      {promptMounted && (
+      <LazyOverlay
+        needed={returnTo !== null}
+        onCancel={() => setReturnTo(null)}
+      >
         <WishlistSignInPrompt
           basePath={basePath}
           returnTo={returnTo}
           onClose={() => setReturnTo(null)}
         />
-      )}
+      </LazyOverlay>
     </>
   );
 }

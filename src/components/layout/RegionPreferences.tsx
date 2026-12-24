@@ -1,14 +1,13 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { lazy, useState } from "react";
 import { TriggerButton } from "@/components/ui/button";
 import { CountryFlag } from "@/components/ui/country-flag";
 import { Globe } from "@/components/ui/icons";
+import { LazyOverlay } from "@/components/ui/lazy-overlay";
 import { useStore } from "@/contexts/StoreContext";
-import { useOverlayMounted } from "@/hooks/useLazyOverlay";
 import { countryCodeOf } from "@/lib/codes";
 import { countryName } from "@/lib/utils/format";
 
@@ -20,10 +19,8 @@ const preloadPopover = (): void => {
   void loadPopover();
 };
 
-const RegionPreferencesPopover = dynamic(
-  () =>
-    loadPopover().then((mod) => ({ default: mod.RegionPreferencesPopover })),
-  { loading: () => null },
+const RegionPreferencesPopover = lazy(() =>
+  loadPopover().then((mod) => ({ default: mod.RegionPreferencesPopover })),
 );
 
 interface RegionPreferencesProps {
@@ -43,7 +40,6 @@ export function RegionPreferences({ variant }: RegionPreferencesProps) {
   const [trigger, setTrigger] = useState<HTMLButtonElement | null>(null);
   const pathname = usePathname();
   const [lastPathname, setLastPathname] = useState(pathname);
-  const mounted = useOverlayMounted(open);
 
   // A navigation closes it, so a popover whose code is still loading doesn't
   // open on the next page.
@@ -97,14 +93,14 @@ export function RegionPreferences({ variant }: RegionPreferencesProps) {
           {summary}
         </TriggerButton>
       )}
-      {mounted && (
+      <LazyOverlay needed={open} onCancel={() => setOpen(false)}>
         <RegionPreferencesPopover
           variant={variant}
           trigger={trigger}
           open={open}
           onOpenChange={setOpen}
         />
-      )}
+      </LazyOverlay>
     </>
   );
 }
