@@ -69,6 +69,17 @@ const nextConfig: NextConfig = {
     // own (public/docs/readme.md) is served, and before the dynamic pages.
     return { beforeFiles: [], afterFiles: MARKDOWN_REWRITES, fallback: [] };
   },
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        // Other sites can't show the store in a frame and trick a shopper into
+        // clicking it. Not a Content-Security-Policy here: file downloads set
+        // their own (`sandbox`), and the two would compete for one header.
+        headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }],
+      },
+    ];
+  },
   cacheComponents: true,
   // Links prefetch one App Shell per route instead of every visible URL. A
   // link that should load its own content before the click asks for it with
