@@ -398,7 +398,7 @@ describe("proxy Accept negotiation", () => {
   });
 
   it("negotiates only pages with a Markdown version", async () => {
-    for (const path of ["/us/en/cart", "/us/en/account"]) {
+    for (const path of ["/us/en/cart", "/us/en/account", "/dev/emails"]) {
       const response = await get(path, { accept: "text/markdown" });
       expect(response.headers.get(REWRITE_HEADER)).toBeNull();
     }

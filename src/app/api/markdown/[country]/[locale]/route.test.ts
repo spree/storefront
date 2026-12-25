@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { SpreeError } from "@spree/sdk";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => ({
@@ -158,6 +159,14 @@ Up to half off.
       name: "Spree Store",
       meta_description: null,
     });
+
+    expect((await get()).status).toBe(503);
+  });
+
+  it("answers 503, not 404, when a listed collection is gone", async () => {
+    api.getCollections.mockRejectedValue(
+      new SpreeError({ error: { code: "record_not_found", message: "" } }, 404),
+    );
 
     expect((await get()).status).toBe(503);
   });

@@ -51,7 +51,12 @@ export async function GET(
         shelves.length === 0 ? await loadFeaturedProducts(market) : [],
     };
   } catch (error) {
-    return markdownErrorResponse(error, "home page");
+    // Not a 404 even when the Store API answers one: that is a collection
+    // deleted since the cached list, and the home page itself still exists.
+    return markdownErrorResponse(
+      new Error("Loading the home page content failed.", { cause: error }),
+      "home page",
+    );
   }
 
   const pageUrl = market.urlFor("");
