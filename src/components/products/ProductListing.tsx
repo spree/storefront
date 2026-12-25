@@ -10,6 +10,7 @@ import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { type ReactElement, type ReactNode, Suspense } from "react";
+import { ForgetPageOnLeave } from "@/components/navigation/ForgetPageOnLeave";
 import { IntentLink } from "@/components/navigation/IntentLink";
 import { InfiniteProductList } from "@/components/products/InfiniteProductList";
 import { ListingAnalytics } from "@/components/products/ListingAnalytics";
@@ -166,6 +167,7 @@ async function ProductListingInner({
         filtersData={filtersResponse}
         activeFilters={state.filters}
       />
+      {filtersResponse === null && <ForgetPageOnLeave />}
 
       <div className="mt-6 space-y-8">
         {hasResults ? (
@@ -273,7 +275,7 @@ export async function ListingCount({
       },
     ),
   ]);
-  if (!response) return null;
+  if (!response) return <ForgetPageOnLeave />;
   const count = response.meta.count;
 
   return (

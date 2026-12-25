@@ -4,6 +4,7 @@ import { CollectionCarouselsSection } from "@/components/home/CollectionCarousel
 import { FeaturedCategoriesSection } from "@/components/home/FeaturedCategoriesSection";
 import { HeroSection } from "@/components/home/HeroSection";
 import { WholesaleSection } from "@/components/home/WholesaleSection";
+import { ForgetPageOnLeave } from "@/components/navigation/ForgetPageOnLeave";
 import { ProductCarouselSkeleton } from "@/components/products/LazyProductCarousel";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { routeParams } from "@/i18n/route-params";
@@ -40,7 +41,7 @@ export default async function HomePage({ params }: HomePageProps) {
   const { country, locale } = routeParams(await params);
   const basePath = `/${country}/${locale}`;
   const storeUrl = getStoreUrl();
-  const [currency, store, heroCollection] = await Promise.all([
+  const [currency, store, hero] = await Promise.all([
     resolveCurrency(country),
     getStore(locale),
     getHeroCollection(storeApiOptions({ country, locale })),
@@ -55,8 +56,9 @@ export default async function HomePage({ params }: HomePageProps) {
       <HeroSection
         basePath={basePath}
         locale={locale}
-        collection={heroCollection}
+        collection={hero.collection}
       />
+      {hero.failed && <ForgetPageOnLeave />}
       <Suspense
         fallback={
           <div className="py-16 md:py-24">
