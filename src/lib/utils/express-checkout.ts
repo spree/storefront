@@ -9,8 +9,9 @@ import { awaitsShopperFields } from "@/lib/utils/custom-fields";
 import { findStripeMethod, stripePublishableKey } from "@/lib/utils/stripe";
 
 /**
- * Stripe zero-decimal currencies where the amount is already in the smallest unit.
- * @see https://docs.stripe.com/currencies#zero-decimal
+ * Stripe's own units, which are not always the currency's ISO minor unit. Kept
+ * the same as the Spree Stripe gateway's, so the sheet shows what is charged.
+ * @see https://docs.stripe.com/currencies
  */
 const STRIPE_ZERO_DECIMAL_CURRENCIES = new Set([
   "bif",
@@ -23,7 +24,6 @@ const STRIPE_ZERO_DECIMAL_CURRENCIES = new Set([
   "mga",
   "pyg",
   "rwf",
-  "ugx",
   "vnd",
   "vuv",
   "xaf",
@@ -31,14 +31,24 @@ const STRIPE_ZERO_DECIMAL_CURRENCIES = new Set([
   "xpf",
 ]);
 
+const STRIPE_THREE_DECIMAL_CURRENCIES = new Set([
+  "bhd",
+  "jod",
+  "kwd",
+  "omr",
+  "tnd",
+]);
+
+/** Charged in whole units, but still sent to Stripe as hundredths. */
+const STRIPE_WHOLE_IN_HUNDREDTHS_CURRENCIES = new Set(["isk", "ugx"]);
+
 /**
- * Convert a monetary amount to the smallest currency unit for Stripe.
- * For most currencies this means multiplying by 100 (e.g. $9.99 → 999).
- * For zero-decimal currencies (JPY, KRW, etc.) the amount is returned as-is.
+ * Convert a monetary amount to the integer Stripe expects for the currency:
+ * $9.99 → 999, ¥500 → 500, KWD 9.990 → 9990, UGX 5000 → 500000.
  */
 export function toCents(
   amount: string | number,
-  currency?: CurrencyCode,
+  currency: CurrencyCode,
 ): number {
   const n = Number(amount);
   if (!Number.isFinite(n)) {
@@ -46,9 +56,12 @@ export function toCents(
       `toCents: expected a finite number, got ${typeof amount} (${String(amount)})`,
     );
   }
-  if (currency && STRIPE_ZERO_DECIMAL_CURRENCIES.has(currency.toLowerCase())) {
-    return Math.round(n);
+  const code = currency.toLowerCase();
+  if (STRIPE_ZERO_DECIMAL_CURRENCIES.has(code)) return Math.round(n);
+  if (STRIPE_WHOLE_IN_HUNDREDTHS_CURRENCIES.has(code)) {
+    return Math.round(n) * 100;
   }
+  if (STRIPE_THREE_DECIMAL_CURRENCIES.has(code)) return Math.round(n * 1000);
   return Math.round(n * 100);
 }
 
@@ -108,7 +121,10 @@ export function buildLineItems(order: Cart) {
   // emitting orphan Discount/Tax lines against a missing subtotal.
   if (order.item_total == null) return items;
 
-  items.push({ name: "Subtotal", amount: toCents(order.item_total, currency) });
+  items.push({
+    name: "Subtotal",
+    amount: toCents(order.item_total, currency),
+  });
 
   const promoTotal = toCents(order.discount_total ?? "0", currency);
   if (promoTotal < 0) {
