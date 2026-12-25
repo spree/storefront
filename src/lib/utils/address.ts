@@ -28,6 +28,17 @@ export const emptyAddress: AddressFormData = {
   state_name: "",
 };
 
+/**
+ * The placeholder shipping address the express checkout saves on the cart so
+ * the wallet sheet can quote shipping before the shopper shares their real
+ * address. Only the city, postcode and country beside it are real.
+ */
+export const EXPRESS_CHECKOUT_STAND_IN = {
+  first_name: "Express",
+  last_name: "Checkout",
+  address1: "TBD",
+} as const;
+
 export function addressToFormData(
   address?: {
     first_name: string | null;
@@ -44,10 +55,16 @@ export function addressToFormData(
   } | null,
 ): AddressFormData {
   if (!address) return { ...emptyAddress };
+  // A stand-in left by a closed wallet sheet is never offered back as the
+  // shopper's own name or street.
+  const standInName =
+    address.first_name === EXPRESS_CHECKOUT_STAND_IN.first_name &&
+    address.last_name === EXPRESS_CHECKOUT_STAND_IN.last_name;
+  const standInStreet = address.address1 === EXPRESS_CHECKOUT_STAND_IN.address1;
   return {
-    first_name: address.first_name || "",
-    last_name: address.last_name || "",
-    address1: address.address1 || "",
+    first_name: standInName ? "" : address.first_name || "",
+    last_name: standInName ? "" : address.last_name || "",
+    address1: standInStreet ? "" : address.address1 || "",
     address2: address.address2 || "",
     city: address.city || "",
     postal_code: address.postal_code || "",
