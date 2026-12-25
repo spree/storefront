@@ -1,6 +1,7 @@
 import { navigation } from "next/cache";
 import { unstable_rethrow } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { ForgetPageOnLeave } from "@/components/navigation/ForgetPageOnLeave";
 import { ProductCard } from "@/components/products/ProductCard";
 import {
   PRODUCT_CARD_FIELDS,
@@ -51,7 +52,7 @@ export async function RelatedProducts({
   } catch (error) {
     unstable_rethrow(error);
     console.error("RelatedProducts: products fetch failed", error);
-    return null;
+    return <ForgetPageOnLeave />;
   }
 
   if (products.length === 0) return null;

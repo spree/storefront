@@ -2,6 +2,7 @@ import type { CurrencyCode, LocaleCode, Product } from "@spree/sdk";
 import { unstable_rethrow } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { HomeSectionMessage } from "@/components/home/HomeSectionMessage";
+import { ForgetPageOnLeave } from "@/components/navigation/ForgetPageOnLeave";
 import { LazyProductCarousel } from "@/components/products/LazyProductCarousel";
 import { countryCodeOf, type RouteCountry } from "@/lib/codes";
 import {
@@ -50,10 +51,13 @@ export async function FeaturedProducts({
     unstable_rethrow(error);
     console.error("Home: failed to load featured products", error);
     return (
-      <HomeSectionMessage
-        title={t("productsLoadFailed")}
-        description={t("productsLoadFailedDescription")}
-      />
+      <>
+        <HomeSectionMessage
+          title={t("productsLoadFailed")}
+          description={t("productsLoadFailedDescription")}
+        />
+        <ForgetPageOnLeave />
+      </>
     );
   }
 

@@ -192,6 +192,8 @@ The easiest way to connect it is **storefront sync**: save the storefront URL in
 
 You can use the same endpoint as for emails.
 
+A browser also reuses a catalog page (the home page, product lists and product pages, categories, collections and sellers) it has already shown when a shopper follows a link back to it within 5 minutes, so that visit doesn't show the loading skeleton. Going back or forward reuses the page whatever its age, and an open page isn't refreshed on a timer. A webhook clears the server's copy at once, but a shopper can see the old version until they reload the page, or until they follow a link to it more than 5 minutes after it was loaded. Adding to the cart, signing in or out (in any tab) or changing anything else in a shopper's session clears the browser's copy. A page that failed to load isn't kept.
+
 ## AI Agents
 
 Shoppers increasingly send an AI agent to look at a shop for them. The storefront gives agents and AI search engines the same catalog a browser gets, in formats that are cheap to read. It works out of the box; set `NEXT_PUBLIC_SITE_URL` so the links it publishes are absolute.

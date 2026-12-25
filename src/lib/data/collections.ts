@@ -53,22 +53,23 @@ export async function getCollections(
 
 /**
  * The collection the home page hero features: the first one in the
- * merchant's order, with its custom fields. Null when there is none or the
- * request fails, so the hero falls back to its own copy.
+ * merchant's order, with its custom fields. `collection` is null when there is
+ * none or the request fails, so the hero falls back to its own copy; `failed`
+ * tells the two apart.
  */
 export async function getHeroCollection(
   options: LocaleOptions,
-): Promise<Collection | null> {
+): Promise<{ collection: Collection | null; failed: boolean }> {
   try {
     const { data } = await cachedListCollections(
       { limit: 1, sort: "position", expand: ["custom_fields"] },
       options,
     );
-    return data[0] ?? null;
+    return { collection: data[0] ?? null, failed: false };
   } catch (error) {
     unstable_rethrow(error);
     console.error("getHeroCollection: failed to load collections", error);
-    return null;
+    return { collection: null, failed: true };
   }
 }
 

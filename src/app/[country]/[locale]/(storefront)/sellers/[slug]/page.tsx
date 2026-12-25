@@ -21,6 +21,13 @@ import { parseListingSearchParams } from "@/lib/utils/listing-search-params";
 /** Same expand list for page and metadata so both share one cache entry. */
 const SELLER_PAGE_EXPAND = ["policies"];
 
+/**
+ * Lets the browser reuse this page for five minutes, so a signed-in shopper's
+ * revisit shows no skeleton (next.config.ts, `cacheLife`). Next.js reads this
+ * at build time, so it must be a literal.
+ */
+export const unstable_dynamicStaleTime = 300;
+
 interface SellerPageProps {
   params: Promise<{ country: string; locale: string; slug: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;

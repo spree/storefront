@@ -13,8 +13,10 @@ import {
 } from "@/components/account/AuthShell";
 import { PasswordField } from "@/components/account/PasswordField";
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/contexts/AuthContext";
 import { resetPassword } from "@/lib/data/customer";
-import { whileUsingCart } from "@/lib/utils/cart-lock";
+import { announceSessionChanged } from "@/lib/session-broadcast";
+import { whileReplacingCart } from "@/lib/utils/cart-lock";
 import { extractBasePath } from "@/lib/utils/path";
 
 export default function ResetPasswordPage() {
@@ -29,6 +31,7 @@ export default function ResetPasswordPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
+  const { refreshUser } = useAuth();
 
   // No token = invalid link
   if (!token) {
@@ -63,10 +66,15 @@ export default function ResetPasswordPage() {
     setSubmitting(true);
 
     try {
-      const result = await whileUsingCart(() =>
+      const result = await whileReplacingCart(() =>
         resetPassword(token, password, passwordConfirmation),
       );
       if (result.success) {
+        // The reset signs the shopper in: other tabs drop what they cached.
+        announceSessionChanged();
+        // This tab's AuthProvider still holds the guest; the action's cookie
+        // writes already cleared this tab's client router cache.
+        void refreshUser();
         setSuccess(true);
       } else {
         setError(result.error || t("linkExpired"));

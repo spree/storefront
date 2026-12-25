@@ -18,6 +18,13 @@ import { parseListingSearchParams } from "@/lib/utils/listing-search-params";
 import { redirectToCurrentPermalink } from "@/lib/utils/permalink-redirect";
 import { CategoryBanner } from "./CategoryBanner";
 
+/**
+ * Lets the browser reuse this page for five minutes, so a signed-in shopper's
+ * revisit shows no skeleton (next.config.ts, `cacheLife`). Next.js reads this
+ * at build time, so it must be a literal.
+ */
+export const unstable_dynamicStaleTime = 300;
+
 interface CategoryPageProps {
   params: Promise<{
     country: string;

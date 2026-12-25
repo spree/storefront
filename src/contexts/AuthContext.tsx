@@ -22,6 +22,10 @@ import {
   register as registerAction,
   syncSession,
 } from "@/lib/data/customer";
+import {
+  announceSessionChanged,
+  onSessionChangedElsewhere,
+} from "@/lib/session-broadcast";
 import { whileReplacingCart, whileUsingCart } from "@/lib/utils/cart-lock";
 
 export interface User {
@@ -55,6 +59,9 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+/** Matches no customer id, since the Store API prefixes those. */
+const UNKNOWN_CUSTOMER = "unknown";
+
 function toUser(customer: User): User {
   return {
     id: customer.id,
@@ -68,6 +75,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
+  // The customer id this tab's pages were rendered for, null for a guest.
+  // undefined until the first sync answers; UNKNOWN_CUSTOMER once a sync failed
+  // before that, so the next answer counts as a change.
+  const syncedUserIdRef = useRef<string | null | undefined>(undefined);
 
   // Fetch current user from server, refreshing an expired JWT when possible.
   // A transparent refresh persists a new token via a Server Action (cookie
@@ -76,7 +87,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // stale session.
   const refreshUser = useCallback(async () => {
     try {
-      const { customer, refreshed, stale } = await syncSession();
+      const { customer, refreshed, stale } = await whileUsingCart(() =>
+        syncSession(),
+      );
       // A transparent token rotation may have happened even when the follow-up
       // fetch came back stale — re-render server components so they pick up the
       // renewed session either way.
@@ -85,10 +98,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       // A transient fetch failure returns `stale` — keep the current session
       // rather than flashing the user to logged-out on a blip.
-      if (stale) return;
+      if (stale) {
+        if (syncedUserIdRef.current === undefined) {
+          syncedUserIdRef.current = UNKNOWN_CUSTOMER;
+        }
+        return;
+      }
+      const userId = customer?.id ?? null;
+      const previousUserId = syncedUserIdRef.current;
+      const sessionChanged =
+        previousUserId !== undefined && previousUserId !== userId;
+      syncedUserIdRef.current = userId;
+      // The session changed outside this tab (signed out or in elsewhere).
+      // Re-render server components and drop the client router cache, which
+      // can hold catalog pages rendered for the previous shopper.
+      if (!refreshed && sessionChanged) {
+        router.refresh();
+      }
       setUser(customer ? toUser(customer) : null);
     } catch {
-      // Unexpected failure — leave the existing session untouched.
+      // Unexpected failure — leave the existing session untouched, but like a
+      // stale sync, an unknown first answer can't serve as the baseline.
+      if (syncedUserIdRef.current === undefined) {
+        syncedUserIdRef.current = UNKNOWN_CUSTOMER;
+      }
     }
   }, [router]);
 
@@ -127,13 +160,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => reloadOnKlaviyoSignOut(), []);
 
+  // Another tab signed in, signed up or signed out: drop this tab's client
+  // router cache at once, rather than waiting for a focus re-sync (throttled)
+  // or Klaviyo's reload (only when Klaviyo runs).
+  useEffect(
+    () =>
+      onSessionChangedElsewhere(() => {
+        syncedUserIdRef.current = undefined;
+        lastSyncRef.current = Date.now();
+        router.refresh();
+        void refreshUser();
+      }),
+    [router, refreshUser],
+  );
+
   // Login
   const login = useCallback(
     async (email: string, password: string) => {
-      // Signing in gives the browser's cart to the customer.
-      const result = await whileUsingCart(() => loginAction(email, password));
+      // Signing in gives the browser's cart to the customer. On its own across
+      // tabs, so a late sync can't put an earlier session's cookies back.
+      const result = await whileReplacingCart(() =>
+        loginAction(email, password),
+      );
       if (result.success && result.user) {
+        syncedUserIdRef.current = result.user.id;
         setUser(toUser(result.user));
+        announceSessionChanged();
         identifyKlaviyo(result.user.email);
         router.refresh();
       }
@@ -154,9 +206,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       metadata?: Record<string, unknown>;
       terms_of_service?: boolean;
     }) => {
-      const result = await whileUsingCart(() => registerAction(params));
+      const result = await whileReplacingCart(() => registerAction(params));
       if (result.success && result.user) {
+        syncedUserIdRef.current = result.user.id;
         setUser(toUser(result.user));
+        announceSessionChanged();
         identifyKlaviyo(result.user.email);
         router.refresh();
       }
@@ -170,7 +224,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Signing out drops the browser's carts. On its own across tabs, so no
     // late answer about a cart puts the customer's cart back.
     await whileReplacingCart(() => logoutAction());
+    syncedUserIdRef.current = null;
     setUser(null);
+    announceSessionChanged();
     // Klaviyo also holds the shopper in memory, so dropping its cookie takes a
     // full load before the next person on this browser browses anonymously.
     if (await forgetKlaviyo()) {
