@@ -69,6 +69,17 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return { beforeFiles: MARKDOWN_REWRITES, afterFiles: [], fallback: [] };
   },
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        // Other sites can't show the store in a frame and trick a shopper into
+        // clicking it. Not a Content-Security-Policy here: file downloads set
+        // their own (`sandbox`), and the two would compete for one header.
+        headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }],
+      },
+    ];
+  },
   cacheComponents: true,
   cacheLife: {
     tenMinutes: {
