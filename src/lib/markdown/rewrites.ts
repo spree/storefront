@@ -17,6 +17,13 @@ export const MARKDOWN_ROUTE_PREFIX = "/api/markdown";
  */
 export const MARKDOWN_REWRITES = [
   {
+    // The home page. Any other two-segment `.md` URL that is no file or
+    // static route matches too, and its handler answers 404: the segments are
+    // no country and language.
+    source: "/:country/:locale.md",
+    destination: `${MARKDOWN_ROUTE_PREFIX}/:country/:locale`,
+  },
+  {
     source: "/:country/:locale/products/:slug.md",
     destination: `${MARKDOWN_ROUTE_PREFIX}/:country/:locale/products/:slug`,
   },

@@ -34,13 +34,13 @@ describe("buildLlmsTxt", () => {
 
 > Outdoor gear, made to last.
 
-Product, category, collection and policy pages and the product listing are also available as Markdown: add \`.md\` to the page's URL.
+The home page, product, category, collection and policy pages and the product listing are also available as Markdown: add \`.md\` to the page's URL.
 
 Markdown listings show one page of products or collections at a time. Add \`?page=2\`, \`?page=3\` and so on for the next ones; each page links to the pages before and after it.
 
 ## Shop
 
-- [Home](https://shop.example/us/en)
+- [Home](https://shop.example/us/en.md)
 - [All products](https://shop.example/us/en/products.md)
 - [Search](https://shop.example/us/en/products.md?q=): add the search terms to the \`q\` parameter
 - [Collections](https://shop.example/us/en/collections.md)
@@ -75,13 +75,13 @@ Markdown listings show one page of products or collections at a time. Add \`?pag
 
     expect(text).toBe(`# Spree Store
 
-Product, category, collection and policy pages and the product listing are also available as Markdown: add \`.md\` to the page's URL.
+The home page, product, category, collection and policy pages and the product listing are also available as Markdown: add \`.md\` to the page's URL.
 
 Markdown listings show one page of products or collections at a time. Add \`?page=2\`, \`?page=3\` and so on for the next ones; each page links to the pages before and after it.
 
 ## Shop
 
-- [Home](/us/en)
+- [Home](/us/en.md)
 - [All products](/us/en/products.md)
 - [Search](/us/en/products.md?q=): add the search terms to the \`q\` parameter
 - [Collections](/us/en/collections.md)

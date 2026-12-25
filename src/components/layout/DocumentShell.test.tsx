@@ -59,6 +59,16 @@ describe("DocumentShell", () => {
     expect(html).toContain('<meta name="generator" content="Spree Commerce"/>');
   });
 
+  it("links to /llms.txt from the head for agents", () => {
+    const html = renderToStaticMarkup(
+      DocumentShell({ children: null, locale: "en" }),
+    );
+
+    expect(html.split("</head>")[0]).toContain(
+      '<link rel="describedby" href="/llms.txt" type="text/plain"/>',
+    );
+  });
+
   it("sets the document direction for RTL language tags", () => {
     const document = DocumentShell({
       children: <main>Storefront</main>,

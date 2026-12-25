@@ -87,6 +87,9 @@ export function DocumentShell({ children, locale }: DocumentShellProps) {
             <link rel="dns-prefetch" href={spreeApiOrigin} />
           </>
         )}
+        {/* Points agents at the store index (https://llmstxt.org). On every page:
+            choosing pages by route here would cost them their static shell. */}
+        <link rel="describedby" href="/llms.txt" type="text/plain" />
       </head>
       <ThirdPartyScripts>
         {gtmId && <GoogleTagManager gtmId={gtmId} />}
