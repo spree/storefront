@@ -65,13 +65,11 @@ const interTight = Inter_Tight({
 
 interface DocumentShellProps {
   children: React.ReactNode;
-  /** Extra elements for the document's `<head>`. */
-  head?: React.ReactNode;
   locale: LocaleCode;
 }
 
 /** Shared document markup for each root layout. */
-export function DocumentShell({ children, head, locale }: DocumentShellProps) {
+export function DocumentShell({ children, locale }: DocumentShellProps) {
   return (
     <html
       lang={locale}
@@ -89,7 +87,9 @@ export function DocumentShell({ children, head, locale }: DocumentShellProps) {
             <link rel="dns-prefetch" href={spreeApiOrigin} />
           </>
         )}
-        {head}
+        {/* Points agents at the store index (https://llmstxt.org). On every page:
+            choosing pages by route here would cost them their static shell. */}
+        <link rel="describedby" href="/llms.txt" type="text/plain" />
       </head>
       <ThirdPartyScripts>
         {gtmId && <GoogleTagManager gtmId={gtmId} />}
