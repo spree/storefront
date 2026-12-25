@@ -136,14 +136,22 @@ interface PendingOpen {
 /** The open overlays whose code is still loading, oldest first. */
 const pendingOpens: PendingOpen[] = [];
 
-function handlePendingKeyDown(event: KeyboardEvent): void {
+function isEscape(event: KeyboardEvent): boolean {
+  return event.key === "Escape" && !event.isComposing;
+}
+
+/** Runs before anything else on the page hears the key. */
+function takeEscape(event: KeyboardEvent): void {
   const newest = pendingOpens.at(-1);
-  if (!newest || event.key !== "Escape" || event.isComposing) return;
-  if (document.activeElement === newest.opener) {
-    event.preventDefault();
-    event.stopImmediatePropagation();
-  }
+  if (!isEscape(event) || document.activeElement !== newest?.opener) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
   newest.cancel();
+}
+
+/** Runs once everything else on the page has had the key. */
+function handleUnusedEscape(event: KeyboardEvent): void {
+  if (isEscape(event) && !event.defaultPrevented) pendingOpens.at(-1)?.cancel();
 }
 
 /**
@@ -151,7 +159,8 @@ function handlePendingKeyDown(event: KeyboardEvent): void {
  * for the key itself yet. With several loading, it calls off the newest. While
  * focus is where it was when the overlay was asked for, it takes the key for
  * itself, so a dialog around the overlay's button stays open. Once focus has
- * moved, the key also reaches whatever the shopper opened since.
+ * moved, whatever the shopper is using now comes first: an Escape that closes
+ * a dialog or cancels an edit leaves the overlay loading.
  */
 function CancelOnEscape({ onCancel }: { onCancel: () => void }) {
   const [opener] = useState(() => document.activeElement);
@@ -161,11 +170,13 @@ function CancelOnEscape({ onCancel }: { onCancel: () => void }) {
     const pending: PendingOpen = { opener, cancel: () => cancel() };
     pendingOpens.push(pending);
     // Adding the same listener again does nothing.
-    window.addEventListener("keydown", handlePendingKeyDown, true);
+    window.addEventListener("keydown", takeEscape, true);
+    window.addEventListener("keydown", handleUnusedEscape);
     return () => {
       pendingOpens.splice(pendingOpens.indexOf(pending), 1);
       if (pendingOpens.length === 0) {
-        window.removeEventListener("keydown", handlePendingKeyDown, true);
+        window.removeEventListener("keydown", takeEscape, true);
+        window.removeEventListener("keydown", handleUnusedEscape);
       }
     };
   }, [opener]);

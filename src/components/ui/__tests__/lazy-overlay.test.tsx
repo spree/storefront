@@ -1,8 +1,11 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { NextIntlClientProvider } from "next-intl";
 import { type ComponentType, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
+import { CartQuantitySelector } from "@/components/cart/CartQuantitySelector";
 import { LazyOverlay } from "@/components/ui/lazy-overlay";
+import messages from "../../../../messages/en.json";
 
 type OverlayProps = { open: boolean };
 
@@ -107,6 +110,25 @@ describe("LazyOverlay", () => {
 
     expect(screen.getByText("not wanted")).toBeInTheDocument();
     expect(onOuterEscape).toHaveBeenCalledOnce();
+  });
+
+  it("stays pending when Escape cancels an edit elsewhere", async () => {
+    const { arrive } = setup();
+    render(
+      <NextIntlClientProvider locale="en" messages={messages}>
+        <CartQuantitySelector quantity={2} onQuantityChange={() => {}} />
+      </NextIntlClientProvider>,
+    );
+    await userEvent.click(openButton());
+    const quantity = screen.getByRole("textbox");
+    await userEvent.type(quantity, "9");
+
+    await userEvent.keyboard("{Escape}");
+
+    expect(quantity).toHaveValue("2");
+    expect(screen.getByText("wanted")).toBeInTheDocument();
+    arrive();
+    expect(await screen.findByText("Overlay open")).toBeInTheDocument();
   });
 
   it("closes when the code fails to load, and retries on the next open", async () => {
