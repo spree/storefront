@@ -77,7 +77,9 @@ export function LazyOverlay<P>({
 
   return (
     <LoadErrorBoundary key={failures} onLoadError={handleLoadError}>
-      <Suspense fallback={open ? <CancelOnEscape onCancel={onCancel} /> : null}>
+      <Suspense
+        fallback={open ? <CancelPendingOpen onCancel={onCancel} /> : null}
+      >
         {children(Overlay)}
       </Suspense>
     </LoadErrorBoundary>
@@ -154,15 +156,25 @@ function handleUnusedEscape(event: KeyboardEvent): void {
   if (isEscape(event) && !event.defaultPrevented) pendingOpens.at(-1)?.cancel();
 }
 
+/** Whether focus went to a form field, or to a dialog the opener is not in. */
+function hasMovedOn(target: EventTarget | null, opener: Element | null) {
+  if (!(target instanceof Element) || target === opener) return false;
+  if (target.matches("input, textarea, select")) return true;
+  const dialog = target.closest("[role=dialog]");
+  return dialog !== null && !dialog.contains(opener);
+}
+
 /**
- * Lets Escape call off an overlay that is still loading, which can't listen
- * for the key itself yet. With several loading, it calls off the newest. While
- * focus is where it was when the overlay was asked for, it takes the key for
- * itself, so a dialog around the overlay's button stays open. Once focus has
- * moved, whatever the shopper is using now comes first: an Escape that closes
- * a dialog or cancels an edit leaves the overlay loading.
+ * Calls off an overlay that is still loading when the shopper no longer waits
+ * for it. Otherwise it would open over what they do next and take its focus.
+ *
+ * - Focus moves to a form field or another dialog.
+ * - Escape is pressed, which the overlay can't hear yet. With several loading,
+ *   it calls off the newest. While focus is where it was when the overlay was
+ *   asked for, it takes the key for itself, so a dialog around the overlay's
+ *   button stays open. Once focus has moved, other controls get the key first.
  */
-function CancelOnEscape({ onCancel }: { onCancel: () => void }) {
+function CancelPendingOpen({ onCancel }: { onCancel: () => void }) {
   const [opener] = useState(() => document.activeElement);
   const cancel = useEffectEvent(onCancel);
 
@@ -179,6 +191,14 @@ function CancelOnEscape({ onCancel }: { onCancel: () => void }) {
         window.removeEventListener("keydown", handleUnusedEscape);
       }
     };
+  }, [opener]);
+
+  useEffect(() => {
+    const handleFocusIn = (event: FocusEvent): void => {
+      if (hasMovedOn(event.target, opener)) cancel();
+    };
+    document.addEventListener("focusin", handleFocusIn);
+    return () => document.removeEventListener("focusin", handleFocusIn);
   }, [opener]);
 
   return null;

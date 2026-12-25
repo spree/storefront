@@ -42,6 +42,18 @@ describe("SortMenu", () => {
     expect(onSortChange).toHaveBeenCalledWith("b");
   });
 
+  it("closes when its button is pressed again, and opens on the next press", async () => {
+    const user = userEvent.setup();
+    const { button } = renderMenu();
+
+    for (const expanded of ["true", "false", "true", "false"]) {
+      await user.click(button);
+      await waitFor(() =>
+        expect(button).toHaveAttribute("aria-expanded", expanded),
+      );
+    }
+  });
+
   it.each([
     ["{Enter}", 0],
     ["{ArrowDown}", 0],

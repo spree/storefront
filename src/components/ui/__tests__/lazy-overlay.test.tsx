@@ -1,11 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { NextIntlClientProvider } from "next-intl";
 import { type ComponentType, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { CartQuantitySelector } from "@/components/cart/CartQuantitySelector";
 import { LazyOverlay } from "@/components/ui/lazy-overlay";
-import messages from "../../../../messages/en.json";
 
 type OverlayProps = { open: boolean };
 
@@ -112,23 +109,54 @@ describe("LazyOverlay", () => {
     expect(onOuterEscape).toHaveBeenCalledOnce();
   });
 
-  it("stays pending when Escape cancels an edit elsewhere", async () => {
-    const { arrive } = setup();
-    render(
-      <NextIntlClientProvider locale="en" messages={messages}>
-        <CartQuantitySelector quantity={2} onQuantityChange={() => {}} />
-      </NextIntlClientProvider>,
-    );
+  it("leaves Escape alone when another control uses it", async () => {
+    setup();
     await userEvent.click(openButton());
-    const quantity = screen.getByRole("textbox");
-    await userEvent.type(quantity, "9");
+    const elsewhere = screen.getByRole("button", { name: "Elsewhere" });
+    elsewhere.focus();
+    elsewhere.addEventListener("keydown", (event) => event.preventDefault());
 
     await userEvent.keyboard("{Escape}");
 
-    expect(quantity).toHaveValue("2");
     expect(screen.getByText("wanted")).toBeInTheDocument();
+  });
+
+  it.each([
+    ["starts editing a field", <input key="field" aria-label="Target" />],
+    [
+      "moves into another dialog",
+      <div key="dialog" role="dialog" aria-label="Cart">
+        <button type="button">Target</button>
+      </div>,
+    ],
+  ])("is called off when the shopper %s", async (_, elsewhere) => {
+    const { arrive } = setup();
+    render(elsewhere);
+    await userEvent.click(openButton());
+
+    await userEvent.click(
+      screen.queryByRole("textbox") ??
+        screen.getByRole("button", { name: "Target" }),
+    );
+
+    expect(screen.getByText("not wanted")).toBeInTheDocument();
     arrive();
-    expect(await screen.findByText("Overlay open")).toBeInTheDocument();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(screen.queryByText("Overlay open")).not.toBeInTheDocument();
+  });
+
+  it("stays wanted while focus moves around its button's own dialog", async () => {
+    const load = () => new Promise<ComponentType<OverlayProps>>(() => {});
+    render(
+      <div role="dialog" aria-label="Filters">
+        <Harness load={load} onOuterEscape={() => {}} />
+      </div>,
+    );
+    await userEvent.click(openButton());
+
+    screen.getByRole("button", { name: "Elsewhere" }).focus();
+
+    expect(screen.getByText("wanted")).toBeInTheDocument();
   });
 
   it("closes when the code fails to load, and retries on the next open", async () => {
