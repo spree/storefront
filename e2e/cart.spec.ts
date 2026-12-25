@@ -78,4 +78,21 @@ test.describe("cart drawer", () => {
     await page.keyboard.press("Escape");
     await expect(drawer).toBeHidden();
   });
+
+  test("an added item is confirmed when the drawer can't load", async ({
+    page,
+  }) => {
+    await openFirstProduct(page, `${BASE_PATH}/products`);
+    const add = page.getByRole("button", { name: "Add to Cart" }).first();
+    await waitForHydration(add);
+    // The page has its code by now; what the click downloads is the drawer.
+    await page.waitForLoadState("networkidle");
+    await page.route(/\/_next\/static\/chunks\//, (route) => route.abort());
+    await add.click();
+
+    await expect(page.getByText("Added to your cart")).toBeVisible({
+      timeout: 30_000,
+    });
+    await expect(page.getByRole("dialog")).toBeHidden();
+  });
 });

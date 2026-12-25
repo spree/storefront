@@ -45,6 +45,7 @@ export function CartDrawerSheet() {
     updating,
     isOpen,
     closeCart,
+    markCartShown,
     updateItem,
     removeItem,
     itemCount,
@@ -67,6 +68,11 @@ export function CartDrawerSheet() {
       setExpressProcessing(false);
     }
   }, [pathname]);
+
+  // `cart` changes when an item is added while the drawer is open.
+  useEffect(() => {
+    if (sheetOpen && cart) markCartShown();
+  }, [sheetOpen, cart, markCartShown]);
 
   // Track view_cart when drawer opens with items (fire once per open)
   useEffect(() => {

@@ -149,6 +149,7 @@
     "giftCard": "Karta podarunkowa",
     "storeCredit": "Kredyt sklepowy",
     "amountDue": "Do zapłaty",
+    "addedToCart": "Dodano do koszyka",
     "failedToAddItem": "Nie udało się dodać tego produktu do koszyka. Spróbuj ponownie.",
     "failedToUpdateItem": "Nie udało się zaktualizować koszyka. Spróbuj ponownie.",
     "failedToRemoveItem": "Nie udało się usunąć tego produktu z koszyka. Spróbuj ponownie.",

@@ -149,6 +149,7 @@
     "giftCard": "Carte cadeau",
     "storeCredit": "Credit boutique",
     "amountDue": "Montant du",
+    "addedToCart": "Ajouté à votre panier",
     "failedToAddItem": "Impossible d'ajouter cet article a votre panier. Veuillez reessayer.",
     "failedToUpdateItem": "Impossible de mettre a jour votre panier. Veuillez reessayer.",
     "failedToRemoveItem": "Impossible de retirer cet article de votre panier. Veuillez reessayer.",

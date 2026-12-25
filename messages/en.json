@@ -149,6 +149,7 @@
     "giftCard": "Gift card",
     "storeCredit": "Store credit",
     "amountDue": "Amount due",
+    "addedToCart": "Added to your cart",
     "failedToAddItem": "Could not add this item to your cart. Please try again.",
     "failedToUpdateItem": "Could not update your cart. Please try again.",
     "failedToRemoveItem": "Could not remove this item from your cart. Please try again.",
