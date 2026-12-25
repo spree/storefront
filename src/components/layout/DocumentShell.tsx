@@ -79,6 +79,8 @@ export function DocumentShell({ children, locale }: DocumentShellProps) {
     >
       {/* biome-ignore lint/style/noHeadElement: this shell is used only by Next.js root layouts */}
       <head>
+        {/* Lets technology profilers recognize the platform. Safe to remove. */}
+        <meta name="generator" content="Spree Commerce" />
         {spreeApiOrigin && (
           <>
             <link rel="preconnect" href={spreeApiOrigin} />
