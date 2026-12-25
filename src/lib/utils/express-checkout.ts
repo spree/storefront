@@ -9,8 +9,9 @@ import { awaitsShopperFields } from "@/lib/utils/custom-fields";
 import { findStripeMethod, stripePublishableKey } from "@/lib/utils/stripe";
 
 /**
- * Stripe zero-decimal currencies where the amount is already in the smallest unit.
- * @see https://docs.stripe.com/currencies#zero-decimal
+ * Stripe's own units, which are not always the currency's ISO minor unit. Kept
+ * the same as the Spree Stripe gateway's, so the sheet shows what is charged.
+ * @see https://docs.stripe.com/currencies
  */
 const STRIPE_ZERO_DECIMAL_CURRENCIES = new Set([
   "bif",
@@ -23,7 +24,6 @@ const STRIPE_ZERO_DECIMAL_CURRENCIES = new Set([
   "mga",
   "pyg",
   "rwf",
-  "ugx",
   "vnd",
   "vuv",
   "xaf",
@@ -31,24 +31,37 @@ const STRIPE_ZERO_DECIMAL_CURRENCIES = new Set([
   "xpf",
 ]);
 
+const STRIPE_THREE_DECIMAL_CURRENCIES = new Set([
+  "bhd",
+  "jod",
+  "kwd",
+  "omr",
+  "tnd",
+]);
+
+/** Charged in whole units, but still sent to Stripe as hundredths. */
+const STRIPE_WHOLE_IN_HUNDREDTHS_CURRENCIES = new Set(["isk", "ugx"]);
+
 /**
- * Convert a monetary amount to the smallest currency unit for Stripe.
- * For most currencies this means multiplying by 100 (e.g. $9.99 → 999).
- * For zero-decimal currencies (JPY, KRW, etc.) the amount is returned as-is.
+ * Convert a monetary amount to the integer Stripe expects for the currency:
+ * $9.99 → 999, ¥500 → 500, KWD 9.990 → 9990, UGX 5000 → 500000.
  */
-export function toCents(
+export function toStripeAmount(
   amount: string | number,
-  currency?: CurrencyCode,
+  currency: CurrencyCode,
 ): number {
   const n = Number(amount);
   if (!Number.isFinite(n)) {
     throw new TypeError(
-      `toCents: expected a finite number, got ${typeof amount} (${String(amount)})`,
+      `toStripeAmount: expected a finite number, got ${typeof amount} (${String(amount)})`,
     );
   }
-  if (currency && STRIPE_ZERO_DECIMAL_CURRENCIES.has(currency.toLowerCase())) {
-    return Math.round(n);
+  const code = currency.toLowerCase();
+  if (STRIPE_ZERO_DECIMAL_CURRENCIES.has(code)) return Math.round(n);
+  if (STRIPE_WHOLE_IN_HUNDREDTHS_CURRENCIES.has(code)) {
+    return Math.round(n) * 100;
   }
+  if (STRIPE_THREE_DECIMAL_CURRENCIES.has(code)) return Math.round(n * 1000);
   return Math.round(n * 100);
 }
 
@@ -108,14 +121,17 @@ export function buildLineItems(order: Cart) {
   // emitting orphan Discount/Tax lines against a missing subtotal.
   if (order.item_total == null) return items;
 
-  items.push({ name: "Subtotal", amount: toCents(order.item_total, currency) });
+  items.push({
+    name: "Subtotal",
+    amount: toStripeAmount(order.item_total, currency),
+  });
 
-  const promoTotal = toCents(order.discount_total ?? "0", currency);
+  const promoTotal = toStripeAmount(order.discount_total ?? "0", currency);
   if (promoTotal < 0) {
     items.push({ name: "Discount", amount: promoTotal });
   }
 
-  const additionalTaxTotal = toCents(
+  const additionalTaxTotal = toStripeAmount(
     order.additional_tax_total ?? "0",
     currency,
   );
@@ -123,7 +139,7 @@ export function buildLineItems(order: Cart) {
     items.push({ name: "Tax", amount: additionalTaxTotal });
   }
 
-  const feeTotal = toCents(order.fee_total ?? "0", currency);
+  const feeTotal = toStripeAmount(order.fee_total ?? "0", currency);
   if (feeTotal > 0) {
     items.push({ name: "Fees", amount: feeTotal });
   }
@@ -219,13 +235,13 @@ export function buildShippingRateMap(
         rateMap.set(methodId, {
           id,
           displayName: rate.name,
-          amount: toCents(rate.cost, currency),
+          amount: toStripeAmount(rate.cost, currency),
           selected: rate.selected,
         });
       } else {
         // Accumulate shipping cost from additional fulfillments
         const existing = rateMap.get(methodId)!;
-        existing.amount += toCents(rate.cost, currency);
+        existing.amount += toStripeAmount(rate.cost, currency);
         existing.selected ||= rate.selected;
       }
     }
@@ -284,7 +300,7 @@ export function buildSheetLineItems(order: Cart, shippingLabel: string) {
     ...buildLineItems(order),
     {
       name: shippingLabel,
-      amount: toCents(order.delivery_total ?? "0", order.currency),
+      amount: toStripeAmount(order.delivery_total ?? "0", order.currency),
     },
   ];
 }

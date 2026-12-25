@@ -7,6 +7,7 @@ import {
   deliveryRateSelections,
   hasPayableTotal,
   sheetAmount,
+  toStripeAmount,
 } from "@/lib/utils/express-checkout";
 
 // Only the money fields hasPayableTotal reads; cast keeps the fixture minimal.
@@ -184,5 +185,43 @@ describe("sheetAmount", () => {
     } as unknown as Cart;
 
     expect(sheetAmount(order)).toBe(3760);
+  });
+});
+
+describe("toStripeAmount", () => {
+  it.each([
+    ["USD", "9.99", 999],
+    ["USD", "-2.00", -200],
+    ["JPY", "500.0", 500],
+    ["KWD", "9.990", 9990],
+    ["BHD", "1.25", 1250],
+    ["UGX", "5000.0", 500000],
+    ["ISK", "1500.0", 150000],
+  ] as const)("sends %s %s as %i", (currency, amount, expected) => {
+    expect(toStripeAmount(amount, currency)).toBe(expected);
+  });
+
+  it("refuses an amount that is not a number", () => {
+    expect(() => toStripeAmount("abc", "USD")).toThrow(TypeError);
+  });
+});
+
+describe("a wallet sheet in a three-decimal currency", () => {
+  it("shows the cart's full total and delivery price", () => {
+    const order = {
+      currency: "KWD",
+      item_total: "12.500",
+      discount_total: "-1.250",
+      delivery_total: "2.000",
+    } as unknown as Cart;
+
+    expect(sheetAmount(order)).toBe(13250);
+    expect(
+      buildShippingRateMap(
+        [fulfillment("ful_1", [rate("r1", "dm_1", "2.000", true)])],
+        false,
+        "KWD",
+      ).shippingRates[0].amount,
+    ).toBe(2000);
   });
 });
