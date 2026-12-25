@@ -5,6 +5,7 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Inter_Tight } from "next/font/google";
 import Script from "next/script";
 import { Suspense } from "react";
+import { LlmsTxtLink } from "@/components/layout/LlmsTxtLink";
 import { ThirdPartyScripts } from "@/components/layout/ThirdPartyScripts";
 import { localeDirection } from "@/i18n/locales";
 
@@ -85,6 +86,7 @@ export function DocumentShell({ children, locale }: DocumentShellProps) {
             <link rel="dns-prefetch" href={spreeApiOrigin} />
           </>
         )}
+        <LlmsTxtLink />
       </head>
       <ThirdPartyScripts>
         {gtmId && <GoogleTagManager gtmId={gtmId} />}

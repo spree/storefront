@@ -58,6 +58,7 @@ describe("GET home page Markdown", () => {
       ],
     });
     api.getStore.mockResolvedValue({
+      id: "store_1",
       name: "Acme [Outdoor]",
       meta_description: "Gear <b>made</b> to last.",
     });
@@ -149,6 +150,16 @@ Up to half off.
     ["us", "de"],
   ])("answers 404 for /%s/%s.md, which is no home page", async (...path) => {
     expect((await get(...path)).status).toBe(404);
+  });
+
+  it("answers 503 rather than publish the placeholder store name", async () => {
+    api.getStore.mockResolvedValue({
+      id: "",
+      name: "Spree Store",
+      meta_description: null,
+    });
+
+    expect((await get()).status).toBe(503);
   });
 
   it("answers 503 when the Store API fails", async () => {

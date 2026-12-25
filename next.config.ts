@@ -65,7 +65,9 @@ const nextConfig: NextConfig = {
     root: __dirname,
   },
   async rewrites() {
-    return { beforeFiles: MARKDOWN_REWRITES, afterFiles: [], fallback: [] };
+    // After public files and static routes, so a `.md` file of the project's
+    // own (public/docs/readme.md) is served, and before the dynamic pages.
+    return { beforeFiles: [], afterFiles: MARKDOWN_REWRITES, fallback: [] };
   },
   cacheComponents: true,
   // Links prefetch one App Shell per route instead of every visible URL. A

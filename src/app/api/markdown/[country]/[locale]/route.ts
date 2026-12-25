@@ -39,6 +39,9 @@ export async function GET(
       loadCollectionShelves(market),
       loadFeaturedCategories(market),
     ]);
+    // No id means getStore fell back to a placeholder name, which must not be
+    // published or cached.
+    if (!store.id) throw new Error("The store could not be loaded.");
     data = {
       store,
       hero,

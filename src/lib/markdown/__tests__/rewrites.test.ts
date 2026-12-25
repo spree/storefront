@@ -8,7 +8,7 @@ import { MARKDOWN_REWRITES } from "@/lib/markdown/rewrites";
 
 const nextConfig = {
   async rewrites() {
-    return { beforeFiles: MARKDOWN_REWRITES, afterFiles: [], fallback: [] };
+    return { beforeFiles: [], afterFiles: MARKDOWN_REWRITES, fallback: [] };
   },
 };
 
