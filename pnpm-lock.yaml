@@ -196,9 +196,6 @@ importers:
       '@paypal/react-paypal-js':
         specifier: ^9.3.0
         version: 9.3.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@phosphor-icons/react':
-        specifier: ^2.1.10
-        version: 2.1.10(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@sentry/nextjs':
         specifier: ^11.20.0
         version: 11.22.0(next@16.5.2(@babel/core@7.29.13)(@opentelemetry/api@1.9.1)(@playwright/test@1.65.1)(@types/node@20.19.43)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(vite@8.3.8(@types/node@20.19.43)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
@@ -278,6 +275,12 @@ importers:
       '@biomejs/biome':
         specifier: ^2.6.8
         version: 2.6.8
+      '@next/playwright':
+        specifier: ^16.5.3
+        version: 16.5.3(@playwright/test@1.65.1)
+      '@phosphor-icons/react':
+        specifier: ^2.1.10
+        version: 2.1.10(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@playwright/test':
         specifier: ^1.65.1
         version: 1.65.1
@@ -1047,6 +1050,14 @@ packages:
 
   '@next/env@16.5.2':
     resolution: {integrity: sha512-Di6JBuWuRgtuQhgECewctcqCKEu3YaPm1zXvLP62ngUPmBYRWYk9zju430k9GHcNmy9PMiWxDfUVvw33ciH42A==}
+
+  '@next/playwright@16.5.3':
+    resolution: {integrity: sha512-io32oPDOwgy901ha4JiGIH93lEK10uZKRBeBgsjgjyQCn1uAwHTPzdQPHlVg5GsaASj86Al1tBmOo2PLrhCU4w==}
+    peerDependencies:
+      '@playwright/test': '>=1.0.0'
+    peerDependenciesMeta:
+      '@playwright/test':
+        optional: true
 
   '@next/safe-image-optimization-darwin-arm64@0.0.5':
     resolution: {integrity: sha512-eLmNqQUXb15/Rxdax/VJAgumutFqlSs5pcWYFYv/34UXaI9uTaguhBcPCkSlJWzrpmtLhDWR/iF86efmmcglJA==}
@@ -4626,6 +4637,10 @@ snapshots:
     optional: true
 
   '@next/env@16.5.2': {}
+
+  '@next/playwright@16.5.3(@playwright/test@1.65.1)':
+    optionalDependencies:
+      '@playwright/test': 1.65.1
 
   '@next/safe-image-optimization-darwin-arm64@0.0.5':
     optional: true

@@ -7,10 +7,10 @@ import {
 } from "@spree/sdk";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
-import { PaymentIcon } from "react-svg-credit-card-payment-icons";
+import { CardBrandIcon } from "@/components/ui/card-brand-icon";
 import { CreditCard as CreditCardIcon, Wallet } from "@/components/ui/icons";
 import { useFormatMoney } from "@/hooks/useFormatMoney";
-import { getCardIconType, getCardLabel } from "@/lib/utils/credit-card";
+import { getCardLabel } from "@/lib/utils/credit-card";
 import { paymentSourceDetails } from "@/lib/utils/payment-source";
 
 interface PaymentInfoProps {
@@ -38,11 +38,7 @@ export function PaymentInfo({
     const card = source as CreditCard;
     return (
       <div className="flex items-center gap-3">
-        <PaymentIcon
-          type={getCardIconType(card.brand)}
-          format="flatRounded"
-          width={40}
-        />
+        <CardBrandIcon brand={card.brand} />
         <div>
           <p className="text-body font-light text-foreground">
             {t("cardEndingIn", {

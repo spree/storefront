@@ -1,23 +1,20 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { type MouseEvent, useState } from "react";
-import { Button } from "@/components/ui/button";
 import { iconButtonClass } from "@/components/ui/close-icon";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { Heart } from "@/components/ui/icons";
+import { LazyOverlay } from "@/components/ui/lazy-overlay";
 import { useAuth } from "@/contexts/AuthContext";
 import { useWishlist } from "@/contexts/WishlistContext";
 import { cn } from "@/lib/utils";
 import { extractBasePath } from "@/lib/utils/path";
+
+const importOverlay = () =>
+  import("@/components/wishlist/WishlistSignInPrompt").then(
+    (mod) => mod.WishlistSignInPrompt,
+  );
 
 export interface WishlistButtonProps {
   productId: string;
@@ -56,10 +53,6 @@ export function WishlistButton({
     setReturnTo(`${window.location.pathname}${window.location.search}`);
   };
 
-  const redirectQuery = returnTo
-    ? `?redirect=${encodeURIComponent(returnTo)}`
-    : "";
-
   return (
     <>
       <button
@@ -76,39 +69,19 @@ export function WishlistButton({
         <Heart weight={saved ? "fill" : "light"} className="size-6" />
       </button>
 
-      <Dialog
+      <LazyOverlay
+        load={importOverlay}
         open={returnTo !== null}
-        onOpenChange={(open) => {
-          if (!open) setReturnTo(null);
-        }}
+        onCancel={() => setReturnTo(null)}
       >
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>{t("signInTitle")}</DialogTitle>
-            <DialogDescription>{t("signInDescription")}</DialogDescription>
-          </DialogHeader>
-          <div className="mt-4 flex flex-col gap-3">
-            <Button asChild className="w-full">
-              <Link
-                href={`${basePath}/account${redirectQuery}`}
-                // Next keeps this page's state for the way back, so close
-                // the prompt now or it is still open after sign-in.
-                onClick={() => setReturnTo(null)}
-              >
-                {t("signIn")}
-              </Link>
-            </Button>
-            <Button asChild variant="outline" className="w-full">
-              <Link
-                href={`${basePath}/account/register${redirectQuery}`}
-                onClick={() => setReturnTo(null)}
-              >
-                {t("createAccount")}
-              </Link>
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
+        {(WishlistSignInPrompt) => (
+          <WishlistSignInPrompt
+            basePath={basePath}
+            returnTo={returnTo}
+            onClose={() => setReturnTo(null)}
+          />
+        )}
+      </LazyOverlay>
     </>
   );
 }

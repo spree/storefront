@@ -10,6 +10,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import { toast } from "sonner";
@@ -29,7 +30,10 @@ interface CartContextType {
   itemCount: number;
   isOpen: boolean;
   openCart: () => void;
+  /** Closes the cart drawer, confirming an added item the drawer never showed. */
   closeCart: () => void;
+  /** Tells that the open drawer is on screen, with the cart as it is now. */
+  markCartShown: () => void;
   /** Resolves whether the item was added; a failure has already shown its error. */
   addItem: (
     variantId: string,
@@ -68,7 +72,19 @@ export function CartProvider({
   const t = useTranslations("cart");
 
   const openCart = useCallback(() => setIsOpen(true), []);
-  const closeCart = useCallback(() => setIsOpen(false), []);
+  // The drawer is what confirms an added item, and its code may arrive late or
+  // not at all. Set from the add until the drawer shows it.
+  const hasUnshownItemRef = useRef(false);
+  const markCartShown = useCallback(() => {
+    hasUnshownItemRef.current = false;
+  }, []);
+  const closeCart = useCallback(() => {
+    setIsOpen(false);
+    if (hasUnshownItemRef.current) {
+      hasUnshownItemRef.current = false;
+      toast.success(t("addedToCart"));
+    }
+  }, [t]);
 
   const refreshCart = useCallback(async () => {
     const lookup = await whileUsingCart(() => lookUpCart(surface)).catch(
@@ -119,7 +135,10 @@ export function CartProvider({
       mutateCart(
         () => addToCartAction(variantId, quantity, surface, recipient),
         t("failedToAddItem"),
-        () => setIsOpen(true),
+        () => {
+          hasUnshownItemRef.current = true;
+          setIsOpen(true);
+        },
       ),
     [mutateCart, t, surface],
   );
@@ -177,6 +196,7 @@ export function CartProvider({
       isOpen,
       openCart,
       closeCart,
+      markCartShown,
       addItem,
       updateItem,
       removeItem,
@@ -190,6 +210,7 @@ export function CartProvider({
       isOpen,
       openCart,
       closeCart,
+      markCartShown,
       addItem,
       updateItem,
       removeItem,

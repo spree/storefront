@@ -252,5 +252,34 @@ describe("CartContext", () => {
       });
       expect(result.current.isOpen).toBe(false);
     });
+
+    it("confirms an added item when the drawer closes before showing it", async () => {
+      mockAddToCart.mockResolvedValue({ success: true, cart: updatedCart });
+      const { result } = renderHook(() => useCart(), { wrapper });
+      await waitFor(() => expect(result.current.loading).toBe(false));
+      await act(async () => {
+        await result.current.addItem("var-3");
+      });
+      expect(toast.success).not.toHaveBeenCalled();
+
+      act(() => result.current.closeCart());
+      act(() => result.current.closeCart());
+
+      expect(toast.success).toHaveBeenCalledExactlyOnceWith("addedToCart");
+    });
+
+    it("says nothing more once the drawer has shown the added item", async () => {
+      mockAddToCart.mockResolvedValue({ success: true, cart: updatedCart });
+      const { result } = renderHook(() => useCart(), { wrapper });
+      await waitFor(() => expect(result.current.loading).toBe(false));
+      await act(async () => {
+        await result.current.addItem("var-3");
+      });
+
+      act(() => result.current.markCartShown());
+      act(() => result.current.closeCart());
+
+      expect(toast.success).not.toHaveBeenCalled();
+    });
   });
 });

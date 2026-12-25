@@ -2,9 +2,9 @@
 
 import type { CurrencyCode, Product } from "@spree/sdk";
 import Image from "next/image";
-import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { memo, useState } from "react";
+import { IntentLink } from "@/components/navigation/IntentLink";
 import { HiddenPricePrompt } from "@/components/products/HiddenPricePrompt";
 import { ProductVariantSwatches } from "@/components/products/ProductVariantSwatches";
 import { ProductImage } from "@/components/ui/product-image";
@@ -189,13 +189,13 @@ export const ProductCard = memo(function ProductCard({
               clickable without wrapping the content in an <a> —
               HiddenPricePrompt renders its own link, and anchors can't
               nest. */}
-          <Link
+          <IntentLink
             href={`${basePath}/products/${product.slug}${categoryId ? `?category_id=${categoryId}` : ""}`}
             className="text-foreground after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-1 focus-visible:after:ring-foreground"
             onClick={handleClick}
           >
             {product.name}
-          </Link>
+          </IntentLink>
         </h3>
 
         {secondaryLine && (

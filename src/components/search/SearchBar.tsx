@@ -22,7 +22,6 @@ import {
 
 interface SearchBarProps {
   basePath: string;
-  autoFocus?: boolean;
   onNavigate?: () => void;
   /** Shown below the field while there is no result list to show. */
   suggestions?: ReactNode;
@@ -104,7 +103,6 @@ function suggestionHref(suggestion: Suggestion, basePath: string): string {
 
 export function SearchBar({
   basePath,
-  autoFocus,
   onNavigate,
   suggestions: idleContent,
 }: SearchBarProps) {
@@ -264,11 +262,6 @@ export function SearchBar({
     setLoading(false);
     staleQueryRef.current = true;
   }, [sessionKey]);
-
-  // Focus the field when the search drawer opens it.
-  useEffect(() => {
-    if (autoFocus) inputRef.current?.focus();
-  }, [autoFocus]);
 
   // Opening the list after a session change searches the query on screen,
   // which has no results for the current session yet.

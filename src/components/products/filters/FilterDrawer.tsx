@@ -9,10 +9,12 @@ import type {
 import { useTranslations } from "next-intl";
 import type { CSSProperties } from "react";
 import {
+  Sheet,
   SheetCloseButton,
   SheetContent,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { useOpenOnceMounted } from "@/hooks/useLazyOverlay";
 import {
   getActiveFilterCount,
   getAvailabilityLabel,
@@ -30,6 +32,8 @@ import {
 const ANY_CHOICE = "any";
 
 interface FilterDrawerProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   filtersData: ProductFiltersResponse;
   /** The selection being edited; applied only by "Show results". */
   draft: ActiveFilters;
@@ -44,10 +48,12 @@ interface FilterDrawerProps {
 
 /**
  * The listing's filter drawer: one accordion section per filter, with
- * "Clear all" and "Show results" in the footer. Rendered inside the
- * toolbar's Sheet root.
+ * "Clear all" and "Show results" in the footer. The toolbar loads it when a
+ * filter button is first pressed.
  */
 export function FilterDrawer({
+  open,
+  onOpenChange,
   filtersData,
   draft,
   onDraftChange,
@@ -58,6 +64,7 @@ export function FilterDrawer({
   onCloseAutoFocus,
 }: FilterDrawerProps) {
   const t = useTranslations("products");
+  const sheetOpen = useOpenOnceMounted(open);
   const draftCount = getActiveFilterCount(draft);
 
   const toggleOption = (optionValueId: string) => {
@@ -86,130 +93,132 @@ export function FilterDrawer({
   };
 
   return (
-    <SheetContent
-      side="left"
-      showCloseButton={false}
-      onCloseAutoFocus={onCloseAutoFocus}
-      className="shadow-none"
-    >
-      <div className="grid min-h-16 shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-4 border-b border-border px-5 py-4">
-        <SheetTitle className="text-2xl leading-none font-light tracking-tight text-foreground">
-          {t("filters")}
-        </SheetTitle>
-        <SheetCloseButton aria-label={t("closeFilters")} />
-      </div>
+    <Sheet open={sheetOpen} onOpenChange={onOpenChange}>
+      <SheetContent
+        side="left"
+        showCloseButton={false}
+        onCloseAutoFocus={onCloseAutoFocus}
+        className="shadow-none"
+      >
+        <div className="grid min-h-16 shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-4 border-b border-border px-5 py-4">
+          <SheetTitle className="text-2xl leading-none font-light tracking-tight text-foreground">
+            {t("filters")}
+          </SheetTitle>
+          <SheetCloseButton aria-label={t("closeFilters")} />
+        </div>
 
-      <div className="flex-1 overflow-y-auto px-5">
-        {filtersData.filters.map((filter) => {
-          switch (filter.type) {
-            case "option":
-              return (
-                <OptionSection
-                  key={filter.id}
-                  filter={filter as OptionFilter}
-                  isOpen={expandedSection === filter.id}
-                  onToggle={() => onToggleSection(filter.id)}
-                  selectedValues={draft.optionValues}
-                  onToggleOption={toggleOption}
-                />
-              );
-            case "price_range": {
-              if (priceBuckets.length === 0) return null;
-              const selectedBucket = findMatchingBucket(
-                priceBuckets,
-                draft.priceMin,
-                draft.priceMax,
-              );
-              const hasPrice =
-                draft.priceMin !== undefined || draft.priceMax !== undefined;
-              return (
-                <FilterAccordionItem
-                  key={filter.id}
-                  activeCount={hasPrice ? 1 : undefined}
-                  isOpen={expandedSection === "price"}
-                  label={t("price")}
-                  onToggle={() => onToggleSection("price")}
-                >
-                  <FilterChoiceList
-                    choices={[
-                      {
-                        id: ANY_CHOICE,
-                        label: t("anyPrice"),
-                        selected: !hasPrice,
-                      },
-                      ...priceBuckets.map((bucket) => ({
-                        id: bucket.id,
-                        label: bucket.label,
-                        selected: selectedBucket?.id === bucket.id,
-                      })),
-                    ]}
-                    onSelect={(choiceId) => {
-                      const bucket = priceBuckets.find(
-                        (item) => item.id === choiceId,
-                      );
-                      setPrice(bucket?.min, bucket?.max);
-                    }}
+        <div className="flex-1 overflow-y-auto px-5">
+          {filtersData.filters.map((filter) => {
+            switch (filter.type) {
+              case "option":
+                return (
+                  <OptionSection
+                    key={filter.id}
+                    filter={filter as OptionFilter}
+                    isOpen={expandedSection === filter.id}
+                    onToggle={() => onToggleSection(filter.id)}
+                    selectedValues={draft.optionValues}
+                    onToggleOption={toggleOption}
                   />
-                </FilterAccordionItem>
-              );
+                );
+              case "price_range": {
+                if (priceBuckets.length === 0) return null;
+                const selectedBucket = findMatchingBucket(
+                  priceBuckets,
+                  draft.priceMin,
+                  draft.priceMax,
+                );
+                const hasPrice =
+                  draft.priceMin !== undefined || draft.priceMax !== undefined;
+                return (
+                  <FilterAccordionItem
+                    key={filter.id}
+                    activeCount={hasPrice ? 1 : undefined}
+                    isOpen={expandedSection === "price"}
+                    label={t("price")}
+                    onToggle={() => onToggleSection("price")}
+                  >
+                    <FilterChoiceList
+                      choices={[
+                        {
+                          id: ANY_CHOICE,
+                          label: t("anyPrice"),
+                          selected: !hasPrice,
+                        },
+                        ...priceBuckets.map((bucket) => ({
+                          id: bucket.id,
+                          label: bucket.label,
+                          selected: selectedBucket?.id === bucket.id,
+                        })),
+                      ]}
+                      onSelect={(choiceId) => {
+                        const bucket = priceBuckets.find(
+                          (item) => item.id === choiceId,
+                        );
+                        setPrice(bucket?.min, bucket?.max);
+                      }}
+                    />
+                  </FilterAccordionItem>
+                );
+              }
+              case "availability": {
+                const availabilityFilter = filter as AvailabilityFilter;
+                return (
+                  <FilterAccordionItem
+                    key={filter.id}
+                    activeCount={draft.availability ? 1 : undefined}
+                    isOpen={expandedSection === "availability"}
+                    label={t("availability")}
+                    onToggle={() => onToggleSection("availability")}
+                  >
+                    <FilterChoiceList
+                      choices={[
+                        {
+                          id: ANY_CHOICE,
+                          label: t("anyAvailability"),
+                          selected: !draft.availability,
+                        },
+                        ...availabilityFilter.options.map((option) => ({
+                          id: option.id,
+                          label: getAvailabilityLabel(option.id, t),
+                          selected: draft.availability === option.id,
+                          count: option.count,
+                        })),
+                      ]}
+                      onSelect={(choiceId) =>
+                        setAvailability(
+                          isAvailabilityStatus(choiceId) ? choiceId : undefined,
+                        )
+                      }
+                    />
+                  </FilterAccordionItem>
+                );
+              }
+              default:
+                return null;
             }
-            case "availability": {
-              const availabilityFilter = filter as AvailabilityFilter;
-              return (
-                <FilterAccordionItem
-                  key={filter.id}
-                  activeCount={draft.availability ? 1 : undefined}
-                  isOpen={expandedSection === "availability"}
-                  label={t("availability")}
-                  onToggle={() => onToggleSection("availability")}
-                >
-                  <FilterChoiceList
-                    choices={[
-                      {
-                        id: ANY_CHOICE,
-                        label: t("anyAvailability"),
-                        selected: !draft.availability,
-                      },
-                      ...availabilityFilter.options.map((option) => ({
-                        id: option.id,
-                        label: getAvailabilityLabel(option.id, t),
-                        selected: draft.availability === option.id,
-                        count: option.count,
-                      })),
-                    ]}
-                    onSelect={(choiceId) =>
-                      setAvailability(
-                        isAvailabilityStatus(choiceId) ? choiceId : undefined,
-                      )
-                    }
-                  />
-                </FilterAccordionItem>
-              );
-            }
-            default:
-              return null;
-          }
-        })}
-      </div>
+          })}
+        </div>
 
-      <footer className="grid shrink-0 grid-cols-1 gap-2 border-t border-border p-4 sm:grid-cols-2">
-        <button
-          className="h-12 rounded-md border border-foreground px-4 text-[0.8125rem] font-normal text-foreground uppercase transition-colors motion-reduce:transition-none enabled:hover:not-focus-visible:border-foreground/40 focus-visible:border-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-40"
-          disabled={draftCount === 0}
-          onClick={clearAll}
-          type="button"
-        >
-          {t("clearAll")}
-        </button>
-        <button
-          className="h-12 rounded-md bg-primary px-4 text-[0.8125rem] font-normal text-primary-foreground uppercase transition hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
-          onClick={onApply}
-          type="button"
-        >
-          {t("showResults")}
-        </button>
-      </footer>
-    </SheetContent>
+        <footer className="grid shrink-0 grid-cols-1 gap-2 border-t border-border p-4 sm:grid-cols-2">
+          <button
+            className="h-12 rounded-md border border-foreground px-4 text-[0.8125rem] font-normal text-foreground uppercase transition-colors motion-reduce:transition-none enabled:hover:not-focus-visible:border-foreground/40 focus-visible:border-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-40"
+            disabled={draftCount === 0}
+            onClick={clearAll}
+            type="button"
+          >
+            {t("clearAll")}
+          </button>
+          <button
+            className="h-12 rounded-md bg-primary px-4 text-[0.8125rem] font-normal text-primary-foreground uppercase transition hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+            onClick={onApply}
+            type="button"
+          >
+            {t("showResults")}
+          </button>
+        </footer>
+      </SheetContent>
+    </Sheet>
   );
 }
 

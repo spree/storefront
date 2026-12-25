@@ -10,6 +10,7 @@ import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { type ReactElement, type ReactNode, Suspense } from "react";
+import { IntentLink } from "@/components/navigation/IntentLink";
 import { InfiniteProductList } from "@/components/products/InfiniteProductList";
 import { ListingAnalytics } from "@/components/products/ListingAnalytics";
 import { ListingFilterBar } from "@/components/products/ListingFilterBar";
@@ -431,9 +432,9 @@ function ListingBreadcrumbs({
           >
             {index > 0 && <span aria-hidden="true">/</span>}
             {breadcrumb.href ? (
-              <Link href={breadcrumb.href} className={linkClassName}>
+              <IntentLink href={breadcrumb.href} className={linkClassName}>
                 {breadcrumb.label}
-              </Link>
+              </IntentLink>
             ) : (
               <span aria-current="page" className={currentClassName}>
                 {breadcrumb.label}

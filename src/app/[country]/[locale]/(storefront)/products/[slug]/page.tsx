@@ -1,9 +1,9 @@
 import type { Category } from "@spree/sdk";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound, unstable_rethrow } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
+import { IntentLink } from "@/components/navigation/IntentLink";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { routeParams } from "@/i18n/route-params";
 import {
@@ -100,7 +100,7 @@ async function ProductBreadcrumbs({
             key={item.id}
           >
             {index > 0 && <span aria-hidden="true">/</span>}
-            <Link
+            <IntentLink
               href={item.href}
               className={cn(
                 "transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-foreground",
@@ -108,7 +108,7 @@ async function ProductBreadcrumbs({
               )}
             >
               {item.name}
-            </Link>
+            </IntentLink>
           </li>
         ))}
       </ol>

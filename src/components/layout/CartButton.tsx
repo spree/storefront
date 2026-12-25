@@ -2,12 +2,18 @@
 
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
+import { loadCartDrawer } from "@/components/cart/load-cart-drawer";
 import {
   headerCountBadgeClass,
   headerIconActionClass,
 } from "@/components/layout/link-styles";
 import { ShoppingBag } from "@/components/ui/icons";
+import { preloadOverlay } from "@/components/ui/lazy-overlay";
 import { useCart } from "@/contexts/CartContext";
+
+const preloadCartDrawer = (): void => {
+  preloadOverlay(loadCartDrawer);
+};
 
 /** The cart action: a cart icon with the number of items in a small badge. */
 export function CartButton() {
@@ -25,6 +31,8 @@ export function CartButton() {
     <button
       type="button"
       onClick={openCart}
+      onPointerEnter={preloadCartDrawer}
+      onFocus={preloadCartDrawer}
       aria-label={t("openCart")}
       className={headerIconActionClass}
     >

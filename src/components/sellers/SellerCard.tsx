@@ -1,5 +1,5 @@
 import type { Seller } from "@spree/sdk";
-import Link from "next/link";
+import { IntentLink } from "@/components/navigation/IntentLink";
 import { SellerImage } from "@/components/ui/seller-image";
 
 interface SellerCardProps {
@@ -18,7 +18,7 @@ export function SellerCard({
   const logo = seller.square_logo_url || seller.logo_url;
 
   return (
-    <Link
+    <IntentLink
       href={`${basePath}/sellers/${seller.slug}`}
       className="group flex w-full min-w-0 flex-col text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-foreground focus-visible:ring-offset-4"
     >
@@ -60,6 +60,6 @@ export function SellerCard({
           </span>
         </div>
       </div>
-    </Link>
+    </IntentLink>
   );
 }

@@ -1,22 +1,29 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { useState } from "react";
+import type {
+  SortMenuFocus,
+  SortMenuListProps,
+} from "@/components/products/filters/SortMenuList";
+import { TriggerButton } from "@/components/ui/button";
 import { ChevronDown } from "@/components/ui/icons";
+import { LazyOverlay, preloadOverlay } from "@/components/ui/lazy-overlay";
 import { cn } from "@/lib/utils";
 import { getSortOptionLabel } from "@/lib/utils/filters";
 import { getFilterButtonClassName } from "./filter-ui";
 
-interface SortMenuProps {
-  sortOptions: { id: string; label?: string | null }[];
-  activeSortBy?: string;
-  onSortChange: (sortBy: string) => void;
+const loadSortMenuList = () =>
+  import("@/components/products/filters/SortMenuList");
+
+/** Start downloading the menu on intent, so it opens at once. */
+const preloadSortMenuList = (): void => {
+  preloadOverlay(loadSortMenuList);
+};
+
+const importOverlay = () => loadSortMenuList().then((mod) => mod.SortMenuList);
+
+interface SortMenuProps extends SortMenuListProps {
   className?: string;
 }
 
@@ -24,20 +31,36 @@ interface SortMenuProps {
  * The listing's sort control: an outlined trigger showing the current order,
  * opening a menu of radio items with the check at the end.
  */
-export function SortMenu({
-  sortOptions,
-  activeSortBy,
-  onSortChange,
-  className,
-}: SortMenuProps) {
+export function SortMenu({ className, ...list }: SortMenuProps) {
   const t = useTranslations("products");
-  const active = sortOptions.find((option) => option.id === activeSortBy);
+  const [openWith, setOpenWith] = useState<SortMenuFocus | null>(null);
+  const open = openWith !== null;
+  const [trigger, setTrigger] = useState<HTMLButtonElement | null>(null);
+  const active = list.sortOptions.find(
+    (option) => option.id === list.activeSortBy,
+  );
   const label = active ? getSortOptionLabel(active, t) : t("sort");
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
+    <>
+      <TriggerButton
+        ref={setTrigger}
         aria-label={t("sort")}
+        aria-expanded={open}
+        aria-haspopup="menu"
+        data-open={open ? "" : undefined}
+        onClick={(event) => {
+          // A click from the keyboard has no click count.
+          const focus = event.detail === 0 ? "first" : "popup";
+          setOpenWith(open ? null : focus);
+        }}
+        onKeyDown={(event) => {
+          if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+          event.preventDefault();
+          setOpenWith(event.key === "ArrowUp" ? "last" : "first");
+        }}
+        onPointerEnter={preloadSortMenuList}
+        onFocus={preloadSortMenuList}
         className={cn(
           getFilterButtonClassName(false, "h-10 min-w-40 px-3"),
           "group shrink-0 justify-between",
@@ -49,29 +72,22 @@ export function SortMenu({
           aria-hidden="true"
           className="size-4 transition-transform group-data-[open]:rotate-180 motion-reduce:transition-none"
         />
-      </DropdownMenuTrigger>
+      </TriggerButton>
 
-      <DropdownMenuContent
-        align="end"
-        sideOffset={8}
-        className="w-auto max-h-[min(24rem,var(--available-height))] min-w-56 rounded-none border border-foreground p-1 shadow-sm ring-0"
+      <LazyOverlay
+        load={importOverlay}
+        open={open}
+        onCancel={() => setOpenWith(null)}
       >
-        <DropdownMenuRadioGroup
-          aria-label={t("sortBy")}
-          value={activeSortBy}
-          onValueChange={onSortChange}
-        >
-          {sortOptions.map((option) => (
-            <DropdownMenuRadioItem
-              key={option.id}
-              value={option.id}
-              className="rounded-none py-2.5 pr-8 pl-3 text-sm font-light text-muted-foreground data-highlighted:bg-muted data-highlighted:text-foreground data-checked:text-foreground"
-            >
-              {getSortOptionLabel(option, t)}
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
+        {(SortMenuList) => (
+          <SortMenuList
+            {...list}
+            trigger={trigger}
+            openWith={openWith}
+            onClose={() => setOpenWith(null)}
+          />
+        )}
+      </LazyOverlay>
+    </>
   );
 }

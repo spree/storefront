@@ -1,5 +1,5 @@
 import type { Collection } from "@spree/sdk";
-import Link from "next/link";
+import { IntentLink } from "@/components/navigation/IntentLink";
 import { ProductImage } from "@/components/ui/product-image";
 
 interface CollectionCardProps {
@@ -21,7 +21,7 @@ export function CollectionCard({
     : collection.square_image_alt;
 
   return (
-    <Link
+    <IntentLink
       href={`${basePath}/collections/${collection.permalink}`}
       className="group flex w-full min-w-0 flex-col text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-foreground focus-visible:ring-offset-4"
     >
@@ -49,6 +49,6 @@ export function CollectionCard({
           {viewLabel}
         </span>
       </div>
-    </Link>
+    </IntentLink>
   );
 }

@@ -3,6 +3,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
+import { IntentLink } from "@/components/navigation/IntentLink";
 import { ListingHeader } from "@/components/products/ProductListing";
 
 const TAB_CLASS_NAME =
@@ -70,12 +71,12 @@ export async function CategoryBanner({
             </li>
             {children.map((child) => (
               <li key={child.id}>
-                <Link
+                <IntentLink
                   href={`${basePath}/c/${child.permalink}`}
                   className={`${TAB_CLASS_NAME} text-muted-foreground hover:text-foreground`}
                 >
                   {child.name}
-                </Link>
+                </IntentLink>
               </li>
             ))}
           </ul>

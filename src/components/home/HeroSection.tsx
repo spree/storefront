@@ -1,7 +1,7 @@
 import type { Collection, LocaleCode } from "@spree/sdk";
 import Image from "next/image";
-import Link from "next/link";
 import { getTranslations } from "next-intl/server";
+import { IntentLink } from "@/components/navigation/IntentLink";
 import { customFieldText } from "@/lib/custom-fields";
 import { cn } from "@/lib/utils";
 
@@ -155,12 +155,12 @@ export async function HeroSection({
               </p>
             )}
             <div className="mt-8">
-              <Link
+              <IntentLink
                 href={content.href}
                 className="inline-flex border-b border-white pb-1 text-[0.8125rem] font-normal text-white uppercase transition-colors hover:border-white/60 hover:text-white/80 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white focus-visible:ring-offset-4 focus-visible:ring-offset-transparent"
               >
                 {content.ctaLabel}
-              </Link>
+              </IntentLink>
             </div>
           </div>
         </div>

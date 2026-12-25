@@ -1,4 +1,5 @@
 import type { LocaleCode } from "@spree/sdk";
+import { io } from "next/cache";
 import { cookies } from "next/headers";
 import { getBuyerIpOptions } from "./buyer-ip";
 import { getConfig } from "./config";
@@ -198,7 +199,13 @@ export async function getAccessToken(): Promise<string | undefined> {
  * use `getAccessToken` with `withAuthRefresh`, which renews the token.
  */
 export async function getLiveAccessToken(): Promise<string | undefined> {
-  return liveAccessToken(await getAccessToken());
+  const token = await getAccessToken();
+  if (!token) return undefined;
+
+  // A link prefetch renders with the request's cookies but must not read the
+  // clock, so it stops here for a signed-in customer. Guests never get here.
+  await io();
+  return liveAccessToken(token);
 }
 
 export async function setAccessToken(token: string): Promise<void> {

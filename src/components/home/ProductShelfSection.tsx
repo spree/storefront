@@ -1,5 +1,5 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
+import { IntentLink } from "@/components/navigation/IntentLink";
 
 interface ProductShelfSectionProps {
   title: string;
@@ -34,12 +34,12 @@ export function ProductShelfSection({
         >
           {title}
         </h2>
-        <Link
+        <IntentLink
           href={viewAllHref}
           className="shrink-0 text-[0.8125rem] text-foreground uppercase underline decoration-1 underline-offset-4 transition-colors hover:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
         >
           {viewAllLabel}
-        </Link>
+        </IntentLink>
       </div>
 
       {children}

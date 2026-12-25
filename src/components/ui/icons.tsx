@@ -1,141 +1,158 @@
-import type { IconProps } from "@phosphor-icons/react";
-import {
-  ArrowLeftIcon as PhArrowLeft,
-  ArrowRightIcon as PhArrowRight,
-  ArrowSquareOutIcon as PhArrowSquareOut,
-  BuildingsIcon as PhBuildings,
-  CaretDownIcon as PhCaretDown,
-  CaretLeftIcon as PhCaretLeft,
-  CaretRightIcon as PhCaretRight,
-  CheckIcon as PhCheck,
-  CheckCircleIcon as PhCheckCircle,
-  CircleNotchIcon as PhCircleNotch,
-  ClockIcon as PhClock,
-  CopyIcon as PhCopy,
-  CreditCardIcon as PhCreditCard,
-  DownloadSimpleIcon as PhDownloadSimple,
-  EnvelopeSimpleIcon as PhEnvelopeSimple,
-  EyeIcon as PhEye,
-  EyeSlashIcon as PhEyeSlash,
-  FilePlusIcon as PhFilePlus,
-  FileTextIcon as PhFileText,
-  GiftIcon as PhGift,
-  GlobeIcon as PhGlobe,
-  HashIcon as PhHash,
-  HeartIcon as PhHeart,
-  ImageIcon as PhImage,
-  InfoIcon as PhInfo,
-  ListIcon as PhList,
-  ListPlusIcon as PhListPlus,
-  LockIcon as PhLock,
-  LockKeyIcon as PhLockKey,
-  MagnifyingGlassIcon as PhMagnifyingGlass,
-  MapPinIcon as PhMapPin,
-  MinusIcon as PhMinus,
-  PackageIcon as PhPackage,
-  PencilSimpleIcon as PhPencilSimple,
-  PhoneIcon as PhPhone,
-  PlusIcon as PhPlus,
-  ReceiptIcon as PhReceipt,
-  ShoppingCartSimpleIcon as PhShoppingCartSimple,
-  SignOutIcon as PhSignOut,
-  SlidersHorizontalIcon as PhSlidersHorizontal,
-  SquaresFourIcon as PhSquaresFour,
-  StorefrontIcon as PhStorefront,
-  TagIcon as PhTag,
-  TrashIcon as PhTrash,
-  TruckIcon as PhTruck,
-  UserIcon as PhUser,
-  WalletIcon as PhWallet,
-  WarningIcon as PhWarning,
-  WarningCircleIcon as PhWarningCircle,
-  XIcon as PhX,
-  XCircleIcon as PhXCircle,
-} from "@phosphor-icons/react/ssr";
-import type { ComponentType } from "react";
+import type { ComponentProps, ComponentType } from "react";
+import * as paths from "@/components/ui/icon-paths";
+
+export interface IconProps extends Omit<ComponentProps<"svg">, "fill"> {
+  size?: number | string;
+  weight?: "light" | "fill";
+}
+
+/** Any icon from this module, for props that take one. */
+export type StorefrontIcon = ComponentType<IconProps>;
+
+function Glyph({
+  light,
+  fill,
+  size = 24,
+  weight = "light",
+  ...props
+}: IconProps & { light: string; fill: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      xmlns="http://www.w3.org/2000/svg"
+      width={size}
+      height={size}
+      fill="currentColor"
+      viewBox="0 0 256 256"
+      {...props}
+    >
+      <path d={weight === "fill" ? fill : light} />
+    </svg>
+  );
+}
 
 /**
  * The storefront's icons: Phosphor in its light weight, a thin line that
  * matches the light type. A component imports an icon by what it means here
  * (`Search`, `Heart`) from this module, never from the library, so the set
- * can change in one place. Works in Server and Client Components: Phosphor's
- * SSR build reads no context. Size an icon with classes such as `size-5`, and
- * pass `weight="fill"` for a filled state such as a saved heart.
+ * can change in one place. Works in Server and Client Components. Size an icon
+ * with classes such as `size-5`, and pass `weight="fill"` for a filled state
+ * such as a saved heart; an icon without one stays light.
+ *
+ * The paths are copied from Phosphor by `pnpm icons`
+ * (`scripts/generate-icons.ts`), where a new icon is added.
  */
-export type { IconProps };
-
-/** Any icon from this module, for props that take one. */
-export type StorefrontIcon = ComponentType<IconProps>;
-
-function light(Icon: StorefrontIcon, name: string): StorefrontIcon {
-  function Light({ weight = "light", ...props }: IconProps) {
-    return <Icon aria-hidden="true" size={24} weight={weight} {...props} />;
-  }
-  Light.displayName = name;
-  return Light;
+function icon(light: string, name: string, fill = light): StorefrontIcon {
+  return Object.assign(
+    (props: IconProps) => <Glyph light={light} fill={fill} {...props} />,
+    { displayName: name },
+  );
 }
 
-export const Loader2 = light(PhCircleNotch, "Loader2");
-export const Loader2Icon = light(PhCircleNotch, "Loader2Icon");
-export const CircleAlert = light(PhWarningCircle, "CircleAlert");
-export const OctagonXIcon = light(PhXCircle, "OctagonXIcon");
-export const TriangleAlertIcon = light(PhWarning, "TriangleAlertIcon");
-export const Mail = light(PhEnvelopeSimple, "Mail");
-export const ChevronDown = light(PhCaretDown, "ChevronDown");
-export const ChevronDownIcon = light(PhCaretDown, "ChevronDownIcon");
-export const ArrowRight = light(PhArrowRight, "ArrowRight");
-export const X = light(PhX, "X");
-export const User = light(PhUser, "User");
-export const ArrowLeft = light(PhArrowLeft, "ArrowLeft");
-export const Trash2 = light(PhTrash, "Trash2");
-export const Plus = light(PhPlus, "Plus");
-export const Lock = light(PhLock, "Lock");
-export const CreditCard = light(PhCreditCard, "CreditCard");
-export const ChevronRight = light(PhCaretRight, "ChevronRight");
-export const ChevronRightIcon = light(PhCaretRight, "ChevronRightIcon");
-export const ChevronLeft = light(PhCaretLeft, "ChevronLeft");
-export const Check = light(PhCheck, "Check");
-export const CheckIcon = light(PhCheck, "CheckIcon");
-export const Tag = light(PhTag, "Tag");
-export const ShoppingBag = light(PhShoppingCartSimple, "ShoppingBag");
-export const Search = light(PhMagnifyingGlass, "Search");
-export const MapPin = light(PhMapPin, "MapPin");
-export const LogOut = light(PhSignOut, "LogOut");
-export const LockKeyhole = light(PhLockKey, "LockKeyhole");
-export const Clock = light(PhClock, "Clock");
-export const Building2 = light(PhBuildings, "Building2");
-export const Truck = light(PhTruck, "Truck");
-export const Store = light(PhStorefront, "Store");
-export const SlidersHorizontal = light(
-  PhSlidersHorizontal,
+export const Loader2 = /* @__PURE__ */ icon(paths.CircleNotch, "Loader2");
+export const Loader2Icon = /* @__PURE__ */ icon(
+  paths.CircleNotch,
+  "Loader2Icon",
+);
+export const CircleAlert = /* @__PURE__ */ icon(
+  paths.WarningCircle,
+  "CircleAlert",
+);
+export const OctagonXIcon = /* @__PURE__ */ icon(paths.XCircle, "OctagonXIcon");
+export const TriangleAlertIcon = /* @__PURE__ */ icon(
+  paths.Warning,
+  "TriangleAlertIcon",
+);
+export const Mail = /* @__PURE__ */ icon(paths.EnvelopeSimple, "Mail");
+export const ChevronDown = /* @__PURE__ */ icon(paths.CaretDown, "ChevronDown");
+export const ChevronDownIcon = /* @__PURE__ */ icon(
+  paths.CaretDown,
+  "ChevronDownIcon",
+);
+export const ArrowRight = /* @__PURE__ */ icon(paths.ArrowRight, "ArrowRight");
+export const X = /* @__PURE__ */ icon(paths.X, "X");
+export const User = /* @__PURE__ */ icon(paths.User, "User");
+export const ArrowLeft = /* @__PURE__ */ icon(paths.ArrowLeft, "ArrowLeft");
+export const Trash2 = /* @__PURE__ */ icon(paths.Trash, "Trash2");
+export const Plus = /* @__PURE__ */ icon(paths.Plus, "Plus");
+export const Lock = /* @__PURE__ */ icon(paths.Lock, "Lock");
+export const CreditCard = /* @__PURE__ */ icon(paths.CreditCard, "CreditCard");
+export const ChevronRight = /* @__PURE__ */ icon(
+  paths.CaretRight,
+  "ChevronRight",
+);
+export const ChevronRightIcon = /* @__PURE__ */ icon(
+  paths.CaretRight,
+  "ChevronRightIcon",
+);
+export const ChevronLeft = /* @__PURE__ */ icon(paths.CaretLeft, "ChevronLeft");
+export const Check = /* @__PURE__ */ icon(paths.Check, "Check");
+export const CheckIcon = /* @__PURE__ */ icon(paths.Check, "CheckIcon");
+export const Tag = /* @__PURE__ */ icon(paths.Tag, "Tag");
+export const ShoppingBag = /* @__PURE__ */ icon(
+  paths.ShoppingCartSimple,
+  "ShoppingBag",
+);
+export const Search = /* @__PURE__ */ icon(paths.MagnifyingGlass, "Search");
+export const MapPin = /* @__PURE__ */ icon(paths.MapPin, "MapPin");
+export const LogOut = /* @__PURE__ */ icon(paths.SignOut, "LogOut");
+export const LockKeyhole = /* @__PURE__ */ icon(paths.LockKey, "LockKeyhole");
+export const Clock = /* @__PURE__ */ icon(paths.Clock, "Clock");
+export const Building2 = /* @__PURE__ */ icon(paths.Buildings, "Building2");
+export const Truck = /* @__PURE__ */ icon(paths.Truck, "Truck");
+export const Store = /* @__PURE__ */ icon(paths.Storefront, "Store");
+export const SlidersHorizontal = /* @__PURE__ */ icon(
+  paths.SlidersHorizontal,
   "SlidersHorizontal",
 );
-export const ReceiptText = light(PhReceipt, "ReceiptText");
-export const Phone = light(PhPhone, "Phone");
-export const Pencil = light(PhPencilSimple, "Pencil");
-export const PackageSearch = light(PhPackage, "PackageSearch");
-export const Package = light(PhPackage, "Package");
-export const Minus = light(PhMinus, "Minus");
-export const LayoutGrid = light(PhSquaresFour, "LayoutGrid");
-export const Info = light(PhInfo, "Info");
-export const InfoIcon = light(PhInfo, "InfoIcon");
-export const ImageIcon = light(PhImage, "ImageIcon");
-export const Hash = light(PhHash, "Hash");
-export const Gift = light(PhGift, "Gift");
-export const FileText = light(PhFileText, "FileText");
-export const FilePlus = light(PhFilePlus, "FilePlus");
-export const EyeSlash = light(PhEyeSlash, "EyeSlash");
-export const EyeOff = light(PhEyeSlash, "EyeOff");
-export const Eye = light(PhEye, "Eye");
-export const ExternalLink = light(PhArrowSquareOut, "ExternalLink");
-export const Download = light(PhDownloadSimple, "Download");
-export const ClipboardCopy = light(PhCopy, "ClipboardCopy");
-export const CircleCheckBig = light(PhCheckCircle, "CircleCheckBig");
-export const CircleCheck = light(PhCheckCircle, "CircleCheck");
-export const CircleCheckIcon = light(PhCheckCircle, "CircleCheckIcon");
-export const CheckCircle2 = light(PhCheckCircle, "CheckCircle2");
-export const ListPlus = light(PhListPlus, "ListPlus");
-export const Heart = light(PhHeart, "Heart");
-export const Menu = light(PhList, "Menu");
-export const Globe = light(PhGlobe, "Globe");
-export const Wallet = light(PhWallet, "Wallet");
+export const ReceiptText = /* @__PURE__ */ icon(paths.Receipt, "ReceiptText");
+export const Phone = /* @__PURE__ */ icon(paths.Phone, "Phone");
+export const Pencil = /* @__PURE__ */ icon(paths.PencilSimple, "Pencil");
+export const PackageSearch = /* @__PURE__ */ icon(
+  paths.Package,
+  "PackageSearch",
+);
+export const Package = /* @__PURE__ */ icon(paths.Package, "Package");
+export const Minus = /* @__PURE__ */ icon(paths.Minus, "Minus");
+export const LayoutGrid = /* @__PURE__ */ icon(paths.SquaresFour, "LayoutGrid");
+export const Info = /* @__PURE__ */ icon(paths.Info, "Info");
+export const InfoIcon = /* @__PURE__ */ icon(paths.Info, "InfoIcon");
+export const ImageIcon = /* @__PURE__ */ icon(paths.Image, "ImageIcon");
+export const Hash = /* @__PURE__ */ icon(paths.Hash, "Hash");
+export const Gift = /* @__PURE__ */ icon(paths.Gift, "Gift");
+export const FileText = /* @__PURE__ */ icon(paths.FileText, "FileText");
+export const FilePlus = /* @__PURE__ */ icon(paths.FilePlus, "FilePlus");
+export const EyeSlash = /* @__PURE__ */ icon(paths.EyeSlash, "EyeSlash");
+export const EyeOff = /* @__PURE__ */ icon(paths.EyeSlash, "EyeOff");
+export const Eye = /* @__PURE__ */ icon(paths.Eye, "Eye");
+export const ExternalLink = /* @__PURE__ */ icon(
+  paths.ArrowSquareOut,
+  "ExternalLink",
+);
+export const Download = /* @__PURE__ */ icon(paths.DownloadSimple, "Download");
+export const ClipboardCopy = /* @__PURE__ */ icon(paths.Copy, "ClipboardCopy");
+export const CircleCheckBig = /* @__PURE__ */ icon(
+  paths.CheckCircle,
+  "CircleCheckBig",
+);
+export const CircleCheck = /* @__PURE__ */ icon(
+  paths.CheckCircle,
+  "CircleCheck",
+);
+export const CircleCheckIcon = /* @__PURE__ */ icon(
+  paths.CheckCircle,
+  "CircleCheckIcon",
+);
+export const CheckCircle2 = /* @__PURE__ */ icon(
+  paths.CheckCircle,
+  "CheckCircle2",
+);
+export const ListPlus = /* @__PURE__ */ icon(paths.ListPlus, "ListPlus");
+export const Heart = /* @__PURE__ */ icon(
+  paths.Heart,
+  "Heart",
+  paths.HeartFill,
+);
+export const Menu = /* @__PURE__ */ icon(paths.List, "Menu");
+export const Globe = /* @__PURE__ */ icon(paths.Globe, "Globe");
+export const Wallet = /* @__PURE__ */ icon(paths.Wallet, "Wallet");

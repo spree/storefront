@@ -1,6 +1,6 @@
 "use server";
 
-import { getAccessToken, isJwtExpired } from "@/lib/spree";
+import { getLiveAccessToken } from "@/lib/spree";
 
 /**
  * Whether the current request has a live customer session. A JWT cookie can
@@ -10,6 +10,5 @@ import { getAccessToken, isJwtExpired } from "@/lib/spree";
  * over failing API calls.
  */
 export async function isAuthenticated(): Promise<boolean> {
-  const token = await getAccessToken();
-  return !!token && !isJwtExpired(token, 30);
+  return !!(await getLiveAccessToken());
 }

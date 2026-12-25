@@ -15,6 +15,7 @@ pnpm run check            # Biome lint and format check (CI's Lint)
 pnpm run typecheck        # tsc --noEmit (CI's Type Check)
 pnpm test                 # every unit test (Vitest)
 pnpm test:changed         # unit tests affected by this branch's changes vs origin/main
+pnpm icons                # rewrite src/components/ui/icon-paths.ts from Phosphor
 pnpm run check:locales    # every messages/*.json has the same keys as en.json
 pnpm e2e:up               # start the Docker Spree backend and write .env.e2e
 pnpm test:e2e             # Playwright specs in e2e/ (needs e2e:up)
@@ -172,7 +173,11 @@ export function AddToCartButton({ variantId }: { variantId: string }) {
 - **`generateStaticParams` runs at build time with no request**, so call `getClient()` directly there: the data functions in `src/lib/data/` read request cookies.
 - **Metadata** comes from the builders in `src/lib/metadata/`. A product's social image is `product.primary_media?.og_image_url || product.thumbnail_url`.
 - **Images:** use `next/image` with a `Media` URL (`large_url || original_url`) and `media.alt`. Spree's image host is allowed in `next.config.ts` from `SPREE_IMAGES_URL` or `SPREE_API_URL`.
-- **Lazy-load** heavy client-only components with `next/dynamic`.
+- **Links:** Partial Prefetching is on (`partialPrefetching` in `next.config.ts`), so a `Link` in view prefetches only the shell its route shares. Link to products, categories, collections, sellers and policies with `IntentLink` (`src/components/navigation/`), which prefetches the page's own content on hover, focus or touch. Don't pass `prefetch={true}` to links in a grid: each one costs a server request.
+- **Below-the-fold sections** that load their own data call `await navigation()` (`next/cache`) first, inside `Suspense`, to stay out of those prefetches.
+- **Drawers, dialogs and menus load when first opened.** Keep the trigger in the page's bundle and the overlay in its own file behind `LazyOverlay` (`src/components/ui/lazy-overlay.tsx`), as `src/components/layout/SearchToggle.tsx` does. One static import of `ui/dialog`, `ui/sheet` or `ui/dropdown-menu` on a common path puts it back on every page. Rendering `next/dynamic` from a Server Component does not defer the download.
+- **Check bundle size** with `pnpm next analyze --output` when a change adds a dependency or a client component to a shared layout.
+- **Icons** come from `src/components/ui/icons.tsx`. To add one, name it in `scripts/generate-icons.ts` and run `pnpm icons`; importing Phosphor's components ships six weights of every icon.
 
 ### Structured Data for Search Engines and Agents
 

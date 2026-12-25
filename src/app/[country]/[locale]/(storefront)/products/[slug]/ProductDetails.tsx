@@ -11,6 +11,7 @@ import {
   isRecipientDraftComplete,
   recipientFromDraft,
 } from "@/components/gift-cards/GiftCardRecipientFields";
+import { IntentLink } from "@/components/navigation/IntentLink";
 import { HiddenPricePrompt } from "@/components/products/HiddenPricePrompt";
 import { MediaGallery } from "@/components/products/MediaGallery";
 import { ProductCustomFields } from "@/components/products/ProductCustomFields";
@@ -248,12 +249,12 @@ export function ProductDetails({
               {ts.rich("soldBy", {
                 name: seller.name,
                 link: (chunks) => (
-                  <Link
+                  <IntentLink
                     href={`${basePath}/sellers/${seller.slug}`}
                     className="text-foreground underline decoration-1 underline-offset-4 transition-colors hover:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
                   >
                     {chunks}
-                  </Link>
+                  </IntentLink>
                 ),
               })}
             </p>

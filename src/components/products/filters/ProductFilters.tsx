@@ -10,14 +10,23 @@ import type { JSX } from "react";
 import { useRef, useState } from "react";
 import { FilterBarSkeleton } from "@/components/products/filters/FilterBarSkeleton";
 import { FilterChips } from "@/components/products/filters/FilterChips";
-import { FilterDrawer } from "@/components/products/filters/FilterDrawer";
 import { getFilterButtonClassName } from "@/components/products/filters/filter-ui";
 import { SortMenu } from "@/components/products/filters/SortMenu";
 import { SlidersHorizontal } from "@/components/ui/icons";
-import { Sheet } from "@/components/ui/sheet";
+import { LazyOverlay, preloadOverlay } from "@/components/ui/lazy-overlay";
 import { getActiveFilterCount } from "@/lib/utils/filters";
 import { generatePriceBuckets } from "@/lib/utils/price-buckets";
 import type { ActiveFilters } from "@/types/filters";
+
+const loadFilterDrawer = () =>
+  import("@/components/products/filters/FilterDrawer");
+
+/** Start downloading the drawer on intent, so it opens at once. */
+const preloadFilterDrawer = (): void => {
+  preloadOverlay(loadFilterDrawer);
+};
+
+const importOverlay = () => loadFilterDrawer().then((mod) => mod.FilterDrawer);
 
 interface FilterBarProps {
   filtersData: ProductFiltersResponse | null;
@@ -146,7 +155,7 @@ export function FilterBar({
   };
 
   return (
-    <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
+    <>
       <div className={TOOLBAR_CLASS_NAME} data-product-listing-toolbar="">
         <div className="flex items-center justify-between gap-4 md:hidden">
           <button
@@ -154,6 +163,8 @@ export function FilterBar({
             aria-haspopup="dialog"
             className={getFilterButtonClassName(hasActiveFilters, "h-10 px-4")}
             disabled={toolbarFilters.length === 0}
+            onPointerEnter={preloadFilterDrawer}
+            onFocus={preloadFilterDrawer}
             onClick={(event) => openDrawer(event.currentTarget)}
           >
             <SlidersHorizontal aria-hidden="true" className="size-4" />
@@ -181,6 +192,8 @@ export function FilterBar({
                   type="button"
                   aria-haspopup="dialog"
                   className={getFilterButtonClassName(filter.badgeCount > 0)}
+                  onPointerEnter={preloadFilterDrawer}
+                  onFocus={preloadFilterDrawer}
                   onClick={(event) =>
                     openDrawer(event.currentTarget, filter.id)
                   }
@@ -232,20 +245,30 @@ export function FilterBar({
         )}
       </div>
 
-      <FilterDrawer
-        filtersData={filtersData}
-        draft={draft}
-        onDraftChange={setDraft}
-        priceBuckets={priceBuckets}
-        expandedSection={expandedSection}
-        onToggleSection={(sectionId) =>
-          setExpandedSection((current) =>
-            current === sectionId ? null : sectionId,
-          )
-        }
-        onApply={applyDraft}
-        onCloseAutoFocus={() => openerRef.current?.focus()}
-      />
-    </Sheet>
+      <LazyOverlay
+        load={importOverlay}
+        open={drawerOpen}
+        onCancel={() => setDrawerOpen(false)}
+      >
+        {(FilterDrawer) => (
+          <FilterDrawer
+            open={drawerOpen}
+            onOpenChange={setDrawerOpen}
+            filtersData={filtersData}
+            draft={draft}
+            onDraftChange={setDraft}
+            priceBuckets={priceBuckets}
+            expandedSection={expandedSection}
+            onToggleSection={(sectionId) =>
+              setExpandedSection((current) =>
+                current === sectionId ? null : sectionId,
+              )
+            }
+            onApply={applyDraft}
+            onCloseAutoFocus={() => openerRef.current?.focus()}
+          />
+        )}
+      </LazyOverlay>
+    </>
   );
 }
