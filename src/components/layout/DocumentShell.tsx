@@ -5,7 +5,6 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Inter_Tight } from "next/font/google";
 import Script from "next/script";
 import { Suspense } from "react";
-import { LlmsTxtLink } from "@/components/layout/LlmsTxtLink";
 import { ThirdPartyScripts } from "@/components/layout/ThirdPartyScripts";
 import { localeDirection } from "@/i18n/locales";
 
@@ -66,11 +65,13 @@ const interTight = Inter_Tight({
 
 interface DocumentShellProps {
   children: React.ReactNode;
+  /** Extra elements for the document's `<head>`. */
+  head?: React.ReactNode;
   locale: LocaleCode;
 }
 
 /** Shared document markup for each root layout. */
-export function DocumentShell({ children, locale }: DocumentShellProps) {
+export function DocumentShell({ children, head, locale }: DocumentShellProps) {
   return (
     <html
       lang={locale}
@@ -88,7 +89,7 @@ export function DocumentShell({ children, locale }: DocumentShellProps) {
             <link rel="dns-prefetch" href={spreeApiOrigin} />
           </>
         )}
-        <LlmsTxtLink />
+        {head}
       </head>
       <ThirdPartyScripts>
         {gtmId && <GoogleTagManager gtmId={gtmId} />}

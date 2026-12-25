@@ -8,6 +8,7 @@ import "../../globals.css";
 import { AgentBridge } from "@/components/agent/AgentBridge";
 import { CartDrawer } from "@/components/cart/CartDrawer";
 import { DocumentShell } from "@/components/layout/DocumentShell";
+import { LlmsTxtLink } from "@/components/layout/LlmsTxtLink";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { Toaster } from "@/components/ui/sonner";
 import { AuthProvider } from "@/contexts/AuthContext";
@@ -133,7 +134,7 @@ export async function CountryLocaleLayoutContent({
     const messages = await loadMessages(requestedLocale);
 
     return (
-      <DocumentShell locale={requestedLocale}>
+      <DocumentShell locale={requestedLocale} head={<LlmsTxtLink />}>
         <CountryLocaleProviders
           country={country}
           locale={requestedLocale}
