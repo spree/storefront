@@ -34,6 +34,7 @@ describe("MARKDOWN_REWRITES", () => {
   });
 
   it.each([
+    ["/us/en.md", "/api/markdown/us/en"],
     ["/us/en/products.md", "/api/markdown/us/en/products"],
     ["/us/en/collections.md", "/api/markdown/us/en/collections"],
     [
@@ -84,7 +85,8 @@ describe("MARKDOWN_REWRITES", () => {
     "/us/en/c/men",
     "/us/en/wholesale/products/trail-tee.md",
     "/us/en/products/trail-tee.md/reviews",
-    "/products/trail-tee.md",
+    "/us/en",
+    "/us.md",
     "/llms.txt",
   ])("leaves %s alone", async (path) => {
     expect(await rewrittenUrl(path)).toBeNull();

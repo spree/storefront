@@ -1,4 +1,5 @@
 import type { Category, Collection, LocaleCode } from "@spree/sdk";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
 import { connection } from "next/server";
@@ -21,6 +22,20 @@ import { getCategories } from "@/lib/data/categories";
 import { getCollections } from "@/lib/data/collections";
 import { getPolicyLinks } from "@/lib/data/policy-links";
 import { withTimeout } from "@/lib/utils/with-timeout";
+
+/**
+ * Points agents at the store index with `<link rel="describedby">`
+ * (https://llmstxt.org). Set here and not in the root layout because the
+ * file covers the public shop, not checkout or the wholesale portal.
+ * `icons.other` is the metadata field that takes any `rel`; a `<link>`
+ * rendered by the layout would stream into the body, where an agent that
+ * runs no JavaScript and reads only `<head>` misses it.
+ */
+export const metadata: Metadata = {
+  icons: {
+    other: { rel: "describedby", url: "/llms.txt", type: "text/plain" },
+  },
+};
 
 interface StorefrontLayoutProps {
   children: React.ReactNode;

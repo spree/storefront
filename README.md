@@ -22,7 +22,7 @@ A production-ready, headless ecommerce storefront for [Spree Commerce](https://s
 
 **Transactional emails.** Order confirmation, shipping notification, password reset. Built with react-email, sent via Resend, triggered by Spree webhooks.
 
-**Readable by AI agents.** Shopping agents and AI search read the store without scraping it: `/llms.txt` indexes the shop, every product and category page is also served as Markdown, and pages carry schema.org structured data with prices and stock for each variant. See [AI Agents](#ai-agents).
+**Readable by AI agents.** Shopping agents and AI search read the store without scraping it: `/llms.txt` indexes the shop, the home page and every product and category page are also served as Markdown, and pages carry schema.org structured data with prices and stock for each variant. See [AI Agents](#ai-agents).
 
 **MIT licensed.** Open source and free to use.
 
@@ -58,7 +58,7 @@ No external performance plugins. No edge-side rendering hacks. The architecture 
 | **Google Tag Manager** and **Google Analytics 4 Ecommerce events** | tracking supported natively |
 | **Store Policies** | Policy pages fetched from Spree API, with consent checkboxes on registration and guest checkout |
 | **SEO-ready** | meta tags, JSON-LD, OpenGraph — all built in |
-| **AI agent-ready** | `/llms.txt`, Markdown versions of product and category pages, schema.org JSON-LD with per-variant offers, and in-page tools for browser agents through WebMCP. See [AI Agents](#ai-agents) |
+| **AI agent-ready** | `/llms.txt`, Markdown versions of the home, product and category pages, schema.org JSON-LD with per-variant offers, and in-page tools for browser agents through WebMCP. See [AI Agents](#ai-agents) |
 | **Error Tracking** | Sentry integration for both server-side and client-side error monitoring with source maps |
 
 ## Technology
@@ -198,8 +198,8 @@ Shoppers increasingly send an AI agent to look at a shop for them. The storefron
 
 | What | Where | Details |
 |------|-------|---------|
-| **Store index** | `/llms.txt` | The store's name and description, with links to the home page, products, search, collections, the MCP server and UCP profile, top-level categories, policies and sitemaps. Follows the [llms.txt](https://llmstxt.org) convention |
-| **Markdown pages** | Any product or category URL plus `.md`, for example `/us/en/products/trail-tee.md` | Name, brand, price, original price, stock, variants with SKUs, description, categories and images, without page chrome or scripts. Category pages list their subcategories and the first page of products, each linked to its own Markdown page, and say how many products there are in all. The HTML page links to it with `<link rel="alternate" type="text/markdown">` |
+| **Store index** | `/llms.txt` | The store's name and description, with links to the home page, products, search, collections, the MCP server and UCP profile, top-level categories, policies and sitemaps. Follows the [llms.txt](https://llmstxt.org) convention. Storefront pages link to it with `<link rel="describedby">` |
+| **Markdown pages** | The home page, any product, category, collection or policy page, or the product listing: the URL plus `.md`, for example `/us/en.md` or `/us/en/products/trail-tee.md` | The home page: the store's description, featured collection, product shelves and categories. Products: name, brand, price, original price, stock, variants with SKUs, description, categories and images, without page chrome or scripts. Category pages list their subcategories and the first page of products, each linked to its own Markdown page, and say how many products there are in all. The HTML page links to it with `<link rel="alternate" type="text/markdown">` |
 | **Structured data** | JSON-LD on every page | schema.org `Product` with its brand (from a product custom field keyed `brand`) and one `Offer` per priced variant (SKU, price, availability), `BreadcrumbList` on product and category pages, `ItemList` on category and collection pages, `WebSite` with a `SearchAction` on the home page, and `Organization` site-wide |
 | **Sitemaps and robots** | `/robots.txt`, `/sitemap/*.xml` | Every product, category and collection page in each market, with account, cart and checkout pages kept out of crawling. Allow or block specific crawlers in `src/app/robots.ts` |
 

@@ -27,7 +27,7 @@ vi.mock("@/components/layout/Footer", () => ({
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
 import { MainContent, SkipLink } from "@/components/layout/SkipLink";
-import StorefrontLayout from "./layout";
+import StorefrontLayout, { metadata } from "./layout";
 
 interface LayoutElementProps {
   children?: ReactNode;
@@ -38,6 +38,12 @@ interface LayoutElementProps {
 }
 
 describe("StorefrontLayout", () => {
+  it("links to /llms.txt for agents", () => {
+    expect(metadata.icons).toEqual({
+      other: { rel: "describedby", url: "/llms.txt", type: "text/plain" },
+    });
+  });
+
   it("renders a skip link first and keeps page chrome outside the category navigation Suspense boundaries", async () => {
     const content = <section>Storefront content</section>;
     const layout = (await StorefrontLayout({
