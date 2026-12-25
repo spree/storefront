@@ -118,7 +118,7 @@ describe("AddressSection email for a signed-in customer", () => {
       address1: "1 Main St",
       city: "New York",
       postal_code: "10001",
-      country_iso: "US",
+      country_code: "US",
       is_default_shipping: true,
     };
     const addressB = {
@@ -438,7 +438,7 @@ describe("AddressSection for a digital-only cart", () => {
     address1: "1 Main St",
     city: "New York",
     postal_code: "10001",
-    country_iso: "US",
+    country_code: "US",
   } as unknown as React.ComponentProps<
     typeof AddressSection
   >["selectableAddresses"][number];
@@ -509,7 +509,7 @@ describe("AddressSection when a digital-only cart comes to need shipping", () =>
       address1: "1 Main St",
       city: "New York",
       postal_code: "10001",
-      country_iso: "US",
+      country_code: "US",
     } as unknown as React.ComponentProps<
       typeof AddressSection
     >["selectableAddresses"][number];
