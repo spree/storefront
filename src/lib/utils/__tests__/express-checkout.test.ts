@@ -7,7 +7,7 @@ import {
   deliveryRateSelections,
   hasPayableTotal,
   sheetAmount,
-  toStripeAmount,
+  toCents,
 } from "@/lib/utils/express-checkout";
 
 // Only the money fields hasPayableTotal reads; cast keeps the fixture minimal.
@@ -188,7 +188,7 @@ describe("sheetAmount", () => {
   });
 });
 
-describe("toStripeAmount", () => {
+describe("toCents", () => {
   it.each([
     ["USD", "9.99", 999],
     ["USD", "-2.00", -200],
@@ -198,11 +198,11 @@ describe("toStripeAmount", () => {
     ["UGX", "5000.0", 500000],
     ["ISK", "1500.0", 150000],
   ] as const)("sends %s %s as %i", (currency, amount, expected) => {
-    expect(toStripeAmount(amount, currency)).toBe(expected);
+    expect(toCents(amount, currency)).toBe(expected);
   });
 
   it("refuses an amount that is not a number", () => {
-    expect(() => toStripeAmount("abc", "USD")).toThrow(TypeError);
+    expect(() => toCents("abc", "USD")).toThrow(TypeError);
   });
 });
 

@@ -46,14 +46,14 @@ const STRIPE_WHOLE_IN_HUNDREDTHS_CURRENCIES = new Set(["isk", "ugx"]);
  * Convert a monetary amount to the integer Stripe expects for the currency:
  * $9.99 → 999, ¥500 → 500, KWD 9.990 → 9990, UGX 5000 → 500000.
  */
-export function toStripeAmount(
+export function toCents(
   amount: string | number,
   currency: CurrencyCode,
 ): number {
   const n = Number(amount);
   if (!Number.isFinite(n)) {
     throw new TypeError(
-      `toStripeAmount: expected a finite number, got ${typeof amount} (${String(amount)})`,
+      `toCents: expected a finite number, got ${typeof amount} (${String(amount)})`,
     );
   }
   const code = currency.toLowerCase();
@@ -123,15 +123,15 @@ export function buildLineItems(order: Cart) {
 
   items.push({
     name: "Subtotal",
-    amount: toStripeAmount(order.item_total, currency),
+    amount: toCents(order.item_total, currency),
   });
 
-  const promoTotal = toStripeAmount(order.discount_total ?? "0", currency);
+  const promoTotal = toCents(order.discount_total ?? "0", currency);
   if (promoTotal < 0) {
     items.push({ name: "Discount", amount: promoTotal });
   }
 
-  const additionalTaxTotal = toStripeAmount(
+  const additionalTaxTotal = toCents(
     order.additional_tax_total ?? "0",
     currency,
   );
@@ -139,7 +139,7 @@ export function buildLineItems(order: Cart) {
     items.push({ name: "Tax", amount: additionalTaxTotal });
   }
 
-  const feeTotal = toStripeAmount(order.fee_total ?? "0", currency);
+  const feeTotal = toCents(order.fee_total ?? "0", currency);
   if (feeTotal > 0) {
     items.push({ name: "Fees", amount: feeTotal });
   }
@@ -235,13 +235,13 @@ export function buildShippingRateMap(
         rateMap.set(methodId, {
           id,
           displayName: rate.name,
-          amount: toStripeAmount(rate.cost, currency),
+          amount: toCents(rate.cost, currency),
           selected: rate.selected,
         });
       } else {
         // Accumulate shipping cost from additional fulfillments
         const existing = rateMap.get(methodId)!;
-        existing.amount += toStripeAmount(rate.cost, currency);
+        existing.amount += toCents(rate.cost, currency);
         existing.selected ||= rate.selected;
       }
     }
@@ -300,7 +300,7 @@ export function buildSheetLineItems(order: Cart, shippingLabel: string) {
     ...buildLineItems(order),
     {
       name: shippingLabel,
-      amount: toStripeAmount(order.delivery_total ?? "0", order.currency),
+      amount: toCents(order.delivery_total ?? "0", order.currency),
     },
   ];
 }
