@@ -87,7 +87,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // stale session.
   const refreshUser = useCallback(async () => {
     try {
-      const { customer, refreshed, stale } = await syncSession();
+      const { customer, refreshed, stale } = await whileUsingCart(() =>
+        syncSession(),
+      );
       // A transparent token rotation may have happened even when the follow-up
       // fetch came back stale — re-render server components so they pick up the
       // renewed session either way.
@@ -175,8 +177,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Login
   const login = useCallback(
     async (email: string, password: string) => {
-      // Signing in gives the browser's cart to the customer.
-      const result = await whileUsingCart(() => loginAction(email, password));
+      // Signing in gives the browser's cart to the customer. On its own across
+      // tabs, so a late sync can't put an earlier session's cookies back.
+      const result = await whileReplacingCart(() =>
+        loginAction(email, password),
+      );
       if (result.success && result.user) {
         syncedUserIdRef.current = result.user.id;
         setUser(toUser(result.user));
@@ -201,7 +206,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       metadata?: Record<string, unknown>;
       terms_of_service?: boolean;
     }) => {
-      const result = await whileUsingCart(() => registerAction(params));
+      const result = await whileReplacingCart(() => registerAction(params));
       if (result.success && result.user) {
         syncedUserIdRef.current = result.user.id;
         setUser(toUser(result.user));

@@ -291,6 +291,37 @@ describe("AuthContext Klaviyo identify", () => {
     expect(logoutAction).toHaveBeenCalledOnce();
   });
 
+  it("keeps a session sync apart from signing in and signing up", async () => {
+    vi.mocked(login).mockResolvedValue({ success: false } as never);
+    vi.mocked(register).mockResolvedValue({ success: false } as never);
+    const modes: string[] = [];
+    vi.stubGlobal("navigator", {
+      locks: {
+        request: (
+          _name: string,
+          options: { mode: string },
+          run: () => void,
+        ) => {
+          modes.push(options.mode);
+          return run();
+        },
+      },
+    });
+    const { result } = renderHook(() => useAuth(), { wrapper });
+
+    await act(async () => {
+      await result.current.login("test@example.com", "secret");
+      await result.current.register({
+        email: "test@example.com",
+        password: "secret",
+        password_confirmation: "secret",
+      });
+    });
+    vi.unstubAllGlobals();
+
+    expect(modes).toEqual(["shared", "exclusive", "exclusive"]);
+  });
+
   it("tells other tabs after signing in", async () => {
     vi.mocked(login).mockResolvedValue({
       success: true,

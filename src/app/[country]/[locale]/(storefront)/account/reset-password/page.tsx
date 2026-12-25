@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import { resetPassword } from "@/lib/data/customer";
 import { announceSessionChanged } from "@/lib/session-broadcast";
-import { whileUsingCart } from "@/lib/utils/cart-lock";
+import { whileReplacingCart } from "@/lib/utils/cart-lock";
 import { extractBasePath } from "@/lib/utils/path";
 
 export default function ResetPasswordPage() {
@@ -66,7 +66,7 @@ export default function ResetPasswordPage() {
     setSubmitting(true);
 
     try {
-      const result = await whileUsingCart(() =>
+      const result = await whileReplacingCart(() =>
         resetPassword(token, password, passwordConfirmation),
       );
       if (result.success) {
