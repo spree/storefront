@@ -59,6 +59,9 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+/** Matches no customer id, since the Store API prefixes those. */
+const UNKNOWN_CUSTOMER = "unknown";
+
 function toUser(customer: User): User {
   return {
     id: customer.id,
@@ -72,12 +75,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
-  // The customer id the last session sync returned (null for a guest), or
-  // undefined before the first sync.
+  // The customer id this tab's pages were rendered for, null for a guest.
+  // undefined until the first sync answers; UNKNOWN_CUSTOMER once a sync failed
+  // before that, so the next answer counts as a change.
   const syncedUserIdRef = useRef<string | null | undefined>(undefined);
-  // Set when a sync came back stale before any sync succeeded, so the first
-  // successful one can't tell whether the session changed in between.
-  const unknownBaselineRef = useRef(false);
 
   // Fetch current user from server, refreshing an expired JWT when possible.
   // A transparent refresh persists a new token via a Server Action (cookie
@@ -97,18 +98,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // rather than flashing the user to logged-out on a blip.
       if (stale) {
         if (syncedUserIdRef.current === undefined) {
-          unknownBaselineRef.current = true;
+          syncedUserIdRef.current = UNKNOWN_CUSTOMER;
         }
         return;
       }
       const userId = customer?.id ?? null;
       const previousUserId = syncedUserIdRef.current;
       const sessionChanged =
-        previousUserId === undefined
-          ? unknownBaselineRef.current
-          : previousUserId !== userId;
+        previousUserId !== undefined && previousUserId !== userId;
       syncedUserIdRef.current = userId;
-      unknownBaselineRef.current = false;
       // The session changed outside this tab (signed out or in elsewhere).
       // Re-render server components and drop the client router cache, which
       // can hold catalog pages rendered for the previous shopper.
@@ -120,7 +118,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Unexpected failure — leave the existing session untouched, but like a
       // stale sync, an unknown first answer can't serve as the baseline.
       if (syncedUserIdRef.current === undefined) {
-        unknownBaselineRef.current = true;
+        syncedUserIdRef.current = UNKNOWN_CUSTOMER;
       }
     }
   }, [router]);
@@ -167,7 +165,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     () =>
       onSessionChangedElsewhere(() => {
         syncedUserIdRef.current = undefined;
-        unknownBaselineRef.current = false;
         lastSyncRef.current = Date.now();
         router.refresh();
         void refreshUser();

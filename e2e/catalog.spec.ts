@@ -283,9 +283,13 @@ async function visitCategoryAndReturnHome(page: Page): Promise<{
 }
 
 test.describe("catalog revisits", () => {
-  test("revisiting a category through a link reuses the loaded page", async ({
+  // Signed in, because a guest's revisit is already served from what the link
+  // prefetched. A customer's listing depends on their session, so only the
+  // page's own `unstable_dynamicStaleTime` keeps it.
+  test("a signed-in shopper's category revisit reuses the loaded page", async ({
     page,
   }) => {
+    await signUp(page);
     const { link, path } = await visitCategoryAndReturnHome(page);
 
     const refetches: string[] = [];

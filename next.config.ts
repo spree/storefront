@@ -83,6 +83,14 @@ const nextConfig: NextConfig = {
   // link that should load its own content before the click asks for it with
   // `prefetch={true}`, or on hover, focus or touch with <IntentLink>.
   partialPrefetching: true,
+  // `stale` is also how long the browser reuses a page it has shown. That
+  // covers a page rendered from cached data alone. Where a page also depends on
+  // the shopper (a signed-in customer's catalog and prices), Next.js keeps
+  // nothing unless the page exports `unstable_dynamicStaleTime`, so the catalog
+  // pages export the same 300 seconds. A Server Action that calls updateTag or
+  // changes a cookie clears the browser's copies, AuthProvider clears them when
+  // another tab signs in or out, and <ForgetPageOnLeave> drops a page that
+  // failed to load.
   cacheLife: {
     tenMinutes: {
       stale: 300, // 5 minutes client stale window

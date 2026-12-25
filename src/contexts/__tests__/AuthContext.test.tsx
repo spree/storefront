@@ -155,6 +155,20 @@ describe("AuthContext session sync", () => {
     await waitFor(() => expect(mockRefresh).toHaveBeenCalledTimes(1));
   });
 
+  it("does not refresh for a guest after a failed re-sync", async () => {
+    mockSyncSession.mockResolvedValue({ customer: null, refreshed: false });
+    renderHook(() => useAuth(), { wrapper });
+    await waitFor(() => expect(mockSyncSession).toHaveBeenCalledTimes(1));
+
+    mockSyncSession.mockRejectedValueOnce(new Error("network"));
+    await returnToTab(31_000);
+    await waitFor(() => expect(mockSyncSession).toHaveBeenCalledTimes(2));
+
+    await returnToTab(62_000);
+    await waitFor(() => expect(mockSyncSession).toHaveBeenCalledTimes(3));
+    expect(mockRefresh).not.toHaveBeenCalled();
+  });
+
   it("refreshes when another tab announces a session change", async () => {
     renderHook(() => useAuth(), { wrapper });
     await waitFor(() => expect(mockSyncSession).toHaveBeenCalledTimes(1));
