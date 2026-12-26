@@ -20,6 +20,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { track } from "@/analytics";
 import {
   AddressSection,
   type AddressSectionHandle,
@@ -48,15 +49,6 @@ import { CircleAlert, Loader2 } from "@/components/ui/icons";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCart } from "@/contexts/CartContext";
 import { useCheckout } from "@/contexts/CheckoutContext";
-import {
-  trackAddPaymentInfo,
-  trackAddShippingInfo,
-  trackBeginCheckout,
-} from "@/lib/analytics/gtm";
-import {
-  identifyKlaviyo,
-  trackKlaviyoStartedCheckout,
-} from "@/lib/analytics/klaviyo";
 import type { RouteCountry } from "@/lib/codes";
 import { updateAddress } from "@/lib/data/addresses";
 import {
@@ -226,22 +218,22 @@ function CheckoutPageContentInner({
   const tRef = useRef(t);
   tRef.current = t;
   const beginCheckoutFiredRef = useRef(false);
-  // Klaviyo needs to know the shopper, so Started Checkout waits for an email:
-  // the cart's own when checkout opens, otherwise the first one saved here,
-  // whether alone or together with the address.
-  const klaviyoCheckoutStartedRef = useRef(false);
-  const klaviyoEmailRef = useRef<string | null>(null);
-  const startKlaviyoCheckout = useCallback(
+  // Reports the shopper's email: the cart's own when checkout opens, otherwise
+  // the first one saved here, whether alone or together with the address. A
+  // later correction names the shopper again and nothing more.
+  const emailProvidedRef = useRef(false);
+  const identifiedEmailRef = useRef<string | null>(null);
+  const reportEmail = useCallback(
     (checkoutCart: Cart | null | undefined) => {
       const email = checkoutCart?.email;
       if (!email) return;
-      if (email !== klaviyoEmailRef.current) {
-        klaviyoEmailRef.current = email;
-        identifyKlaviyo(email);
+      if (email !== identifiedEmailRef.current) {
+        identifiedEmailRef.current = email;
+        track({ type: "customer_identified", email });
       }
-      if (klaviyoCheckoutStartedRef.current) return;
-      klaviyoCheckoutStartedRef.current = true;
-      trackKlaviyoStartedCheckout(checkoutCart, basePath);
+      if (emailProvidedRef.current) return;
+      emailProvidedRef.current = true;
+      track({ type: "checkout_email_provided", cart: checkoutCart, basePath });
     },
     [basePath],
   );
@@ -403,30 +395,22 @@ function CheckoutPageContentInner({
   // Only fetch on mount if we don't have initial data (e.g. client-side navigation)
   useEffect(() => {
     if (initialData) {
-      // Fire begin_checkout analytics for SSR-loaded data
+      // Report checkout_started for SSR-loaded data
       if (!beginCheckoutFiredRef.current && initialData.cart) {
-        try {
-          trackBeginCheckout(initialData.cart);
-        } catch {
-          // Analytics should never break checkout flow
-        }
-        startKlaviyoCheckout(initialData.cart);
+        track({ type: "checkout_started", cart: initialData.cart });
+        reportEmail(initialData.cart);
         beginCheckoutFiredRef.current = true;
       }
       return;
     }
     loadOrder().then((cartData) => {
       if (cartData && !beginCheckoutFiredRef.current) {
-        try {
-          trackBeginCheckout(cartData);
-        } catch {
-          // Analytics should never break checkout flow
-        }
-        startKlaviyoCheckout(cartData);
+        track({ type: "checkout_started", cart: cartData });
+        reportEmail(cartData);
         beginCheckoutFiredRef.current = true;
       }
     });
-  }, [initialData, loadOrder, startKlaviyoCheckout]);
+  }, [initialData, loadOrder, reportEmail]);
 
   // When the router cache restores a stale /checkout/[id] view (e.g. the
   // user added an item, went to checkout, went back, changed quantity,
@@ -488,13 +472,13 @@ function CheckoutPageContentInner({
         const result = await updateOrderAddresses(currentOrder.id, { email });
         if (result.success && result.cart) {
           setCart(result.cart);
-          startKlaviyoCheckout(result.cart);
+          reportEmail(result.cart);
         }
       } catch {
         // Email save failure is not critical — will be caught on "Pay now"
       }
     },
-    [startKlaviyoCheckout],
+    [reportEmail],
   );
 
   // Handle auto-save (address + email on blur). Resolves with the error when
@@ -539,7 +523,7 @@ function CheckoutPageContentInner({
 
         if (updateResult.cart) {
           setCart(updateResult.cart);
-          startKlaviyoCheckout(updateResult.cart);
+          reportEmail(updateResult.cart);
         }
         return {};
       } catch {
@@ -550,7 +534,7 @@ function CheckoutPageContentInner({
         setSaving(false);
       }
     },
-    [startKlaviyoCheckout],
+    [reportEmail],
   );
 
   // Handle the purchase-order reference. Written on blur, and once more at
@@ -663,11 +647,11 @@ function CheckoutPageContentInner({
       }
 
       if (trackingOrder) {
-        try {
-          trackAddShippingInfo(trackingOrder, trackingRateName);
-        } catch {
-          // Analytics should never break checkout flow
-        }
+        track({
+          type: "delivery_chosen",
+          cart: trackingOrder,
+          deliveryMethod: trackingRateName,
+        });
       }
     },
     [],
@@ -761,11 +745,7 @@ function CheckoutPageContentInner({
         }
         // For direct payments, the payment was already created in PaymentSection
 
-        try {
-          trackAddPaymentInfo(currentOrder);
-        } catch {
-          // Analytics should never break checkout flow
-        }
+        track({ type: "payment_chosen", cart: currentOrder });
 
         // Complete the order — if the backend already completed it during
         // session completion, completeCheckoutOrder handles 403/422 gracefully.

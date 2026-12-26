@@ -8,23 +8,103 @@ import type {
   Variant,
 } from "@spree/sdk";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { CommerceEvent, CommerceEventType } from "../events";
 
 /** One sender per event, so the expectations below don't depend on the API. */
 async function loadSenders() {
-  const gtm = await import("./gtm");
+  const { gtm } = await import("./provider");
+  const send = <Type extends CommerceEventType>(event: CommerceEvent<Type>) =>
+    gtm.handlers[event.type]?.(event);
+
   return {
-    viewItemList: gtm.trackViewItemList,
-    selectItem: gtm.trackSelectItem,
-    viewItem: gtm.trackViewItem,
-    quickSearch: gtm.trackQuickSearch,
-    viewSearchResults: gtm.trackViewSearchResults,
-    addToCart: gtm.trackAddToCart,
-    removeFromCart: gtm.trackRemoveFromCart,
-    viewCart: gtm.trackViewCart,
-    beginCheckout: gtm.trackBeginCheckout,
-    addShippingInfo: gtm.trackAddShippingInfo,
-    addPaymentInfo: gtm.trackAddPaymentInfo,
-    purchase: gtm.trackPurchase,
+    viewItemList: (
+      products: Product[],
+      listId: string,
+      listName: string,
+      currency: CurrencyCode,
+    ) =>
+      send({
+        type: "product_list_viewed",
+        products,
+        listId,
+        listName,
+        currency,
+      }),
+    selectItem: (
+      product: Product,
+      listId: string,
+      listName: string,
+      index: number,
+      currency: CurrencyCode,
+    ) =>
+      send({
+        type: "product_selected",
+        product,
+        listId,
+        listName,
+        index,
+        currency,
+      }),
+    viewItem: (
+      product: Product,
+      currency: CurrencyCode,
+      variant: Variant | null,
+    ) =>
+      send({
+        type: "product_viewed",
+        product,
+        variant,
+        currency,
+        basePath: "/us/en",
+      }),
+    quickSearch: (
+      products: Product[],
+      searchTerm: string,
+      currency: CurrencyCode,
+    ) =>
+      send({
+        type: "search_performed",
+        products,
+        searchTerm,
+        source: "quick-search",
+        currency,
+      }),
+    viewSearchResults: (
+      products: Product[],
+      searchTerm: string,
+      currency: CurrencyCode,
+    ) =>
+      send({
+        type: "search_performed",
+        products,
+        searchTerm,
+        source: "search-results",
+        currency,
+      }),
+    addToCart: (
+      product: Product,
+      variant: Variant | null,
+      quantity: number,
+      currency: CurrencyCode,
+    ) =>
+      send({
+        type: "product_added_to_cart",
+        product,
+        variant,
+        quantity,
+        currency,
+        basePath: "/us/en",
+      }),
+    removeFromCart: (lineItem: LineItem, currency: CurrencyCode) =>
+      send({ type: "product_removed_from_cart", lineItem, currency }),
+    viewCart: (cart: Cart) => send({ type: "cart_viewed", cart }),
+    beginCheckout: (cart: Cart) => send({ type: "checkout_started", cart }),
+    addShippingInfo: (cart: Cart, deliveryMethod?: string) =>
+      send({ type: "delivery_chosen", cart, deliveryMethod }),
+    addPaymentInfo: (cart: Cart, paymentType?: string) =>
+      send({ type: "payment_chosen", cart, paymentType }),
+    purchase: (order: Order | OrderGroup) =>
+      send({ type: "order_completed", order }),
   };
 }
 

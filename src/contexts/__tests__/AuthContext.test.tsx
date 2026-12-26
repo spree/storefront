@@ -24,18 +24,14 @@ vi.mock("@/lib/data/customer", () => ({
   register: vi.fn(),
 }));
 
-vi.mock("@/lib/analytics/klaviyo", () => ({
-  forgetKlaviyo: vi.fn(),
-  identifyKlaviyo: vi.fn(),
-  reloadOnKlaviyoSignOut: vi.fn(() => () => {}),
+vi.mock("@/analytics", () => ({
+  forgetCustomer: vi.fn(),
+  reloadOnSignOutElsewhere: vi.fn(() => () => {}),
+  track: vi.fn(),
 }));
 
+import { forgetCustomer, reloadOnSignOutElsewhere, track } from "@/analytics";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
-import {
-  forgetKlaviyo,
-  identifyKlaviyo,
-  reloadOnKlaviyoSignOut,
-} from "@/lib/analytics/klaviyo";
 import {
   login,
   logout as logoutAction,
@@ -117,7 +113,7 @@ describe("AuthContext session sync", () => {
   });
 });
 
-describe("AuthContext Klaviyo identify", () => {
+describe("AuthContext analytics identity", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockSyncSession.mockResolvedValue({ customer: null, refreshed: false });
@@ -134,7 +130,10 @@ describe("AuthContext Klaviyo identify", () => {
       await result.current.login("test@example.com", "secret");
     });
 
-    expect(identifyKlaviyo).toHaveBeenCalledWith("test@example.com");
+    expect(track).toHaveBeenCalledExactlyOnceWith({
+      type: "customer_identified",
+      email: "test@example.com",
+    });
   });
 
   it("identifies the shopper after signing up", async () => {
@@ -152,7 +151,10 @@ describe("AuthContext Klaviyo identify", () => {
       });
     });
 
-    expect(identifyKlaviyo).toHaveBeenCalledWith("test@example.com");
+    expect(track).toHaveBeenCalledExactlyOnceWith({
+      type: "customer_identified",
+      email: "test@example.com",
+    });
   });
 
   it("does not identify after a failed sign-in", async () => {
@@ -163,12 +165,12 @@ describe("AuthContext Klaviyo identify", () => {
       await result.current.login("test@example.com", "wrong");
     });
 
-    expect(identifyKlaviyo).not.toHaveBeenCalled();
+    expect(track).not.toHaveBeenCalled();
   });
 
-  it("forgets the Klaviyo shopper and reloads after signing out", async () => {
+  it("makes analytics forget the shopper and reloads after signing out", async () => {
     vi.mocked(logoutAction).mockResolvedValue(undefined as never);
-    vi.mocked(forgetKlaviyo).mockResolvedValue(true);
+    vi.mocked(forgetCustomer).mockResolvedValue(true);
     const reload = vi.fn();
     vi.stubGlobal("location", { ...window.location, reload });
     const { result } = renderHook(() => useAuth(), { wrapper });
@@ -177,14 +179,14 @@ describe("AuthContext Klaviyo identify", () => {
       await result.current.logout();
     });
 
-    expect(forgetKlaviyo).toHaveBeenCalled();
+    expect(forgetCustomer).toHaveBeenCalled();
     expect(reload).toHaveBeenCalled();
     vi.unstubAllGlobals();
   });
 
-  it("only refreshes after signing out when Klaviyo knew no one", async () => {
+  it("only refreshes after signing out when analytics knew no one", async () => {
     vi.mocked(logoutAction).mockResolvedValue(undefined as never);
-    vi.mocked(forgetKlaviyo).mockResolvedValue(false);
+    vi.mocked(forgetCustomer).mockResolvedValue(false);
     const { result } = renderHook(() => useAuth(), { wrapper });
 
     await act(async () => {
@@ -196,7 +198,7 @@ describe("AuthContext Klaviyo identify", () => {
 
   it("signs out on its own across tabs, so no late cart answer undoes it", async () => {
     vi.mocked(logoutAction).mockResolvedValue(undefined as never);
-    vi.mocked(forgetKlaviyo).mockResolvedValue(false);
+    vi.mocked(forgetCustomer).mockResolvedValue(false);
     const request = vi.fn((_name, _options, run) => run());
     vi.stubGlobal("navigator", { locks: { request } });
     const { result } = renderHook(() => useAuth(), { wrapper });
@@ -217,6 +219,6 @@ describe("AuthContext Klaviyo identify", () => {
   it("listens for sign-outs in other tabs", () => {
     renderHook(() => useAuth(), { wrapper });
 
-    expect(reloadOnKlaviyoSignOut).toHaveBeenCalled();
+    expect(reloadOnSignOutElsewhere).toHaveBeenCalled();
   });
 });

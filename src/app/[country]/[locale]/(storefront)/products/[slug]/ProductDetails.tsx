@@ -4,6 +4,7 @@ import type { Product, Seller, Variant } from "@spree/sdk";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useEffectEvent, useState } from "react";
+import { track } from "@/analytics";
 import { QuantityPickerField } from "@/components/cart/QuantityPickerField";
 import {
   EMPTY_RECIPIENT_DRAFT,
@@ -23,11 +24,6 @@ import { useCart } from "@/contexts/CartContext";
 import { useHiddenPricing } from "@/contexts/HiddenPricingContext";
 import { useStore } from "@/contexts/StoreContext";
 import { useFormatMoney } from "@/hooks/useFormatMoney";
-import { trackAddToCart, trackViewItem } from "@/lib/analytics/gtm";
-import {
-  trackKlaviyoAddedToCart,
-  trackKlaviyoViewedProduct,
-} from "@/lib/analytics/klaviyo";
 import { cn } from "@/lib/utils";
 import { initialVariant, strikethroughAmount } from "@/lib/utils/price";
 
@@ -102,8 +98,13 @@ export function ProductDetails({
       initialVariantId && selectedVariant?.id !== product.default_variant_id
         ? selectedVariant
         : null;
-    trackViewItem(product, currency, viewed);
-    trackKlaviyoViewedProduct(product, basePath, viewed);
+    track({
+      type: "product_viewed",
+      product,
+      variant: viewed,
+      currency,
+      basePath,
+    });
   });
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a cart change hands over a new product object for the same product, which is not a new view
@@ -168,10 +169,14 @@ export function ProductDetails({
     // A second card is usually for someone else, so the form starts over. A
     // failed add keeps what the shopper typed.
     if (added) setRecipientDraft(EMPTY_RECIPIENT_DRAFT);
-    trackAddToCart(product, selectedVariant, quantity, currency);
-    // Klaviyo flows act on this event, so a failed add sends nothing.
-    if (added)
-      trackKlaviyoAddedToCart(product, selectedVariant, quantity, basePath);
+    track({
+      type: added ? "product_added_to_cart" : "product_add_to_cart_failed",
+      product,
+      variant: selectedVariant,
+      quantity,
+      currency,
+      basePath,
+    });
   };
 
   const detailsEmpty =

@@ -4,13 +4,13 @@ import type { CurrencyCode, Product } from "@spree/sdk";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { memo, useState } from "react";
+import { track } from "@/analytics";
 import { IntentLink } from "@/components/navigation/IntentLink";
 import { HiddenPricePrompt } from "@/components/products/HiddenPricePrompt";
 import { ProductVariantSwatches } from "@/components/products/ProductVariantSwatches";
 import { ProductImage } from "@/components/ui/product-image";
 import { WishlistButton } from "@/components/wishlist/WishlistButton";
 import { useFormatMoney } from "@/hooks/useFormatMoney";
-import { trackSelectItem } from "@/lib/analytics/gtm";
 import { strikethroughAmount } from "@/lib/utils/price";
 import {
   getCardHoverMedia,
@@ -35,7 +35,7 @@ interface ProductCardProps {
   listId?: string;
   listName?: string;
   fetchPriority?: "high" | "low" | "auto";
-  /** Optional currency used for analytics; omit to skip the select_item event. */
+  /** Optional currency used for analytics; omit to skip the product_selected event. */
   currency?: CurrencyCode;
   variant?: ProductCardVariant;
   /**
@@ -115,7 +115,14 @@ export const ProductCard = memo(function ProductCard({
 
   const handleClick = () => {
     if (index != null && listId && listName && currency) {
-      trackSelectItem(product, listId, listName, index, currency);
+      track({
+        type: "product_selected",
+        product,
+        listId,
+        listName,
+        index,
+        currency,
+      });
     }
   };
 
