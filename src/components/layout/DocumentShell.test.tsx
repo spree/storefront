@@ -3,18 +3,14 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 import type { ReactElement, ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-  DocumentShell,
-  KlaviyoScript,
-  vercelAnalyticsEnabled,
-} from "./DocumentShell";
+import { DocumentShell, vercelAnalyticsEnabled } from "./DocumentShell";
 
 vi.mock("next/font/google", () => ({
   Inter_Tight: () => ({ variable: "--font-inter-tight" }),
 }));
 
-vi.mock("@next/third-parties/google", () => ({
-  GoogleTagManager: () => null,
+vi.mock("@/analytics/scripts", () => ({
+  AnalyticsScripts: () => <i id="analytics-scripts" />,
 }));
 
 vi.mock("@vercel/analytics/next", () => ({
@@ -68,41 +64,12 @@ describe("DocumentShell", () => {
     expect(document.props.dir).toBe("rtl");
   });
 
-  describe("Klaviyo", () => {
-    afterEach(() => {
-      vi.unstubAllEnvs();
-    });
+  it("loads the analytics providers' scripts in every document", () => {
+    const html = renderToStaticMarkup(
+      DocumentShell({ children: null, locale: "en" }),
+    );
 
-    function scripts() {
-      const fragment = KlaviyoScript() as ReactElement<{
-        children: ReactElement<{ id: string; src?: string }>[];
-      }> | null;
-      return fragment ? fragment.props.children : [];
-    }
-
-    it("is part of every document", () => {
-      expect(shellTypes()).toContain(KlaviyoScript);
-    });
-
-    it("loads Klaviyo's script when KLAVIYO_COMPANY_ID is set", () => {
-      vi.stubEnv("KLAVIYO_COMPANY_ID", "AbC123");
-
-      const loaded = scripts();
-
-      expect(loaded.map((script) => script.props.id)).toEqual([
-        "klaviyo-init",
-        "klaviyo-onsite",
-      ]);
-      expect(loaded[1].props.src).toBe(
-        "https://static.klaviyo.com/onsite/js/AbC123/klaviyo.js?company_id=AbC123",
-      );
-    });
-
-    it("loads nothing when KLAVIYO_COMPANY_ID is empty", () => {
-      vi.stubEnv("KLAVIYO_COMPANY_ID", "");
-
-      expect(KlaviyoScript()).toBeNull();
-    });
+    expect(html).toContain('<i id="analytics-scripts"></i>');
   });
 
   describe("Vercel Analytics", () => {

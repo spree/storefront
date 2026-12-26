@@ -4,13 +4,13 @@ import type { Category, Collection, Product, Seller } from "@spree/sdk";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { track } from "@/analytics";
 import { iconButtonClass } from "@/components/ui/close-icon";
 import { ArrowRight, Search } from "@/components/ui/icons";
 import { ProductImage } from "@/components/ui/product-image";
 import { useAuth } from "@/contexts/AuthContext";
 import { useStore } from "@/contexts/StoreContext";
 import { useFormatMoney } from "@/hooks/useFormatMoney";
-import { trackQuickSearch, trackSelectItem } from "@/lib/analytics/gtm";
 import {
   EMPTY_QUICK_SEARCH_RESULTS,
   fetchQuickSearch,
@@ -160,7 +160,13 @@ export function SearchBar({
     if (seq !== latestSeqRef.current) return;
     setLoading(false);
     if (response.products.length > 0) {
-      trackQuickSearch(response.products, searchQuery, currency);
+      track({
+        type: "search_performed",
+        products: response.products,
+        searchTerm: searchQuery,
+        source: "quick-search",
+        currency,
+      });
     }
   };
 
@@ -288,13 +294,14 @@ export function SearchBar({
   // Handle suggestion click
   const handleSuggestionClick = (suggestion: Suggestion) => {
     if (suggestion.kind === "product") {
-      trackSelectItem(
-        suggestion.item,
-        "quick-search",
-        "Quick Search",
-        suggestion.position,
+      track({
+        type: "product_selected",
+        product: suggestion.item,
+        listId: "quick-search",
+        listName: "Quick Search",
+        index: suggestion.position,
         currency,
-      );
+      });
     }
     router.push(suggestionHref(suggestion, basePath));
     setIsOpen(false);

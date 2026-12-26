@@ -1,13 +1,14 @@
 import { sendGTMEvent } from "@next/third-parties/google";
 import type {
   Cart,
-  CurrencyCode,
   LineItem,
   Order,
   OrderGroup,
   Product,
   Variant,
 } from "@spree/sdk";
+import type { CommerceEvent } from "../events";
+import type { AnalyticsProvider } from "../types";
 
 interface GA4Item {
   item_id: string;
@@ -35,7 +36,7 @@ function safeParseFloat(value: string | undefined | null): number {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
-export function mapProductToGA4Item(
+function mapProductToGA4Item(
   product: Product,
   options: ItemMappingOptions = {},
 ): GA4Item {
@@ -91,7 +92,7 @@ export function mapProductToGA4Item(
   return item;
 }
 
-export function mapLineItemToGA4Item(
+function mapLineItemToGA4Item(
   lineItem: LineItem,
   options: { index?: number; listId?: string; listName?: string } = {},
 ): GA4Item {
@@ -132,16 +133,14 @@ function pushEcommerceEvent(
   sendGTMEvent({ event: eventName, ecommerce: ecommerceData });
 }
 
-// --- Event Functions ---
-
 let lastViewItemListKey: string | null = null;
 
-export function trackViewItemList(
-  products: Product[],
-  listId: string,
-  listName: string,
-  currency: CurrencyCode,
-): void {
+function viewItemList({
+  products,
+  listId,
+  listName,
+  currency,
+}: CommerceEvent<"product_list_viewed">): void {
   if (products.length === 0) return;
 
   const key = `${listId}:${products.map((p) => p.id).join(",")}`;
@@ -158,13 +157,13 @@ export function trackViewItemList(
   });
 }
 
-export function trackSelectItem(
-  product: Product,
-  listId: string,
-  listName: string,
-  index: number,
-  currency: CurrencyCode,
-): void {
+function selectItem({
+  product,
+  listId,
+  listName,
+  index,
+  currency,
+}: CommerceEvent<"product_selected">): void {
   pushEcommerceEvent("select_item", {
     item_list_id: listId,
     item_list_name: listName,
@@ -173,11 +172,11 @@ export function trackSelectItem(
   });
 }
 
-export function trackViewItem(
-  product: Product,
-  currency: CurrencyCode,
-  variant?: Variant | null,
-): void {
+function viewItem({
+  product,
+  variant,
+  currency,
+}: CommerceEvent<"product_viewed">): void {
   const item = mapProductToGA4Item(product, { variant });
   pushEcommerceEvent("view_item", {
     currency,
@@ -186,12 +185,47 @@ export function trackViewItem(
   });
 }
 
-export function trackAddToCart(
-  product: Product,
-  variant: Variant | null,
-  quantity: number,
-  currency: CurrencyCode,
-): void {
+const SEARCH_LIST_NAMES = {
+  "quick-search": "Quick Search",
+  "search-results": "Search Results",
+};
+
+let lastSearchResultsKey: string | null = null;
+
+/** Quick search reports every answer; the results page each distinct one. */
+function viewSearchResults({
+  products,
+  searchTerm,
+  source,
+  currency,
+}: CommerceEvent<"search_performed">): void {
+  if (source === "search-results") {
+    if (products.length === 0) return;
+
+    const key = `${searchTerm}:${products.map((p) => p.id).join(",")}`;
+    if (lastSearchResultsKey === key) return;
+    lastSearchResultsKey = key;
+  }
+
+  pushEcommerceEvent("view_search_results", {
+    search_term: searchTerm,
+    currency,
+    items: products.map((product, index) =>
+      mapProductToGA4Item(product, {
+        index,
+        listId: source,
+        listName: SEARCH_LIST_NAMES[source],
+      }),
+    ),
+  });
+}
+
+function addToCart({
+  product,
+  variant,
+  quantity,
+  currency,
+}: CommerceEvent<"product_added_to_cart" | "product_add_to_cart_failed">) {
   const item = mapProductToGA4Item(product, { variant });
   item.quantity = quantity;
   pushEcommerceEvent("add_to_cart", {
@@ -201,10 +235,10 @@ export function trackAddToCart(
   });
 }
 
-export function trackRemoveFromCart(
-  lineItem: LineItem,
-  currency: CurrencyCode,
-): void {
+function removeFromCart({
+  lineItem,
+  currency,
+}: CommerceEvent<"product_removed_from_cart">): void {
   pushEcommerceEvent("remove_from_cart", {
     currency,
     value: safeParseFloat(lineItem.total),
@@ -212,14 +246,13 @@ export function trackRemoveFromCart(
   });
 }
 
-export function trackViewCart(order: Cart | Order): void {
+function viewCart({ cart }: CommerceEvent<"cart_viewed">): void {
   pushEcommerceEvent("view_cart", {
-    currency: order.currency,
-    value: safeParseFloat(order.item_total),
+    currency: cart.currency,
+    value: safeParseFloat(cart.item_total),
     items:
-      order.items?.map((item, index) =>
-        mapLineItemToGA4Item(item, { index }),
-      ) ?? [],
+      cart.items?.map((item, index) => mapLineItemToGA4Item(item, { index })) ??
+      [],
   });
 }
 
@@ -244,35 +277,35 @@ function buildOrderEcommercePayload(
   };
 }
 
-export function trackBeginCheckout(order: Cart | Order): void {
-  pushEcommerceEvent("begin_checkout", buildOrderEcommercePayload(order));
+function beginCheckout({ cart }: CommerceEvent<"checkout_started">): void {
+  pushEcommerceEvent("begin_checkout", buildOrderEcommercePayload(cart));
 }
 
-export function trackAddShippingInfo(
-  order: Cart | Order,
-  shippingTier?: string,
-): void {
+function addShippingInfo({
+  cart,
+  deliveryMethod,
+}: CommerceEvent<"delivery_chosen">): void {
   pushEcommerceEvent(
     "add_shipping_info",
-    buildOrderEcommercePayload(order, {
-      ...(shippingTier && { shipping_tier: shippingTier }),
+    buildOrderEcommercePayload(cart, {
+      ...(deliveryMethod && { shipping_tier: deliveryMethod }),
     }),
   );
 }
 
-export function trackAddPaymentInfo(
-  order: Cart | Order,
-  paymentType?: string,
-): void {
+function addPaymentInfo({
+  cart,
+  paymentType,
+}: CommerceEvent<"payment_chosen">): void {
   pushEcommerceEvent(
     "add_payment_info",
-    buildOrderEcommercePayload(order, {
+    buildOrderEcommercePayload(cart, {
       ...(paymentType && { payment_type: paymentType }),
     }),
   );
 }
 
-export function trackPurchase(order: Order | OrderGroup): void {
+function purchase({ order }: CommerceEvent<"order_completed">): void {
   const key = `gtm_purchase_${order.number}`;
   try {
     if (typeof window !== "undefined" && localStorage.getItem(key)) {
@@ -300,46 +333,23 @@ export function trackPurchase(order: Order | OrderGroup): void {
   }
 }
 
-export function trackQuickSearch(
-  products: Product[],
-  searchTerm: string,
-  currency: CurrencyCode,
-): void {
-  pushEcommerceEvent("view_search_results", {
-    search_term: searchTerm,
-    currency,
-    items: products.map((product, index) =>
-      mapProductToGA4Item(product, {
-        index,
-        listId: "quick-search",
-        listName: "Quick Search",
-      }),
-    ),
-  });
-}
-
-let lastViewSearchResultsKey: string | null = null;
-
-export function trackViewSearchResults(
-  products: Product[],
-  searchTerm: string,
-  currency: CurrencyCode,
-): void {
-  if (products.length === 0) return;
-
-  const key = `${searchTerm}:${products.map((p) => p.id).join(",")}`;
-  if (lastViewSearchResultsKey === key) return;
-  lastViewSearchResultsKey = key;
-
-  pushEcommerceEvent("view_search_results", {
-    search_term: searchTerm,
-    currency,
-    items: products.map((product, index) =>
-      mapProductToGA4Item(product, {
-        index,
-        listId: "search-results",
-        listName: "Search Results",
-      }),
-    ),
-  });
-}
+/** Sends GA4 ecommerce events to the dataLayer of Google Tag Manager. */
+export const gtm: AnalyticsProvider = {
+  id: "gtm",
+  consent: "analytics",
+  handlers: {
+    product_list_viewed: viewItemList,
+    product_selected: selectItem,
+    product_viewed: viewItem,
+    search_performed: viewSearchResults,
+    product_added_to_cart: addToCart,
+    // Containers have always received add_to_cart when the add failed too.
+    product_add_to_cart_failed: addToCart,
+    product_removed_from_cart: removeFromCart,
+    cart_viewed: viewCart,
+    checkout_started: beginCheckout,
+    delivery_chosen: addShippingInfo,
+    payment_chosen: addPaymentInfo,
+    order_completed: purchase,
+  },
+};

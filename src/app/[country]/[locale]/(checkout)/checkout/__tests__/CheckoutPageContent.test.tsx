@@ -53,11 +53,7 @@ vi.mock("@/components/checkout/PaymentSection", () => ({
   },
 }));
 
-vi.mock("@/lib/analytics/gtm", () => ({
-  trackAddPaymentInfo: vi.fn(),
-  trackAddShippingInfo: vi.fn(),
-  trackBeginCheckout: vi.fn(),
-}));
+vi.mock("@/analytics", () => ({ track: vi.fn() }));
 vi.mock("@/lib/data/addresses", () => ({ updateAddress: vi.fn() }));
 vi.mock("@/lib/data/companies", () => ({
   adoptSoleStandingCompany: vi.fn(),

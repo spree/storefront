@@ -2,7 +2,7 @@
 
 import type { CurrencyCode, Product } from "@spree/sdk";
 import { useEffect, useRef } from "react";
-import { trackViewItemList, trackViewSearchResults } from "@/lib/analytics/gtm";
+import { track } from "@/analytics";
 
 interface ListingAnalyticsProps {
   products: Product[];
@@ -15,7 +15,7 @@ interface ListingAnalyticsProps {
 }
 
 /**
- * Fires a single view_item_list / view_search_results event per distinct
+ * Fires a single product_list_viewed / search_performed event per distinct
  * listing state. Uses a ref keyed on `stateKey` so repeated renders of
  * the same page don't re-emit the event.
  */
@@ -35,9 +35,21 @@ export function ListingAnalytics({
     lastFiredKey.current = stateKey;
 
     if (query) {
-      trackViewSearchResults(products, query, currency);
+      track({
+        type: "search_performed",
+        products,
+        searchTerm: query,
+        source: "search-results",
+        currency,
+      });
     } else {
-      trackViewItemList(products, listId, listName, currency);
+      track({
+        type: "product_list_viewed",
+        products,
+        listId,
+        listName,
+        currency,
+      });
     }
   }, [products, listId, listName, currency, query, stateKey]);
 

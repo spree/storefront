@@ -105,6 +105,7 @@ The components in `src/components/ui/` are built on [UI SDK](https://github.com/
 
 ```
 src/
+├── analytics/                    # Ecommerce events and the providers that receive them
 ├── app/                          # Next.js App Router
 │   ├── api/markdown/             # Markdown versions of product and category pages
 │   ├── api/webhooks/spree/       # Spree webhook receiver
@@ -117,7 +118,6 @@ src/
 ├── hooks/                        # Shared client hooks
 ├── i18n/                         # next-intl setup
 ├── lib/
-│   ├── analytics/                # Google Tag Manager and Klaviyo events
 │   ├── constants/                # Shared constants (policy links)
 │   ├── data/                     # Server Actions for data fetching
 │   ├── emails/                   # Transactional emails (React Email) and sending
@@ -250,6 +250,18 @@ const cartId = await requireCartId();
 const options = await getCartOptions(); // { spreeToken, token }
 await getClient().carts.items.update(cartId, lineItemId, { quantity: 2 }, options);
 ```
+
+## Analytics
+
+Pages and components report what a shopper did with one typed event, `track({ type: "cart_viewed", cart })` from `@/analytics`. They never name a vendor. The events are in `src/analytics/events.ts`; they follow GA4's ecommerce events and carry Spree objects. `track()` calls every provider synchronously and keeps its errors off the page, so don't wrap it in `try` or load a provider lazily: an event sent just before a navigation would be lost.
+
+To add a provider:
+
+1. Create `src/analytics/<vendor>/provider.ts` exporting an `AnalyticsProvider` (`src/analytics/types.ts`): an id, a consent category and a handler for each event it wants. Mapping to the vendor's format, deduplication and sign-out hooks stay in that folder.
+2. Add it to the list in `src/analytics/providers.ts`.
+3. If it loads a script, render that from a Server Component in the same folder and add it to `src/analytics/scripts.tsx`, which reads the account id from a server-side variable. Document the variable in `.env.example`.
+
+Code outside `src/analytics/` imports only `@/analytics` and `@/analytics/scripts`; a Biome rule enforces it.
 
 ## State Management
 

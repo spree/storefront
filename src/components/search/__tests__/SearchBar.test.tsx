@@ -26,10 +26,7 @@ vi.mock("@/contexts/StoreContext", () => ({
 
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: vi.fn() }));
 
-vi.mock("@/lib/analytics/gtm", () => ({
-  trackQuickSearch: vi.fn(),
-  trackSelectItem: vi.fn(),
-}));
+vi.mock("@/analytics", () => ({ track: vi.fn() }));
 
 vi.mock("@/lib/utils/quick-search", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/utils/quick-search")>()),

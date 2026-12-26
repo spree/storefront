@@ -11,11 +11,7 @@ import {
   useRef,
   useState,
 } from "react";
-import {
-  forgetKlaviyo,
-  identifyKlaviyo,
-  reloadOnKlaviyoSignOut,
-} from "@/lib/analytics/klaviyo";
+import { forgetCustomer, reloadOnSignOutElsewhere, track } from "@/analytics";
 import {
   login as loginAction,
   logout as logoutAction,
@@ -125,7 +121,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [refreshUser]);
 
-  useEffect(() => reloadOnKlaviyoSignOut(), []);
+  useEffect(() => reloadOnSignOutElsewhere(), []);
 
   // Login
   const login = useCallback(
@@ -134,7 +130,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const result = await whileUsingCart(() => loginAction(email, password));
       if (result.success && result.user) {
         setUser(toUser(result.user));
-        identifyKlaviyo(result.user.email);
+        track({ type: "customer_identified", email: result.user.email });
         router.refresh();
       }
       return result;
@@ -157,7 +153,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const result = await whileUsingCart(() => registerAction(params));
       if (result.success && result.user) {
         setUser(toUser(result.user));
-        identifyKlaviyo(result.user.email);
+        track({ type: "customer_identified", email: result.user.email });
         router.refresh();
       }
       return result;
@@ -171,9 +167,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // late answer about a cart puts the customer's cart back.
     await whileReplacingCart(() => logoutAction());
     setUser(null);
-    // Klaviyo also holds the shopper in memory, so dropping its cookie takes a
+    // An analytics script can hold the shopper in memory too. It then takes a
     // full load before the next person on this browser browses anonymously.
-    if (await forgetKlaviyo()) {
+    if (await forgetCustomer()) {
       window.location.reload();
       return;
     }
