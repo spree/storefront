@@ -18,6 +18,7 @@ import {
   createCheckoutPaymentSession,
 } from "@/lib/data/payment";
 import { actionResult } from "@/lib/data/utils";
+import { EXPRESS_CHECKOUT_STAND_IN } from "@/lib/utils/address";
 
 export interface ExpressCheckoutPartialAddress {
   city: string;
@@ -34,9 +35,7 @@ export async function expressCheckoutResolveShipping(
     const result = await updateOrderAddresses(cartId, {
       shipping_address: {
         ...address,
-        first_name: "Express",
-        last_name: "Checkout",
-        address1: "TBD",
+        ...EXPRESS_CHECKOUT_STAND_IN,
         quick_checkout: true,
       },
     });
