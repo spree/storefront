@@ -3,11 +3,14 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 import type { ReactElement, ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AnalyticsScripts } from "@/analytics/scripts";
 import { DocumentShell, vercelAnalyticsEnabled } from "./DocumentShell";
 
 vi.mock("next/font/google", () => ({
   Inter_Tight: () => ({ variable: "--font-inter-tight" }),
+}));
+
+vi.mock("@/analytics/scripts", () => ({
+  AnalyticsScripts: () => <i id="analytics-scripts" />,
 }));
 
 vi.mock("@vercel/analytics/next", () => ({
@@ -62,7 +65,11 @@ describe("DocumentShell", () => {
   });
 
   it("loads the analytics providers' scripts in every document", () => {
-    expect(shellTypes()).toContain(AnalyticsScripts);
+    const html = renderToStaticMarkup(
+      DocumentShell({ children: null, locale: "en" }),
+    );
+
+    expect(html).toContain('<i id="analytics-scripts"></i>');
   });
 
   describe("Vercel Analytics", () => {
