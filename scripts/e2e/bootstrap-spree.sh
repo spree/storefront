@@ -287,7 +287,7 @@ RUBY
 # the paperwork spec gets one written directly, built the way Spree's own
 # factories build a completed order. Each run resets what the spec adds: the
 # invoice request and the buyer's uploads (Spree allows 20 per order).
-echo "==> Creating a customer with a placed order, a receipt and a document"
+echo "==> Creating a customer with a placed order, a receipt, a document and a gift card"
 docker compose exec -T web bin/rails runner - <<'RUBY'
 store = Spree::Store.default
 email = 'e2e-paperwork@example.com'
@@ -337,7 +337,15 @@ unless order.order_documents.exists?(label: 'E2E Packing slip')
   document.file.attach(io: StringIO.new(pdf), filename: 'packing-slip.pdf', content_type: 'application/pdf')
   document.save!
 end
-puts "OK: #{order.number} (#{order.invoices.count} invoices, #{order.order_documents.count} documents)"
+
+# A partly used gift card: Spree sets this status when an order spends part of
+# a card, and the balance can be spent on later orders.
+gift_card = Spree::GiftCard.find_or_initialize_by(store: store, code: 'e2epartlyused')
+gift_card.update!(
+  customer: customer, currency: 'USD', amount: 50, amount_used: 20, amount_authorized: 0,
+  status: 'partially_redeemed', redeemed_at: nil, expires_at: nil
+)
+puts "OK: #{order.number} (#{order.invoices.count} invoices, #{order.order_documents.count} documents, gift card #{gift_card.display_code})"
 RUBY
 
 echo "==> Creating publishable API key bound to a public channel"

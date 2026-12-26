@@ -1,5 +1,11 @@
 import { expect, test } from "@playwright/test";
-import { BASE_PATH, signUp, waitForHydration } from "./support";
+import {
+  BASE_PATH,
+  PASSWORD,
+  signIn,
+  signUp,
+  waitForHydration,
+} from "./support";
 
 test.describe("customer account", () => {
   test.beforeEach(async ({ page }) => {
@@ -104,6 +110,24 @@ test.describe("customer account", () => {
       { timeout: 30_000 },
     );
   });
+});
+
+// The bootstrap gives this customer a $50 gift card with $20 used.
+test("a partly used gift card is listed as active", async ({ page }) => {
+  await page.goto(`${BASE_PATH}/account`);
+  await signIn(page, "e2e-paperwork@example.com", PASSWORD);
+  await expect(
+    page.getByRole("heading", { name: "Account Overview" }),
+  ).toBeVisible({ timeout: 30_000 });
+
+  await page.goto(`${BASE_PATH}/account/gift-cards`);
+  await expect(
+    page.getByRole("heading", { name: "Active Gift Cards (1)" }),
+  ).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("$30.00")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: /Expired \/ Redeemed/ }),
+  ).toBeHidden();
 });
 
 test("account pages render each section without blocking navigation", async ({
