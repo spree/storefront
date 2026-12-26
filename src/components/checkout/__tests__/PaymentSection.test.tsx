@@ -1573,7 +1573,7 @@ describe("PaymentSection when the cart turns digital-only after mount", () => {
       address1: "1 Main St",
       city: "New York",
       postal_code: "10001",
-      country_iso: "US",
+      country_code: "US",
     };
     const startCart = { ...cart, payment_methods: [directMethod] } as Cart;
     const onUpdateBillingAddress = vi.fn().mockResolvedValue(startCart);
