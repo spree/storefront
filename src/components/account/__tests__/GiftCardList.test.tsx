@@ -26,10 +26,14 @@ function giftCard(
     currency: "USD",
     amount: "50.0",
     amount_used: used,
+    amount_authorized: "0.0",
     amount_remaining: remaining,
+    display_amount: "$50.00",
+    display_amount_used: `$${Number(used).toFixed(2)}`,
+    display_amount_remaining: `$${Number(remaining).toFixed(2)}`,
     expires_at: null,
     redeemed_at: null,
-  } as GiftCard;
+  } satisfies GiftCard;
 }
 
 function renderList(cards: GiftCard[]): void {
