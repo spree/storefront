@@ -466,17 +466,6 @@
                 },
                 "patterns": [
                   {
-                    "group": [
-                      "@/lib/analytics/**",
-                      "!@/lib/analytics/scripts",
-                      "../**/analytics/**",
-                      "./**/analytics/**",
-                      "!../**/analytics/scripts",
-                      "!./**/analytics/scripts"
-                    ],
-                    "message": "Import from @/lib/analytics (events and helpers) or @/lib/analytics/scripts. Provider folders are private to src/lib/analytics; see AGENTS.md."
-                  },
-                  {
                     "group": ["@stripe/**", "@adyen/**", "@paypal/**"],
                     "message": "Only a gateway's folder in src/lib/payments imports its SDK, so it downloads only when the shopper can use that gateway."
                   },
@@ -501,9 +490,13 @@
                       "@/lib/payments",
                       "@/lib/payments/**",
                       "../**/payments",
-                      "../**/payments/**"
+                      "../**/payments/**",
+                      "@/lib/analytics",
+                      "@/lib/analytics/**",
+                      "../**/analytics",
+                      "../**/analytics/**"
                     ],
-                    "message": "The rules in src/lib/checkout are pure functions over the cart: no React, Next.js, translations, components, contexts, requests or gateways. Those stay in the page; see AGENTS.md."
+                    "message": "The rules in src/lib/checkout are pure functions over the cart: no React, Next.js, translations, components, contexts, requests, analytics or gateways. Those stay in the page; see AGENTS.md."
                   }
                 ]
               }

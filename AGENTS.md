@@ -283,7 +283,7 @@ What checkout decides from the cart alone is a pure function in `src/lib/checkou
 
 The rest stays in `CheckoutPageContent.tsx`, which developers may rewrite: the order of the steps in `placeOrder`, requests, translated text, scrolling and focus. So do the checks the cart can't answer: guest policy consent and input not saved yet. `canPlaceOrder(cart)` covers none of these, so it is not permission to charge. `canOfferExpressCheckout` stays in `src/lib/utils/`, because it asks the gateway list and `src/lib/checkout/` must not depend on `src/lib/payments/`.
 
-Files in `src/lib/checkout/` import no React, Next.js, components, contexts, Server Actions or gateways, and code outside imports only `@/lib/checkout`; a Biome rule enforces both.
+Files in `src/lib/checkout/` import no React, Next.js, components, contexts, Server Actions, analytics or gateways, and code outside imports only `@/lib/checkout`; a Biome rule enforces both.
 
 ## State Management
 
