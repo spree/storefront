@@ -31,14 +31,24 @@ export function adyenSessionOptions(
   return { sessionId, sessionData, clientKey, environment };
 }
 
-// Adyen's currency table is leading over ISO 4217 for these
-// (docs.adyen.com/development-resources/currency-codes).
+/**
+ * The decimals Drop-in counts for each currency that does not have two, from
+ * `currency-decimals.js` in its SDK. Adyen's table differs from ISO 4217 and
+ * from `Intl`, which gives HUF and COP none, for example
+ * (docs.adyen.com/development-resources/currency-codes).
+ */
 const ADYEN_DECIMALS: Record<string, number> = {
-  CLP: 2,
-  ISK: 2,
-  CVE: 0,
-  IDR: 0,
+  ...decimals(
+    0,
+    "BYR CVE DJF GHC GNF IDR JPY KMF KRW PYG RWF UGX VND VUV XAF XOF XPF",
+  ),
+  ...decimals(1, "MRO"),
+  ...decimals(3, "BHD IQD JOD KWD LYD OMR TND"),
 };
+
+function decimals(count: number, currencies: string): Record<string, number> {
+  return Object.fromEntries(currencies.split(" ").map((code) => [code, count]));
+}
 
 /**
  * An amount in the minor units Adyen counts for the currency, for Drop-in's
@@ -48,13 +58,6 @@ export function adyenMinorUnits(
   amount: string,
   currency: CurrencyCode,
 ): number {
-  const code = currency.toUpperCase();
-  const decimals =
-    ADYEN_DECIMALS[code] ??
-    new Intl.NumberFormat("en", {
-      style: "currency",
-      currency: code,
-    }).resolvedOptions().maximumFractionDigits ??
-    2;
-  return Math.round(Number(amount) * 10 ** decimals);
+  const count = ADYEN_DECIMALS[currency.toUpperCase()] ?? 2;
+  return Math.round(Number(amount) * 10 ** count);
 }

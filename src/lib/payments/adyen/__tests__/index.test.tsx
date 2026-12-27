@@ -50,8 +50,11 @@ describe("Adyen's Form", () => {
   it.each([
     ["10.50", "USD", 1050],
     ["1050", "JPY", 1050],
-    // Adyen counts these two differently from ISO 4217.
+    ["10.505", "KWD", 10505],
+    // Adyen counts these differently from ISO 4217 or `Intl`.
     ["1050", "CLP", 105000],
+    ["1050", "HUF", 105000],
+    ["1050", "COP", 105000],
     ["1050", "IDR", 1050],
   ] as const)(
     "shows %s %s in Adyen's minor units",
