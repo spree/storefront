@@ -57,6 +57,18 @@
                   "./**/payments/**"
                 ],
                 "message": "Import from @/lib/payments. Gateway folders are private to src/lib/payments and load lazily; see AGENTS.md."
+              },
+              {
+                "group": [
+                  "@/lib/checkout/**",
+                  "../**/lib/checkout/**",
+                  "./**/lib/checkout/**",
+                  "../**/checkout/rules",
+                  "./**/checkout/rules",
+                  "../**/checkout/order-fields",
+                  "./**/checkout/order-fields"
+                ],
+                "message": "Import from @/lib/checkout. Its files are private to src/lib/checkout; see AGENTS.md."
               }
             ]
           }
@@ -107,6 +119,18 @@
                       "./**/payments/**"
                     ],
                     "message": "Import from @/lib/payments. Gateway folders are private to src/lib/payments and load lazily; see AGENTS.md."
+                  },
+                  {
+                    "group": [
+                      "@/lib/checkout/**",
+                      "../**/lib/checkout/**",
+                      "./**/lib/checkout/**",
+                      "../**/checkout/rules",
+                      "./**/checkout/rules",
+                      "../**/checkout/order-fields",
+                      "./**/checkout/order-fields"
+                    ],
+                    "message": "Import from @/lib/checkout. Its files are private to src/lib/checkout; see AGENTS.md."
                   }
                 ]
               }
@@ -172,6 +196,18 @@
                       "@/lib/payments/paypal/**"
                     ],
                     "message": "Load a gateway only through its lazy line in src/lib/payments/index.ts, or its code ships with every checkout."
+                  },
+                  {
+                    "group": [
+                      "@/lib/checkout/**",
+                      "../**/lib/checkout/**",
+                      "./**/lib/checkout/**",
+                      "../**/checkout/rules",
+                      "./**/checkout/rules",
+                      "../**/checkout/order-fields",
+                      "./**/checkout/order-fields"
+                    ],
+                    "message": "Import from @/lib/checkout. Its files are private to src/lib/checkout; see AGENTS.md."
                   }
                 ]
               }
@@ -229,6 +265,18 @@
                       "@/lib/payments/paypal/**"
                     ],
                     "message": "Load a gateway only through its lazy line in src/lib/payments/index.ts, or its code ships with every checkout."
+                  },
+                  {
+                    "group": [
+                      "@/lib/checkout/**",
+                      "../**/lib/checkout/**",
+                      "./**/lib/checkout/**",
+                      "../**/checkout/rules",
+                      "./**/checkout/rules",
+                      "../**/checkout/order-fields",
+                      "./**/checkout/order-fields"
+                    ],
+                    "message": "Import from @/lib/checkout. Its files are private to src/lib/checkout; see AGENTS.md."
                   }
                 ]
               }
@@ -286,6 +334,18 @@
                       "@/lib/payments/paypal/**"
                     ],
                     "message": "Load a gateway only through its lazy line in src/lib/payments/index.ts, or its code ships with every checkout."
+                  },
+                  {
+                    "group": [
+                      "@/lib/checkout/**",
+                      "../**/lib/checkout/**",
+                      "./**/lib/checkout/**",
+                      "../**/checkout/rules",
+                      "./**/checkout/rules",
+                      "../**/checkout/order-fields",
+                      "./**/checkout/order-fields"
+                    ],
+                    "message": "Import from @/lib/checkout. Its files are private to src/lib/checkout; see AGENTS.md."
                   }
                 ]
               }
@@ -343,6 +403,81 @@
                       "@/lib/payments/adyen/**"
                     ],
                     "message": "Load a gateway only through its lazy line in src/lib/payments/index.ts, or its code ships with every checkout."
+                  },
+                  {
+                    "group": [
+                      "@/lib/checkout/**",
+                      "../**/lib/checkout/**",
+                      "./**/lib/checkout/**",
+                      "../**/checkout/rules",
+                      "./**/checkout/rules",
+                      "../**/checkout/order-fields",
+                      "./**/checkout/order-fields"
+                    ],
+                    "message": "Import from @/lib/checkout. Its files are private to src/lib/checkout; see AGENTS.md."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "src/lib/checkout/**",
+        "!src/lib/checkout/**/*.test.ts",
+        "!src/lib/checkout/**/*.test.tsx"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "@next/third-parties/google": {
+                    "message": "Only the providers in src/lib/analytics load Google's scripts. Send events with track() from @/lib/analytics."
+                  }
+                },
+                "patterns": [
+                  {
+                    "group": [
+                      "@/lib/analytics/**",
+                      "!@/lib/analytics/scripts",
+                      "../**/analytics/**",
+                      "./**/analytics/**",
+                      "!../**/analytics/scripts",
+                      "!./**/analytics/scripts"
+                    ],
+                    "message": "Import from @/lib/analytics (events and helpers) or @/lib/analytics/scripts. Provider folders are private to src/lib/analytics; see AGENTS.md."
+                  },
+                  {
+                    "group": ["@stripe/**", "@adyen/**", "@paypal/**"],
+                    "message": "Only a gateway's folder in src/lib/payments imports its SDK, so it downloads only when the shopper can use that gateway."
+                  },
+                  {
+                    "group": [
+                      "react",
+                      "react/**",
+                      "react-dom",
+                      "react-dom/**",
+                      "next",
+                      "next/**",
+                      "next-intl",
+                      "next-intl/**",
+                      "@/components/**",
+                      "../**/components/**",
+                      "@/contexts/**",
+                      "../**/contexts/**",
+                      "@/lib/data/**",
+                      "../**/data/**",
+                      "@/lib/payments",
+                      "@/lib/payments/**",
+                      "../**/payments",
+                      "../**/payments/**"
+                    ],
+                    "message": "The rules in src/lib/checkout are pure functions over the cart: no React, Next.js, translations, components, contexts, requests or gateways. Those stay in the page; see AGENTS.md."
                   }
                 ]
               }
