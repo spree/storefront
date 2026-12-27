@@ -2,6 +2,7 @@
 
 import type { Order, OrderGroup } from "@spree/sdk";
 import { updateTag } from "next/cache";
+import { isCheckoutComplete } from "@/lib/checkout";
 import {
   CART_MISMATCH_MESSAGE,
   cacheTagSuffix,
@@ -259,7 +260,7 @@ export async function confirmPaymentAndCompleteCart(
       return { success: true, order: completedOrder };
     }
 
-    if (cart.current_step === "complete") {
+    if (isCheckoutComplete(cart)) {
       // Already complete — the thank-you page loads the result itself.
       return { success: true, order: null };
     }

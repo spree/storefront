@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { routeParams } from "@/i18n/route-params";
-import type { CheckoutOrderFields } from "@/lib/checkout";
+import { type CheckoutOrderFields, isCheckoutComplete } from "@/lib/checkout";
 import { getCheckoutOrder, getCheckoutOrderFields } from "@/lib/data/checkout";
 import {
   adoptSoleStandingCompany,
@@ -48,7 +48,7 @@ async function CheckoutDataLoader({ params }: CheckoutPageProps) {
   ]);
 
   // Redirect to order-placed if already complete
-  if (loadedCart?.current_step === "complete") {
+  if (isCheckoutComplete(loadedCart)) {
     redirect(`/${urlCountry}/${locale}/order-placed/${cartId}`);
   }
 

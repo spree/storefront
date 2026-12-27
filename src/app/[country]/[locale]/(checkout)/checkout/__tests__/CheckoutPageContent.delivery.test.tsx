@@ -64,7 +64,6 @@ vi.mock("@/components/policy/PolicyConsent", () => ({
 }));
 vi.mock("../[id]/CheckoutSidebar", () => ({ CheckoutSidebar: () => null }));
 vi.mock("@/components/checkout/PaymentSection", () => ({
-  billingFollowsShipping: () => false,
   PaymentSection: ({ ref }: { ref: Ref<{ submit: () => Promise<void> }> }) => {
     useImperativeHandle(ref, () => ({ submit: submitPayment }));
     return null;

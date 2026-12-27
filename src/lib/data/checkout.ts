@@ -110,7 +110,7 @@ export async function getCheckoutOrder(cartId: string): Promise<Cart | null> {
   if (cart && cart.id === cartId) return cart;
 
   // Cart completed — fetch the order it became. A Spree 6 order has no
-  // checkout step, so mark it complete: callers check `current_step` to send
+  // checkout step, so mark it complete: callers ask `isCheckoutComplete` to send
   // the buyer to the order-placed page instead of reopening checkout.
   return withFallback(async () => {
     const order = await getOrder(cartId, undefined, surface);

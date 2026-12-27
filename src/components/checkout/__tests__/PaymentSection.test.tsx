@@ -101,10 +101,10 @@ vi.mock("@/lib/data/payment", () => ({
 }));
 
 import {
-  billingFollowsShipping,
   PaymentSection,
   type PaymentSectionHandle,
 } from "@/components/checkout/PaymentSection";
+import { billingFollowsShipping } from "@/lib/checkout";
 
 function deferred<T>() {
   let resolve!: (value: T) => void;

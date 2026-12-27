@@ -54,7 +54,6 @@ vi.mock("@/components/checkout/DeliveryMethodSection", () => ({
   DeliveryMethodSection: () => null,
 }));
 vi.mock("@/components/checkout/PaymentSection", () => ({
-  billingFollowsShipping: () => false,
   PaymentSection: () => null,
 }));
 vi.mock("@/components/policy/PolicyConsent", () => ({
