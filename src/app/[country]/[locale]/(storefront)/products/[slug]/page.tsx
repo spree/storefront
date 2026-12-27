@@ -24,6 +24,13 @@ import { initialVariant } from "@/lib/utils/price";
 import { ProductDetails } from "./ProductDetails";
 import { RelatedProducts } from "./RelatedProducts";
 
+/**
+ * Lets the browser reuse this page for five minutes, so a signed-in shopper's
+ * revisit shows no skeleton (next.config.ts, `cacheLife`). Next.js reads this
+ * at build time, so it must be a literal.
+ */
+export const unstable_dynamicStaleTime = 300;
+
 interface ProductPageProps {
   params: Promise<{
     country: string;

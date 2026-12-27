@@ -20,6 +20,13 @@ import { getStoreUrl } from "@/lib/store";
 import { parseListingSearchParams } from "@/lib/utils/listing-search-params";
 import { redirectToCurrentPermalink } from "@/lib/utils/permalink-redirect";
 
+/**
+ * Lets the browser reuse this page for five minutes, so a signed-in shopper's
+ * revisit shows no skeleton (next.config.ts, `cacheLife`). Next.js reads this
+ * at build time, so it must be a literal.
+ */
+export const unstable_dynamicStaleTime = 300;
+
 interface CollectionPageProps {
   params: Promise<{ country: string; locale: string; permalink: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;

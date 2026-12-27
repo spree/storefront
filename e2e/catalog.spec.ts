@@ -1,4 +1,10 @@
-import { expect, type Page, test } from "@playwright/test";
+import {
+  expect,
+  type Locator,
+  type Page,
+  type Request,
+  test,
+} from "@playwright/test";
 
 /** A product scripts/e2e/bootstrap-spree.sh gives two images. */
 const TWO_IMAGE_PRODUCT = "E2E Two-Option Tee";
@@ -8,6 +14,7 @@ import {
   openCategoryFromMenu,
   openFirstCategory,
   openFirstProduct,
+  signUp,
   waitForHydration,
 } from "./support";
 
@@ -225,4 +232,139 @@ test("the listing's filter bar sticks below the header, not under it", async ({
   expect(bar?.y ?? 0).toBeGreaterThanOrEqual(
     Math.floor((header?.y ?? 0) + (header?.height ?? 0)),
   );
+});
+
+/**
+ * Whether a request is a navigation's fetch of `path`'s server component
+ * payload: not a full page load, and not a prefetch.
+ */
+function isPagePayloadRequest(request: Request, path: string): boolean {
+  const headers = request.headers();
+  return (
+    headers.rsc === "1" &&
+    !headers["next-router-prefetch"] &&
+    new URL(request.url()).pathname === path
+  );
+}
+
+/** Opens the first category in the desktop navigation, then goes home. */
+async function visitCategoryAndReturnHome(page: Page): Promise<{
+  link: Locator;
+  path: string;
+}> {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto(BASE_PATH);
+  const link = page
+    .getByRole("navigation", { name: "Main navigation" })
+    .getByRole("link")
+    .first();
+  await waitForHydration(link);
+  const name = (await link.textContent())?.trim() ?? "";
+  const path = new URL(
+    (await link.getAttribute("href")) ?? "",
+    "http://localhost",
+  ).pathname;
+  await link.click();
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible({
+    timeout: 30_000,
+  });
+  // The listing streams in after the heading; leave only once it has, so
+  // the revisit has a fully loaded page to reuse.
+  await expect(
+    page.getByRole("main").getByRole("heading", { level: 3 }).first(),
+  ).toBeVisible({ timeout: 30_000 });
+
+  await page
+    .getByRole("navigation", { name: "Breadcrumb" })
+    .getByRole("link", { name: "Home" })
+    .click();
+  await expect(page).toHaveURL(new RegExp(`${BASE_PATH}/?$`));
+  return { link, path };
+}
+
+test.describe("catalog revisits", () => {
+  // Signed in, because a guest's revisit is already served from what the link
+  // prefetched. A customer's listing depends on their session, so only the
+  // page's own `unstable_dynamicStaleTime` keeps it.
+  test("a signed-in shopper's category revisit reuses the loaded page", async ({
+    page,
+  }) => {
+    await signUp(page);
+    const { link, path } = await visitCategoryAndReturnHome(page);
+
+    const refetches: string[] = [];
+    page.on("request", (request) => {
+      if (isPagePayloadRequest(request, path)) refetches.push(request.url());
+    });
+    // Records whether a loading skeleton (the only pulsing blocks in the
+    // page's main content) is shown at any point during the navigation.
+    await page.evaluate(() => {
+      const w = window as unknown as { skeletonShown?: boolean };
+      w.skeletonShown = false;
+      new MutationObserver(() => {
+        if (document.querySelector("main .animate-pulse")) {
+          w.skeletonShown = true;
+        }
+      }).observe(document.body, { childList: true, subtree: true });
+    });
+    await link.click();
+    await expect(page).toHaveURL(new RegExp(`${path}$`));
+    await expect(
+      page.getByRole("main").getByRole("heading").first(),
+    ).toBeVisible();
+
+    expect(refetches).toEqual([]);
+    expect(
+      await page.evaluate(
+        () => (window as unknown as { skeletonShown?: boolean }).skeletonShown,
+      ),
+    ).toBe(false);
+  });
+
+  test("signing in in another tab drops this tab's cached pages", async ({
+    context,
+  }) => {
+    // Loaded as a guest.
+    const page = await context.newPage();
+    const { link, path } = await visitCategoryAndReturnHome(page);
+
+    // Signing up signs the new customer in.
+    const accountTab = await context.newPage();
+    await signUp(accountTab);
+
+    // The category loaded as a guest is not reused for the customer.
+    const refetch = page.waitForRequest(
+      (request) => isPagePayloadRequest(request, path),
+      { timeout: 30_000 },
+    );
+    await link.click();
+    await refetch;
+    await expect(page).toHaveURL(new RegExp(`${path}$`));
+  });
+
+  test("signing out in another tab drops this tab's cached pages", async ({
+    context,
+  }) => {
+    const accountTab = await context.newPage();
+    await signUp(accountTab);
+
+    const page = await context.newPage();
+    const { link, path } = await visitCategoryAndReturnHome(page);
+
+    const signOut = accountTab.getByRole("button", { name: "Sign Out" });
+    await waitForHydration(signOut);
+    await signOut.click();
+    await expect(
+      accountTab.getByRole("button", { name: "Sign In" }),
+    ).toBeVisible({ timeout: 30_000 });
+
+    // The category loaded while signed in is not reused for the guest.
+    const refetch = page.waitForRequest(
+      (request) => isPagePayloadRequest(request, path),
+      { timeout: 30_000 },
+    );
+    await link.click();
+    await refetch;
+    await expect(page).toHaveURL(new RegExp(`${path}$`));
+  });
 });

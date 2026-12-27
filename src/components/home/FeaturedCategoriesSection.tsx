@@ -3,6 +3,7 @@ import { unstable_rethrow } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { HomeSectionMessage } from "@/components/home/HomeSectionMessage";
+import { ForgetPageOnLeave } from "@/components/navigation/ForgetPageOnLeave";
 import { IntentLink } from "@/components/navigation/IntentLink";
 import { CategoryImage } from "@/components/ui/category-image";
 import { type RouteCountry, storeApiOptions } from "@/lib/codes";
@@ -37,10 +38,13 @@ export async function FeaturedCategoriesSection({
   let content: ReactNode;
   if (categories === null) {
     content = (
-      <HomeSectionMessage
-        title={t("categoriesLoadFailed")}
-        description={t("categoriesLoadFailedDescription")}
-      />
+      <>
+        <HomeSectionMessage
+          title={t("categoriesLoadFailed")}
+          description={t("categoriesLoadFailedDescription")}
+        />
+        <ForgetPageOnLeave />
+      </>
     );
   } else if (categories.length === 0) {
     content = (

@@ -3,6 +3,7 @@ import { unstable_rethrow } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { FeaturedProductsSection } from "@/components/home/FeaturedProductsSection";
 import { ProductShelfSection } from "@/components/home/ProductShelfSection";
+import { ForgetPageOnLeave } from "@/components/navigation/ForgetPageOnLeave";
 import { LazyProductCarousel } from "@/components/products/LazyProductCarousel";
 import { countryCodeOf, type RouteCountry } from "@/lib/codes";
 import {
@@ -49,14 +50,17 @@ export async function CollectionCarouselsSection({
 }: CollectionCarouselsSectionProps): Promise<React.JSX.Element> {
   const shelves = await loadShelves(locale, country);
 
-  if (shelves.length === 0) {
+  if (!shelves?.length) {
     return (
-      <FeaturedProductsSection
-        basePath={basePath}
-        locale={locale}
-        country={country}
-        currency={currency}
-      />
+      <>
+        <FeaturedProductsSection
+          basePath={basePath}
+          locale={locale}
+          country={country}
+          currency={currency}
+        />
+        {shelves === null && <ForgetPageOnLeave />}
+      </>
     );
   }
 
@@ -89,11 +93,14 @@ export async function CollectionCarouselsSection({
   );
 }
 
-/** Promoted collections with their first products; empty ones are skipped. */
+/**
+ * Promoted collections with their first products; empty ones are skipped. Null
+ * when they could not be loaded.
+ */
 async function loadShelves(
   locale: LocaleCode,
   country: RouteCountry,
-): Promise<CollectionShelf[]> {
+): Promise<CollectionShelf[] | null> {
   const options = { locale, country: countryCodeOf(country) };
   try {
     const [{ data: collections }, userToken] = await Promise.all([
@@ -132,6 +139,6 @@ async function loadShelves(
   } catch (error) {
     unstable_rethrow(error);
     console.error("Home: failed to load collection carousels", error);
-    return [];
+    return null;
   }
 }

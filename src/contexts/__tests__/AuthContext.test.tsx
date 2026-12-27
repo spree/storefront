@@ -106,6 +106,83 @@ describe("AuthContext session sync", () => {
     await waitFor(() => expect(mockRefresh).toHaveBeenCalledTimes(1));
   });
 
+  it("refreshes server components when another tab signed out", async () => {
+    renderHook(() => useAuth(), { wrapper });
+    await waitFor(() => expect(mockSyncSession).toHaveBeenCalledTimes(1));
+    expect(mockRefresh).not.toHaveBeenCalled();
+
+    mockSyncSession.mockResolvedValue({ customer: null, refreshed: false });
+    await returnToTab(31_000);
+
+    await waitFor(() => expect(mockRefresh).toHaveBeenCalledTimes(1));
+  });
+
+  it("does not refresh when a re-sync finds the same shopper", async () => {
+    renderHook(() => useAuth(), { wrapper });
+    await waitFor(() => expect(mockSyncSession).toHaveBeenCalledTimes(1));
+
+    await returnToTab(31_000);
+    await waitFor(() => expect(mockSyncSession).toHaveBeenCalledTimes(2));
+
+    expect(mockRefresh).not.toHaveBeenCalled();
+  });
+
+  it("refreshes once when the first successful sync follows a stale one", async () => {
+    mockSyncSession.mockResolvedValueOnce({
+      customer: null,
+      refreshed: false,
+      stale: true,
+    } as never);
+    renderHook(() => useAuth(), { wrapper });
+    await waitFor(() => expect(mockSyncSession).toHaveBeenCalledTimes(1));
+
+    mockSyncSession.mockResolvedValue({ customer: null, refreshed: false });
+    await returnToTab(31_000);
+    await waitFor(() => expect(mockRefresh).toHaveBeenCalledTimes(1));
+
+    await returnToTab(62_000);
+    await waitFor(() => expect(mockSyncSession).toHaveBeenCalledTimes(3));
+    expect(mockRefresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("refreshes once when the first successful sync follows a failed one", async () => {
+    mockSyncSession.mockRejectedValueOnce(new Error("network"));
+    renderHook(() => useAuth(), { wrapper });
+    await waitFor(() => expect(mockSyncSession).toHaveBeenCalledTimes(1));
+
+    mockSyncSession.mockResolvedValue({ customer: null, refreshed: false });
+    await returnToTab(31_000);
+    await waitFor(() => expect(mockRefresh).toHaveBeenCalledTimes(1));
+  });
+
+  it("does not refresh for a guest after a failed re-sync", async () => {
+    mockSyncSession.mockResolvedValue({ customer: null, refreshed: false });
+    renderHook(() => useAuth(), { wrapper });
+    await waitFor(() => expect(mockSyncSession).toHaveBeenCalledTimes(1));
+
+    mockSyncSession.mockRejectedValueOnce(new Error("network"));
+    await returnToTab(31_000);
+    await waitFor(() => expect(mockSyncSession).toHaveBeenCalledTimes(2));
+
+    await returnToTab(62_000);
+    await waitFor(() => expect(mockSyncSession).toHaveBeenCalledTimes(3));
+    expect(mockRefresh).not.toHaveBeenCalled();
+  });
+
+  it("refreshes when another tab announces a session change", async () => {
+    renderHook(() => useAuth(), { wrapper });
+    await waitFor(() => expect(mockSyncSession).toHaveBeenCalledTimes(1));
+
+    const otherTab = new BroadcastChannel("spree-session");
+    otherTab.postMessage("session-changed");
+    otherTab.close();
+
+    await waitFor(() => expect(mockRefresh).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(mockSyncSession).toHaveBeenCalledTimes(2));
+    // The re-sync it starts doesn't refresh a second time.
+    expect(mockRefresh).toHaveBeenCalledTimes(1);
+  });
+
   it("clears the user when the session is gone", async () => {
     mockSyncSession.mockResolvedValue({ customer: null, refreshed: false });
 
@@ -212,6 +289,74 @@ describe("AuthContext Klaviyo identify", () => {
       expect.any(Function),
     );
     expect(logoutAction).toHaveBeenCalledOnce();
+  });
+
+  it("keeps a session sync apart from signing in and signing up", async () => {
+    vi.mocked(login).mockResolvedValue({ success: false } as never);
+    vi.mocked(register).mockResolvedValue({ success: false } as never);
+    const modes: string[] = [];
+    vi.stubGlobal("navigator", {
+      locks: {
+        request: (
+          _name: string,
+          options: { mode: string },
+          run: () => void,
+        ) => {
+          modes.push(options.mode);
+          return run();
+        },
+      },
+    });
+    const { result } = renderHook(() => useAuth(), { wrapper });
+
+    await act(async () => {
+      await result.current.login("test@example.com", "secret");
+      await result.current.register({
+        email: "test@example.com",
+        password: "secret",
+        password_confirmation: "secret",
+      });
+    });
+    vi.unstubAllGlobals();
+
+    expect(modes).toEqual(["shared", "exclusive", "exclusive"]);
+  });
+
+  it("tells other tabs after signing in", async () => {
+    vi.mocked(login).mockResolvedValue({
+      success: true,
+      user: mockCustomer,
+    } as never);
+    const otherTab = new BroadcastChannel("spree-session");
+    const received = new Promise((resolve) => {
+      otherTab.onmessage = (event) => resolve(event.data);
+    });
+    const { result } = renderHook(() => useAuth(), { wrapper });
+
+    await act(async () => {
+      await result.current.login("test@example.com", "secret");
+    });
+
+    await expect(received).resolves.toBe("session-changed");
+    expect(mockRefresh).toHaveBeenCalled();
+    otherTab.close();
+  });
+
+  it("tells other tabs after signing out", async () => {
+    vi.mocked(logoutAction).mockResolvedValue(undefined as never);
+    vi.mocked(forgetKlaviyo).mockResolvedValue(false);
+    const otherTab = new BroadcastChannel("spree-session");
+    const received = new Promise((resolve) => {
+      otherTab.onmessage = (event) => resolve(event.data);
+    });
+    const { result } = renderHook(() => useAuth(), { wrapper });
+
+    await act(async () => {
+      await result.current.logout();
+    });
+
+    await expect(received).resolves.toBe("session-changed");
+    otherTab.close();
   });
 
   it("listens for sign-outs in other tabs", () => {
