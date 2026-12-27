@@ -1,4 +1,4 @@
-import type { Cart, PaymentMethod } from "@spree/sdk";
+import type { Cart, CurrencyCode, PaymentMethod } from "@spree/sdk";
 import type { ComponentType } from "react";
 
 /** What a gateway may read of a payment method before its code loads. */
@@ -25,6 +25,11 @@ export interface PaymentGateway {
    * chosen one. The module has a `confirmSavedCard` too.
    */
   savedCardSessionData?: (cardId: string) => Record<string, unknown>;
+  /**
+   * Set when paying ends in the form's `onApproved`, which places the order.
+   * Pay now then only starts the payment and never completes the order.
+   */
+  completesOnApproval?: boolean;
   /** Demo only: the test card number shown above the form. */
   testCard?: string;
   /** Downloads the gateway's code. Called once the shopper can use it. */
@@ -51,7 +56,50 @@ export interface GatewayFormProps {
   sessionData: Record<string, unknown>;
   /** Called with the handle once the form can take a payment. */
   onReady: (handle: GatewayFormHandle) => void;
+
+  // Checkout passes the rest to every form; one uses only what its SDK needs.
+
+  /** What the cart has left to pay, as Spree's decimal string. */
+  amountDue: string | null;
+  currency: CurrencyCode;
+  /**
+   * Updates the payment session with `external_data` once it holds the latest
+   * amount, and resolves to the `external_data` Spree answers with. For an SDK
+   * whose session Spree must make payable first. Rejects with a message for
+   * the shopper when the payment must not go on.
+   */
+  onBeforeSubmit: (
+    externalData: Record<string, unknown>,
+  ) => Promise<Record<string, unknown> | null | undefined>;
+  /**
+   * Places the order for a payment the shopper approved in the SDK. For
+   * gateways with `completesOnApproval`.
+   *
+   * @param sessionResult the SDK's proof of the result, for Spree to verify
+   */
+  onApproved: (sessionResult?: string) => Promise<ApprovalOutcome>;
+  /**
+   * Called when an attempt the SDK took over ends without a payment:
+   * `invalid` for fields it refused to submit, `ended` for a refusal or error
+   * after which the session may no longer be payable.
+   */
+  onFailed: (reason: "invalid" | "ended") => void;
+  /**
+   * Called with true when the form shows a step the shopper must complete in
+   * it, such as a 3-D Secure challenge, and with false when it is over.
+   * Checkout is locked while a payment is processing.
+   */
+  onShopperAction?: (shown: boolean) => void;
 }
+
+/**
+ * What placing the order after an approval came to:
+ * - `completed`: the order is placed
+ * - `restart`: the payment was declined and its session is still open, so the
+ *   shopper can choose another way to pay in the same SDK window
+ * - `failed`: this approval cannot be used
+ */
+export type ApprovalOutcome = "completed" | "restart" | "failed";
 
 export interface GatewayFormHandle {
   /** Pays with what the shopper entered. An error means nothing was paid. */

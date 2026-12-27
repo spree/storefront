@@ -9,7 +9,7 @@ vi.mock("next-intl", () => ({
 vi.mock("@/components/checkout/AddressFormFields", () => ({
   AddressFormFields: () => null,
 }));
-vi.mock("@/components/checkout/AdyenPaymentForm", () => ({
+vi.mock("@/lib/payments/adyen/AdyenPaymentForm", () => ({
   AdyenPaymentForm: ({ sessionId }: { sessionId: string }) => (
     <div data-testid="adyen-form">{sessionId}</div>
   ),
@@ -189,7 +189,7 @@ describe("PaymentSection loading a gateway", () => {
   it("downloads nothing while no method of the gateway is selected", async () => {
     await renderWith(check, adyen, stripeUs);
     await pick("Adyen");
-    expect(screen.getByTestId("adyen-form")).toBeInTheDocument();
+    expect(await screen.findByTestId("adyen-form")).toBeInTheDocument();
     expect(load).not.toHaveBeenCalled();
 
     await pick("Stripe US");
@@ -298,7 +298,7 @@ describe("PaymentSection loading a gateway", () => {
       ).toBeInTheDocument();
 
       await pick("Adyen");
-      expect(screen.getByTestId("adyen-form")).toBeInTheDocument();
+      expect(await screen.findByTestId("adyen-form")).toBeInTheDocument();
       expect(
         screen.queryByRole("button", { name: "tryAgain" }),
       ).not.toBeInTheDocument();
@@ -314,7 +314,7 @@ describe("PaymentSection loading a gateway", () => {
     await pick("Adyen");
     await arrive();
 
-    expect(screen.getByTestId("adyen-form")).toBeInTheDocument();
+    expect(await screen.findByTestId("adyen-form")).toBeInTheDocument();
     expect(screen.queryByTestId("gateway-form")).not.toBeInTheDocument();
     // No handle was set, so Adyen's own form not being ready still stops it.
     expect(await payNow(ref)).toEqual({ error: "failedToInitPayment" });

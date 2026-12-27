@@ -2,6 +2,7 @@ import { publicPreference } from "./public-preference";
 import type { GatewayMethod, PaymentGateway } from "./types";
 
 export type {
+  ApprovalOutcome,
   ExpressCheckoutButtonProps,
   GatewayFormHandle,
   GatewayFormProps,
@@ -24,6 +25,13 @@ export const gateways: PaymentGateway[] = [
     testCard: "4242 4242 4242 4242",
     // biome-ignore lint/style/noRestrictedImports: the one place a gateway loads from
     load: () => import("./stripe"),
+  },
+  {
+    id: "adyen",
+    types: ["adyen"],
+    completesOnApproval: true,
+    // biome-ignore lint/style/noRestrictedImports: the one place a gateway loads from
+    load: () => import("./adyen"),
   },
 ];
 

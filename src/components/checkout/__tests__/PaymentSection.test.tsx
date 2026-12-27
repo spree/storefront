@@ -28,7 +28,7 @@ const adyenForm: {
   onBeforeSubmit?: () => Promise<string>;
   onFailed?: (reason: "invalid" | "ended") => void;
 } = {};
-vi.mock("@/components/checkout/AdyenPaymentForm", () => ({
+vi.mock("@/lib/payments/adyen/AdyenPaymentForm", () => ({
   AdyenPaymentForm: ({
     sessionId,
     clientKey,

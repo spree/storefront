@@ -1,13 +1,15 @@
 "use client";
 
+import * as adyen from "@adyen/adyen-web";
 import type { CurrencyCode } from "@spree/sdk";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { CircleAlert } from "@/components/ui/icons";
+import type { GatewayFormHandle } from "@/lib/payments";
 import { cn } from "@/lib/utils";
+import { ADYEN_CARD_FIELD_STYLES } from "./card-field-styles";
 import "@adyen/adyen-web/styles/adyen.css";
-import { ADYEN_CARD_FIELD_STYLES } from "@/components/checkout/payment-theme";
 
 /**
  * The Drop-in components the storefront registers. No gift card: a session
@@ -30,11 +32,6 @@ const SHOPPER_ACTIONS = new Set([
   "voucher-presented",
 ]);
 
-export interface AdyenPaymentFormHandle {
-  confirmPayment: (returnUrl: string) => Promise<{ error?: string }>;
-  fetchUpdates: () => Promise<void>;
-}
-
 interface AdyenPaymentFormProps {
   sessionId: string;
   sessionData: string;
@@ -44,7 +41,7 @@ interface AdyenPaymentFormProps {
   environment: "test" | "live";
   /** The amount due, which Drop-in shows; updated in place. */
   amount?: { value: number; currency: CurrencyCode };
-  onReady: (handle: AdyenPaymentFormHandle) => void;
+  onReady: (handle: GatewayFormHandle) => void;
   /**
    * Makes the session payable through Spree before Drop-in pays it, and
    * answers with the session data to pay it with.
@@ -143,8 +140,6 @@ export function AdyenPaymentForm({
     [showShopperAction],
   );
 
-  const fetchUpdates = useCallback(async () => {}, []);
-
   // A new amount before the session is payable: Spree took it already, and
   // Drop-in shows it in place, since reinitializing remounts the components
   // and wipes card details already typed. A change while Drop-in is still
@@ -179,7 +174,6 @@ export function AdyenPaymentForm({
 
     async function init() {
       try {
-        const adyen = await import("@adyen/adyen-web");
         const { AdyenCheckout, Dropin } = adyen;
         const components = ADYEN_DROPIN_COMPONENTS.map(
           (name) => (adyen as Record<string, any>)[name],
@@ -276,7 +270,7 @@ export function AdyenPaymentForm({
         containerRef.current.appendChild(mountNode);
         dropin.mount(mountNode);
         dropinRef.current = dropin;
-        onReady({ confirmPayment, fetchUpdates });
+        onReady({ confirmPayment });
       } catch (err) {
         initializedRef.current = false;
         if (!cancelled) {
@@ -312,7 +306,6 @@ export function AdyenPaymentForm({
     environment,
     onReady,
     confirmPayment,
-    fetchUpdates,
     showLatestAmount,
     showShopperAction,
   ]);

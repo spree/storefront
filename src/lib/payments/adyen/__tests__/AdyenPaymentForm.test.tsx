@@ -7,7 +7,8 @@ vi.mock("next-intl", () => ({
 }));
 
 const checkoutOptions = vi.fn();
-const register = vi.fn();
+// The module is imported at the top, before the rest of this file runs.
+const register = vi.hoisted(() => vi.fn());
 const mount = vi.fn();
 const unmount = vi.fn();
 const dropinOptions = vi.fn();
@@ -58,7 +59,7 @@ vi.mock("@adyen/adyen-web", () => {
 import {
   ADYEN_DROPIN_COMPONENTS,
   AdyenPaymentForm,
-} from "@/components/checkout/AdyenPaymentForm";
+} from "@/lib/payments/adyen/AdyenPaymentForm";
 
 function renderForm(
   props: Partial<Parameters<typeof AdyenPaymentForm>[0]> = {},
