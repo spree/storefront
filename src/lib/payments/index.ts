@@ -22,6 +22,7 @@ export const gateways: PaymentGateway[] = [
     expressCheckout: true,
     savedCardSessionData: (cardId) => ({ stripe_payment_method_id: cardId }),
     testCard: "4242 4242 4242 4242",
+    // biome-ignore lint/style/noRestrictedImports: the one place a gateway loads from
     load: () => import("./stripe"),
   },
 ];
