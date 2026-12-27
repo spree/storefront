@@ -123,6 +123,7 @@ src/
 │   ├── emails/                   # Transactional emails (React Email) and sending
 │   ├── markdown/                 # Markdown pages for agents: rewrites, builders, escaping
 │   ├── metadata/                 # generateMetadata builders per page type
+│   ├── payments/                 # Payment gateways: the contract, the list and one lazy folder each
 │   ├── spree/                    # SDK client, cookies, auth refresh, surfaces
 │   ├── utils/                    # Small shared helpers (addresses, prices, filters, paths, …)
 │   └── webhooks/                 # Handlers for Spree webhook events
@@ -262,6 +263,18 @@ To add a provider:
 3. If it loads a script, render that from a Server Component in the same folder and add it to `src/lib/analytics/scripts.tsx`, which reads the account id from a server-side variable. Document the variable in `.env.example`.
 
 Code outside `src/lib/analytics/` imports only `@/lib/analytics` and `@/lib/analytics/scripts`; a Biome rule enforces it.
+
+## Payment gateways
+
+A gateway is an entry in the list in `src/lib/payments/index.ts` plus a folder beside it that holds its SDK, form and wallet buttons. The entry is in checkout's bundle and says which Spree method types the gateway handles; the folder downloads through `load`, once the shopper selects one of its methods or the cart can be offered express checkout. Checkout keeps what every gateway shares (methods, billing address, session, amount checks) and never names one. Stripe, Adyen and PayPal are the examples: a form that pays when asked, a form whose approval places the order, and buttons that open the gateway's own window.
+
+To add a gateway:
+
+1. Create `src/lib/payments/<gateway>/index.tsx` exporting what `GatewayModule` (`src/lib/payments/types.ts`) asks for: a `Form` that calls `onReady` with its handle once it can take a payment, and optionally `confirmSavedCard` and `ExpressButton`. Key the SDK's component by what it can't change in place, such as a client secret, and return `GatewayUnavailable` when the session lacks what the SDK needs. Import the SDK and its stylesheet with the form: they download together, and a popup must open straight from the click.
+2. Add its entry to `gateways`, with `load: () => import("./<gateway>")`. Import nothing else from the folder there. List only the types Spree 6 sends (`Spree::Gateway.api_type`). Set `completesOnApproval` when the form's `onApproved` places the order, so Pay now never does, and `approvesInWindow` when the shopper approves in the gateway's own window.
+3. Extend the payment rules in `biome.json` with its SDK package and folder. Overrides replace the rule's options, so add both to every copy, and give the new folder its own.
+
+Code outside `src/lib/payments/` imports only `@/lib/payments`, and only a gateway's folder imports its SDK; a Biome rule enforces both. Load a gateway in a component with `useGatewayModule` (`src/hooks/`), which also reports a failed download and retries it.
 
 ## State Management
 

@@ -259,3 +259,45 @@ test("a payment Spree refuses for a cart changed in another tab shows the cart a
     page.getByRole("button", { name: /pay now|place order/i }),
   ).toBeEnabled({ timeout: 30_000 });
 });
+
+test("a payment form that failed to download loads on a second try", async ({
+  page,
+}) => {
+  skipWithoutStripe();
+  const product = { slug: "e2e-first-party-mug", name: "E2E First-Party Mug" };
+  await page.goto(`${BASE_PATH}/products/${product.slug}`);
+  await expect(
+    page.getByRole("heading", { level: 1, name: product.name }),
+  ).toBeVisible({ timeout: 30_000 });
+  const drawer = await addToCart(page, product.name);
+  const checkoutLink = drawer.getByRole("link", { name: /^checkout$/i });
+  let checkoutHref = "";
+  await expect(async () => {
+    checkoutHref =
+      (await checkoutLink.getAttribute("href", { timeout: 3_000 })) ?? "";
+    expect(checkoutHref).toBeTruthy();
+  }).toPass({ timeout: 30_000 });
+
+  // Only the gateway's own code calls this function of Stripe.js.
+  const chunks = /\/_next\/static\/chunks\/.*\.js/;
+  await page.route(chunks, async (route) => {
+    const response = await route.fetch();
+    if ((await response.text()).includes("confirmCardPayment")) {
+      await route.abort();
+    } else {
+      await route.fulfill({ response });
+    }
+  });
+  await page.goto(checkoutHref);
+
+  const tryAgain = page
+    .locator("#checkout-section-payment")
+    .getByRole("button", { name: "Try again" });
+  await expect(tryAgain).toBeVisible({ timeout: 60_000 });
+  // The wallet buttons come with the same code, so their place is given up.
+  await expect(page.getByText("Express checkout")).toBeHidden();
+
+  await page.unroute(chunks);
+  await tryAgain.click();
+  await expect(() => fillStripeTestCard(page)).toPass({ timeout: 60_000 });
+});

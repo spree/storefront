@@ -1,10 +1,12 @@
 "use client";
 
+import { PayPalButtons, PayPalScriptProvider } from "@paypal/react-paypal-js";
 import type { CurrencyCode } from "@spree/sdk";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { CircleAlert, Loader2 } from "@/components/ui/icons";
+import { CircleAlert } from "@/components/ui/icons";
+import type { ApprovalOutcome, GatewayFormHandle } from "@/lib/payments";
 
 /**
  * The PayPal buttons a store offers. Each pays through the same PayPal order
@@ -25,20 +27,6 @@ export const PAYPAL_FUNDING_SOURCES = [
  */
 export const PAYPAL_ENABLE_FUNDING = ["paylater", "venmo"] as const;
 
-/**
- * What completing the payment after PayPal's approval came to:
- * - `completed`: the order is placed
- * - `restart`: PayPal declined the chosen funding source and the session is
- *   still open, so the buyer picks another in PayPal's window
- * - `failed`: the session cannot be paid; a new one is started
- */
-export type PayPalApprovalOutcome = "completed" | "restart" | "failed";
-
-export interface PayPalPaymentFormHandle {
-  confirmPayment: (returnUrl: string) => Promise<{ error?: string }>;
-  fetchUpdates: () => Promise<void>;
-}
-
 interface PayPalPaymentFormProps {
   paypalOrderId: string;
   /** The client id that created the order, from the payment session. */
@@ -46,11 +34,15 @@ interface PayPalPaymentFormProps {
   /** The order's intent, from the payment session; the SDK must match it. */
   intent: string;
   currency: CurrencyCode;
-  onReady: (handle: PayPalPaymentFormHandle) => void;
+  onReady: (handle: GatewayFormHandle) => void;
   /** Called when the PayPal popup opens on the order, before the buyer sees it. */
   onOpen?: () => void;
-  /** Called when user approves payment in the PayPal popup. */
-  onApproved: () => Promise<PayPalApprovalOutcome>;
+  /**
+   * Called when user approves payment in the PayPal popup. On `restart`,
+   * PayPal declined the chosen funding source and the buyer picks another in
+   * the same popup; on `failed`, a new session may have been started.
+   */
+  onApproved: () => Promise<ApprovalOutcome>;
 }
 
 export function PayPalPaymentForm({
@@ -80,70 +72,22 @@ export function PayPalPaymentForm({
     [t],
   );
 
-  const fetchUpdates = useCallback(async () => {}, []);
-
-  // Lazy-load the PayPal SDK components
-  const [PayPalSDK, setPayPalSDK] = useState<{
-    PayPalScriptProvider: typeof import("@paypal/react-paypal-js")["PayPalScriptProvider"];
-    PayPalButtons: typeof import("@paypal/react-paypal-js")["PayPalButtons"];
-  } | null>(null);
-
   const onReadyRef = useRef(onReady);
   onReadyRef.current = onReady;
   const confirmPaymentRef = useRef(confirmPayment);
   confirmPaymentRef.current = confirmPayment;
-  const fetchUpdatesRef = useRef(fetchUpdates);
-  fetchUpdatesRef.current = fetchUpdates;
 
   useEffect(() => {
-    if (PayPalSDK) return;
-
-    let cancelled = false;
-
-    import("@paypal/react-paypal-js")
-      .then((mod) => {
-        if (cancelled) return;
-        setPayPalSDK({
-          PayPalScriptProvider: mod.PayPalScriptProvider,
-          PayPalButtons: mod.PayPalButtons,
-        });
-        onReadyRef.current({
-          confirmPayment: (...args) => confirmPaymentRef.current(...args),
-          fetchUpdates: (...args) => fetchUpdatesRef.current(...args),
-        });
-      })
-      .catch((err) => {
-        if (cancelled) return;
-        setError(
-          err instanceof Error
-            ? err.message
-            : "Failed to load PayPal. Please refresh and try again.",
-        );
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [PayPalSDK]);
+    onReadyRef.current({
+      confirmPayment: (...args) => confirmPaymentRef.current(...args),
+    });
+  }, []);
 
   // Stable ref for onApproved to avoid re-renders of PayPalButtons
   const onApprovedRef = useRef(onApproved);
   onApprovedRef.current = onApproved;
   const onOpenRef = useRef(onOpen);
   onOpenRef.current = onOpen;
-
-  if (!PayPalSDK) {
-    return (
-      <div className="flex items-center justify-center py-8">
-        <Loader2
-          aria-hidden="true"
-          className="h-4 w-4 animate-spin text-muted-foreground motion-reduce:animate-none"
-        />
-      </div>
-    );
-  }
-
-  const { PayPalScriptProvider, PayPalButtons } = PayPalSDK;
 
   return (
     <div>

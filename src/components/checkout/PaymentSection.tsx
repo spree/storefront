@@ -23,30 +23,19 @@ import {
 } from "react";
 import { AddressFormFields } from "@/components/checkout/AddressFormFields";
 import {
-  AdyenPaymentForm,
-  type AdyenPaymentFormHandle,
-} from "@/components/checkout/AdyenPaymentForm";
-import {
   CheckoutErrors,
   CheckoutNotice,
   CheckoutRadioOption,
   CheckoutSectionHeader,
   checkoutOptionRowClassName,
 } from "@/components/checkout/CheckoutSection";
-import {
-  type PayPalApprovalOutcome,
-  PayPalPaymentForm,
-  type PayPalPaymentFormHandle,
-} from "@/components/checkout/PayPalPaymentForm";
-import {
-  confirmWithSavedCard,
-  StripePaymentForm,
-  type StripePaymentFormHandle,
-} from "@/components/checkout/StripePaymentForm";
+import { GatewayUnavailable } from "@/components/checkout/GatewayUnavailable";
+import { Button } from "@/components/ui/button";
 import { CardBrandIcon } from "@/components/ui/card-brand-icon";
 import { CircleAlert, CreditCard, Loader2 } from "@/components/ui/icons";
 import { RadioGroup } from "@/components/ui/radio-group";
 import { useCountryStates } from "@/hooks/useCountryStates";
+import { useGatewayModule } from "@/hooks/useGatewayModule";
 import { getCreditCards } from "@/lib/data/credit-cards";
 import {
   createCheckoutPaymentSession,
@@ -54,6 +43,12 @@ import {
   getCheckoutPaymentSession,
   updateCheckoutPaymentSession,
 } from "@/lib/data/payment";
+import {
+  type ApprovalOutcome,
+  type GatewayFormHandle,
+  gatewayForMethod,
+  type PaymentResult,
+} from "@/lib/payments";
 import { cn } from "@/lib/utils";
 import {
   type AddressFormData,
@@ -63,26 +58,6 @@ import {
 } from "@/lib/utils/address";
 import { getCardLabel } from "@/lib/utils/credit-card";
 import { extractBasePath } from "@/lib/utils/path";
-import {
-  adyenMinorUnits,
-  adyenSessionOptions,
-  type GatewayId,
-  paypalSessionOptions,
-  resolveGatewayId,
-} from "@/lib/utils/payment-gateway";
-import { stripePublishableKey } from "@/lib/utils/stripe";
-
-/**
- * The gateway whose form a method loads. A Stripe method Spree sends without a
- * publishable key is misconfigured: Stripe.js cannot load for it, so it shows
- * as unavailable and takes no payment.
- */
-function methodGatewayId(method: PaymentMethod): GatewayId {
-  const gatewayId = resolveGatewayId(method.type);
-  return gatewayId === "stripe" && !stripePublishableKey(method)
-    ? "unknown"
-    : gatewayId;
-}
 
 export type PaymentCompleteResult =
   | { type: "session"; sessionId: string; sessionResult?: string }
@@ -155,11 +130,11 @@ function sameAmount(
 
 /** What a payment session holds once Spree has answered for it. */
 interface SessionSnapshot {
-  /** The amount it charges, or that its PayPal order was created for. */
+  /** The amount it charges, or that its provider was given for it. */
   amount: string | null;
   /** Its provider data, as the gateway form receives it. */
   data: string;
-  /** Bumped by every amount update, which patches a PayPal order in place. */
+  /** Bumped by every amount update, which can change it in place. */
   version: number;
 }
 
@@ -205,7 +180,7 @@ export function PaymentSection({
   // ── Payment methods from Spree ──────────────────────────────────────
   const paymentMethods = cart.payment_methods ?? [];
   const hasMultipleMethods = paymentMethods.length > 1;
-  // A lone method that brings its own form (Stripe's card form shows its own
+  // A lone method that brings its own form (a card form shows its own
   // tabs) needs no name row or box around it; a lone plain method, such as
   // Check, keeps its name so the step still says how the order is paid.
   const showMethodHeaders =
@@ -321,10 +296,27 @@ export function PaymentSection({
   // null = "add new payment method", string = gateway_payment_profile_id
   const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
 
+  // ── The selected method's gateway ───────────────────────────────────
+  // Undefined for a direct method, a misconfigured one, and a type no gateway
+  // handles.
+  const gateway = isSessionBased ? gatewayForMethod(selectedMethod) : undefined;
+  const {
+    module: gatewayModule,
+    loading: gatewayLoading,
+    failed: gatewayFailed,
+    retry: retryGateway,
+  } = useGatewayModule(gateway);
+  // The code as it is now, for a submit that started before it arrived.
+  const gatewayModuleRef = useRef(gatewayModule);
+  useLayoutEffect(() => {
+    gatewayModuleRef.current = gatewayModule;
+  }, [gatewayModule]);
+  // The saved card to charge; null when the shopper pays with the form.
+  const savedCardId = gateway?.savedCardSessionData ? selectedCardId : null;
+
   // ── Payment gateway state (session-based) ───────────────────────────
   // Stores the raw external_data from the Spree PaymentSession.
-  // Each gateway form extracts what it needs (e.g. client_secret for Stripe,
-  // session_id + session_data for Adyen).
+  // Each gateway form extracts what it needs.
   const [sessionExternalData, setSessionExternalData] = useState<Record<
     string,
     unknown
@@ -347,12 +339,9 @@ export function PaymentSection({
   // session-based method, so the buyer sees why nothing was charged.
   const [totalNotice, setTotalNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const gatewayHandleRef = useRef<
-    | StripePaymentFormHandle
-    | AdyenPaymentFormHandle
-    | PayPalPaymentFormHandle
-    | null
-  >(null);
+  // The form waits for its session and for its gateway's code.
+  const formLoading = loading || gatewayLoading;
+  const gatewayHandleRef = useRef<GatewayFormHandle | null>(null);
   const initRef = useRef(false);
   // Request ID of a saved-card init still loading cards (pending only while
   // it matches sessionRequestIdRef; any newer session request supersedes it).
@@ -362,22 +351,13 @@ export function PaymentSection({
   const sessionRequestIdRef = useRef(0);
   const completionInFlightRef = useRef(false);
 
-  const handleGatewayReady = useCallback(
-    (
-      handle:
-        | StripePaymentFormHandle
-        | AdyenPaymentFormHandle
-        | PayPalPaymentFormHandle,
-    ) => {
-      gatewayHandleRef.current = handle;
-    },
-    [],
-  );
+  const handleGatewayReady = useCallback((handle: GatewayFormHandle) => {
+    gatewayHandleRef.current = handle;
+  }, []);
 
   // ── Session management ──────────────────────────────────────────────
   const createSession = useCallback(
     async (cardId: string | null, method: PaymentMethod) => {
-      const currentGatewayId = resolveGatewayId(method.type);
       const requestId = ++sessionRequestIdRef.current;
 
       setLoading(true);
@@ -393,11 +373,9 @@ export function PaymentSection({
 
         const externalData: Record<string, unknown> = {
           return_url: returnUrl,
+          ...(cardId &&
+            gatewayForMethod(method)?.savedCardSessionData?.(cardId)),
         };
-
-        if (currentGatewayId === "stripe" && cardId) {
-          externalData.stripe_payment_method_id = cardId;
-        }
 
         // A new session defaults to the amount due when it is created.
         const requestedAmount = amountDueRef.current;
@@ -415,7 +393,7 @@ export function PaymentSection({
           const extData = result.session.external_data;
           if (extData && Object.keys(extData).length > 0) {
             // Include external_id so gateway forms can access the
-            // provider-side session/order ID (e.g. Adyen session ID).
+            // provider-side session/order ID.
             const data = {
               ...extData,
               _external_id: result.session.external_id,
@@ -529,8 +507,8 @@ export function PaymentSection({
       const syncRequestId = sessionRequestIdRef.current;
       const sync = async (): Promise<boolean> => {
         // Sent only once the previous update has settled. Two in flight could
-        // reach the provider out of order, and the older one would patch a
-        // PayPal order back to its amount after the newer one was checked.
+        // reach the provider out of order, and the older one would move the
+        // session back to its amount after the newer one was checked.
         if (syncRequestId !== sessionRequestIdRef.current) return false;
         const cartAtRequest = cartRef.current;
         try {
@@ -686,8 +664,8 @@ export function PaymentSection({
   };
 
   // A rule can drop the chosen method from the cart's list, leaving the first
-  // one shown in its place. Switch to it properly, so a Stripe form never pairs
-  // one account's key with another account's session.
+  // one shown in its place. Switch to it properly, so a form never pairs one
+  // account's key with another account's session.
   const switchToShownMethod = useEffectEvent((methodId: string) => {
     const method = paymentMethods.find((pm) => pm.id === methodId);
     const cardsLoading =
@@ -737,14 +715,14 @@ export function PaymentSection({
     return true;
   }, []);
 
-  // ── Auto-complete after gateway approval (PayPal popup / Adyen sessions) ──
+  // ── Auto-complete after gateway approval ──
   // "not_started" when completion never reached the payment (one already in
   // flight, or the billing address could not be saved).
   const handleGatewayApproved = useCallback(
     async (
       sessionResult?: string,
-      // PayPal only: the session version its popup opened at, null when no
-      // open was recorded for this session.
+      // For a gateway with its own window: the session version it opened at,
+      // null when no open was recorded for this session.
       openedVersion?: number | null,
     ): Promise<"completed" | "failed" | "not_started"> => {
       if (completionInFlightRef.current) return "not_started";
@@ -770,14 +748,14 @@ export function PaymentSection({
           return "not_started";
         }
         // The buyer approved the amount the session held, which can predate
-        // both the saved address and the total on screen (PayPal's popup
-        // never passes through submit). An update patches the same PayPal
-        // order, and the capture takes its patched amount, so an update in
-        // flight at any point here leaves the approved figure in doubt.
+        // both the saved address and the total on screen (a gateway's window
+        // never passes through submit). An update can move the same session,
+        // and the capture takes its new amount, so an update in flight at any
+        // point here leaves the approved figure in doubt.
         // Completing on any mismatch would settle an amount the buyer did not
         // approve, or one the order no longer totals.
         const current = sessionSnapshotsRef.current.get(paymentSessionId);
-        // An update that finished while the popup was open patched the order
+        // An update that finished while the window was open moved the session
         // to an amount the buyer never saw there.
         const updatedSinceOpen =
           openedVersion !== undefined &&
@@ -815,11 +793,11 @@ export function PaymentSection({
     [paymentSessionId, saveBillingAddress, onPaymentComplete, setProcessing, t],
   );
 
-  // PayPal keeps the session open when it declined the buyer's funding
-  // source, so they can pick another in the same window. Only a session that
-  // can no longer be paid is replaced: a completed one has already taken the
-  // money when placing the order failed, and one we could not read may have,
-  // so a new session would let the buyer pay twice.
+  // A provider can keep the session open when it declined the way the buyer
+  // paid, so they can pick another in the same form or window. Only a session
+  // that can no longer be paid is replaced: a completed one has already taken
+  // the money when placing the order failed, and one we could not read may
+  // have, so a new session would let the buyer pay twice.
   // After a failed completion, opens a new session only when the current one
   // can no longer be paid, and answers the current one's status.
   const replaceSessionIfUnpayable = useCallback(async () => {
@@ -836,26 +814,50 @@ export function PaymentSection({
     return status;
   }, [cart.id, createSession, paymentSessionId, selectedMethod]);
 
-  // The session version each PayPal popup opened at, so an approval can be
+  // The session version each gateway window opened at, so an approval can be
   // matched to the amount the buyer saw in it.
-  const paypalOpenedRef = useRef<{ sessionId: string; version: number } | null>(
-    null,
-  );
-  const handlePayPalOpen = useCallback((): void => {
+  const openedRef = useRef<{ sessionId: string; version: number } | null>(null);
+  const handleWindowOpen = useCallback((): void => {
     const sessionId = currentSessionIdRef.current;
     const held = sessionId
       ? sessionSnapshotsRef.current.get(sessionId)
       : undefined;
-    paypalOpenedRef.current =
+    openedRef.current =
       sessionId && held ? { sessionId, version: held.version } : null;
   }, []);
 
-  const handlePayPalApproved =
-    useCallback(async (): Promise<PayPalApprovalOutcome> => {
-      const opened = paypalOpenedRef.current;
+  // Hands the session what the gateway needs changed before it is paid.
+  const handleBeforeSubmit = useCallback(
+    async (externalData: Record<string, unknown>) => {
+      if (!paymentSessionId) throw new Error(t("failedToInitPayment"));
+      // A submit overtaking an amount update would pay the old figure.
+      if (!(await awaitAmountSync())) throw new Error(t("failedToInitPayment"));
+
+      const result = await updateCheckoutPaymentSession(
+        cart.id,
+        paymentSessionId,
+        { external_data: externalData },
+      );
+      if (!result.success) {
+        throw new Error(result.error || t("failedToInitPayment"));
+      }
+      return result.session?.external_data;
+    },
+    [awaitAmountSync, cart.id, paymentSessionId, t],
+  );
+
+  // A failed completion leaves the form mounted while the provider keeps the
+  // session open for another try; only a session that can no longer be paid
+  // is replaced.
+  const approvesInWindow = gateway?.approvesInWindow ?? false;
+  const handleApproved = useCallback(
+    async (sessionResult?: string): Promise<ApprovalOutcome> => {
+      const opened = openedRef.current;
+      const openedVersion =
+        opened && opened.sessionId === paymentSessionId ? opened.version : null;
       const result = await handleGatewayApproved(
-        undefined,
-        opened && opened.sessionId === paymentSessionId ? opened.version : null,
+        sessionResult,
+        approvesInWindow ? openedVersion : undefined,
       );
       if (result === "completed") return "completed";
       if (result === "not_started") return "failed";
@@ -863,47 +865,20 @@ export function PaymentSection({
       const status = await replaceSessionIfUnpayable();
       if (status === "pending" || status === "processing") return "restart";
       return "failed";
-    }, [handleGatewayApproved, paymentSessionId, replaceSessionIfUnpayable]);
-
-  // Adyen's session opens unpayable: Spree makes it payable at the amount it
-  // holds, and Drop-in pays it with the session data that comes back.
-  const handleAdyenBeforeSubmit = useCallback(async (): Promise<string> => {
-    if (!paymentSessionId) throw new Error(t("failedToInitPayment"));
-    // A submit overtaking an amount update would pay the old figure.
-    if (!(await awaitAmountSync())) throw new Error(t("failedToInitPayment"));
-
-    const result = await updateCheckoutPaymentSession(
-      cart.id,
-      paymentSessionId,
-      { external_data: { submit: true } },
-    );
-    const payableSessionData = result.success
-      ? result.session?.external_data?.session_data
-      : undefined;
-    if (typeof payableSessionData !== "string" || !payableSessionData) {
-      throw new Error(
-        (!result.success && result.error) || t("failedToInitPayment"),
-      );
-    }
-    return payableSessionData;
-  }, [awaitAmountSync, cart.id, paymentSessionId, t]);
-
-  // A failed completion leaves Drop-in mounted while Adyen keeps the session
-  // open for another try; only a session that can no longer be paid is
-  // replaced.
-  const handleAdyenApproved = useCallback(
-    async (sessionResult: string) => {
-      const result = await handleGatewayApproved(sessionResult);
-      if (result === "failed") await replaceSessionIfUnpayable();
     },
-    [handleGatewayApproved, replaceSessionIfUnpayable],
+    [
+      approvesInWindow,
+      handleGatewayApproved,
+      paymentSessionId,
+      replaceSessionIfUnpayable,
+    ],
   );
 
-  // Pay Now waits for Drop-in, which shows its own message when an attempt
+  // Pay now waits for the form, which shows its own message when an attempt
   // ends without a payment. After a refusal or error the session may be over
   // (expired, or refused by Spree), so it is replaced when it can no longer be
   // paid; invalid fields leave it as it is.
-  const handleAdyenFailed = useCallback(
+  const handleAttemptFailed = useCallback(
     (reason: "invalid" | "ended") => {
       setProcessing(false);
       if (reason === "ended") void replaceSessionIfUnpayable();
@@ -977,7 +952,7 @@ export function PaymentSection({
 
             // 2. Process payment based on method type
             if (selectedMethod.session_required) {
-              // Session-based flow (Stripe, Adyen, etc.)
+              // Session-based flow (cards, wallets, etc.)
               if (!(await awaitAmountSync())) {
                 setProcessing(false);
                 return { error: t("failedToInitPayment") };
@@ -1019,51 +994,37 @@ export function PaymentSection({
               const basePath = extractBasePath(window.location.pathname);
               const returnUrl = `${window.location.origin}${basePath}/confirm-payment/${cart.id}?session=${paymentSessionId}`;
 
-              let error: string | undefined;
-
-              const clientSecret = sessionExternalData.client_secret as
-                | string
-                | undefined;
-              const gatewayId = methodGatewayId(selectedMethod);
-              const isStripe = gatewayId === "stripe";
-              const isApprovalDriven =
-                gatewayId === "adyen" || gatewayId === "paypal";
-              const canUseSavedCard =
-                isStripe && Boolean(selectedCardId && clientSecret);
-
-              if (!canUseSavedCard && !gatewayHandleRef.current) {
-                setProcessing(false);
-                return { error: t("failedToInitPayment") };
-              }
-
-              if (canUseSavedCard) {
-                // Stripe saved card flow
-                const result = await confirmWithSavedCard(
-                  stripePublishableKey(selectedMethod),
-                  clientSecret!,
-                  selectedCardId!,
+              // Nothing is charged before the gateway can: its code may still
+              // be loading, and its form takes a moment to be ready after.
+              let payment: Promise<PaymentResult> | undefined;
+              if (savedCardId) {
+                payment = gatewayModuleRef.current?.confirmSavedCard?.({
+                  method: selectedMethod,
+                  sessionData: sessionExternalData,
+                  cardId: savedCardId,
                   returnUrl,
-                );
-                error = result.error;
+                });
               } else {
-                // New payment via gateway handle (Stripe PaymentElement, Adyen Drop-in, etc.)
-                const result =
-                  await gatewayHandleRef.current!.confirmPayment(returnUrl);
-                error = result.error;
+                payment = gatewayHandleRef.current?.confirmPayment(returnUrl);
+              }
+              if (!payment) {
+                const msg = t("failedToInitPayment");
+                setGatewayError(msg);
+                setProcessing(false);
+                return { error: msg };
               }
 
+              const { error } = await payment;
               if (error) {
                 setGatewayError(error);
                 setProcessing(false);
                 return { error };
               }
 
-              // Approval-driven gateways (Adyen, PayPal) complete the order
-              // via handleGatewayApproved when their callback fires — don't
+              // Approval-driven gateways complete the order via
+              // handleGatewayApproved when their callback fires — don't
               // call onPaymentComplete here or we'll race with the callback.
-              if (isApprovalDriven) {
-                return {};
-              }
+              if (gateway?.completesOnApproval) return {};
 
               await onPaymentComplete({
                 type: "session",
@@ -1126,7 +1087,8 @@ export function PaymentSection({
       selectedMethod,
       paymentSessionId,
       sessionExternalData,
-      selectedCardId,
+      savedCardId,
+      gateway,
       saveBillingAddress,
       awaitAmountSync,
       syncSessionAmount,
@@ -1138,7 +1100,7 @@ export function PaymentSection({
     ],
   );
 
-  const isAddingNew = selectedCardId === null;
+  const GatewayForm = savedCardId === null ? gatewayModule?.Form : undefined;
 
   const billingSection = (
     <div className="space-y-4">
@@ -1222,7 +1184,6 @@ export function PaymentSection({
   // ── Render ──────────────────────────────────────────────────────────
   const methodItems = paymentMethods.map((pm, index) => {
     const isSelected = pm.id === effectiveSelectedMethodId;
-    const pmGatewayId = pm.session_required ? methodGatewayId(pm) : null;
 
     return (
       <div key={pm.id} className={cn(index > 0 && "border-t border-border")}>
@@ -1248,80 +1209,70 @@ export function PaymentSection({
           >
             {pm.session_required ? (
               <div className="space-y-4">
-                {/* Stripe: saved cards selector */}
-                {pmGatewayId === "stripe" && (
-                  <>
-                    {/* Demo-only test card note */}
-                    <p className="text-sm font-light text-muted-foreground">
-                      {t("testCardNote", {
-                        testCard: "4242 4242 4242 4242",
-                      })}
-                    </p>
+                {/* Demo-only test card note */}
+                {gateway?.testCard && (
+                  <p className="text-sm font-light text-muted-foreground">
+                    {t("testCardNote", { testCard: gateway.testCard })}
+                  </p>
+                )}
 
-                    {savedCards.length > 0 && (
-                      <RadioGroup
-                        aria-label={t("creditCard")}
-                        value={selectedCardId ?? "__new__"}
-                        onValueChange={(val) =>
-                          handleCardSelect(val === "__new__" ? null : val)
-                        }
-                        className="gap-0 overflow-hidden rounded-none border border-border bg-background"
-                      >
-                        {savedCards.map((card, cardIndex) => (
-                          <CheckoutRadioOption
-                            key={card.id}
-                            value={card.gateway_payment_profile_id ?? card.id}
-                            label={
-                              <span className="inline-flex items-center gap-2">
-                                <CardBrandIcon
-                                  brand={card.brand}
-                                  className="w-7"
-                                />
-                                {t("savedCardLabel", {
-                                  brand: getCardLabel(card.brand),
-                                  digits: card.last4,
-                                })}
-                              </span>
-                            }
-                            description={t("cardExpiry", {
-                              month: String(card.month).padStart(2, "0"),
-                              year: String(card.year),
+                {/* Saved cards selector */}
+                {gateway?.savedCardSessionData && savedCards.length > 0 && (
+                  <RadioGroup
+                    aria-label={t("creditCard")}
+                    value={selectedCardId ?? "__new__"}
+                    onValueChange={(val) =>
+                      handleCardSelect(val === "__new__" ? null : val)
+                    }
+                    className="gap-0 overflow-hidden rounded-none border border-border bg-background"
+                  >
+                    {savedCards.map((card, cardIndex) => (
+                      <CheckoutRadioOption
+                        key={card.id}
+                        value={card.gateway_payment_profile_id ?? card.id}
+                        label={
+                          <span className="inline-flex items-center gap-2">
+                            <CardBrandIcon brand={card.brand} className="w-7" />
+                            {t("savedCardLabel", {
+                              brand: getCardLabel(card.brand),
+                              digits: card.last4,
                             })}
-                            trailing={
-                              card.default && (
-                                <span className="text-[0.8125rem] leading-4 font-normal text-muted-foreground uppercase">
-                                  {t("default")}
-                                </span>
-                              )
-                            }
-                            className={cn(
-                              "px-4 py-3",
-                              cardIndex > 0 && "border-t border-border",
-                            )}
-                          />
-                        ))}
-
-                        {/* Add new card */}
-                        <CheckoutRadioOption
-                          value="__new__"
-                          label={
-                            <span className="inline-flex items-center gap-2">
-                              <CreditCard
-                                aria-hidden="true"
-                                className="h-4 w-4"
-                              />
-                              {t("addNewPaymentMethod")}
+                          </span>
+                        }
+                        description={t("cardExpiry", {
+                          month: String(card.month).padStart(2, "0"),
+                          year: String(card.year),
+                        })}
+                        trailing={
+                          card.default && (
+                            <span className="text-[0.8125rem] leading-4 font-normal text-muted-foreground uppercase">
+                              {t("default")}
                             </span>
-                          }
-                          className="border-t border-border px-4 py-3"
-                        />
-                      </RadioGroup>
-                    )}
-                  </>
+                          )
+                        }
+                        className={cn(
+                          "px-4 py-3",
+                          cardIndex > 0 && "border-t border-border",
+                        )}
+                      />
+                    ))}
+
+                    {/* Add new card */}
+                    <CheckoutRadioOption
+                      value="__new__"
+                      label={
+                        <span className="inline-flex items-center gap-2">
+                          <CreditCard aria-hidden="true" className="h-4 w-4" />
+                          {t("addNewPaymentMethod")}
+                        </span>
+                      }
+                      className="border-t border-border px-4 py-3"
+                    />
+                  </RadioGroup>
                 )}
 
                 {/* Shared: loading spinner */}
-                {loading && (
+                {formLoading && (
                   <div className="flex items-center justify-center gap-2 py-8">
                     <Loader2
                       aria-hidden="true"
@@ -1333,99 +1284,48 @@ export function PaymentSection({
                   </div>
                 )}
 
+                {/* The gateway's code did not download */}
+                {gatewayFailed && !formLoading && (
+                  <div className="space-y-3">
+                    <PaymentAlert>{t("failedToInitPayment")}</PaymentAlert>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setGatewayError(null);
+                        retryGateway();
+                      }}
+                    >
+                      {t("tryAgain")}
+                    </Button>
+                  </div>
+                )}
+
                 {/* Shared: gateway error */}
-                {gatewayError && !loading && (
+                {gatewayError && !gatewayFailed && !formLoading && (
                   <PaymentAlert>{gatewayError}</PaymentAlert>
                 )}
 
                 {/* Gateway-specific payment form */}
-                {!loading &&
-                  sessionExternalData &&
-                  (() => {
-                    const ext = sessionExternalData;
-                    // A method Spree sent without what its form needs
-                    // (a Stripe key, a session's PayPal client id or
-                    // Adyen client key) is misconfigured and takes no
-                    // payment.
-                    const unavailable = (
-                      <div className="border border-border px-4 py-3">
-                        <p className="text-body font-light text-muted-foreground">
-                          {t("unsupportedGateway")}
-                        </p>
-                      </div>
-                    );
-                    switch (pmGatewayId) {
-                      case "stripe": {
-                        const secret = ext.client_secret as string | undefined;
-                        return (
-                          secret &&
-                          isAddingNew && (
-                            <div>
-                              <StripePaymentForm
-                                key={secret}
-                                clientSecret={secret}
-                                publishableKey={stripePublishableKey(pm)}
-                                onReady={handleGatewayReady}
-                              />
-                            </div>
-                          )
-                        );
-                      }
-                      case "adyen": {
-                        const adyen = adyenSessionOptions(ext);
-                        return adyen ? (
-                          <div>
-                            <AdyenPaymentForm
-                              key={adyen.sessionId}
-                              sessionId={adyen.sessionId}
-                              sessionData={adyen.sessionData}
-                              clientKey={adyen.clientKey}
-                              environment={adyen.environment}
-                              amount={
-                                rawAmountDue
-                                  ? {
-                                      value: adyenMinorUnits(
-                                        rawAmountDue,
-                                        cart.currency,
-                                      ),
-                                      currency: cart.currency,
-                                    }
-                                  : undefined
-                              }
-                              onReady={handleGatewayReady}
-                              onBeforeSubmit={handleAdyenBeforeSubmit}
-                              onApproved={handleAdyenApproved}
-                              onFailed={handleAdyenFailed}
-                              onShopperAction={onShopperActionChange}
-                            />
-                          </div>
-                        ) : (
-                          unavailable
-                        );
-                      }
-                      case "paypal": {
-                        const paypal = paypalSessionOptions(ext);
-                        return paypal ? (
-                          <div>
-                            <PayPalPaymentForm
-                              key={paypal.orderId}
-                              paypalOrderId={paypal.orderId}
-                              clientId={paypal.clientId}
-                              intent={paypal.intent}
-                              currency={cart.currency}
-                              onReady={handleGatewayReady}
-                              onOpen={handlePayPalOpen}
-                              onApproved={handlePayPalApproved}
-                            />
-                          </div>
-                        ) : (
-                          unavailable
-                        );
-                      }
-                      default:
-                        return unavailable;
-                    }
-                  })()}
+                {GatewayForm && !formLoading && sessionExternalData && (
+                  <GatewayForm
+                    method={pm}
+                    sessionData={sessionExternalData}
+                    onReady={handleGatewayReady}
+                    amountDue={rawAmountDue}
+                    currency={cart.currency}
+                    onBeforeSubmit={handleBeforeSubmit}
+                    onOpen={handleWindowOpen}
+                    onApproved={handleApproved}
+                    onFailed={handleAttemptFailed}
+                    onShopperAction={onShopperActionChange}
+                  />
+                )}
+
+                {!gateway && !loading && sessionExternalData && (
+                  <GatewayUnavailable />
+                )}
               </div>
             ) : (
               /* ── Direct/manual payment ── */

@@ -13,11 +13,14 @@ vi.mock("next-intl", () => ({
   useTranslations: () => (key: string) => key,
 }));
 
-vi.mock("@/components/checkout/StripePaymentForm", () => ({
+const { confirmWithSavedCard } = vi.hoisted(() => ({
+  confirmWithSavedCard: vi.fn(),
+}));
+vi.mock("@/lib/payments/stripe/StripePaymentForm", () => ({
   StripePaymentForm: ({ clientSecret }: { clientSecret: string }) => (
     <div data-testid="stripe-form">{clientSecret}</div>
   ),
-  confirmWithSavedCard: vi.fn(),
+  confirmWithSavedCard,
 }));
 
 const adyenForm: {
@@ -25,7 +28,7 @@ const adyenForm: {
   onBeforeSubmit?: () => Promise<string>;
   onFailed?: (reason: "invalid" | "ended") => void;
 } = {};
-vi.mock("@/components/checkout/AdyenPaymentForm", () => ({
+vi.mock("@/lib/payments/adyen/AdyenPaymentForm", () => ({
   AdyenPaymentForm: ({
     sessionId,
     clientKey,
@@ -51,7 +54,7 @@ const paypalForm: {
   onOpen?: () => void;
   onApproved?: () => Promise<string>;
 } = {};
-vi.mock("@/components/checkout/PayPalPaymentForm", () => ({
+vi.mock("@/lib/payments/paypal/PayPalPaymentForm", () => ({
   PayPalPaymentForm: ({
     paypalOrderId,
     clientId,
@@ -102,7 +105,6 @@ import {
   PaymentSection,
   type PaymentSectionHandle,
 } from "@/components/checkout/PaymentSection";
-import { confirmWithSavedCard } from "@/components/checkout/StripePaymentForm";
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -128,7 +130,7 @@ const stripeMethod = {
 const paypalMethod = {
   id: "pm_paypal",
   name: "PayPal",
-  type: "paypal",
+  type: "paypal_checkout",
   session_required: true,
 } as unknown as PaymentMethod;
 const adyenMethod = {

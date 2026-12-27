@@ -45,6 +45,18 @@
                   "!./**/analytics/scripts"
                 ],
                 "message": "Import from @/lib/analytics (events and helpers) or @/lib/analytics/scripts. Provider folders are private to src/lib/analytics; see AGENTS.md."
+              },
+              {
+                "group": ["@stripe/**", "@adyen/**", "@paypal/**"],
+                "message": "Only a gateway's folder in src/lib/payments imports its SDK, so it downloads only when the shopper can use that gateway."
+              },
+              {
+                "group": [
+                  "@/lib/payments/**",
+                  "../**/payments/**",
+                  "./**/payments/**"
+                ],
+                "message": "Import from @/lib/payments. Gateway folders are private to src/lib/payments and load lazily; see AGENTS.md."
               }
             ]
           }
@@ -80,7 +92,261 @@
       "linter": {
         "rules": {
           "style": {
-            "noRestrictedImports": "off"
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["@stripe/**", "@adyen/**", "@paypal/**"],
+                    "message": "Only a gateway's folder in src/lib/payments imports its SDK, so it downloads only when the shopper can use that gateway."
+                  },
+                  {
+                    "group": [
+                      "@/lib/payments/**",
+                      "../**/payments/**",
+                      "./**/payments/**"
+                    ],
+                    "message": "Import from @/lib/payments. Gateway folders are private to src/lib/payments and load lazily; see AGENTS.md."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/lib/payments/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "@next/third-parties/google": {
+                    "message": "Only the providers in src/lib/analytics load Google's scripts. Send events with track() from @/lib/analytics."
+                  }
+                },
+                "patterns": [
+                  {
+                    "group": [
+                      "@/lib/analytics/**",
+                      "!@/lib/analytics/scripts",
+                      "../**/analytics/**",
+                      "./**/analytics/**",
+                      "!../**/analytics/scripts",
+                      "!./**/analytics/scripts"
+                    ],
+                    "message": "Import from @/lib/analytics (events and helpers) or @/lib/analytics/scripts. Provider folders are private to src/lib/analytics; see AGENTS.md."
+                  },
+                  {
+                    "group": ["@stripe/**", "@adyen/**", "@paypal/**"],
+                    "message": "Only a gateway's folder in src/lib/payments imports its SDK, so it downloads only when the shopper can use that gateway."
+                  },
+                  {
+                    "group": [
+                      "./stripe",
+                      "./stripe/**",
+                      "../stripe",
+                      "../stripe/**",
+                      "../../stripe",
+                      "../../stripe/**",
+                      "@/lib/payments/stripe",
+                      "@/lib/payments/stripe/**",
+                      "./adyen",
+                      "./adyen/**",
+                      "../adyen",
+                      "../adyen/**",
+                      "../../adyen",
+                      "../../adyen/**",
+                      "@/lib/payments/adyen",
+                      "@/lib/payments/adyen/**",
+                      "./paypal",
+                      "./paypal/**",
+                      "../paypal",
+                      "../paypal/**",
+                      "../../paypal",
+                      "../../paypal/**",
+                      "@/lib/payments/paypal",
+                      "@/lib/payments/paypal/**"
+                    ],
+                    "message": "Load a gateway only through its lazy line in src/lib/payments/index.ts, or its code ships with every checkout."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/lib/payments/stripe/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "@next/third-parties/google": {
+                    "message": "Only the providers in src/lib/analytics load Google's scripts. Send events with track() from @/lib/analytics."
+                  }
+                },
+                "patterns": [
+                  {
+                    "group": [
+                      "@/lib/analytics/**",
+                      "!@/lib/analytics/scripts",
+                      "../**/analytics/**",
+                      "./**/analytics/**",
+                      "!../**/analytics/scripts",
+                      "!./**/analytics/scripts"
+                    ],
+                    "message": "Import from @/lib/analytics (events and helpers) or @/lib/analytics/scripts. Provider folders are private to src/lib/analytics; see AGENTS.md."
+                  },
+                  {
+                    "group": ["@adyen/**", "@paypal/**"],
+                    "message": "Only a gateway's folder in src/lib/payments imports its SDK, so it downloads only when the shopper can use that gateway."
+                  },
+                  {
+                    "group": [
+                      "./adyen",
+                      "./adyen/**",
+                      "../adyen",
+                      "../adyen/**",
+                      "../../adyen",
+                      "../../adyen/**",
+                      "@/lib/payments/adyen",
+                      "@/lib/payments/adyen/**",
+                      "./paypal",
+                      "./paypal/**",
+                      "../paypal",
+                      "../paypal/**",
+                      "../../paypal",
+                      "../../paypal/**",
+                      "@/lib/payments/paypal",
+                      "@/lib/payments/paypal/**"
+                    ],
+                    "message": "Load a gateway only through its lazy line in src/lib/payments/index.ts, or its code ships with every checkout."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/lib/payments/adyen/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "@next/third-parties/google": {
+                    "message": "Only the providers in src/lib/analytics load Google's scripts. Send events with track() from @/lib/analytics."
+                  }
+                },
+                "patterns": [
+                  {
+                    "group": [
+                      "@/lib/analytics/**",
+                      "!@/lib/analytics/scripts",
+                      "../**/analytics/**",
+                      "./**/analytics/**",
+                      "!../**/analytics/scripts",
+                      "!./**/analytics/scripts"
+                    ],
+                    "message": "Import from @/lib/analytics (events and helpers) or @/lib/analytics/scripts. Provider folders are private to src/lib/analytics; see AGENTS.md."
+                  },
+                  {
+                    "group": ["@stripe/**", "@paypal/**"],
+                    "message": "Only a gateway's folder in src/lib/payments imports its SDK, so it downloads only when the shopper can use that gateway."
+                  },
+                  {
+                    "group": [
+                      "./stripe",
+                      "./stripe/**",
+                      "../stripe",
+                      "../stripe/**",
+                      "../../stripe",
+                      "../../stripe/**",
+                      "@/lib/payments/stripe",
+                      "@/lib/payments/stripe/**",
+                      "./paypal",
+                      "./paypal/**",
+                      "../paypal",
+                      "../paypal/**",
+                      "../../paypal",
+                      "../../paypal/**",
+                      "@/lib/payments/paypal",
+                      "@/lib/payments/paypal/**"
+                    ],
+                    "message": "Load a gateway only through its lazy line in src/lib/payments/index.ts, or its code ships with every checkout."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/lib/payments/paypal/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "@next/third-parties/google": {
+                    "message": "Only the providers in src/lib/analytics load Google's scripts. Send events with track() from @/lib/analytics."
+                  }
+                },
+                "patterns": [
+                  {
+                    "group": [
+                      "@/lib/analytics/**",
+                      "!@/lib/analytics/scripts",
+                      "../**/analytics/**",
+                      "./**/analytics/**",
+                      "!../**/analytics/scripts",
+                      "!./**/analytics/scripts"
+                    ],
+                    "message": "Import from @/lib/analytics (events and helpers) or @/lib/analytics/scripts. Provider folders are private to src/lib/analytics; see AGENTS.md."
+                  },
+                  {
+                    "group": ["@stripe/**", "@adyen/**"],
+                    "message": "Only a gateway's folder in src/lib/payments imports its SDK, so it downloads only when the shopper can use that gateway."
+                  },
+                  {
+                    "group": [
+                      "./stripe",
+                      "./stripe/**",
+                      "../stripe",
+                      "../stripe/**",
+                      "../../stripe",
+                      "../../stripe/**",
+                      "@/lib/payments/stripe",
+                      "@/lib/payments/stripe/**",
+                      "./adyen",
+                      "./adyen/**",
+                      "../adyen",
+                      "../adyen/**",
+                      "../../adyen",
+                      "../../adyen/**",
+                      "@/lib/payments/adyen",
+                      "@/lib/payments/adyen/**"
+                    ],
+                    "message": "Load a gateway only through its lazy line in src/lib/payments/index.ts, or its code ships with every checkout."
+                  }
+                ]
+              }
+            }
           }
         }
       }

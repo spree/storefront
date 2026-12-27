@@ -7,30 +7,23 @@ import {
   useStripe,
 } from "@stripe/react-stripe-js";
 import { useCallback, useEffect, useState } from "react";
-import {
-  STRIPE_APPEARANCE,
-  STRIPE_FONTS,
-} from "@/components/checkout/stripe-appearance";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { CircleAlert } from "@/components/ui/icons";
-import { getStripe } from "@/lib/utils/stripe";
-
-export interface StripePaymentFormHandle {
-  confirmPayment: (returnUrl: string) => Promise<{ error?: string }>;
-  fetchUpdates: () => Promise<void>;
-}
+import type { GatewayFormHandle, PaymentResult } from "@/lib/payments";
+import { STRIPE_APPEARANCE, STRIPE_FONTS } from "./appearance";
+import { getStripe } from "./stripe";
 
 interface StripePaymentFormProps {
   clientSecret: string;
   /** The key of the Stripe account behind the chosen payment method. */
   publishableKey: string | undefined;
-  onReady: (handle: StripePaymentFormHandle) => void;
+  onReady: (handle: GatewayFormHandle) => void;
 }
 
 function StripePaymentFormInner({
   onReady,
 }: {
-  onReady: (handle: StripePaymentFormHandle) => void;
+  onReady: (handle: GatewayFormHandle) => void;
 }) {
   const stripe = useStripe();
   const elements = useElements();
@@ -64,16 +57,11 @@ function StripePaymentFormInner({
     [stripe, elements],
   );
 
-  const fetchUpdates = useCallback(async () => {
-    if (!elements) return;
-    await elements.fetchUpdates();
-  }, [elements]);
-
   useEffect(() => {
     if (stripe && elements) {
-      onReady({ confirmPayment, fetchUpdates });
+      onReady({ confirmPayment });
     }
-  }, [stripe, elements, confirmPayment, fetchUpdates, onReady]);
+  }, [stripe, elements, confirmPayment, onReady]);
 
   return (
     <div>
@@ -122,7 +110,7 @@ export async function confirmWithSavedCard(
   clientSecret: string,
   paymentMethodId: string,
   returnUrl: string,
-): Promise<{ error?: string }> {
+): Promise<PaymentResult> {
   const stripe = await getStripe(publishableKey);
   if (!stripe) {
     return { error: "Stripe has not loaded yet" };
