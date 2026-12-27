@@ -166,11 +166,12 @@ export function ProductDetails({
       product.gift_card ? recipientFromDraft(recipientDraft) : undefined,
     );
     setLoading(false);
-    // A second card is usually for someone else, so the form starts over. A
-    // failed add keeps what the shopper typed.
-    if (added) setRecipientDraft(EMPTY_RECIPIENT_DRAFT);
+    // A failed add keeps what the shopper typed and reports nothing.
+    if (!added) return;
+    // A second card is usually for someone else, so the form starts over.
+    setRecipientDraft(EMPTY_RECIPIENT_DRAFT);
     track({
-      type: added ? "product_added_to_cart" : "product_add_to_cart_failed",
+      type: "product_added_to_cart",
       product,
       variant: selectedVariant,
       quantity,

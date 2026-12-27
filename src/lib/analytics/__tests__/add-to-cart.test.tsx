@@ -1,5 +1,11 @@
 import type { Product } from "@spree/sdk";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ProductDetails } from "@/app/[country]/[locale]/(storefront)/products/[slug]/ProductDetails";
 
@@ -78,13 +84,14 @@ describe("adding to the cart, as the vendors see it", () => {
     expect(gtmEvents()).toEqual(["view_item", "add_to_cart"]);
   });
 
-  it("tells only GTM when the add fails", async () => {
+  it("tells neither when the add fails", async () => {
     cart.addItem.mockResolvedValue(false);
     pressAddToCart();
+    // Resolves after the failed add has been handled.
+    await act(async () => {});
 
-    await waitFor(() =>
-      expect(gtmEvents()).toEqual(["view_item", "add_to_cart"]),
-    );
+    expect(cart.addItem).toHaveBeenCalledOnce();
+    expect(gtmEvents()).toEqual(["view_item"]);
     expect(klaviyoEvents()).toEqual(["Viewed Product"]);
   });
 });

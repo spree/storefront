@@ -225,7 +225,7 @@ function addToCart({
   variant,
   quantity,
   currency,
-}: CommerceEvent<"product_added_to_cart" | "product_add_to_cart_failed">) {
+}: CommerceEvent<"product_added_to_cart">): void {
   const item = mapProductToGA4Item(product, { variant });
   item.quantity = quantity;
   pushEcommerceEvent("add_to_cart", {
@@ -343,8 +343,6 @@ export const gtm: AnalyticsProvider = {
     product_viewed: viewItem,
     search_performed: viewSearchResults,
     product_added_to_cart: addToCart,
-    // Containers have always received add_to_cart when the add failed too.
-    product_add_to_cart_failed: addToCart,
     product_removed_from_cart: removeFromCart,
     cart_viewed: viewCart,
     checkout_started: beginCheckout,

@@ -8,14 +8,6 @@ import type {
   Variant,
 } from "@spree/sdk";
 
-interface ProductAdd {
-  product: Product;
-  variant: Variant | null;
-  quantity: number;
-  currency: CurrencyCode;
-  basePath: string;
-}
-
 /**
  * What a shopper can do, named after GA4's ecommerce events. An event carries
  * Spree objects and the context around them; each provider maps those to its
@@ -51,10 +43,14 @@ interface CommerceEventData {
     source: "quick-search" | "search-results";
     currency: CurrencyCode;
   };
-  /** GA4 `add_to_cart`. The item is in the cart. */
-  product_added_to_cart: ProductAdd;
-  /** The shopper pressed Add to cart, but the item did not reach the cart. */
-  product_add_to_cart_failed: ProductAdd;
+  /** GA4 `add_to_cart`. Only once the item is in the cart. */
+  product_added_to_cart: {
+    product: Product;
+    variant: Variant | null;
+    quantity: number;
+    currency: CurrencyCode;
+    basePath: string;
+  };
   /** GA4 `remove_from_cart`. */
   product_removed_from_cart: { lineItem: LineItem; currency: CurrencyCode };
   /** GA4 `view_cart`. */

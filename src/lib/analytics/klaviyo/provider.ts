@@ -146,7 +146,6 @@ export const klaviyo: AnalyticsProvider = {
   consent: "marketing",
   handlers: {
     product_viewed: viewedProduct,
-    // Flows act on this event, so a failed add sends nothing.
     product_added_to_cart: addedToCart,
     // Not `checkout_started`: the flow needs a shopper it can write to.
     checkout_email_provided: startedCheckout,

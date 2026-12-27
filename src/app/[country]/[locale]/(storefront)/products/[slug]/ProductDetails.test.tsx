@@ -1,5 +1,11 @@
 import type { Product } from "@spree/sdk";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { type CommerceEventType, track } from "@/lib/analytics";
 import { PRODUCT_PAGE_EXPAND } from "@/lib/data/cached";
@@ -128,10 +134,9 @@ describe("ProductDetails", () => {
     await waitFor(() =>
       expect(tracked("product_added_to_cart")).toHaveLength(1),
     );
-    expect(tracked("product_add_to_cart_failed")).toEqual([]);
   });
 
-  it("reports a failed add apart from an added product", async () => {
+  it("reports nothing when the add fails", async () => {
     vi.mocked(track).mockClear();
     cart.addItem.mockClear();
     cart.addItem.mockResolvedValueOnce(false);
@@ -142,11 +147,10 @@ describe("ProductDetails", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /addToCart/ }));
-
-    await waitFor(() =>
-      expect(tracked("product_add_to_cart_failed")).toHaveLength(1),
-    );
+    // Resolves after the failed add has been handled.
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /addToCart/ }));
+    });
     expect(cart.addItem).toHaveBeenCalled();
     expect(tracked("product_added_to_cart")).toEqual([]);
   });
