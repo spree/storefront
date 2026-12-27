@@ -123,6 +123,7 @@ src/
 │   ├── emails/                   # Transactional emails (React Email) and sending
 │   ├── markdown/                 # Markdown pages for agents: rewrites, builders, escaping
 │   ├── metadata/                 # generateMetadata builders per page type
+│   ├── payments/                 # Payment gateways: the contract, the list and one lazy folder each
 │   ├── spree/                    # SDK client, cookies, auth refresh, surfaces
 │   ├── utils/                    # Small shared helpers (addresses, prices, filters, paths, …)
 │   └── webhooks/                 # Handlers for Spree webhook events
@@ -262,6 +263,18 @@ To add a provider:
 3. If it loads a script, render that from a Server Component in the same folder and add it to `src/lib/analytics/scripts.tsx`, which reads the account id from a server-side variable. Document the variable in `.env.example`.
 
 Code outside `src/lib/analytics/` imports only `@/lib/analytics` and `@/lib/analytics/scripts`; a Biome rule enforces it.
+
+## Payment gateways
+
+A gateway is an entry in the list in `src/lib/payments/index.ts` plus a folder beside it that holds its SDK, form and wallet buttons. The entry is in checkout's bundle and says which Spree method types the gateway handles; the folder downloads through `load`, once the shopper selects one of its methods or the cart can be offered express checkout. Checkout keeps what every gateway shares (methods, billing address, session, amount checks) and never names one. Adyen and PayPal have not moved yet: their forms are in `src/components/checkout/` and `PaymentSection` still branches on them.
+
+To add a gateway:
+
+1. Create `src/lib/payments/<gateway>/index.tsx` exporting what `GatewayModule` (`src/lib/payments/types.ts`) asks for: a `Form` that calls `onReady` with its handle once it can take a payment, and optionally `confirmSavedCard` and `ExpressButton`. Key the SDK's component by what it can't change in place, such as a client secret.
+2. Add its entry to `gateways`, with `load: () => import("./<gateway>")`. Import nothing else from the folder there.
+3. Extend the payment rules in `biome.json` with its SDK package and folder.
+
+Code outside `src/lib/payments/` imports only `@/lib/payments`, and only a gateway's folder imports its SDK; a Biome rule enforces both. Load a gateway in a component with `useGatewayModule` (`src/hooks/`), which also reports a failed download and retries it.
 
 ## State Management
 
