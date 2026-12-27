@@ -118,6 +118,7 @@ src/
 ├── i18n/                         # next-intl setup
 ├── lib/
 │   ├── analytics/                # Ecommerce events and the providers that receive them
+│   ├── checkout/                 # What checkout decides from the cart, as pure functions
 │   ├── constants/                # Shared constants (policy links)
 │   ├── data/                     # Server Actions for data fetching
 │   ├── emails/                   # Transactional emails (React Email) and sending
@@ -275,6 +276,14 @@ To add a gateway:
 3. Extend the payment rules in `biome.json` with its SDK package and folder. Overrides replace the rule's options, so add both to every copy, and give the new folder its own.
 
 Code outside `src/lib/payments/` imports only `@/lib/payments`, and only a gateway's folder imports its SDK; a Biome rule enforces both. Load a gateway in a component with `useGatewayModule` (`src/hooks/`), which also reports a failed download and retries it.
+
+## Checkout rules
+
+What checkout decides from the cart alone is a pure function in `src/lib/checkout/`: which requirements are unmet and in which section each message goes, whether the cart lacks only its payment, whether the delivery changed, whether checkout is complete, and how order field values are read and sent. Ask `@/lib/checkout` instead of reading `cart.requirements` or `cart.current_step` in a component, so every checkout page and browser agent gets the same answer. A new rule takes the cart, returns facts and comes with a unit test that needs no mocks.
+
+The rest stays in `CheckoutPageContent.tsx`, which developers may rewrite: the order of the steps in `placeOrder`, requests, translated text, scrolling and focus. So do the checks the cart can't answer: guest policy consent and input not saved yet. `canPlaceOrder(cart)` covers none of these, so it is not permission to charge. `canOfferExpressCheckout` stays in `src/lib/utils/`, because it asks the gateway list and `src/lib/checkout/` must not depend on `src/lib/payments/`.
+
+Files in `src/lib/checkout/` import no React, Next.js, components, contexts, Server Actions or gateways, and code outside imports only `@/lib/checkout`; a Biome rule enforces both.
 
 ## State Management
 
