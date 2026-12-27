@@ -30,11 +30,6 @@ import {
   checkoutOptionRowClassName,
 } from "@/components/checkout/CheckoutSection";
 import { GatewayUnavailable } from "@/components/checkout/GatewayUnavailable";
-import {
-  type PayPalApprovalOutcome,
-  PayPalPaymentForm,
-  type PayPalPaymentFormHandle,
-} from "@/components/checkout/PayPalPaymentForm";
 import { Button } from "@/components/ui/button";
 import { CardBrandIcon } from "@/components/ui/card-brand-icon";
 import { CircleAlert, CreditCard, Loader2 } from "@/components/ui/icons";
@@ -63,10 +58,6 @@ import {
 } from "@/lib/utils/address";
 import { getCardLabel } from "@/lib/utils/credit-card";
 import { extractBasePath } from "@/lib/utils/path";
-import {
-  paypalSessionOptions,
-  resolveGatewayId,
-} from "@/lib/utils/payment-gateway";
 
 export type PaymentCompleteResult =
   | { type: "session"; sessionId: string; sessionResult?: string }
@@ -139,11 +130,11 @@ function sameAmount(
 
 /** What a payment session holds once Spree has answered for it. */
 interface SessionSnapshot {
-  /** The amount it charges, or that its PayPal order was created for. */
+  /** The amount it charges, or that its provider was given for it. */
   amount: string | null;
   /** Its provider data, as the gateway form receives it. */
   data: string;
-  /** Bumped by every amount update, which patches a PayPal order in place. */
+  /** Bumped by every amount update, which can change it in place. */
   version: number;
 }
 
@@ -306,8 +297,8 @@ export function PaymentSection({
   const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
 
   // ── The selected method's gateway ───────────────────────────────────
-  // Undefined for a direct or misconfigured method, and for PayPal, whose form
-  // is still imported here.
+  // Undefined for a direct method, a misconfigured one, and a type no gateway
+  // handles.
   const gateway = isSessionBased ? gatewayForMethod(selectedMethod) : undefined;
   const {
     module: gatewayModule,
@@ -350,9 +341,7 @@ export function PaymentSection({
   const [loading, setLoading] = useState(false);
   // The form waits for its session and for its gateway's code.
   const formLoading = loading || gatewayLoading;
-  const gatewayHandleRef = useRef<
-    GatewayFormHandle | PayPalPaymentFormHandle | null
-  >(null);
+  const gatewayHandleRef = useRef<GatewayFormHandle | null>(null);
   const initRef = useRef(false);
   // Request ID of a saved-card init still loading cards (pending only while
   // it matches sessionRequestIdRef; any newer session request supersedes it).
@@ -362,12 +351,9 @@ export function PaymentSection({
   const sessionRequestIdRef = useRef(0);
   const completionInFlightRef = useRef(false);
 
-  const handleGatewayReady = useCallback(
-    (handle: GatewayFormHandle | PayPalPaymentFormHandle) => {
-      gatewayHandleRef.current = handle;
-    },
-    [],
-  );
+  const handleGatewayReady = useCallback((handle: GatewayFormHandle) => {
+    gatewayHandleRef.current = handle;
+  }, []);
 
   // ── Session management ──────────────────────────────────────────────
   const createSession = useCallback(
@@ -521,8 +507,8 @@ export function PaymentSection({
       const syncRequestId = sessionRequestIdRef.current;
       const sync = async (): Promise<boolean> => {
         // Sent only once the previous update has settled. Two in flight could
-        // reach the provider out of order, and the older one would patch a
-        // PayPal order back to its amount after the newer one was checked.
+        // reach the provider out of order, and the older one would move the
+        // session back to its amount after the newer one was checked.
         if (syncRequestId !== sessionRequestIdRef.current) return false;
         const cartAtRequest = cartRef.current;
         try {
@@ -735,8 +721,8 @@ export function PaymentSection({
   const handleGatewayApproved = useCallback(
     async (
       sessionResult?: string,
-      // PayPal only: the session version its popup opened at, null when no
-      // open was recorded for this session.
+      // For a gateway with its own window: the session version it opened at,
+      // null when no open was recorded for this session.
       openedVersion?: number | null,
     ): Promise<"completed" | "failed" | "not_started"> => {
       if (completionInFlightRef.current) return "not_started";
@@ -762,14 +748,14 @@ export function PaymentSection({
           return "not_started";
         }
         // The buyer approved the amount the session held, which can predate
-        // both the saved address and the total on screen (PayPal's popup
-        // never passes through submit). An update patches the same PayPal
-        // order, and the capture takes its patched amount, so an update in
-        // flight at any point here leaves the approved figure in doubt.
+        // both the saved address and the total on screen (a gateway's window
+        // never passes through submit). An update can move the same session,
+        // and the capture takes its new amount, so an update in flight at any
+        // point here leaves the approved figure in doubt.
         // Completing on any mismatch would settle an amount the buyer did not
         // approve, or one the order no longer totals.
         const current = sessionSnapshotsRef.current.get(paymentSessionId);
-        // An update that finished while the popup was open patched the order
+        // An update that finished while the window was open moved the session
         // to an amount the buyer never saw there.
         const updatedSinceOpen =
           openedVersion !== undefined &&
@@ -807,11 +793,11 @@ export function PaymentSection({
     [paymentSessionId, saveBillingAddress, onPaymentComplete, setProcessing, t],
   );
 
-  // PayPal keeps the session open when it declined the buyer's funding
-  // source, so they can pick another in the same window. Only a session that
-  // can no longer be paid is replaced: a completed one has already taken the
-  // money when placing the order failed, and one we could not read may have,
-  // so a new session would let the buyer pay twice.
+  // A provider can keep the session open when it declined the way the buyer
+  // paid, so they can pick another in the same form or window. Only a session
+  // that can no longer be paid is replaced: a completed one has already taken
+  // the money when placing the order failed, and one we could not read may
+  // have, so a new session would let the buyer pay twice.
   // After a failed completion, opens a new session only when the current one
   // can no longer be paid, and answers the current one's status.
   const replaceSessionIfUnpayable = useCallback(async () => {
@@ -828,34 +814,17 @@ export function PaymentSection({
     return status;
   }, [cart.id, createSession, paymentSessionId, selectedMethod]);
 
-  // The session version each PayPal popup opened at, so an approval can be
+  // The session version each gateway window opened at, so an approval can be
   // matched to the amount the buyer saw in it.
-  const paypalOpenedRef = useRef<{ sessionId: string; version: number } | null>(
-    null,
-  );
-  const handlePayPalOpen = useCallback((): void => {
+  const openedRef = useRef<{ sessionId: string; version: number } | null>(null);
+  const handleWindowOpen = useCallback((): void => {
     const sessionId = currentSessionIdRef.current;
     const held = sessionId
       ? sessionSnapshotsRef.current.get(sessionId)
       : undefined;
-    paypalOpenedRef.current =
+    openedRef.current =
       sessionId && held ? { sessionId, version: held.version } : null;
   }, []);
-
-  const handlePayPalApproved =
-    useCallback(async (): Promise<PayPalApprovalOutcome> => {
-      const opened = paypalOpenedRef.current;
-      const result = await handleGatewayApproved(
-        undefined,
-        opened && opened.sessionId === paymentSessionId ? opened.version : null,
-      );
-      if (result === "completed") return "completed";
-      if (result === "not_started") return "failed";
-
-      const status = await replaceSessionIfUnpayable();
-      if (status === "pending" || status === "processing") return "restart";
-      return "failed";
-    }, [handleGatewayApproved, paymentSessionId, replaceSessionIfUnpayable]);
 
   // Hands the session what the gateway needs changed before it is paid.
   const handleBeforeSubmit = useCallback(
@@ -880,9 +849,16 @@ export function PaymentSection({
   // A failed completion leaves the form mounted while the provider keeps the
   // session open for another try; only a session that can no longer be paid
   // is replaced.
+  const approvesInWindow = gateway?.approvesInWindow ?? false;
   const handleApproved = useCallback(
     async (sessionResult?: string): Promise<ApprovalOutcome> => {
-      const result = await handleGatewayApproved(sessionResult);
+      const opened = openedRef.current;
+      const openedVersion =
+        opened && opened.sessionId === paymentSessionId ? opened.version : null;
+      const result = await handleGatewayApproved(
+        sessionResult,
+        approvesInWindow ? openedVersion : undefined,
+      );
       if (result === "completed") return "completed";
       if (result === "not_started") return "failed";
 
@@ -890,7 +866,12 @@ export function PaymentSection({
       if (status === "pending" || status === "processing") return "restart";
       return "failed";
     },
-    [handleGatewayApproved, replaceSessionIfUnpayable],
+    [
+      approvesInWindow,
+      handleGatewayApproved,
+      paymentSessionId,
+      replaceSessionIfUnpayable,
+    ],
   );
 
   // Pay now waits for the form, which shows its own message when an attempt
@@ -1043,12 +1024,7 @@ export function PaymentSection({
               // Approval-driven gateways complete the order via
               // handleGatewayApproved when their callback fires — don't
               // call onPaymentComplete here or we'll race with the callback.
-              if (
-                gateway?.completesOnApproval ||
-                resolveGatewayId(selectedMethod.type) === "paypal"
-              ) {
-                return {};
-              }
+              if (gateway?.completesOnApproval) return {};
 
               await onPaymentComplete({
                 type: "session",
@@ -1340,38 +1316,16 @@ export function PaymentSection({
                     amountDue={rawAmountDue}
                     currency={cart.currency}
                     onBeforeSubmit={handleBeforeSubmit}
+                    onOpen={handleWindowOpen}
                     onApproved={handleApproved}
                     onFailed={handleAttemptFailed}
                     onShopperAction={onShopperActionChange}
                   />
                 )}
 
-                {/* PayPal, not in src/lib/payments yet */}
-                {!gateway &&
-                  !loading &&
-                  sessionExternalData &&
-                  (() => {
-                    const paypal =
-                      resolveGatewayId(pm.type) === "paypal"
-                        ? paypalSessionOptions(sessionExternalData)
-                        : undefined;
-                    return paypal ? (
-                      <div>
-                        <PayPalPaymentForm
-                          key={paypal.orderId}
-                          paypalOrderId={paypal.orderId}
-                          clientId={paypal.clientId}
-                          intent={paypal.intent}
-                          currency={cart.currency}
-                          onReady={handleGatewayReady}
-                          onOpen={handlePayPalOpen}
-                          onApproved={handlePayPalApproved}
-                        />
-                      </div>
-                    ) : (
-                      <GatewayUnavailable />
-                    );
-                  })()}
+                {!gateway && !loading && sessionExternalData && (
+                  <GatewayUnavailable />
+                )}
               </div>
             ) : (
               /* ── Direct/manual payment ── */

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   PAYPAL_ENABLE_FUNDING,
   PAYPAL_FUNDING_SOURCES,
-} from "@/components/checkout/PayPalPaymentForm";
+} from "@/lib/payments/paypal/PayPalPaymentForm";
 
 describe("PAYPAL_FUNDING_SOURCES", () => {
   // Any other button can send the buyer to their bank, which needs the PayPal

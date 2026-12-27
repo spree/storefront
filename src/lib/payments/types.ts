@@ -30,6 +30,12 @@ export interface PaymentGateway {
    * Pay now then only starts the payment and never completes the order.
    */
   completesOnApproval?: boolean;
+  /**
+   * Set when the shopper approves an amount shown in the gateway's own
+   * window. The form calls `onOpen` as it opens, and checkout refuses an
+   * approval unless the session has stayed the same since.
+   */
+  approvesInWindow?: boolean;
   /** Demo only: the test card number shown above the form. */
   testCard?: string;
   /** Downloads the gateway's code. Called once the shopper can use it. */
@@ -71,6 +77,11 @@ export interface GatewayFormProps {
   onBeforeSubmit: (
     externalData: Record<string, unknown>,
   ) => Promise<Record<string, unknown> | null | undefined>;
+  /**
+   * Called as the gateway's own window opens on the payment session, before
+   * the shopper sees it. For gateways with `approvesInWindow`.
+   */
+  onOpen: () => void;
   /**
    * Places the order for a payment the shopper approved in the SDK. For
    * gateways with `completesOnApproval`.

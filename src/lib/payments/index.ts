@@ -33,6 +33,14 @@ export const gateways: PaymentGateway[] = [
     // biome-ignore lint/style/noRestrictedImports: the one place a gateway loads from
     load: () => import("./adyen"),
   },
+  {
+    id: "paypal",
+    types: ["paypal_checkout"],
+    completesOnApproval: true,
+    approvesInWindow: true,
+    // biome-ignore lint/style/noRestrictedImports: the one place a gateway loads from
+    load: () => import("./paypal"),
+  },
 ];
 
 /**

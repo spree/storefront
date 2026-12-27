@@ -54,7 +54,7 @@ const paypalForm: {
   onOpen?: () => void;
   onApproved?: () => Promise<string>;
 } = {};
-vi.mock("@/components/checkout/PayPalPaymentForm", () => ({
+vi.mock("@/lib/payments/paypal/PayPalPaymentForm", () => ({
   PayPalPaymentForm: ({
     paypalOrderId,
     clientId,
@@ -130,7 +130,7 @@ const stripeMethod = {
 const paypalMethod = {
   id: "pm_paypal",
   name: "PayPal",
-  type: "paypal",
+  type: "paypal_checkout",
   session_required: true,
 } as unknown as PaymentMethod;
 const adyenMethod = {

@@ -32,6 +32,7 @@ function renderForm(props: Partial<GatewayFormProps> = {}) {
       amountDue="10.50"
       currency="USD"
       onBeforeSubmit={vi.fn()}
+      onOpen={vi.fn()}
       onApproved={vi.fn()}
       onFailed={vi.fn()}
       {...props}

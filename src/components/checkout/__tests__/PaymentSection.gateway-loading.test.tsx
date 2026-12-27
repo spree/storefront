@@ -9,15 +9,6 @@ vi.mock("next-intl", () => ({
 vi.mock("@/components/checkout/AddressFormFields", () => ({
   AddressFormFields: () => null,
 }));
-vi.mock("@/lib/payments/adyen/AdyenPaymentForm", () => ({
-  AdyenPaymentForm: ({ sessionId }: { sessionId: string }) => (
-    <div data-testid="adyen-form">{sessionId}</div>
-  ),
-}));
-vi.mock("@/components/checkout/PayPalPaymentForm", () => ({
-  PayPalPaymentForm: () => null,
-}));
-
 const getCreditCards = vi.fn();
 vi.mock("@/lib/data/credit-cards", () => ({
   getCreditCards: () => getCreditCards(),
@@ -63,15 +54,15 @@ const stripeEu = method("Stripe EU", "stripe", {
   public_preferences: { publishable_key: "pk_eu" },
 });
 const adyen = method("Adyen", "adyen");
+const paypal = method("PayPal", "paypal_checkout");
+const razorpay = method("Razorpay", "razorpay_checkout");
 
 const sessions: Record<string, object> = {
   [stripeUs.id]: { client_secret: "us_secret" },
   [stripeEu.id]: { client_secret: "eu_secret" },
-  [adyen.id]: {
-    session_data: "data",
-    client_key: "test_KEY",
-    environment: "test",
-  },
+  [adyen.id]: { session_data: "data" },
+  [paypal.id]: { client_id: "client" },
+  [razorpay.id]: { order_id: "order" },
 };
 
 const savedCard = {
@@ -99,13 +90,53 @@ const module: GatewayModule = {
   confirmSavedCard,
 };
 
-const load = vi.spyOn(gateways[0], "load");
+/** Stands in for a form whose approval places the order. */
+function ApprovalForm({
+  id,
+  onReady,
+  onOpen,
+  onApproved,
+}: GatewayFormProps & { id: string }) {
+  useEffect(() => {
+    formMounts(id);
+    onReady({ confirmPayment });
+  }, [id, onReady]);
+  return (
+    <div data-testid={id}>
+      <button type="button" onClick={onOpen}>
+        open window
+      </button>
+      <button type="button" onClick={() => onApproved("result")}>
+        approve
+      </button>
+    </div>
+  );
+}
+const adyenModule: GatewayModule = {
+  Form: (props) => <ApprovalForm {...props} id="adyen-form" />,
+};
+const paypalModule: GatewayModule = {
+  Form: (props) => <ApprovalForm {...props} id="paypal-form" />,
+};
 
-function pendingLoad() {
+async function press(name: string) {
+  await act(async () => fireEvent.click(screen.getByRole("button", { name })));
+}
+
+function spyOnLoad(id: string) {
+  const gateway = gateways.find((entry) => entry.id === id);
+  if (!gateway) throw new Error(`No gateway "${id}"`);
+  return vi.spyOn(gateway, "load");
+}
+const load = spyOnLoad("stripe");
+const loadAdyen = spyOnLoad("adyen");
+const loadPayPal = spyOnLoad("paypal");
+
+function pendingLoad(loader = load, loaded = module) {
   let arrive!: () => void;
-  load.mockReturnValueOnce(
+  loader.mockReturnValueOnce(
     new Promise((resolve) => {
-      arrive = () => resolve(module);
+      arrive = () => resolve(loaded);
     }),
   );
   return () => act(async () => arrive());
@@ -170,6 +201,8 @@ describe("PaymentSection loading a gateway", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     load.mockReset().mockResolvedValue(module);
+    loadAdyen.mockReset().mockResolvedValue(adyenModule);
+    loadPayPal.mockReset().mockResolvedValue(paypalModule);
     getCreditCards.mockResolvedValue({ data: [] });
     confirmPayment.mockResolvedValue({});
     confirmSavedCard.mockResolvedValue({});
@@ -186,15 +219,35 @@ describe("PaymentSection loading a gateway", () => {
     );
   });
 
-  it("downloads nothing while no method of the gateway is selected", async () => {
-    await renderWith(check, adyen, stripeUs);
+  it("downloads only the gateway of the method the shopper selects", async () => {
+    await renderWith(check, adyen, paypal, stripeUs);
+    expect(loadAdyen).not.toHaveBeenCalled();
+    expect(loadPayPal).not.toHaveBeenCalled();
+    expect(load).not.toHaveBeenCalled();
+
     await pick("Adyen");
-    expect(await screen.findByTestId("adyen-form")).toBeInTheDocument();
+    expect(screen.getByTestId("adyen-form")).toBeInTheDocument();
+    expect(loadPayPal).not.toHaveBeenCalled();
+    expect(load).not.toHaveBeenCalled();
+
+    await pick("PayPal");
+    expect(screen.getByTestId("paypal-form")).toBeInTheDocument();
     expect(load).not.toHaveBeenCalled();
 
     await pick("Stripe US");
     expect(screen.getByTestId("gateway-form")).toBeInTheDocument();
-    expect(load).toHaveBeenCalledTimes(1);
+    for (const loader of [load, loadAdyen, loadPayPal]) {
+      expect(loader).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it("downloads nothing for a type that has no form here", async () => {
+    await renderWith(razorpay, adyen, paypal, stripeUs);
+
+    expect(screen.getByText("unsupportedGateway")).toBeInTheDocument();
+    for (const loader of [load, loadAdyen, loadPayPal]) {
+      expect(loader).not.toHaveBeenCalled();
+    }
   });
 
   it("downloads nothing for a method without its key", async () => {
@@ -308,17 +361,96 @@ describe("PaymentSection loading a gateway", () => {
     });
   });
 
-  it("ignores a gateway that arrives after the shopper picked another method", async () => {
-    const arrive = pendingLoad();
-    const { ref } = await renderWith(stripeUs, adyen);
+  describe.each([
+    { method: adyen, loader: loadAdyen, form: "adyen-form" },
+    { method: paypal, loader: loadPayPal, form: "paypal-form" },
+  ])("$method.name", ({ method, loader, form }) => {
+    it("loads its form on a retry after a failed download", async () => {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      loader.mockRejectedValueOnce(new Error("ChunkLoadError"));
+      const { ref } = await renderWith(method);
+
+      expect(screen.getByText("failedToInitPayment")).toBeInTheDocument();
+      expect(await payNow(ref)).toEqual({ error: "failedToInitPayment" });
+
+      fireEvent.click(screen.getByRole("button", { name: "tryAgain" }));
+      await act(async () => {});
+
+      expect(screen.getByTestId(form)).toBeInTheDocument();
+      expect(createCheckoutPaymentSession).toHaveBeenCalledTimes(1);
+      expect(onPaymentComplete).not.toHaveBeenCalled();
+    });
+
+    it("never places the order from Pay now, even once the form accepts it", async () => {
+      const { ref } = await renderWith(method);
+
+      expect(await payNow(ref)).toEqual({});
+
+      expect(confirmPayment).toHaveBeenCalledTimes(1);
+      expect(onPaymentComplete).not.toHaveBeenCalled();
+    });
+  });
+
+  it("places the order on Adyen's approval, with its session result", async () => {
+    await renderWith(adyen);
+    await press("approve");
+
+    expect(onPaymentComplete).toHaveBeenCalledExactlyOnceWith({
+      type: "session",
+      sessionId: `ps_${adyen.id}`,
+      sessionResult: "result",
+    });
+  });
+
+  it("refuses an approval from a PayPal window it never saw open", async () => {
+    await renderWith(paypal);
+    await press("approve");
+
+    expect(onPaymentComplete).not.toHaveBeenCalled();
+    expect(screen.getByText("totalChanged")).toBeInTheDocument();
+  });
+
+  it("does not hold an Adyen approval to a PayPal window opened before", async () => {
+    await renderWith(paypal, adyen);
+    await press("open window");
     await pick("Adyen");
+    await press("approve");
+
+    expect(onPaymentComplete).toHaveBeenCalledTimes(1);
+  });
+
+  const lateLoads = [
+    { from: stripeUs, loader: load, loaded: module, form: "gateway-form" },
+    {
+      from: adyen,
+      loader: loadAdyen,
+      loaded: adyenModule,
+      form: "adyen-form",
+    },
+    {
+      from: paypal,
+      loader: loadPayPal,
+      loaded: paypalModule,
+      form: "paypal-form",
+    },
+  ];
+  it.each(
+    lateLoads.flatMap((late) =>
+      lateLoads
+        .filter((next) => next !== late)
+        .map((next) => ({ late, next, a: late.from.name, b: next.from.name })),
+    ),
+  )("keeps $b's form when $a arrives late", async ({ late, next }) => {
+    const arrive = pendingLoad(late.loader, late.loaded);
+    const { ref } = await renderWith(late.from, next.from);
+    await pick(next.from.name);
     await arrive();
 
-    expect(await screen.findByTestId("adyen-form")).toBeInTheDocument();
-    expect(screen.queryByTestId("gateway-form")).not.toBeInTheDocument();
-    // No handle was set, so Adyen's own form not being ready still stops it.
-    expect(await payNow(ref)).toEqual({ error: "failedToInitPayment" });
-    expect(confirmPayment).not.toHaveBeenCalled();
+    expect(screen.getByTestId(next.form)).toBeInTheDocument();
+    expect(screen.queryByTestId(late.form)).not.toBeInTheDocument();
+    expect(formMounts).toHaveBeenCalledTimes(1);
+    expect(await payNow(ref)).toEqual({});
+    expect(confirmPayment).toHaveBeenCalledTimes(1);
   });
 
   it("pairs each account's form with its own session when switching while loading", async () => {

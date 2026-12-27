@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { paypalSessionOptions } from "@/lib/utils/payment-gateway";
+import { paypalSessionOptions } from "@/lib/payments/paypal/session";
 
 describe("paypalSessionOptions", () => {
   const session = {
