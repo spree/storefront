@@ -111,7 +111,11 @@ function pendingLoad() {
   return () => act(async () => arrive());
 }
 
-function sectionFor(cart: Cart, ref?: React.Ref<PaymentSectionHandle>) {
+function sectionFor(
+  cart: Cart,
+  ref?: React.Ref<PaymentSectionHandle>,
+  saveBilling: () => Promise<Cart> = async () => cart,
+) {
   return (
     <PaymentSection
       ref={ref}
@@ -119,7 +123,7 @@ function sectionFor(cart: Cart, ref?: React.Ref<PaymentSectionHandle>) {
       countries={[]}
       isAuthenticated
       fetchStates={vi.fn().mockResolvedValue([])}
-      onUpdateBillingAddress={vi.fn().mockResolvedValue(cart)}
+      onUpdateBillingAddress={saveBilling}
       onPaymentComplete={onPaymentComplete}
       processing={false}
       setProcessing={vi.fn()}
@@ -210,7 +214,10 @@ describe("PaymentSection loading a gateway", () => {
 
     await arrive();
     expect(screen.queryByText("loadingPaymentForm")).not.toBeInTheDocument();
+    // Says why pressing Pay now did nothing, until the next try.
+    expect(screen.getByText("failedToInitPayment")).toBeInTheDocument();
     expect(await payNow(ref)).toEqual({});
+    expect(screen.queryByText("failedToInitPayment")).not.toBeInTheDocument();
     expect(confirmPayment).toHaveBeenCalledTimes(1);
     expect(onPaymentComplete).toHaveBeenCalledTimes(1);
   });
@@ -239,6 +246,28 @@ describe("PaymentSection loading a gateway", () => {
         sessionData: expect.objectContaining({ client_secret: "us_secret" }),
       }),
     );
+  });
+
+  it("charges the saved card when the gateway arrives while billing is saved", async () => {
+    getCreditCards.mockResolvedValue({ data: [savedCard] });
+    const arrive = pendingLoad();
+    const { ref, cart, rerender } = await renderWith(stripeUs);
+    let saved!: () => void;
+    const saving = new Promise<Cart>((resolve) => {
+      saved = () => resolve(cart);
+    });
+    rerender(sectionFor(cart, ref, () => saving));
+
+    let paying: Promise<{ error?: string }> | undefined;
+    await act(async () => {
+      paying = ref.current?.submit();
+    });
+    await arrive();
+    await act(async () => saved());
+
+    expect(await paying).toEqual({});
+    expect(confirmSavedCard).toHaveBeenCalledTimes(1);
+    expect(onPaymentComplete).toHaveBeenCalledTimes(1);
   });
 
   describe("when the download fails", () => {

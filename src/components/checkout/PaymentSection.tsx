@@ -319,6 +319,11 @@ export function PaymentSection({
     failed: gatewayFailed,
     retry: retryGateway,
   } = useGatewayModule(gateway);
+  // The code as it is now, for a submit that started before it arrived.
+  const gatewayModuleRef = useRef(gatewayModule);
+  useLayoutEffect(() => {
+    gatewayModuleRef.current = gatewayModule;
+  }, [gatewayModule]);
   // The saved card to charge; null when the shopper pays with the form.
   const savedCardId = gateway?.savedCardSessionData ? selectedCardId : null;
 
@@ -1020,7 +1025,7 @@ export function PaymentSection({
               // be loading, and its form takes a moment to be ready after.
               let payment: Promise<PaymentResult> | undefined;
               if (savedCardId) {
-                payment = gatewayModule?.confirmSavedCard?.({
+                payment = gatewayModuleRef.current?.confirmSavedCard?.({
                   method: selectedMethod,
                   sessionData: sessionExternalData,
                   cardId: savedCardId,
@@ -1030,8 +1035,10 @@ export function PaymentSection({
                 payment = gatewayHandleRef.current?.confirmPayment(returnUrl);
               }
               if (!payment) {
+                const msg = t("failedToInitPayment");
+                setGatewayError(msg);
                 setProcessing(false);
-                return { error: t("failedToInitPayment") };
+                return { error: msg };
               }
 
               const { error } = await payment;
@@ -1111,7 +1118,6 @@ export function PaymentSection({
       paymentSessionId,
       sessionExternalData,
       savedCardId,
-      gatewayModule,
       saveBillingAddress,
       awaitAmountSync,
       syncSessionAmount,
@@ -1315,7 +1321,10 @@ export function PaymentSection({
                       type="button"
                       variant="outline"
                       size="sm"
-                      onClick={retryGateway}
+                      onClick={() => {
+                        setGatewayError(null);
+                        retryGateway();
+                      }}
                     >
                       {t("tryAgain")}
                     </Button>
