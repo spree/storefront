@@ -64,9 +64,13 @@
                   "../**/lib/checkout/**",
                   "./**/lib/checkout/**",
                   "../**/checkout/rules",
+                  "../**/checkout/rules.*",
                   "./**/checkout/rules",
+                  "./**/checkout/rules.*",
                   "../**/checkout/order-fields",
-                  "./**/checkout/order-fields"
+                  "../**/checkout/order-fields.*",
+                  "./**/checkout/order-fields",
+                  "./**/checkout/order-fields.*"
                 ],
                 "message": "Import from @/lib/checkout. Its files are private to src/lib/checkout; see AGENTS.md."
               }
@@ -126,9 +130,13 @@
                       "../**/lib/checkout/**",
                       "./**/lib/checkout/**",
                       "../**/checkout/rules",
+                      "../**/checkout/rules.*",
                       "./**/checkout/rules",
+                      "./**/checkout/rules.*",
                       "../**/checkout/order-fields",
-                      "./**/checkout/order-fields"
+                      "../**/checkout/order-fields.*",
+                      "./**/checkout/order-fields",
+                      "./**/checkout/order-fields.*"
                     ],
                     "message": "Import from @/lib/checkout. Its files are private to src/lib/checkout; see AGENTS.md."
                   }
@@ -203,9 +211,13 @@
                       "../**/lib/checkout/**",
                       "./**/lib/checkout/**",
                       "../**/checkout/rules",
+                      "../**/checkout/rules.*",
                       "./**/checkout/rules",
+                      "./**/checkout/rules.*",
                       "../**/checkout/order-fields",
-                      "./**/checkout/order-fields"
+                      "../**/checkout/order-fields.*",
+                      "./**/checkout/order-fields",
+                      "./**/checkout/order-fields.*"
                     ],
                     "message": "Import from @/lib/checkout. Its files are private to src/lib/checkout; see AGENTS.md."
                   }
@@ -272,9 +284,13 @@
                       "../**/lib/checkout/**",
                       "./**/lib/checkout/**",
                       "../**/checkout/rules",
+                      "../**/checkout/rules.*",
                       "./**/checkout/rules",
+                      "./**/checkout/rules.*",
                       "../**/checkout/order-fields",
-                      "./**/checkout/order-fields"
+                      "../**/checkout/order-fields.*",
+                      "./**/checkout/order-fields",
+                      "./**/checkout/order-fields.*"
                     ],
                     "message": "Import from @/lib/checkout. Its files are private to src/lib/checkout; see AGENTS.md."
                   }
@@ -341,9 +357,13 @@
                       "../**/lib/checkout/**",
                       "./**/lib/checkout/**",
                       "../**/checkout/rules",
+                      "../**/checkout/rules.*",
                       "./**/checkout/rules",
+                      "./**/checkout/rules.*",
                       "../**/checkout/order-fields",
-                      "./**/checkout/order-fields"
+                      "../**/checkout/order-fields.*",
+                      "./**/checkout/order-fields",
+                      "./**/checkout/order-fields.*"
                     ],
                     "message": "Import from @/lib/checkout. Its files are private to src/lib/checkout; see AGENTS.md."
                   }
@@ -410,9 +430,13 @@
                       "../**/lib/checkout/**",
                       "./**/lib/checkout/**",
                       "../**/checkout/rules",
+                      "../**/checkout/rules.*",
                       "./**/checkout/rules",
+                      "./**/checkout/rules.*",
                       "../**/checkout/order-fields",
-                      "./**/checkout/order-fields"
+                      "../**/checkout/order-fields.*",
+                      "./**/checkout/order-fields",
+                      "./**/checkout/order-fields.*"
                     ],
                     "message": "Import from @/lib/checkout. Its files are private to src/lib/checkout; see AGENTS.md."
                   }
