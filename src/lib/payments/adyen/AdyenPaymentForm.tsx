@@ -97,8 +97,8 @@ export function AdyenPaymentForm({
   didNotGoThroughRef.current = t("paymentDidNotGoThrough");
   const latestAmountRef = useRef(amount);
   latestAmountRef.current = amount;
-  // What Drop-in shows; a session starts at the amount it was created for.
-  const shownAmountRef = useRef(amount);
+  // What Drop-in shows, once it has loaded.
+  const shownAmountRef = useRef<typeof amount>(undefined);
 
   const showShopperAction = useCallback((shown: boolean) => {
     setShopperAction(shown);
@@ -253,6 +253,10 @@ export function AdyenPaymentForm({
 
         if (cancelled || !containerRef.current) return;
         checkoutRef.current = checkout;
+        // Drop-in starts at the amount the session was created for, which can
+        // be older than this form: the total may have changed while the
+        // gateway's code was downloading.
+        shownAmountRef.current = checkout.options?.amount as typeof amount;
         showLatestAmount();
 
         const dropin = new Dropin(checkout, {

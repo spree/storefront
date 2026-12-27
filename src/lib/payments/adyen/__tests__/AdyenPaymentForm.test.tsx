@@ -15,13 +15,16 @@ const dropinOptions = vi.fn();
 const dropinSubmit = vi.fn();
 const showValidation = vi.fn();
 const setStatus = vi.fn();
+const update = vi.fn();
+// What Adyen answers for the session, whatever the form was given.
+const adyenSession: { amount?: { value: number; currency: string } } = {};
 const dropinState = { activePaymentMethod: {} as unknown, isValid: true };
 
 vi.mock("@adyen/adyen-web", () => {
   const AdyenCheckout = Object.assign(
     async (options: Record<string, unknown>) => {
       checkoutOptions(options);
-      return { options, update: vi.fn() };
+      return { options: { ...options, amount: adyenSession.amount }, update };
     },
     { register },
   );
@@ -89,6 +92,26 @@ describe("AdyenPaymentForm", () => {
     vi.clearAllMocks();
     dropinState.activePaymentMethod = {};
     dropinState.isValid = true;
+    adyenSession.amount = undefined;
+  });
+
+  it("shows the amount due when the total changed before the form was on the page", async () => {
+    adyenSession.amount = { value: 1000, currency: "USD" };
+    renderForm({ amount: { value: 1500, currency: "USD" } });
+
+    await waitFor(() => expect(mount).toHaveBeenCalled());
+    expect(update).toHaveBeenCalledExactlyOnceWith(
+      { amount: { value: 1500, currency: "USD" } },
+      { shouldReinitializeCheckout: false },
+    );
+  });
+
+  it("leaves Drop-in alone when its session holds the amount due", async () => {
+    adyenSession.amount = { value: 1000, currency: "USD" };
+    renderForm({ amount: { value: 1000, currency: "USD" } });
+
+    await waitFor(() => expect(mount).toHaveBeenCalled());
+    expect(update).not.toHaveBeenCalled();
   });
 
   it("loads Drop-in with the session's client key and environment", async () => {
