@@ -17,7 +17,7 @@ import { CircleCheckBig, Package } from "@/components/ui/icons";
 import { ProductImage } from "@/components/ui/product-image";
 import { useCheckout } from "@/contexts/CheckoutContext";
 import { useFormatMoney } from "@/hooks/useFormatMoney";
-import { trackPurchase } from "@/lib/analytics/gtm";
+import { track } from "@/lib/analytics";
 import { getCompletedOrder } from "@/lib/data/checkout";
 import { getCachedCompletedOrder } from "@/lib/utils/completed-order-cache";
 import { extractBasePath } from "@/lib/utils/path";
@@ -118,11 +118,7 @@ export function OrderPlacedContent({
   useEffect(() => {
     if (!result || trackedOrders.has(result.number)) return;
     trackedOrders.add(result.number);
-    try {
-      trackPurchase(result);
-    } catch {
-      // Analytics failure must not break the order confirmation UX
-    }
+    track({ type: "order_completed", order: result });
   }, [result]);
 
   // One checkout, whether it produced one order or one per seller.

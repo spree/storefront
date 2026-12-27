@@ -10,7 +10,7 @@ import { ProductImage } from "@/components/ui/product-image";
 import { useAuth } from "@/contexts/AuthContext";
 import { useStore } from "@/contexts/StoreContext";
 import { useFormatMoney } from "@/hooks/useFormatMoney";
-import { trackQuickSearch, trackSelectItem } from "@/lib/analytics/gtm";
+import { track } from "@/lib/analytics";
 import {
   EMPTY_QUICK_SEARCH_RESULTS,
   fetchQuickSearch,
@@ -160,7 +160,13 @@ export function SearchBar({
     if (seq !== latestSeqRef.current) return;
     setLoading(false);
     if (response.products.length > 0) {
-      trackQuickSearch(response.products, searchQuery, currency);
+      track({
+        type: "search_performed",
+        products: response.products,
+        searchTerm: searchQuery,
+        source: "quick-search",
+        currency,
+      });
     }
   };
 
@@ -288,13 +294,14 @@ export function SearchBar({
   // Handle suggestion click
   const handleSuggestionClick = (suggestion: Suggestion) => {
     if (suggestion.kind === "product") {
-      trackSelectItem(
-        suggestion.item,
-        "quick-search",
-        "Quick Search",
-        suggestion.position,
+      track({
+        type: "product_selected",
+        product: suggestion.item,
+        listId: "quick-search",
+        listName: "Quick Search",
+        index: suggestion.position,
         currency,
-      );
+      });
     }
     router.push(suggestionHref(suggestion, basePath));
     setIsOpen(false);

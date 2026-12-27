@@ -9,7 +9,7 @@ import { CartPageLineItem } from "@/components/cart/CartPageLineItem";
 import { IntentLink } from "@/components/navigation/IntentLink";
 import { Button } from "@/components/ui/button";
 import { useCart } from "@/contexts/CartContext";
-import { trackRemoveFromCart, trackViewCart } from "@/lib/analytics/gtm";
+import { track } from "@/lib/analytics";
 import { extractBasePath } from "@/lib/utils/path";
 
 export default function CartPage() {
@@ -22,7 +22,7 @@ export default function CartPage() {
   const tc = useTranslations("common");
   const tp = useTranslations("policies");
 
-  // Track view_cart when cart loads with items
+  // Track cart_viewed when cart loads with items
   useEffect(() => {
     if (
       !loading &&
@@ -30,7 +30,7 @@ export default function CartPage() {
       cart.total_quantity > 0 &&
       !viewCartFiredRef.current
     ) {
-      trackViewCart(cart);
+      track({ type: "cart_viewed", cart });
       viewCartFiredRef.current = true;
     }
   }, [cart, loading]);
@@ -38,7 +38,11 @@ export default function CartPage() {
   const handleRemove = async (item: LineItem) => {
     await removeItem(item.id);
     if (cart) {
-      trackRemoveFromCart(item, cart.currency);
+      track({
+        type: "product_removed_from_cart",
+        lineItem: item,
+        currency: cart.currency,
+      });
     }
   };
 

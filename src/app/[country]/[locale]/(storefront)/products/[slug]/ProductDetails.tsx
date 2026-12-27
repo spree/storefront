@@ -23,11 +23,7 @@ import { useCart } from "@/contexts/CartContext";
 import { useHiddenPricing } from "@/contexts/HiddenPricingContext";
 import { useStore } from "@/contexts/StoreContext";
 import { useFormatMoney } from "@/hooks/useFormatMoney";
-import { trackAddToCart, trackViewItem } from "@/lib/analytics/gtm";
-import {
-  trackKlaviyoAddedToCart,
-  trackKlaviyoViewedProduct,
-} from "@/lib/analytics/klaviyo";
+import { track } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 import { initialVariant, strikethroughAmount } from "@/lib/utils/price";
 
@@ -102,8 +98,13 @@ export function ProductDetails({
       initialVariantId && selectedVariant?.id !== product.default_variant_id
         ? selectedVariant
         : null;
-    trackViewItem(product, currency, viewed);
-    trackKlaviyoViewedProduct(product, basePath, viewed);
+    track({
+      type: "product_viewed",
+      product,
+      variant: viewed,
+      currency,
+      basePath,
+    });
   });
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a cart change hands over a new product object for the same product, which is not a new view
@@ -165,13 +166,18 @@ export function ProductDetails({
       product.gift_card ? recipientFromDraft(recipientDraft) : undefined,
     );
     setLoading(false);
-    // A second card is usually for someone else, so the form starts over. A
-    // failed add keeps what the shopper typed.
-    if (added) setRecipientDraft(EMPTY_RECIPIENT_DRAFT);
-    trackAddToCart(product, selectedVariant, quantity, currency);
-    // Klaviyo flows act on this event, so a failed add sends nothing.
-    if (added)
-      trackKlaviyoAddedToCart(product, selectedVariant, quantity, basePath);
+    // A failed add keeps what the shopper typed and reports nothing.
+    if (!added) return;
+    // A second card is usually for someone else, so the form starts over.
+    setRecipientDraft(EMPTY_RECIPIENT_DRAFT);
+    track({
+      type: "product_added_to_cart",
+      product,
+      variant: selectedVariant,
+      quantity,
+      currency,
+      basePath,
+    });
   };
 
   const detailsEmpty =

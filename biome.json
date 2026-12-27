@@ -25,7 +25,30 @@
       },
       "style": {
         "noNonNullAssertion": "off",
-        "useTemplate": "warn"
+        "useTemplate": "warn",
+        "noRestrictedImports": {
+          "level": "error",
+          "options": {
+            "paths": {
+              "@next/third-parties/google": {
+                "message": "Only the providers in src/lib/analytics load Google's scripts. Send events with track() from @/lib/analytics."
+              }
+            },
+            "patterns": [
+              {
+                "group": [
+                  "@/lib/analytics/**",
+                  "!@/lib/analytics/scripts",
+                  "../**/analytics/**",
+                  "./**/analytics/**",
+                  "!../**/analytics/scripts",
+                  "!./**/analytics/scripts"
+                ],
+                "message": "Import from @/lib/analytics (events and helpers) or @/lib/analytics/scripts. Provider folders are private to src/lib/analytics; see AGENTS.md."
+              }
+            ]
+          }
+        }
       },
       "suspicious": {
         "noExplicitAny": "off",
@@ -50,5 +73,17 @@
   },
   "javascript": {
     "formatter": {}
-  }
+  },
+  "overrides": [
+    {
+      "includes": ["src/lib/analytics/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": "off"
+          }
+        }
+      }
+    }
+  ]
 }
