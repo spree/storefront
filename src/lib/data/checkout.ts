@@ -13,6 +13,12 @@ import { SpreeError } from "@spree/sdk";
 import { updateTag } from "next/cache";
 import { unstable_rethrow } from "next/navigation";
 import {
+  type CheckoutOrderFields,
+  type CustomFieldEntry,
+  isFillableField,
+  toFieldValue,
+} from "@/lib/checkout";
+import {
   cacheTagSuffix,
   getCartId,
   getCartOptions,
@@ -22,11 +28,6 @@ import {
   requireCartId,
   type Surface,
 } from "@/lib/spree";
-import { isFillableField, toFieldValue } from "@/lib/utils/custom-fields";
-import type {
-  CheckoutOrderFields,
-  CustomFieldEntry,
-} from "@/types/custom-fields";
 import { getCart } from "./cart";
 import { getOrder } from "./orders";
 import { actionResult, withFallback } from "./utils";

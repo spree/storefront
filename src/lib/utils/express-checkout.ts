@@ -1,6 +1,6 @@
 import type { Cart } from "@spree/sdk";
+import { awaitsShopperFields } from "@/lib/checkout";
 import { expressCheckoutGateway } from "@/lib/payments";
-import { awaitsShopperFields } from "@/lib/utils/custom-fields";
 
 /**
  * Whether an order has a positive payable total. Express Checkout requires a

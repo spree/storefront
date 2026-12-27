@@ -48,6 +48,12 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useCart } from "@/contexts/CartContext";
 import { useCheckout } from "@/contexts/CheckoutContext";
 import { track } from "@/lib/analytics";
+import {
+  type CheckoutOrderFields,
+  CUSTOM_FIELD_REQUIRED,
+  type CustomFieldEntry,
+  isPaymentRequirement,
+} from "@/lib/checkout";
 import type { RouteCountry } from "@/lib/codes";
 import { updateAddress } from "@/lib/data/addresses";
 import {
@@ -73,17 +79,9 @@ import {
   completeCheckoutPaymentSession,
 } from "@/lib/data/payment";
 import { cn } from "@/lib/utils";
-import {
-  CUSTOM_FIELD_REQUIRED,
-  isPaymentRequirement,
-} from "@/lib/utils/custom-fields";
 import { canOfferExpressCheckout } from "@/lib/utils/express-checkout";
 import { isDigitalOnly } from "@/lib/utils/fulfillment";
 import { extractBasePath } from "@/lib/utils/path";
-import type {
-  CheckoutOrderFields,
-  CustomFieldEntry,
-} from "@/types/custom-fields";
 import { CheckoutSidebar } from "./CheckoutSidebar";
 import type { CheckoutInitialData } from "./page";
 

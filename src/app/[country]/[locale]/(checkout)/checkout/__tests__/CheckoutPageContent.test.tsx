@@ -3,7 +3,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { type Ref, useImperativeHandle } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { CheckoutOrderFields } from "@/types/custom-fields";
+import type { CheckoutOrderFields } from "@/lib/checkout";
 
 const { submitPayment } = vi.hoisted(() => ({ submitPayment: vi.fn() }));
 

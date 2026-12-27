@@ -1,6 +1,5 @@
 import type { Cart } from "@spree/sdk";
 import { describe, expect, it } from "vitest";
-import { CUSTOM_FIELD_REQUIRED } from "@/lib/utils/custom-fields";
 import {
   canOfferExpressCheckout,
   hasPayableTotal,
@@ -49,7 +48,11 @@ describe("canOfferExpressCheckout", () => {
       canOfferExpressCheckout(
         offerable({
           requirements: [
-            { code: CUSTOM_FIELD_REQUIRED, field: "order_po", step: "payment" },
+            {
+              code: "custom_field_required",
+              field: "order_po",
+              step: "payment",
+            },
           ],
         }),
       ),
