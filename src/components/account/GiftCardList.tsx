@@ -146,14 +146,22 @@ function GiftCardItem({ card }: { card: GiftCard }) {
   );
 }
 
+// The API's `active` is false for a partly used card, which can still be spent.
+function isSpendable(card: GiftCard): boolean {
+  return (
+    !card.expired &&
+    (card.status === "active" || card.status === "partially_redeemed")
+  );
+}
+
 interface GiftCardListProps {
   cards: GiftCard[];
 }
 
 export function GiftCardList({ cards }: GiftCardListProps) {
   const t = useTranslations("giftCards");
-  const activeCards = cards.filter((c) => c.active && !c.expired);
-  const inactiveCards = cards.filter((c) => !c.active || c.expired);
+  const activeCards = cards.filter(isSpendable);
+  const inactiveCards = cards.filter((c) => !isSpendable(c));
 
   return (
     <>
