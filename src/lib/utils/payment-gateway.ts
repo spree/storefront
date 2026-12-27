@@ -1,16 +1,16 @@
 import type { CurrencyCode } from "@spree/sdk";
 /**
- * Gateway type registry for conditional SDK loading.
+ * The gateways that have not moved to `src/lib/payments` yet.
  *
  * Maps Spree PaymentMethod.type (API shorthand) to a frontend gateway
- * identifier so the checkout can dynamically import the right SDK component.
+ * identifier so the checkout can render the right form.
  *
  * Only session-based gateways need this mapping. Non-session methods
  * (session_required === false) use the direct payment flow with no SDK.
  */
 
-/** Known gateway identifiers for conditional SDK loading */
-export type GatewayId = "stripe" | "adyen" | "paypal" | "razorpay" | "unknown";
+/** Known gateway identifiers */
+export type GatewayId = "adyen" | "paypal" | "razorpay" | "unknown";
 
 /**
  * Map Spree PaymentMethod.type (API shorthand) → frontend gateway ID.
@@ -19,23 +19,18 @@ export type GatewayId = "stripe" | "adyen" | "paypal" | "razorpay" | "unknown";
  * that ship a top-level `Gateway` class, that's the outer module name
  * stripped of its `Spree` prefix and underscored:
  *
- *   SpreeStripe::Gateway          → "stripe"
  *   SpreeAdyen::Gateway           → "adyen"
  *   SpreePaypalCheckout::Gateway  → "paypal_checkout"
  *   SpreeRazorpayCheckout::Gateway → "razorpay_checkout"
  *
- * For gems whose shorthand already matches the frontend ID (`stripe`,
- * `adyen`), the map mostly normalises the suffixed forms. Legacy Rails
- * STI class names are kept for backwards compatibility with older Spree
- * backends that haven't been upgraded yet.
+ * For gems whose shorthand already matches the frontend ID (`adyen`), the
+ * map mostly normalises the suffixed forms. Legacy Rails STI class names are
+ * kept for backwards compatibility with older Spree backends that haven't
+ * been upgraded yet.
  *
- * Adding a new gateway integration is a single line here.
+ * Add new gateways to `src/lib/payments`, not here.
  */
 const GATEWAY_TYPE_MAP: Record<string, GatewayId> = {
-  // Stripe (spree_stripe gem)
-  stripe: "stripe",
-  "SpreeStripe::Gateway": "stripe",
-  "Spree::Gateway::StripeGateway": "stripe",
   // Adyen (spree_adyen gem)
   adyen: "adyen",
   "SpreeAdyen::Gateway": "adyen",

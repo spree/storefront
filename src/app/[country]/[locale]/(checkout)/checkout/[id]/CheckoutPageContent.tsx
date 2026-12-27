@@ -8,7 +8,6 @@ import type {
   Country,
   CountryCode,
 } from "@spree/sdk";
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -25,7 +24,7 @@ import {
   type AddressSectionHandle,
 } from "@/components/checkout/AddressSection";
 import { DeliveryMethodSection } from "@/components/checkout/DeliveryMethodSection";
-import { ExpressCheckoutPlaceholder } from "@/components/checkout/ExpressCheckoutPlaceholder";
+import { ExpressCheckoutButton } from "@/components/checkout/ExpressCheckoutButton";
 import {
   type OrderFieldsSaveResult,
   OrderFieldsSection,
@@ -87,14 +86,6 @@ import type {
 } from "@/types/custom-fields";
 import { CheckoutSidebar } from "./CheckoutSidebar";
 import type { CheckoutInitialData } from "./page";
-
-const ExpressCheckoutButton = dynamic(
-  () =>
-    import("@/components/checkout/ExpressCheckoutButton").then((m) => ({
-      default: m.ExpressCheckoutButton,
-    })),
-  { ssr: false, loading: () => <ExpressCheckoutPlaceholder /> },
-);
 
 const NO_ORDER_FIELDS: CheckoutOrderFields = {
   definitions: [],
@@ -173,7 +164,7 @@ function CheckoutPageContentInner({
   // A step the payment form shows for the shopper, such as a 3D Secure
   // challenge, while the payment is processing.
   const [shopperAction, setShopperAction] = useState(false);
-  // Unknown until Stripe reports the browser's wallets; its place is held
+  // Unknown until the gateway reports the browser's wallets; its place is held
   // meanwhile.
   const [expressAvailable, setExpressAvailable] = useState<boolean | null>(
     null,

@@ -18,7 +18,7 @@ export function ExpressCheckoutDivider() {
   );
 }
 
-/** The spinner standing in for the express buttons until Stripe shows them. */
+/** The spinner standing in for the express buttons until the wallets are known. */
 export function ExpressCheckoutSpinner({ visible }: { visible: boolean }) {
   return (
     <div
@@ -36,9 +36,9 @@ export function ExpressCheckoutSpinner({ visible }: { visible: boolean }) {
 
 /**
  * Express Checkout while its code loads: the same frame the buttons render in
- * while Stripe checks for wallets, so the form below stays put. The button
- * component is client-only, and without this the server render has nothing
- * where the buttons later appear.
+ * while its gateway checks for wallets, so the form below stays put. The buttons
+ * are client-only, and without this the server render has nothing where they
+ * later appear.
  */
 export function ExpressCheckoutPlaceholder({
   showDivider = true,

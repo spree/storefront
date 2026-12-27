@@ -1,0 +1,81 @@
+import type { Cart, PaymentMethod } from "@spree/sdk";
+import type { ComponentType } from "react";
+
+/** What a gateway may read of a payment method before its code loads. */
+export type GatewayMethod = Pick<PaymentMethod, "type" | "public_preferences">;
+
+/**
+ * A payment gateway, as checkout knows it before downloading its code. Keep
+ * SDK imports out of here: everything a gateway ships sits behind `load`.
+ */
+export interface PaymentGateway {
+  id: string;
+  /** The Spree payment method types it handles. */
+  types: string[];
+  /**
+   * Whether Spree sent what the gateway needs, such as Stripe's publishable
+   * key. A method without it shows as unavailable and takes no payment.
+   */
+  isConfigured?: (method: GatewayMethod) => boolean;
+  /** Whether the module has an `ExpressButton`, so its place can be held. */
+  expressCheckout?: boolean;
+  /**
+   * Set when the gateway charges cards saved in Spree, which checkout then
+   * lists above the form. Returns what the payment session is told about the
+   * chosen one. The module has a `confirmSavedCard` too.
+   */
+  savedCardSessionData?: (cardId: string) => Record<string, unknown>;
+  /** Demo only: the test card number shown above the form. */
+  testCard?: string;
+  /** Downloads the gateway's code. Called once the shopper can use it. */
+  load: () => Promise<GatewayModule>;
+}
+
+/** What a gateway's folder exports. */
+export interface GatewayModule {
+  /** The payment form, shown once the payment session is open. */
+  Form: ComponentType<GatewayFormProps>;
+  /** Pays with a card saved in Spree. No form is on the page then. */
+  confirmSavedCard?: (payment: SavedCardPayment) => Promise<PaymentResult>;
+  /** The wallet buttons shown above checkout and in the cart. */
+  ExpressButton?: ComponentType<ExpressCheckoutButtonProps>;
+}
+
+export interface GatewayFormProps {
+  method: PaymentMethod;
+  /**
+   * The payment session's `external_data`, with its `external_id` added as
+   * `_external_id`. New data can arrive for a mounted form, so key the SDK's
+   * own component by the part it cannot change in place.
+   */
+  sessionData: Record<string, unknown>;
+  /** Called with the handle once the form can take a payment. */
+  onReady: (handle: GatewayFormHandle) => void;
+}
+
+export interface GatewayFormHandle {
+  /** Pays with what the shopper entered. An error means nothing was paid. */
+  confirmPayment: (returnUrl: string) => Promise<PaymentResult>;
+}
+
+export interface SavedCardPayment {
+  method: PaymentMethod;
+  sessionData: Record<string, unknown>;
+  /** The card's `gateway_payment_profile_id`. */
+  cardId: string;
+  returnUrl: string;
+}
+
+export interface PaymentResult {
+  error?: string;
+}
+
+export interface ExpressCheckoutButtonProps {
+  cart: Cart;
+  basePath: string;
+  onComplete: () => void | Promise<void>;
+  onProcessingChange?: (processing: boolean) => void;
+  onAvailabilityChange?: (available: boolean) => void;
+  maxColumns?: number;
+  showDivider?: boolean;
+}

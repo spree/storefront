@@ -1,21 +1,13 @@
 "use client";
 
 import type { Cart } from "@spree/sdk";
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import { ExpressCheckoutButton } from "@/components/checkout/ExpressCheckoutButton";
 import { IntentLink } from "@/components/navigation/IntentLink";
 import { Button } from "@/components/ui/button";
 import { useFormatMoney } from "@/hooks/useFormatMoney";
-
-const ExpressCheckoutButton = dynamic(
-  () =>
-    import("@/components/checkout/ExpressCheckoutButton").then((m) => ({
-      default: m.ExpressCheckoutButton,
-    })),
-  { ssr: false },
-);
 
 const LINK_CLASS =
   "underline decoration-1 underline-offset-4 transition hover:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50";

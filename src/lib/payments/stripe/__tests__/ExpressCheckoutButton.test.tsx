@@ -12,8 +12,8 @@ vi.mock("next/navigation", () => ({
 }));
 
 // Stands in for Stripe.js: the "instance" is the key it was loaded with.
-vi.mock("@/lib/utils/stripe", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/utils/stripe")>()),
+vi.mock("../stripe", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../stripe")>()),
   getStripe: (key: string) => key,
 }));
 
@@ -44,7 +44,7 @@ const flow = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/data/express-checkout-flow", () => flow);
 
-import { ExpressCheckoutButton } from "@/components/checkout/ExpressCheckoutButton";
+import { ExpressCheckoutButton } from "../ExpressCheckoutButton";
 
 const rate = (
   id: string,

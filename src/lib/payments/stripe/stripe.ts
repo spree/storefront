@@ -1,8 +1,8 @@
-import type { PaymentMethod } from "@spree/sdk";
+// Importing this package adds the js.stripe.com script to the page by itself,
+// one more reason nothing outside this folder may import it.
 import { loadStripe, type Stripe } from "@stripe/stripe-js";
-import { resolveGatewayId } from "@/lib/utils/payment-gateway";
-
-type StripeMethod = Pick<PaymentMethod, "type" | "public_preferences">;
+import { type GatewayMethod, gatewayForMethod } from "@/lib/payments";
+import { publicPreference } from "@/lib/payments/public-preference";
 
 /**
  * The publishable key of the Stripe account behind a payment method. A store
@@ -12,25 +12,24 @@ type StripeMethod = Pick<PaymentMethod, "type" | "public_preferences">;
  * Spree and cannot take a payment.
  */
 export function stripePublishableKey(
-  method?: StripeMethod | null,
+  method?: GatewayMethod | null,
 ): string | undefined {
-  const key = method?.public_preferences.publishable_key;
-  return typeof key === "string" && key !== "" ? key : undefined;
+  return publicPreference(method, "publishable_key");
 }
 
 /**
  * The cart's first Stripe payment method that can load Stripe.js (one that
  * carries a publishable key), or, given a key, the one on that account.
  */
-export function findStripeMethod<T extends StripeMethod>(
+export function findStripeMethod<T extends GatewayMethod>(
   methods?: T[] | null,
   publishableKey?: string,
 ): T | undefined {
-  return methods?.find((method) => {
-    if (resolveGatewayId(method.type) !== "stripe") return false;
-    const key = stripePublishableKey(method);
-    return publishableKey ? key === publishableKey : key !== undefined;
-  });
+  return methods?.find(
+    (method) =>
+      gatewayForMethod(method)?.id === "stripe" &&
+      (!publishableKey || stripePublishableKey(method) === publishableKey),
+  );
 }
 
 const stripeByKey = new Map<string, Promise<Stripe | null>>();
