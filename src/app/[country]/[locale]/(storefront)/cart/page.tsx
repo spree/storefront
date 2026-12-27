@@ -4,12 +4,12 @@ import type { LineItem } from "@spree/sdk";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef } from "react";
-import { track } from "@/analytics";
 import { CartOrderSummary } from "@/components/cart/CartOrderSummary";
 import { CartPageLineItem } from "@/components/cart/CartPageLineItem";
 import { IntentLink } from "@/components/navigation/IntentLink";
 import { Button } from "@/components/ui/button";
 import { useCart } from "@/contexts/CartContext";
+import { track } from "@/lib/analytics";
 import { extractBasePath } from "@/lib/utils/path";
 
 export default function CartPage() {

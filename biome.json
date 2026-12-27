@@ -31,20 +31,20 @@
           "options": {
             "paths": {
               "@next/third-parties/google": {
-                "message": "Only the providers in src/analytics load Google's scripts. Send events with track() from @/analytics."
+                "message": "Only the providers in src/lib/analytics load Google's scripts. Send events with track() from @/lib/analytics."
               }
             },
             "patterns": [
               {
                 "group": [
-                  "@/analytics/**",
-                  "!@/analytics/scripts",
+                  "@/lib/analytics/**",
+                  "!@/lib/analytics/scripts",
                   "../**/analytics/**",
-                  "./analytics/**",
+                  "./**/analytics/**",
                   "!../**/analytics/scripts",
-                  "!./analytics/scripts"
+                  "!./**/analytics/scripts"
                 ],
-                "message": "Import from @/analytics (events and helpers) or @/analytics/scripts. Provider folders are private to src/analytics; see AGENTS.md."
+                "message": "Import from @/lib/analytics (events and helpers) or @/lib/analytics/scripts. Provider folders are private to src/lib/analytics; see AGENTS.md."
               }
             ]
           }
@@ -76,7 +76,7 @@
   },
   "overrides": [
     {
-      "includes": ["src/analytics/**"],
+      "includes": ["src/lib/analytics/**"],
       "linter": {
         "rules": {
           "style": {

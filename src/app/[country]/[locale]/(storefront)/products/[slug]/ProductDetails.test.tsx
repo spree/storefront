@@ -1,7 +1,7 @@
 import type { Product } from "@spree/sdk";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { type CommerceEventType, track } from "@/analytics";
+import { type CommerceEventType, track } from "@/lib/analytics";
 import { PRODUCT_PAGE_EXPAND } from "@/lib/data/cached";
 import { ProductDetails } from "./ProductDetails";
 
@@ -41,7 +41,7 @@ vi.mock("@/contexts/StoreContext", () => ({
   useStore: () => ({ currency: "USD" }),
 }));
 
-vi.mock("@/analytics", () => ({ track: vi.fn() }));
+vi.mock("@/lib/analytics", () => ({ track: vi.fn() }));
 
 /** The events of one type the page sent, in order. */
 function tracked(type: CommerceEventType) {

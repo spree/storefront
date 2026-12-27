@@ -71,7 +71,7 @@ vi.mock("@/components/checkout/PaymentSection", () => ({
   },
 }));
 
-vi.mock("@/analytics", () => ({ track: vi.fn() }));
+vi.mock("@/lib/analytics", () => ({ track: vi.fn() }));
 vi.mock("@/lib/data/addresses", () => ({ updateAddress: vi.fn() }));
 vi.mock("@/lib/data/companies", () => ({
   adoptSoleStandingCompany: vi.fn(),

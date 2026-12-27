@@ -5,7 +5,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
-import { track } from "@/analytics";
 import { CartLineItemOptions } from "@/components/cart/CartLineItemOptions";
 import { CartPrice } from "@/components/cart/CartPrice";
 import { CartQuantitySelector } from "@/components/cart/CartQuantitySelector";
@@ -24,6 +23,7 @@ import {
 import { useCart } from "@/contexts/CartContext";
 import { useFormatMoney } from "@/hooks/useFormatMoney";
 import { useOpenOnceMounted } from "@/hooks/useLazyOverlay";
+import { track } from "@/lib/analytics";
 import { extractBasePath } from "@/lib/utils/path";
 
 const ExpressCheckoutButton = dynamic(

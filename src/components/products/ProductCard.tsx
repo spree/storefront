@@ -4,13 +4,13 @@ import type { CurrencyCode, Product } from "@spree/sdk";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { memo, useState } from "react";
-import { track } from "@/analytics";
 import { IntentLink } from "@/components/navigation/IntentLink";
 import { HiddenPricePrompt } from "@/components/products/HiddenPricePrompt";
 import { ProductVariantSwatches } from "@/components/products/ProductVariantSwatches";
 import { ProductImage } from "@/components/ui/product-image";
 import { WishlistButton } from "@/components/wishlist/WishlistButton";
 import { useFormatMoney } from "@/hooks/useFormatMoney";
+import { track } from "@/lib/analytics";
 import { strikethroughAmount } from "@/lib/utils/price";
 import {
   getCardHoverMedia,

@@ -3,9 +3,9 @@ import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Inter_Tight } from "next/font/google";
 import { Suspense } from "react";
-import { AnalyticsScripts } from "@/analytics/scripts";
 import { ThirdPartyScripts } from "@/components/layout/ThirdPartyScripts";
 import { localeDirection } from "@/i18n/locales";
+import { AnalyticsScripts } from "@/lib/analytics/scripts";
 
 const spreeApiOrigin = (() => {
   try {

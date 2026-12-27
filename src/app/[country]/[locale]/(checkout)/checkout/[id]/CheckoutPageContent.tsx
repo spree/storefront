@@ -20,7 +20,6 @@ import {
   useRef,
   useState,
 } from "react";
-import { track } from "@/analytics";
 import {
   AddressSection,
   type AddressSectionHandle,
@@ -49,6 +48,7 @@ import { CircleAlert, Loader2 } from "@/components/ui/icons";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCart } from "@/contexts/CartContext";
 import { useCheckout } from "@/contexts/CheckoutContext";
+import { track } from "@/lib/analytics";
 import type { RouteCountry } from "@/lib/codes";
 import { updateAddress } from "@/lib/data/addresses";
 import {

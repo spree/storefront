@@ -9,7 +9,7 @@ vi.mock("next/font/google", () => ({
   Inter_Tight: () => ({ variable: "--font-inter-tight" }),
 }));
 
-vi.mock("@/analytics/scripts", () => ({
+vi.mock("@/lib/analytics/scripts", () => ({
   AnalyticsScripts: () => <i id="analytics-scripts" />,
 }));
 

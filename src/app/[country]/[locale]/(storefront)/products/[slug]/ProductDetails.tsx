@@ -4,7 +4,6 @@ import type { Product, Seller, Variant } from "@spree/sdk";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useEffectEvent, useState } from "react";
-import { track } from "@/analytics";
 import { QuantityPickerField } from "@/components/cart/QuantityPickerField";
 import {
   EMPTY_RECIPIENT_DRAFT,
@@ -24,6 +23,7 @@ import { useCart } from "@/contexts/CartContext";
 import { useHiddenPricing } from "@/contexts/HiddenPricingContext";
 import { useStore } from "@/contexts/StoreContext";
 import { useFormatMoney } from "@/hooks/useFormatMoney";
+import { track } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 import { initialVariant, strikethroughAmount } from "@/lib/utils/price";
 

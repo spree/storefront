@@ -24,14 +24,18 @@ vi.mock("@/lib/data/customer", () => ({
   register: vi.fn(),
 }));
 
-vi.mock("@/analytics", () => ({
+vi.mock("@/lib/analytics", () => ({
   forgetCustomer: vi.fn(),
   reloadOnSignOutElsewhere: vi.fn(() => () => {}),
   track: vi.fn(),
 }));
 
-import { forgetCustomer, reloadOnSignOutElsewhere, track } from "@/analytics";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
+import {
+  forgetCustomer,
+  reloadOnSignOutElsewhere,
+  track,
+} from "@/lib/analytics";
 import {
   login,
   logout as logoutAction,

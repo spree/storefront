@@ -11,7 +11,11 @@ import {
   useRef,
   useState,
 } from "react";
-import { forgetCustomer, reloadOnSignOutElsewhere, track } from "@/analytics";
+import {
+  forgetCustomer,
+  reloadOnSignOutElsewhere,
+  track,
+} from "@/lib/analytics";
 import {
   login as loginAction,
   logout as logoutAction,

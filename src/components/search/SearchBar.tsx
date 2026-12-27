@@ -4,13 +4,13 @@ import type { Category, Collection, Product, Seller } from "@spree/sdk";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { track } from "@/analytics";
 import { iconButtonClass } from "@/components/ui/close-icon";
 import { ArrowRight, Search } from "@/components/ui/icons";
 import { ProductImage } from "@/components/ui/product-image";
 import { useAuth } from "@/contexts/AuthContext";
 import { useStore } from "@/contexts/StoreContext";
 import { useFormatMoney } from "@/hooks/useFormatMoney";
+import { track } from "@/lib/analytics";
 import {
   EMPTY_QUICK_SEARCH_RESULTS,
   fetchQuickSearch,
