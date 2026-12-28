@@ -81,6 +81,8 @@ services:
       SPREE_RATE_LIMIT_REGISTER: "1000"
       SPREE_RATE_LIMIT_LOGIN: "1000"
       SPREE_RATE_LIMIT_REFRESH: "1000"
+    volumes:
+      - ./checkout_rules.rb:/rails/config/initializers/e2e_checkout_rules.rb:ro
     ports:
       - "4000:3000"
     healthcheck:
