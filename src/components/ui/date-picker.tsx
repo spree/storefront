@@ -120,7 +120,7 @@ export function DatePicker({
             {(cell) => (
               <CalendarDay
                 value={cell.date}
-                className="size-10 cursor-pointer text-center text-sm font-light tabular-nums outline-none hover:bg-muted focus-visible:ring-1 focus-visible:ring-foreground focus-visible:ring-inset data-outside:text-muted-foreground data-today:font-medium data-today:underline data-today:underline-offset-4 data-disabled:pointer-events-none data-disabled:opacity-30 data-selected:bg-foreground data-selected:text-background"
+                className="size-10 cursor-pointer text-center text-sm font-light tabular-nums outline-none hover:bg-muted focus-visible:ring-1 focus-visible:ring-foreground focus-visible:ring-inset data-outside:text-muted-foreground data-today:font-medium data-today:underline data-today:underline-offset-4 data-disabled:pointer-events-none data-disabled:opacity-30 data-[selected]:bg-foreground data-[selected]:text-background data-[selected]:hover:bg-foreground"
               />
             )}
           </CalendarWeeks>

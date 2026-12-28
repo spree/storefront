@@ -28,7 +28,7 @@ export function TimeInput({
           <TimeInputSegment
             key={`${segment.type}-${index}`}
             segment={segment}
-            className="bg-transparent text-center tabular-nums outline-none placeholder:text-muted-foreground focus:bg-muted data-[type=literal]:whitespace-pre data-[type=literal]:text-muted-foreground"
+            className="field-sizing-content min-w-[2ch] bg-transparent text-center tabular-nums data-[type=dayPeriod]:min-w-[1.8em] data-[type=literal]:min-w-0 outline-none placeholder:text-muted-foreground focus:bg-muted data-[type=literal]:whitespace-pre data-[type=literal]:text-muted-foreground"
           />
         ))
       }
