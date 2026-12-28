@@ -457,7 +457,7 @@ function CheckoutPageContentInner({
       email: string;
       shipping_address?: CartAddressParams;
       shipping_address_id?: string;
-    }): Promise<{ error?: string }> => {
+    }): Promise<{ error?: string; cart?: Cart }> => {
       const currentOrder = cartRef.current;
       if (!currentOrder) return {};
 
@@ -494,7 +494,7 @@ function CheckoutPageContentInner({
           setCart(updateResult.cart);
           reportEmail(updateResult.cart);
         }
-        return {};
+        return { cart: updateResult.cart };
       } catch {
         const message = tRef.current("generalError");
         setError(message);
@@ -826,18 +826,24 @@ function CheckoutPageContentInner({
     // not hold it yet; Place Order stops when that fails, as the cart still
     // holds another address. The error is set again because a failure may
     // have settled before this handler cleared the banner.
+    // Cleared first, so a wallet writing from here on sets it again and stops
+    // the payment below. A cart left by a wallet before a reload has the mark.
+    const mayHoldWalletAddress =
+      walletWroteAddressRef.current ||
+      cart.shipping_address?.quick_checkout === true;
+    walletWroteAddressRef.current = false;
     const addressResult = await addressRef.current?.flush(
-      walletWroteAddressRef.current
+      mayHoldWalletAddress
         ? () => getCheckoutOrder(cart.id).catch(() => null)
         : undefined,
     );
     if (addressResult?.error) {
+      if (mayHoldWalletAddress) walletWroteAddressRef.current = true;
       if (await openPlacedOrder()) return;
       // The banner scrolls itself into view when it is set.
       setError(addressResult.error);
       return;
     }
-    walletWroteAddressRef.current = false;
 
     // The typed reference may not have reached the cart yet, so write it
     // before the cart is re-read. A failed write stops the checkout: the order
@@ -946,6 +952,13 @@ function CheckoutPageContentInner({
     // All requirements met — submit payment
     if (!paymentRef.current) {
       setError(t("failedToInitPayment"));
+      return;
+    }
+
+    // A wallet opened since the address was settled has replaced it. The next
+    // press puts it back.
+    if (walletWroteAddressRef.current) {
+      setError(t("generalError"));
       return;
     }
 

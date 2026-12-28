@@ -32,6 +32,28 @@ export const emptyAddress: AddressFormData = {
   state_name: "",
 };
 
+/**
+ * What fills the fields a wallet withholds until the shopper pays. It is only
+ * good for quoting delivery, never for shipping or billing.
+ */
+export const WALLET_STAND_IN = {
+  first_name: "Express",
+  last_name: "Checkout",
+  address1: "TBD",
+};
+
+/** Whether an address is one a wallet left when it was closed without paying. */
+export function isWalletStandIn(address: {
+  address1: string | null;
+  quick_checkout?: boolean;
+}): boolean {
+  return (
+    address.quick_checkout === true &&
+    address.address1 === WALLET_STAND_IN.address1
+  );
+}
+
+/** Leaves out a wallet's stand-in name and street, which no one typed. */
 export function addressToFormData(
   address?: {
     first_name: string | null;
@@ -45,13 +67,15 @@ export function addressToFormData(
     country_code: string;
     state_code: string | null;
     state_name: string | null;
+    quick_checkout?: boolean;
   } | null,
 ): AddressFormData {
   if (!address) return { ...emptyAddress };
+  const standIn = isWalletStandIn(address);
   return {
-    first_name: address.first_name || "",
-    last_name: address.last_name || "",
-    address1: address.address1 || "",
+    first_name: standIn ? "" : address.first_name || "",
+    last_name: standIn ? "" : address.last_name || "",
+    address1: standIn ? "" : address.address1 || "",
     address2: address.address2 || "",
     city: address.city || "",
     postal_code: address.postal_code || "",

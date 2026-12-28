@@ -403,6 +403,34 @@ describe("AddressSection flush before Place Order", () => {
     });
   });
 
+  it("sends an address typed back while its replacement was saving", async () => {
+    const ref = createRef<AddressSectionHandle>();
+    let finish: (value: object) => void = () => {};
+    const onAutoSave = vi
+      .fn()
+      .mockImplementationOnce(() => new Promise((r) => (finish = r)))
+      .mockResolvedValue({});
+    renderSection({ ref, user, cart: cartOnA, onAutoSave });
+
+    changeField("ship-address1", "9 New St");
+    fireEvent.focusOut(document.getElementById("ship-address1") as HTMLElement);
+    const flushed = ref.current?.flush();
+    changeField("ship-address1", "1 Main St");
+    // The page has not rendered this cart yet.
+    finish({
+      cart: {
+        ...cartOnA,
+        shipping_address: { ...addressA, address1: "9 New St" },
+      },
+    });
+
+    await expect(flushed).resolves.toEqual({});
+    expect(onAutoSave).toHaveBeenCalledTimes(2);
+    expect(onAutoSave.mock.calls[1][0].shipping_address.address1).toBe(
+      "1 Main St",
+    );
+  });
+
   describe("after a wallet may have written to the cart", () => {
     const walletCart = {
       ...cartOnA,
@@ -448,7 +476,8 @@ describe("AddressSection flush before Place Order", () => {
 
     it("leaves an address another tab saved since", async () => {
       const ref = createRef<AddressSectionHandle>();
-      const { onAutoSave } = renderSection({ ref, user, cart: cartOnA });
+      // This tab's cart still has the wallet's mark; the server's does not.
+      const { onAutoSave } = renderSection({ ref, user, cart: walletCart });
 
       await expect(
         ref.current?.flush(
@@ -460,6 +489,27 @@ describe("AddressSection flush before Place Order", () => {
         ),
       ).resolves.toEqual({});
       expect(onAutoSave).not.toHaveBeenCalled();
+    });
+
+    it("leaves the wallet's stand-in name and street out of the form", async () => {
+      const ref = createRef<AddressSectionHandle>();
+      const standIn = {
+        ...cartOnA,
+        shipping_address: {
+          ...addressA,
+          first_name: "Express",
+          last_name: "Checkout",
+          address1: "TBD",
+          quick_checkout: true,
+        },
+      } as unknown as Cart;
+      renderSection({ ref, user, cart: standIn });
+
+      expect(document.getElementById("ship-address1")).toHaveValue("");
+      expect(document.getElementById("ship-postal_code")).toHaveValue("10001");
+      await expect(ref.current?.flush(async () => standIn)).resolves.toEqual({
+        error: "finishShippingAddress",
+      });
     });
 
     it("refuses to go on without an email or without the cart", async () => {

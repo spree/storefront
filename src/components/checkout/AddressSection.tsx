@@ -40,6 +40,7 @@ import {
   addressToFormData,
   formDataToCartAddress,
   isSameAddress,
+  isWalletStandIn,
   updateAddressField,
 } from "@/lib/utils/address";
 
@@ -68,12 +69,13 @@ interface AddressSectionProps {
   signInUrl: string;
   fetchStates: (countryIso: CountryCode) => Promise<State[]>;
   onEmailBlur: (email: string) => Promise<void>;
-  /** Resolves with the error when the cart refused the address. */
+  /** Resolves with the error when the cart refused the address, or else with
+   * the cart that took it. */
   onAutoSave: (data: {
     email: string;
     shipping_address?: CartAddressParams;
     shipping_address_id?: string;
-  }) => Promise<{ error?: string }>;
+  }) => Promise<{ error?: string; cart?: Cart }>;
   onUpdateSavedAddress?: (
     id: string,
     data: AddressUpdateParams,
@@ -150,7 +152,9 @@ export function AddressSection({
   // nominates where its deliveries go by default, so that site wins over
   // whichever entry happens to come back first.
   const initialSavedAddress =
-    !cart.shipping_address && isAuthenticated && offeredAddresses.length > 0
+    (!cart.shipping_address || isWalletStandIn(cart.shipping_address)) &&
+    isAuthenticated &&
+    offeredAddresses.length > 0
       ? (offeredAddresses.find((address) => address.is_default_shipping) ??
         offeredAddresses[0])
       : undefined;
@@ -239,6 +243,21 @@ export function AddressSection({
   const processingRef = useRef(processing);
   processingRef.current = processing;
 
+  // The cart a save answers with is held at once: flush continues before React
+  // renders it, and would compare the form with the address it replaced.
+  const settleSave = useCallback(
+    (
+      { error, cart: savedCart }: { error?: string; cart?: Cart },
+      hash: string,
+    ): { error?: string } => {
+      if (error) return { error };
+      lastSavedRef.current = hash;
+      if (savedCart) cartRef.current = savedCart;
+      return {};
+    },
+    [],
+  );
+
   // Resolves with the error when the cart refused the address. Only a save
   // the cart took is remembered, so a refused one is sent again next time.
   // `force` sends an address this form saved last: a saved one whose contents
@@ -265,8 +284,7 @@ export function AddressSection({
             email: currentEmail,
             shipping_address_id: savedAddrId,
           });
-          if (!result.error) lastSavedRef.current = hash;
-          return result;
+          return settleSave(result, hash);
         } catch {
           // Allow retry on next blur
           return {};
@@ -282,14 +300,13 @@ export function AddressSection({
           email: currentEmail,
           shipping_address: formDataToCartAddress(currentAddress),
         });
-        if (!result.error) lastSavedRef.current = hash;
-        return result;
+        return settleSave(result, hash);
       } catch {
         // Allow retry on next blur
         return {};
       }
     },
-    [onAutoSave],
+    [onAutoSave, settleSave],
   );
 
   // Auto-save the pre-selected saved address once an email is available. The

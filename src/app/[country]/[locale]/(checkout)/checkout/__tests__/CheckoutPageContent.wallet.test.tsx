@@ -124,6 +124,27 @@ const cart = {
   requirements: [],
 } as unknown as Cart;
 
+const walletCart = {
+  ...cart,
+  shipping_address: { address1: "TBD", quick_checkout: true },
+} as unknown as Cart;
+
+function renderCheckout(shown: Cart) {
+  render(
+    <CheckoutPageContent
+      cartId="cart_1"
+      urlCountry="us"
+      initialData={{
+        cart: shown,
+        countries: [],
+        isAuthenticated: false,
+        selectableAddresses: [],
+        orderFields: { definitions: [], values: {}, failed: false },
+      }}
+    />,
+  );
+}
+
 async function press(name: string) {
   await userEvent.click(screen.getByRole("button", { name }));
 }
@@ -133,39 +154,61 @@ describe("CheckoutPageContent after a wallet wrote its address", () => {
     vi.clearAllMocks();
     Element.prototype.scrollIntoView = vi.fn();
     vi.mocked(getCheckoutOrder).mockResolvedValue(cart);
-    render(
-      <CheckoutPageContent
-        cartId="cart_1"
-        urlCountry="us"
-        initialData={{
-          cart,
-          countries: [],
-          isAuthenticated: false,
-          selectableAddresses: [],
-          orderFields: { definitions: [], values: {}, failed: false },
-        }}
-      />,
-    );
+    renderCheckout(cart);
   });
 
   it("has the form check the server's cart until its address is back", async () => {
+    const read: unknown[] = [];
+    let result: { error?: string } = { error: "refused" };
+    flushAddress.mockImplementation(async (readCart?: () => unknown) => {
+      read.push(await readCart?.());
+      return result;
+    });
     await press("wallet writes address");
     await press("consent");
-    flushAddress.mockResolvedValueOnce({ error: "refused" });
+    vi.mocked(getCheckoutOrder).mockResolvedValueOnce(walletCart);
     await press("payNow");
     expect(await screen.findByText("refused")).toBeVisible();
+    expect(getCheckoutOrder).toHaveBeenCalledWith("cart_1");
+    expect(submitPayment).not.toHaveBeenCalled();
+
+    result = {};
+    vi.mocked(getCheckoutOrder).mockResolvedValueOnce(walletCart);
+    await press("payNow");
+    await waitFor(() => expect(submitPayment).toHaveBeenCalledOnce());
+    await press("payNow");
+    await waitFor(() => expect(submitPayment).toHaveBeenCalledTimes(2));
+
+    expect(read).toEqual([walletCart, walletCart, undefined]);
+  });
+
+  it("does not pay when a wallet writes while Pay now is running", async () => {
+    let settle: (value: object) => void = () => {};
+    flushAddress.mockReturnValueOnce(new Promise((r) => (settle = r)));
+    await press("consent");
+    await press("payNow");
+    await press("wallet writes address");
+    settle({});
+
+    expect(await screen.findByText("generalError")).toBeVisible();
     expect(submitPayment).not.toHaveBeenCalled();
 
     flushAddress.mockResolvedValue({});
     await press("payNow");
     await waitFor(() => expect(submitPayment).toHaveBeenCalledOnce());
-    await press("payNow");
-    await waitFor(() => expect(flushAddress).toHaveBeenCalledTimes(3));
-
-    expect(flushAddress.mock.calls).toEqual([
-      [expect.any(Function)],
-      [expect.any(Function)],
-      [undefined],
-    ]);
+    expect(flushAddress).toHaveBeenLastCalledWith(expect.any(Function));
   });
+});
+
+it("has the form check a cart that a wallet marked before the page loaded", async () => {
+  vi.clearAllMocks();
+  Element.prototype.scrollIntoView = vi.fn();
+  vi.mocked(getCheckoutOrder).mockResolvedValue(cart);
+  flushAddress.mockResolvedValue({});
+  renderCheckout(walletCart);
+  await press("consent");
+  await press("payNow");
+
+  await waitFor(() => expect(submitPayment).toHaveBeenCalledOnce());
+  expect(flushAddress).toHaveBeenCalledWith(expect.any(Function));
 });
