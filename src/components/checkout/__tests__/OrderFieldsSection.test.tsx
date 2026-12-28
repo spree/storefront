@@ -388,6 +388,31 @@ describe("OrderFieldsSection", () => {
       return { user: userEvent.setup(), onSave, input, flush, ref };
     }
 
+    it("reads out what is wrong with a date along with its format", async () => {
+      render(
+        <OrderFieldsSection
+          country="us"
+          definitions={[deliveryDate, deliverAt]}
+          initialValues={{}}
+          onSave={vi.fn()}
+          errors={{
+            "checkout.delivery_date": ["Choose a later date"],
+            "checkout.deliver_at": ["Choose a later time"],
+          }}
+        />,
+      );
+
+      expect(
+        await screen.findByLabelText("Delivery date"),
+      ).toHaveAccessibleDescription("Choose a later date MM/DD/YYYY");
+      expect(screen.getByLabelText("Deliver at")).toHaveAccessibleDescription(
+        "Choose a later time MM/DD/YYYY",
+      );
+      expect(
+        screen.getByRole("group", { name: "timeFor:Deliver at" }),
+      ).toHaveAccessibleDescription("Choose a later time");
+    });
+
     it("saves the day picked in the calendar at once", async () => {
       const { user, onSave, input } = await renderDate(
         deliveryDate,
