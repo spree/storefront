@@ -801,6 +801,20 @@ function CheckoutPageContentInner({
       return;
     }
 
+    // Opens the order when the cart became one meanwhile, in another tab for
+    // one. Spree refuses every write to a placed cart, so a step that fails
+    // below asks this before it stops on an error no retry can clear.
+    const openPlacedOrder = async (): Promise<boolean> => {
+      try {
+        if (!isCheckoutComplete(await getCheckoutOrder(cart.id))) return false;
+      } catch {
+        // The step's own error stands.
+        return false;
+      }
+      routerRef.current.push(`${basePath}/order-placed/${cart.id}`);
+      return true;
+    };
+
     // The press may have started an address save by moving focus out of the
     // address block, and an earlier one may have been refused. The address
     // block waits for its saves, then sends what it shows if the cart does
@@ -809,6 +823,7 @@ function CheckoutPageContentInner({
     // have settled before this handler cleared the banner.
     const addressResult = await addressRef.current?.flush();
     if (addressResult?.error) {
+      if (await openPlacedOrder()) return;
       // The banner scrolls itself into view when it is set.
       setError(addressResult.error);
       return;
@@ -818,11 +833,15 @@ function CheckoutPageContentInner({
     // before the cart is re-read. A failed write stops the checkout: the order
     // would otherwise be placed with the reference the buyer was replacing, or
     // none at all, which no requirement would catch.
-    if ((await purchaseOrderRef.current?.flush()) === false) return;
+    if ((await purchaseOrderRef.current?.flush()) === false) {
+      await openPlacedOrder();
+      return;
+    }
 
     // Likewise the order fields: what is typed has to be on the cart before
     // its requirements are read, and a refused value stops the payment.
     if ((await orderFieldsRef.current?.flush()) === false) {
+      if (await openPlacedOrder()) return;
       scrollToSection("order-fields");
       return;
     }
@@ -844,6 +863,7 @@ function CheckoutPageContentInner({
         return;
       }
       if (!emailResult.success) {
+        if (await openPlacedOrder()) return;
         setError(emailResult.error || t("generalError"));
         return;
       }
