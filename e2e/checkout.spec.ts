@@ -260,6 +260,63 @@ test("a payment Spree refuses for a cart changed in another tab shows the cart a
   ).toBeEnabled({ timeout: 30_000 });
 });
 
+test("Pay now opens the order another tab placed instead of paying again", async ({
+  page,
+}) => {
+  skipWithoutStripe();
+  test.setTimeout(300_000);
+  await signUp(page);
+
+  // Seeded by scripts/e2e/bootstrap-spree.sh.
+  const product = { slug: "e2e-first-party-mug", name: "E2E First-Party Mug" };
+  await page.goto(`${BASE_PATH}/products/${product.slug}`);
+  await expect(
+    page.getByRole("heading", { level: 1, name: product.name }),
+  ).toBeVisible({ timeout: 30_000 });
+  const drawer = await addToCart(page, product.name);
+
+  const checkoutLink = drawer.getByRole("link", { name: /^checkout$/i });
+  let checkoutHref = "";
+  await expect(async () => {
+    checkoutHref =
+      (await checkoutLink.getAttribute("href", { timeout: 3_000 })) ?? "";
+    expect(checkoutHref).toBeTruthy();
+  }).toPass({ timeout: 30_000 });
+  await page.goto(checkoutHref);
+
+  await expect(page.getByLabel(/country/i)).toHaveCount(1, { timeout: 20_000 });
+  await fillShippingAddress(page);
+  await page.getByRole("heading", { name: /shipping method/i }).click();
+  const firstRate = page.getByRole("radio").first();
+  await expect(firstRate).toBeVisible({ timeout: 30_000 });
+  await firstRate.check();
+  await expect(() => fillStripeTestCard(page)).toPass({ timeout: 60_000 });
+
+  const otherTab = await page.context().newPage();
+  await otherTab.goto(checkoutHref);
+  await payWithStripeTestCard(otherTab, { signedIn: true });
+  const orderPlacedUrl = otherTab.url();
+  await otherTab.close();
+
+  // A payment refused for a placed order leads to the same page, so the URL
+  // alone would not tell that this tab never asked Stripe for one.
+  const confirmations: string[] = [];
+  page.on("request", (request) => {
+    if (
+      /api\.stripe\.com\/v1\/payment_intents\/[^/]+\/confirm/.test(
+        request.url(),
+      )
+    ) {
+      confirmations.push(request.url());
+    }
+  });
+  await page.getByRole("button", { name: /pay now|place order/i }).click();
+
+  await expect(page).toHaveURL(orderPlacedUrl, { timeout: 60_000 });
+  await expect(page.getByText(/order #/i)).toBeVisible();
+  expect(confirmations).toEqual([]);
+});
+
 test("a payment form that failed to download loads on a second try", async ({
   page,
 }) => {

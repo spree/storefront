@@ -5,7 +5,10 @@ import { type Ref, useImperativeHandle } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CheckoutOrderFields } from "@/lib/checkout";
 
-const { submitPayment } = vi.hoisted(() => ({ submitPayment: vi.fn() }));
+const { push, submitPayment } = vi.hoisted(() => ({
+  push: vi.fn(),
+  submitPayment: vi.fn(),
+}));
 
 vi.mock("next-intl", () => ({
   useTranslations: () => (key: string, values?: Record<string, unknown>) =>
@@ -14,7 +17,7 @@ vi.mock("next-intl", () => ({
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/us/en/checkout/cart_1",
-  useRouter: () => ({ push: vi.fn() }),
+  useRouter: () => ({ push }),
   useSearchParams: () => new URLSearchParams(),
 }));
 
@@ -209,6 +212,23 @@ describe("CheckoutPageContent Pay Now", () => {
     expect(
       vi.mocked(updateCartCustomFields).mock.invocationCallOrder[0],
     ).toBeLessThan(vi.mocked(getCheckoutOrder).mock.invocationCallOrder[0]);
+  });
+
+  it("opens the order instead of paying again when another tab placed it", async () => {
+    const user = userEvent.setup();
+    // The order read back as a cart lists no requirements.
+    vi.mocked(getCheckoutOrder).mockResolvedValue({
+      ...cartWith([]),
+      current_step: "complete",
+    });
+    renderCheckout(cartWith([paymentRequirement]));
+
+    await user.click(screen.getByRole("button", { name: "payNow" }));
+
+    await waitFor(() =>
+      expect(push).toHaveBeenCalledWith("/us/en/order-placed/cart_1"),
+    );
+    expect(submitPayment).not.toHaveBeenCalled();
   });
 
   it("does not pay when the field cannot be saved", async () => {

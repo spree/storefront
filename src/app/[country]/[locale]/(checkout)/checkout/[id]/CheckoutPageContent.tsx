@@ -855,6 +855,12 @@ function CheckoutPageContentInner({
       setError(t("failedToLoadCheckout"));
       return;
     }
+    // Placed meanwhile, in another tab for one. A placed order lacks nothing,
+    // so the checks below would let it be paid for again.
+    if (isCheckoutComplete(freshOrder)) {
+      routerRef.current.push(`${basePath}/order-placed/${cart.id}`);
+      return;
+    }
     setCart(freshOrder);
 
     // Fields that failed to load get one more try, so a passing blip doesn't
