@@ -60,6 +60,12 @@ describe("AnalyticsScripts", () => {
     expect(consentCategories()).toEqual(["marketing"]);
   });
 
+  it("asks about marketing for GTM alone, whose ad settings follow it", () => {
+    vi.stubEnv("KLAVIYO_COMPANY_ID", "");
+
+    expect(consentCategories()).toEqual(["analytics", "marketing"]);
+  });
+
   it("leaves nothing in the server's HTML, whatever the choice", () => {
     setUpConsent("gtm klaviyo", EVERYTHING);
 

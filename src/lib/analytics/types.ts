@@ -9,6 +9,12 @@ export interface AnalyticsProvider {
    */
   consent: ConsentCategory;
   /**
+   * Other categories the vendor takes the shopper's choice for, through
+   * `applyConsent`. The banner asks about them too; they don't hold back the
+   * provider's script or events.
+   */
+  alsoAsks?: readonly ConsentCategory[];
+  /**
    * One handler per event the vendor wants; the others are left out. Handlers
    * run synchronously, because the page may navigate right after the event.
    */

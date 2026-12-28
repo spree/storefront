@@ -83,6 +83,28 @@ describe("saveConsent", () => {
   });
 });
 
+it("works on this page when the browser refuses a BroadcastChannel", async () => {
+  vi.resetModules();
+  vi.stubGlobal(
+    "BroadcastChannel",
+    class {
+      constructor() {
+        throw new DOMException("The operation is insecure.", "SecurityError");
+      }
+    },
+  );
+  const consent = await import("./consent");
+  const listener = vi.fn();
+  const stop = consent.subscribeToConsent(listener);
+
+  consent.saveConsent({ analytics: true });
+  expect(listener).toHaveBeenCalledOnce();
+  expect(consent.readConsent()).toEqual({ analytics: true });
+
+  stop();
+  vi.unstubAllGlobals();
+});
+
 describe("subscribeToConsent", () => {
   let otherTab: BroadcastChannel;
   beforeEach(() => {

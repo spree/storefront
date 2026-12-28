@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { loadConsentBanner } from "@/components/consent/load-banner";
 import {
   closeCookieSettings,
@@ -21,19 +21,22 @@ interface ConsentPromptProps {
 export function ConsentPrompt({ categories, privacyLink }: ConsentPromptProps) {
   const consent = useConsent();
   const settingsRequests = useCookieSettingsRequests();
+  // The banner's code didn't arrive. The footer's control then tries again.
+  const [failed, setFailed] = useState(false);
   // Not known on the server, so the HTML never holds the banner.
   if (consent === undefined) return null;
 
   const unanswered = categories.some(
     (category) => consent?.[category] === undefined,
   );
-  const open = unanswered || settingsRequests > 0;
+  const open = (unanswered && !failed) || settingsRequests > 0;
 
   return (
     <LazyOverlay
       load={loadConsentBanner}
       open={open}
       onCancel={closeCookieSettings}
+      onLoadError={() => setFailed(true)}
     >
       {(ConsentBanner) =>
         open ? (

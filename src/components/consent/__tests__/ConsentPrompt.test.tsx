@@ -4,11 +4,16 @@ import { ConsentPrompt } from "../ConsentPrompt";
 import { CookieConsent } from "../CookieConsent";
 import { CookieSettings } from "../CookieSettings";
 import { CookieSettingsButton } from "../CookieSettingsButton";
+import { loadConsentBanner } from "../load-banner";
 import { closeCookieSettings } from "../settings";
 
 vi.mock("next-intl", () => ({
   useTranslations: () => (key: string) => key,
 }));
+vi.mock("../load-banner", async (importOriginal) => {
+  const original = await importOriginal<typeof import("../load-banner")>();
+  return { loadConsentBanner: vi.fn(original.loadConsentBanner) };
+});
 vi.mock("@/lib/data/policy-links", () => ({
   getPolicyLinks: vi.fn(async () => []),
 }));
@@ -105,6 +110,20 @@ describe("the consent banner", () => {
     ).not.toBeChecked();
     // No way to put it off: it would be gone without an answer.
     expect(screen.queryByRole("button", { name: "close" })).toBeNull();
+  });
+
+  it("opens from the footer after its code failed to load on arrival", async () => {
+    vi.mocked(loadConsentBanner).mockRejectedValueOnce(new Error("offline"));
+    renderPage();
+    await act(async () => {});
+    expect(screen.queryByRole("region")).toBeNull();
+
+    press("settings");
+    await banner();
+    press("rejectAll");
+
+    expect(document.cookie).toContain("analytics=no");
+    expect(screen.queryByRole("region")).toBeNull();
   });
 
   it("renders neither banner nor footer control without a provider", () => {

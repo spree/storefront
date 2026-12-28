@@ -265,11 +265,11 @@ Nothing loads and no event is sent before the shopper allows it in the cookie ba
 - `ConsentGate.tsx` renders a provider's script once its category is allowed, so the server's HTML names no vendor. Never render a vendor's script, preload or preconnect outside it.
 - `enforce.ts` applies a withdrawal in every open tab: it tells the provider, lets it remove its cookies, and reloads the page if its script had loaded.
 
-The banner and the footers' "Cookie settings" ask only about categories that a configured provider needs, and are absent in a store with none. A category added later is refused until the shopper has been asked about it. A layout with its own footer renders `CookieSettings`. Mark every control that changes consent with `data-agent-confirm`.
+The banner and the footers' "Cookie settings" ask only about categories that a configured provider needs or lists in `alsoAsks`, and are absent in a store with none. A category added later is refused until the shopper has been asked about it. A layout with its own footer renders `CookieSettings`. Mark every control that changes consent with `data-agent-confirm`.
 
 To add a provider:
 
-1. Create `src/lib/analytics/<vendor>/provider.ts` exporting an `AnalyticsProvider` (`src/lib/analytics/types.ts`): an id, the consent category its script and events need, and a handler for each event it wants. Add `applyConsent` if the vendor takes the choice itself or needs a queue before its script arrives, and `forgetRefused` to remove every cookie and storage entry the vendor leaves in the browser. Mapping to the vendor's format, deduplication and sign-out hooks stay in that folder.
+1. Create `src/lib/analytics/<vendor>/provider.ts` exporting an `AnalyticsProvider` (`src/lib/analytics/types.ts`): an id, the consent category its script and events need, and a handler for each event it wants. Add `applyConsent` if the vendor takes the choice itself or needs a queue before its script arrives, `alsoAsks` for other categories the vendor takes the choice for, and `forgetRefused` to remove every cookie and storage entry the vendor leaves in the browser. Mapping to the vendor's format, deduplication and sign-out hooks stay in that folder.
 2. Add it to the list in `src/lib/analytics/providers.ts`.
 3. Read its account id from a server-side variable in `accountIds` in `src/lib/analytics/scripts.tsx`: a provider without one is off. If it loads a script, write a component for it in the same folder and add it to `SCRIPTS` in `ConsentGate.tsx`. Document the variable in `.env.example`.
 

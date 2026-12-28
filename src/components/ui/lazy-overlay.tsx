@@ -23,6 +23,11 @@ interface LazyOverlayProps<P> {
    * arrived, and when the code fails to arrive.
    */
   onCancel: () => void;
+  /**
+   * Called when the code fails to arrive. For an overlay that `onCancel` can't
+   * close: opening it retries only after `open` has been false.
+   */
+  onLoadError?: () => void;
   /** Renders the overlay, given its loaded component. */
   children: (Overlay: ComponentType<P>) => ReactNode;
 }
@@ -47,6 +52,7 @@ export function LazyOverlay<P>({
   open,
   preload = false,
   onCancel,
+  onLoadError,
   children,
 }: LazyOverlayProps<P>) {
   const request = open ? "open" : preload ? "preload" : "none";
@@ -72,6 +78,7 @@ export function LazyOverlay<P>({
     setOverlay(() => lazyComponent(load));
     setFailures((count) => count + 1);
     setStatus("failed");
+    onLoadError?.();
     if (open) onCancel();
   };
 

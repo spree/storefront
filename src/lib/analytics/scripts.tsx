@@ -25,13 +25,17 @@ export function configuredProviders(): string | undefined {
 }
 
 /**
- * The categories to ask the shopper about: those a configured provider needs.
+ * The categories to ask the shopper about: those a configured provider needs
+ * or passes on to its vendor.
  * Without any there is no banner and no way to its settings.
  */
 export function consentCategories(): ConsentCategory[] {
   const accounts = accountIds();
   return CONSENT_CATEGORIES.filter((category) =>
-    providers.some(({ id, consent }) => accounts[id] && consent === category),
+    providers.some(
+      ({ id, consent, alsoAsks }) =>
+        accounts[id] && (consent === category || alsoAsks?.includes(category)),
+    ),
   );
 }
 

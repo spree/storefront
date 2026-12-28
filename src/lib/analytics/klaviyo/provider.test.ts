@@ -189,6 +189,18 @@ describe("Klaviyo and the shopper's choice", () => {
     clearConsent();
     delete page.klaviyo;
     delete page._klOnsite;
+    vi.unstubAllGlobals();
+  });
+
+  it("drops the events Klaviyo held back only when marketing is refused", async () => {
+    const removeItem = vi.fn();
+    vi.stubGlobal("localStorage", { removeItem });
+
+    await klaviyo.forgetRefused?.({ marketing: true });
+    expect(removeItem).not.toHaveBeenCalled();
+
+    await klaviyo.forgetRefused?.({ marketing: false });
+    expect(removeItem).toHaveBeenCalledWith("kl-post-identification-sync");
   });
 
   it("queues events for the script as soon as marketing is allowed", async () => {

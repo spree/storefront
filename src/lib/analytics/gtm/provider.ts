@@ -340,6 +340,8 @@ function purchase({ order }: CommerceEvent<"order_completed">): void {
 export const gtm: AnalyticsProvider = {
   id: "gtm",
   consent: "analytics",
+  // Consent Mode's ad settings follow it, for the container's advertising tags.
+  alsoAsks: ["marketing"],
   handlers: {
     product_list_viewed: viewItemList,
     product_selected: selectItem,

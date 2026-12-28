@@ -4,6 +4,7 @@ import type { CommerceEvent } from "../events";
 import type { AnalyticsProvider } from "../types";
 import { installOnsiteQueue, type KlaviyoOnsite, onsiteScript } from "./onsite";
 import {
+  dropKlaviyoBacklog,
   dropKlaviyoIdentity,
   forgetKlaviyo,
   reloadOnKlaviyoSignOut,
@@ -159,7 +160,9 @@ export const klaviyo: AnalyticsProvider = {
     if (marketing) installOnsiteQueue();
   },
   forgetRefused: async ({ marketing }) => {
-    if (!marketing) await dropKlaviyoIdentity();
+    if (marketing) return;
+    dropKlaviyoBacklog();
+    await dropKlaviyoIdentity();
   },
   forgetCustomer: forgetKlaviyo,
   reloadOnSignOutElsewhere: reloadOnKlaviyoSignOut,

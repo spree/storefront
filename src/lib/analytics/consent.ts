@@ -97,7 +97,11 @@ export function saveConsent(consent: Consent): void {
 function openChannel(): BroadcastChannel | undefined {
   if (typeof BroadcastChannel === "undefined") return undefined;
   if (!channel) {
-    channel = new BroadcastChannel("consent");
+    try {
+      channel = new BroadcastChannel("consent");
+    } catch {
+      return undefined; // Firefox refuses one where it blocks cookies.
+    }
     channel.addEventListener("message", notify);
   }
   return channel;

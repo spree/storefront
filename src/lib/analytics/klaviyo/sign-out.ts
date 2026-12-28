@@ -14,6 +14,21 @@ export function dropKlaviyoIdentity(): Promise<boolean> {
 }
 
 /**
+ * Where Klaviyo keeps an anonymous shopper's events until it can identify them
+ * and send the events to their profile.
+ */
+const KLAVIYO_EVENT_BACKLOG = "kl-post-identification-sync";
+
+/** Removes the events Klaviyo holds back in this browser. */
+export function dropKlaviyoBacklog(): void {
+  try {
+    localStorage.removeItem(KLAVIYO_EVENT_BACKLOG);
+  } catch {
+    // Storage unavailable, so there is nothing in it either.
+  }
+}
+
+/**
  * Drops the shopper Klaviyo remembers, so the next person on this browser
  * browses anonymously. Klaviyo's script has no reset: the identity lives in
  * its cookie, set on this host or a parent domain, and in memory until the
