@@ -1,6 +1,17 @@
+import { expireCookies } from "../cookies";
 import { onsiteScript } from "./onsite";
 
-const KLAVIYO_IDENTITY_COOKIE = "__kla_id";
+/** `__kle_id` is Klaviyo's First-party ID, which can restore `__kla_id`. */
+const KLAVIYO_IDENTITY_COOKIES = ["__kla_id", "__kle_id"];
+
+/**
+ * Expires the cookies that identify the shopper to Klaviyo.
+ *
+ * @returns whether there were any
+ */
+export function dropKlaviyoIdentity(): Promise<boolean> {
+  return expireCookies((name) => KLAVIYO_IDENTITY_COOKIES.includes(name));
+}
 
 /**
  * Drops the shopper Klaviyo remembers, so the next person on this browser
@@ -14,17 +25,7 @@ const KLAVIYO_IDENTITY_COOKIE = "__kla_id";
 export async function forgetKlaviyo(): Promise<boolean> {
   if (typeof document === "undefined") return false;
   signOutChannel()?.postMessage(SIGN_OUT_MESSAGE);
-  const present = document.cookie
-    .split("; ")
-    .some((cookie) => cookie.startsWith(`${KLAVIYO_IDENTITY_COOKIE}=`));
-  if (!present) return klaviyoQueueLength() > 0;
-
-  const labels = window.location.hostname.split(".");
-  const domains = labels.map((_, index) => labels.slice(index).join("."));
-  await Promise.allSettled(
-    [undefined, ...domains].map((domain) => expireCookie(domain)),
-  );
-  return true;
+  return (await dropKlaviyoIdentity()) || klaviyoQueueLength() > 0;
 }
 
 /**
@@ -58,18 +59,4 @@ function signOutChannel(): BroadcastChannel | undefined {
 function klaviyoQueueLength(): number {
   const queue = (window as unknown as { _klOnsite?: unknown[] })._klOnsite;
   return Array.isArray(queue) ? queue.length : 0;
-}
-
-async function expireCookie(domain: string | undefined): Promise<void> {
-  if ("cookieStore" in window && window.cookieStore) {
-    await window.cookieStore.delete({
-      name: KLAVIYO_IDENTITY_COOKIE,
-      path: "/",
-      ...(domain && { domain }),
-    });
-    return;
-  }
-  const scope = domain ? `; domain=${domain}` : "";
-  // biome-ignore lint/suspicious/noDocumentCookie: fallback for browsers without Cookie Store API
-  document.cookie = `${KLAVIYO_IDENTITY_COOKIE}=; Max-Age=0; path=/${scope}`;
 }

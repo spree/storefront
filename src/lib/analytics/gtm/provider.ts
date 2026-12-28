@@ -9,6 +9,8 @@ import type {
 } from "@spree/sdk";
 import type { CommerceEvent } from "../events";
 import type { AnalyticsProvider } from "../types";
+import { forgetRefusedByGoogle, updateGoogleConsent } from "./consent";
+import { PURCHASE_KEY_PREFIX } from "./storage";
 
 interface GA4Item {
   item_id: string;
@@ -307,7 +309,7 @@ function addPaymentInfo({
 }
 
 function purchase({ order }: CommerceEvent<"order_completed">): void {
-  const key = `gtm_purchase_${order.number}`;
+  const key = `${PURCHASE_KEY_PREFIX}${order.number}`;
   try {
     if (typeof window !== "undefined" && localStorage.getItem(key)) {
       return;
@@ -351,4 +353,6 @@ export const gtm: AnalyticsProvider = {
     payment_chosen: addPaymentInfo,
     order_completed: purchase,
   },
+  applyConsent: updateGoogleConsent,
+  forgetRefused: forgetRefusedByGoogle,
 };

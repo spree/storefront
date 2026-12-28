@@ -2,8 +2,12 @@ import type { LineItem, Product, Variant } from "@spree/sdk";
 import { lineItemAmount } from "@/lib/utils/price";
 import type { CommerceEvent } from "../events";
 import type { AnalyticsProvider } from "../types";
-import { type KlaviyoOnsite, onsiteScript } from "./onsite";
-import { forgetKlaviyo, reloadOnKlaviyoSignOut } from "./sign-out";
+import { installOnsiteQueue, type KlaviyoOnsite, onsiteScript } from "./onsite";
+import {
+  dropKlaviyoIdentity,
+  forgetKlaviyo,
+  reloadOnKlaviyoSignOut,
+} from "./sign-out";
 
 /**
  * Klaviyo's onsite events, sent through the script KlaviyoScript loads when
@@ -11,8 +15,8 @@ import { forgetKlaviyo, reloadOnKlaviyoSignOut } from "./sign-out";
  * orders, refunds); the browser sends browsing events and Started Checkout,
  * and identifies the shopper so their anonymous history joins their profile.
  *
- * Every call does nothing when KLAVIYO_COMPANY_ID is not set; Klaviyo's
- * loader queues calls made before its script arrives.
+ * The queue is ready as soon as the shopper allows marketing, so calls made
+ * before Klaviyo's script arrives wait in it.
  */
 
 type KlaviyoItem = {
@@ -150,6 +154,12 @@ export const klaviyo: AnalyticsProvider = {
     // Not `checkout_started`: the flow needs a shopper it can write to.
     checkout_email_provided: startedCheckout,
     customer_identified: identify,
+  },
+  applyConsent: ({ marketing }) => {
+    if (marketing) installOnsiteQueue();
+  },
+  forgetRefused: async ({ marketing }) => {
+    if (!marketing) await dropKlaviyoIdentity();
   },
   forgetCustomer: forgetKlaviyo,
   reloadOnSignOutElsewhere: reloadOnKlaviyoSignOut,
