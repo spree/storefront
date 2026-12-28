@@ -123,10 +123,6 @@ const cart = {
   fulfillments: [],
   requirements: [],
 } as unknown as Cart;
-const serverCart = {
-  ...cart,
-  shipping_address: { address1: "TBD" },
-} as unknown as Cart;
 
 async function press(name: string) {
   await userEvent.click(screen.getByRole("button", { name }));
@@ -136,7 +132,7 @@ describe("CheckoutPageContent after a wallet wrote its address", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     Element.prototype.scrollIntoView = vi.fn();
-    vi.mocked(getCheckoutOrder).mockResolvedValue(serverCart);
+    vi.mocked(getCheckoutOrder).mockResolvedValue(cart);
     render(
       <CheckoutPageContent
         cartId="cart_1"
@@ -152,7 +148,7 @@ describe("CheckoutPageContent after a wallet wrote its address", () => {
     );
   });
 
-  it("settles the form against the server's cart until its address is back", async () => {
+  it("has the form check the server's cart until its address is back", async () => {
     await press("wallet writes address");
     await press("consent");
     flushAddress.mockResolvedValueOnce({ error: "refused" });
@@ -167,8 +163,8 @@ describe("CheckoutPageContent after a wallet wrote its address", () => {
     await waitFor(() => expect(flushAddress).toHaveBeenCalledTimes(3));
 
     expect(flushAddress.mock.calls).toEqual([
-      [serverCart],
-      [serverCart],
+      [expect.any(Function)],
+      [expect.any(Function)],
       [undefined],
     ]);
   });

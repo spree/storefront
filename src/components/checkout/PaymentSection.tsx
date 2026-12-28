@@ -54,7 +54,7 @@ import { cn } from "@/lib/utils";
 import {
   type AddressFormData,
   addressToFormData,
-  formDataToAddress,
+  formDataToCartAddress,
   updateAddressField,
 } from "@/lib/utils/address";
 import { getCardLabel } from "@/lib/utils/credit-card";
@@ -693,7 +693,7 @@ export function PaymentSection({
       onUpdateBillingAddress(
         useShippingForBilling
           ? { use_shipping: true }
-          : { billing_address: formDataToAddress(billAddress) },
+          : { billing_address: formDataToCartAddress(billAddress) },
       ),
     [useShippingForBilling, billAddress, onUpdateBillingAddress],
   );

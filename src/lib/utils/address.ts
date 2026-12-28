@@ -1,4 +1,8 @@
-import type { AddressCreateParams, CountryCode } from "@spree/sdk";
+import type {
+  AddressCreateParams,
+  CartAddressParams,
+  CountryCode,
+} from "@spree/sdk";
 
 export interface AddressFormData {
   first_name: string;
@@ -88,6 +92,24 @@ export function formDataToAddress(data: AddressFormData): AddressCreateParams {
     country_code: data.country_code as CountryCode,
     state_code: data.state_code || undefined,
     state_name: data.state_name || undefined,
+  };
+}
+
+/**
+ * An address the shopper typed, as a cart takes it. A guest's cart edits the
+ * address it holds in place and keeps what is not sent, so blank fields are
+ * sent as blank and the wallet mark is taken off: otherwise the address of a
+ * wallet closed without paying would show through.
+ */
+export function formDataToCartAddress(
+  data: AddressFormData,
+): CartAddressParams {
+  return {
+    ...formDataToAddress(data),
+    address2: data.address2,
+    company: data.company,
+    phone: data.phone,
+    quick_checkout: false,
   };
 }
 

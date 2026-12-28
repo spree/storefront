@@ -826,19 +826,11 @@ function CheckoutPageContentInner({
     // not hold it yet; Place Order stops when that fails, as the cart still
     // holds another address. The error is set again because a failure may
     // have settled before this handler cleared the banner.
-    let serverCart: Cart | undefined;
-    if (walletWroteAddressRef.current) {
-      serverCart = (await getCheckoutOrder(cart.id)) ?? undefined;
-      if (!serverCart) {
-        setError(t("failedToLoadCheckout"));
-        return;
-      }
-      if (isCheckoutComplete(serverCart)) {
-        routerRef.current.push(`${basePath}/order-placed/${cart.id}`);
-        return;
-      }
-    }
-    const addressResult = await addressRef.current?.flush(serverCart);
+    const addressResult = await addressRef.current?.flush(
+      walletWroteAddressRef.current
+        ? () => getCheckoutOrder(cart.id).catch(() => null)
+        : undefined,
+    );
     if (addressResult?.error) {
       if (await openPlacedOrder()) return;
       // The banner scrolls itself into view when it is set.

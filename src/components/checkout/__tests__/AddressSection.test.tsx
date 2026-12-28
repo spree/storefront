@@ -403,24 +403,105 @@ describe("AddressSection flush before Place Order", () => {
     });
   });
 
-  it("saves its address again when the cart on the server lost it", async () => {
-    const ref = createRef<AddressSectionHandle>();
-    const onAutoSave = vi.fn().mockResolvedValue({});
-    renderSection({ ref, user, cart: cartOnA, onAutoSave });
-    changeField("ship-address1", "9 New St");
-    fireEvent.focusOut(document.getElementById("ship-address1") as HTMLElement);
-    await ref.current?.flush();
-    onAutoSave.mockClear();
-
-    const standIn = { ...addressA, address1: "TBD" };
-    await ref.current?.flush({
+  describe("after a wallet may have written to the cart", () => {
+    const walletCart = {
       ...cartOnA,
-      shipping_address: standIn,
-    } as unknown as Cart);
+      email: "wallet@example.com",
+      shipping_address: { ...addressA, quick_checkout: true },
+    } as unknown as Cart;
 
-    expect(onAutoSave).toHaveBeenCalledOnce();
-    expect(onAutoSave.mock.calls[0][0].shipping_address).toMatchObject({
-      address1: "9 New St",
+    it("saves the form over the wallet's address, even one saved before", async () => {
+      const ref = createRef<AddressSectionHandle>();
+      const onAutoSave = vi.fn().mockResolvedValue({});
+      renderSection({ ref, user, cart: cartOnA, onAutoSave });
+      changeField("ship-address1", "9 New St");
+      fireEvent.focusOut(
+        document.getElementById("ship-address1") as HTMLElement,
+      );
+      await ref.current?.flush();
+      onAutoSave.mockClear();
+
+      await ref.current?.flush(async () => walletCart);
+
+      expect(onAutoSave).toHaveBeenCalledOnce();
+      expect(onAutoSave.mock.calls[0][0]).toMatchObject({
+        email: "buyer@example.com",
+        // Blank and unmarked, so nothing of the wallet's address stays.
+        shipping_address: {
+          address1: "9 New St",
+          address2: "",
+          quick_checkout: false,
+        },
+      });
+    });
+
+    it("saves the form's email back when the wallet gave the same address", async () => {
+      const ref = createRef<AddressSectionHandle>();
+      const onAutoSave = vi.fn().mockResolvedValue({});
+      renderSection({ ref, user, cart: cartOnA, onAutoSave });
+
+      await ref.current?.flush(async () => walletCart);
+
+      expect(onAutoSave).toHaveBeenCalledOnce();
+      expect(onAutoSave.mock.calls[0][0].email).toBe("buyer@example.com");
+    });
+
+    it("leaves an address another tab saved since", async () => {
+      const ref = createRef<AddressSectionHandle>();
+      const { onAutoSave } = renderSection({ ref, user, cart: cartOnA });
+
+      await expect(
+        ref.current?.flush(
+          async () =>
+            ({
+              ...cartOnA,
+              shipping_address: { ...addressB, quick_checkout: false },
+            }) as unknown as Cart,
+        ),
+      ).resolves.toEqual({});
+      expect(onAutoSave).not.toHaveBeenCalled();
+    });
+
+    it("refuses to go on without an email or without the cart", async () => {
+      const ref = createRef<AddressSectionHandle>();
+      const { onAutoSave } = renderSection({
+        ref,
+        user: null,
+        isAuthenticated: false,
+        cart: { ...cartOnA, email: null },
+      });
+
+      await expect(ref.current?.flush(async () => walletCart)).resolves.toEqual(
+        { error: "enterEmail" },
+      );
+      await expect(ref.current?.flush(async () => null)).resolves.toEqual({
+        error: "failedToLoadCheckout",
+      });
+      expect(onAutoSave).not.toHaveBeenCalled();
+    });
+
+    it("reads the cart only once a running save has settled", async () => {
+      const ref = createRef<AddressSectionHandle>();
+      let finish: (value: object) => void = () => {};
+      const onAutoSave = vi.fn(() => new Promise((r) => (finish = r)));
+      renderSection({
+        ref,
+        user,
+        cart: cartOnA,
+        onAutoSave: onAutoSave as never,
+      });
+      changeField("ship-address1", "9 New St");
+      fireEvent.focusOut(
+        document.getElementById("ship-address1") as HTMLElement,
+      );
+
+      const readCart = vi.fn(async () => cartOnA);
+      const flushed = ref.current?.flush(readCart);
+      await act(async () => {});
+      expect(readCart).not.toHaveBeenCalled();
+      finish({});
+      await flushed;
+      expect(readCart).toHaveBeenCalledOnce();
     });
   });
 

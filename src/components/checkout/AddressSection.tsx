@@ -38,7 +38,7 @@ import { useCountryStates } from "@/hooks/useCountryStates";
 import {
   type AddressFormData,
   addressToFormData,
-  formDataToAddress,
+  formDataToCartAddress,
   isSameAddress,
   updateAddressField,
 } from "@/lib/utils/address";
@@ -50,11 +50,11 @@ export interface AddressSectionHandle {
    * the cart does not hold it yet. Resolves with an error when the cart
    * refused it, or when the form holds an address that is not finished.
    *
-   * @param serverCart the cart just read, when something other than this form
-   *   may have changed its address. What the form shows is then saved over it
-   *   even if this form saved the same address before.
+   * @param readCart reads the cart from the server, given once a wallet may
+   *   have written to it. While the cart holds the wallet's address, what the
+   *   form shows is saved over it, email included.
    */
-  flush: (serverCart?: Cart) => Promise<{ error?: string }>;
+  flush: (readCart?: () => Promise<Cart | null>) => Promise<{ error?: string }>;
 }
 
 interface AddressSectionProps {
@@ -109,7 +109,7 @@ function buildAutoSaveHash(
   }
   return JSON.stringify({
     email,
-    shipping_address: formDataToAddress(address),
+    shipping_address: formDataToCartAddress(address),
   });
 }
 
@@ -280,7 +280,7 @@ export function AddressSection({
       try {
         const result = await onAutoSave({
           email: currentEmail,
-          shipping_address: formDataToAddress(currentAddress),
+          shipping_address: formDataToCartAddress(currentAddress),
         });
         if (!result.error) lastSavedRef.current = hash;
         return result;
@@ -385,14 +385,19 @@ export function AddressSection({
     );
 
   useImperativeHandle(ref, () => ({
-    flush: async (serverCart) => {
+    flush: async (readCart) => {
       // A save may start while another is awaited, so wait until none is left.
-      let operation = inFlightRef.current;
-      await operation;
-      while (inFlightRef.current !== operation) {
+      // The cart is read after them, as one may replace the wallet's address.
+      let serverCart: Cart | null | undefined;
+      let operation: Promise<unknown>;
+      do {
         operation = inFlightRef.current;
         await operation;
-      }
+        serverCart = await readCart?.();
+      } while (inFlightRef.current !== operation);
+      if (serverCart === null) return { error: t("failedToLoadCheckout") };
+      const holdsWalletAddress =
+        serverCart?.shipping_address?.quick_checkout === true;
       // With no shipping address to settle, only a typed email that has not
       // reached the cart yet is left to send.
       if (!shippingRequired) {
@@ -416,16 +421,24 @@ export function AddressSection({
       // Nothing to send when the cart already holds what the form shows. The
       // check is made here, not left to the last-save marker, because a form
       // filled from the cart's own address on load was never saved through it.
-      const cartAddress = (serverCart ?? cartRef.current).shipping_address;
-      if (cartAddress && isSameAddress(cartAddress, form.shipAddress)) {
+      const cartAddress = cartRef.current.shipping_address;
+      if (
+        !holdsWalletAddress &&
+        cartAddress &&
+        isSameAddress(cartAddress, form.shipAddress)
+      ) {
         return {};
+      }
+      // Without an email nothing is saved, and the wallet's address would stay.
+      if (holdsWalletAddress && !emailRef.current.trim()) {
+        return { error: t("enterEmail") };
       }
       return track(
         tryAutoSave(
           emailRef.current,
           form.shipAddress,
           form.selectedSavedAddressId,
-          { force: serverCart !== undefined },
+          { force: holdsWalletAddress },
         ),
       );
     },
