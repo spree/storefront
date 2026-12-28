@@ -1,4 +1,5 @@
 import type { Media, OptionValue, Product, Variant } from "@spree/sdk";
+import { VARIANT_SEARCH_PARAM } from "@/lib/seo";
 
 /** Products shown under "Related Products" on the product page. */
 export const RELATED_PRODUCTS_LIMIT = 4;
@@ -128,6 +129,31 @@ export function getInitialCardVariantId(
     (variant) => variant.id === product.default_variant_id,
   );
   return defaultVariant?.id ?? variants.at(0)?.id ?? null;
+}
+
+/**
+ * Where a card links: the product page, with the category it was listed in
+ * for the breadcrumb and the variant picked on the card. The default variant
+ * is left out, since the page opens on it anyway.
+ */
+export function productCardHref({
+  basePath,
+  product,
+  categoryId,
+  selectedVariantId,
+}: {
+  basePath: string;
+  product: Pick<Product, "slug" | "default_variant_id">;
+  categoryId?: string;
+  selectedVariantId?: string | null;
+}): string {
+  const params = new URLSearchParams();
+  if (categoryId) params.set("category_id", categoryId);
+  if (selectedVariantId && selectedVariantId !== product.default_variant_id) {
+    params.set(VARIANT_SEARCH_PARAM, selectedVariantId);
+  }
+  const query = params.toString();
+  return `${basePath}/products/${product.slug}${query ? `?${query}` : ""}`;
 }
 
 /** The product's category neighbours without the product itself. */

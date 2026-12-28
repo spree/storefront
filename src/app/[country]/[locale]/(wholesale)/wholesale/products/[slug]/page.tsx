@@ -6,11 +6,13 @@ import { routeParams } from "@/i18n/route-params";
 import type { RouteCountry } from "@/lib/codes";
 import { PRODUCT_PAGE_EXPAND } from "@/lib/data/cached";
 import { getWholesaleProduct } from "@/lib/data/wholesale";
+import { initialVariant } from "@/lib/utils/price";
 import { WHOLESALE_MIN_QUANTITY } from "@/lib/wholesale";
 import { WholesaleGate } from "../../_components/WholesaleGate";
 
 interface WholesaleProductPageProps {
   params: Promise<{ country: string; locale: string; slug: string }>;
+  searchParams: Promise<{ variant?: string | string[] }>;
 }
 
 /**
@@ -23,8 +25,11 @@ interface WholesaleProductPageProps {
  */
 export default async function WholesaleProductPage({
   params,
+  searchParams,
 }: WholesaleProductPageProps) {
   const { country, locale, slug } = routeParams(await params);
+  const { variant } = await searchParams;
+  const requestedVariantId = typeof variant === "string" ? variant : null;
 
   return (
     <WholesaleGate basePath={`/${country}/${locale}`} allowGuestBrowse>
@@ -33,6 +38,7 @@ export default async function WholesaleProductPage({
           country={country}
           locale={locale}
           slug={slug}
+          requestedVariantId={requestedVariantId}
         />
       )}
     </WholesaleGate>
@@ -43,10 +49,13 @@ async function WholesaleProductContent({
   country,
   locale,
   slug,
+  requestedVariantId,
 }: {
   country: RouteCountry;
   locale: LocaleCode;
   slug: string;
+  /** The variant a `?variant=` link names, as on the storefront PDP. */
+  requestedVariantId: string | null;
 }) {
   const basePath = `/${country}/${locale}/wholesale`;
 
@@ -73,7 +82,10 @@ async function WholesaleProductContent({
         </p>
       </div>
       <ProductDetails
+        // A link to another variant starts afresh, as on the storefront PDP.
+        key={requestedVariantId ?? undefined}
         product={product}
+        initialVariantId={initialVariant(product, requestedVariantId)?.id}
         basePath={basePath}
         showWishlist={false}
       />

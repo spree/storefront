@@ -17,6 +17,7 @@ import {
   getInitialCardVariantId,
   getProductColorVariants,
   hoverImageUrl,
+  productCardHref,
 } from "@/lib/utils/product-card";
 
 /**
@@ -74,7 +75,7 @@ export const ProductCard = memo(function ProductCard({
 }: ProductCardProps) {
   const t = useTranslations("products");
   // A swatch the shopper hovered, focused or clicked. The card shows that
-  // variant, or the default one until then. Variants are present only when
+  // variant, or the default one until then, and links to it. Variants are present only when
   // the listing expands them; without them the card shows the product.
   const [selectedVariantId, setSelectedVariantId] = useState<string | null>(
     null,
@@ -86,7 +87,7 @@ export const ProductCard = memo(function ProductCard({
     variants.find((candidate) => candidate.id === initialVariantId) ??
     null;
   const activeVariantId = displayVariant?.id ?? null;
-  const colorVariants = getProductColorVariants(variants, activeVariantId);
+  const colorVariants = getProductColorVariants(variants, initialVariantId);
   const offer = displayVariant ?? product;
   const imageUrl =
     displayVariant?.thumbnail_url || product.thumbnail_url || null;
@@ -118,6 +119,10 @@ export const ProductCard = memo(function ProductCard({
       track({
         type: "product_selected",
         product,
+        variant:
+          selectedVariantId && selectedVariantId !== product.default_variant_id
+            ? displayVariant
+            : null,
         listId,
         listName,
         index,
@@ -197,7 +202,12 @@ export const ProductCard = memo(function ProductCard({
               HiddenPricePrompt renders its own link, and anchors can't
               nest. */}
           <IntentLink
-            href={`${basePath}/products/${product.slug}${categoryId ? `?category_id=${categoryId}` : ""}`}
+            href={productCardHref({
+              basePath,
+              product,
+              categoryId,
+              selectedVariantId,
+            })}
             className="text-foreground after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-1 focus-visible:after:ring-foreground"
             onClick={handleClick}
           >

@@ -24,6 +24,8 @@ interface CommerceEventData {
   /** GA4 `select_item`. */
   product_selected: {
     product: Product;
+    /** Set when the link opens another variant than the default. */
+    variant?: Variant | null;
     listId: string;
     listName: string;
     index: number;

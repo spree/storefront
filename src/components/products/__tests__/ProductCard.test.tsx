@@ -10,6 +10,9 @@ vi.mock("next-intl", () => ({
   useLocale: () => "en",
 }));
 
+const track = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/analytics", () => ({ track }));
+
 // The real heart reads the wishlist context; the card only places it.
 vi.mock("@/components/wishlist/WishlistButton", () => ({
   WishlistButton: ({
@@ -276,6 +279,85 @@ describe("ProductCard", () => {
       expect(heart).toHaveAttribute("data-variant-id", "var-black");
       fireEvent.mouseEnter(screen.getByRole("button", { name: "Red" }));
       expect(heart).toHaveAttribute("data-variant-id", "var-red");
+    });
+
+    it("links to the picked colour's variant, and plainly to the default", () => {
+      render(
+        <ProductCard
+          product={swatchProduct}
+          basePath="/us/en"
+          categoryId="ctg_1"
+          variant="listing"
+        />,
+      );
+      const link = screen.getByRole("link");
+      const plainHref = "/us/en/products/classic-t-shirt?category_id=ctg_1";
+      expect(link).toHaveAttribute("href", plainHref);
+
+      fireEvent.click(screen.getByRole("button", { name: "Red" }));
+      expect(link).toHaveAttribute("href", `${plainHref}&variant=var-red`);
+
+      fireEvent.click(screen.getByRole("button", { name: "Black" }));
+      expect(link).toHaveAttribute("href", plainHref);
+    });
+
+    it("reports the picked colour's variant when the card is clicked", () => {
+      render(
+        <ProductCard
+          product={swatchProduct}
+          index={0}
+          listId="products"
+          listName="Products"
+          currency="USD"
+        />,
+      );
+      const link = screen.getByRole("link");
+      link.addEventListener("click", (event) => event.preventDefault());
+
+      fireEvent.click(link);
+      expect(track).toHaveBeenLastCalledWith(
+        expect.objectContaining({ type: "product_selected", variant: null }),
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Red" }));
+      fireEvent.click(link);
+      expect(track).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          type: "product_selected",
+          variant: expect.objectContaining({ id: "var-red" }),
+        }),
+      );
+    });
+
+    it("returns to the default size after a colour that lacks it", () => {
+      const size = (name: string) => ({
+        ...colorValue(name, null),
+        option_type_id: "opt_size",
+        option_type_name: "size",
+        option_type_label: "Size",
+      });
+      const [black, red] = swatchProduct.variants ?? [];
+      const sizedProduct = {
+        ...swatchProduct,
+        variants: [
+          { ...black, option_values: [...black.option_values, size("S")] },
+          {
+            ...black,
+            id: "var-black-m",
+            option_values: [...black.option_values, size("M")],
+          },
+          { ...red, option_values: [...red.option_values, size("M")] },
+        ],
+      } as Product;
+      render(<ProductCard product={sizedProduct} />);
+      const link = screen.getByRole("link");
+
+      fireEvent.click(screen.getByRole("button", { name: "Red" }));
+      expect(link).toHaveAttribute(
+        "href",
+        "/products/classic-t-shirt?variant=var-red",
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Black" }));
+      expect(link).toHaveAttribute("href", "/products/classic-t-shirt");
     });
 
     it("renders no swatches when no option is a colour", () => {
