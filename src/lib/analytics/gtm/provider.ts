@@ -159,6 +159,7 @@ function viewItemList({
 
 function selectItem({
   product,
+  variant,
   listId,
   listName,
   index,
@@ -168,7 +169,7 @@ function selectItem({
     item_list_id: listId,
     item_list_name: listName,
     currency,
-    items: [mapProductToGA4Item(product, { index, listId, listName })],
+    items: [mapProductToGA4Item(product, { index, listId, listName, variant })],
   });
 }
 

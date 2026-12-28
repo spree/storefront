@@ -87,7 +87,7 @@ export const ProductCard = memo(function ProductCard({
     variants.find((candidate) => candidate.id === initialVariantId) ??
     null;
   const activeVariantId = displayVariant?.id ?? null;
-  const colorVariants = getProductColorVariants(variants, activeVariantId);
+  const colorVariants = getProductColorVariants(variants, initialVariantId);
   const offer = displayVariant ?? product;
   const imageUrl =
     displayVariant?.thumbnail_url || product.thumbnail_url || null;
@@ -119,6 +119,10 @@ export const ProductCard = memo(function ProductCard({
       track({
         type: "product_selected",
         product,
+        variant:
+          selectedVariantId && selectedVariantId !== product.default_variant_id
+            ? displayVariant
+            : null,
         listId,
         listName,
         index,
