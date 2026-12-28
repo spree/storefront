@@ -5,6 +5,7 @@ import { createRef } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next-intl", () => ({
+  useLocale: () => "en",
   useTranslations: () => (key: string, values?: Record<string, unknown>) =>
     values ? `${key}:${Object.values(values).join(",")}` : key,
 }));
@@ -64,6 +65,7 @@ describe("OrderFieldsSection", () => {
   it("asks for a required field the shopper fills in", () => {
     render(
       <OrderFieldsSection
+        country="us"
         definitions={[giftMessage, wrapping]}
         initialValues={{}}
         onSave={vi.fn()}
@@ -82,6 +84,7 @@ describe("OrderFieldsSection", () => {
   it("shows what the cart already holds", () => {
     render(
       <OrderFieldsSection
+        country="us"
         definitions={[giftMessage]}
         initialValues={{ "checkout.gift_message": "Happy birthday" }}
         onSave={vi.fn()}
@@ -95,6 +98,7 @@ describe("OrderFieldsSection", () => {
     const user = userEvent.setup();
     render(
       <OrderFieldsSection
+        country="us"
         definitions={[giftMessage]}
         initialValues={{}}
         onSave={vi.fn().mockResolvedValue({ success: true })}
@@ -119,6 +123,7 @@ describe("OrderFieldsSection", () => {
     const onSave = vi.fn().mockResolvedValue({ success: true });
     render(
       <OrderFieldsSection
+        country="us"
         definitions={[giftMessage]}
         initialValues={{}}
         onSave={onSave}
@@ -140,6 +145,7 @@ describe("OrderFieldsSection", () => {
     const onSave = vi.fn().mockResolvedValue({ success: true });
     render(
       <OrderFieldsSection
+        country="us"
         definitions={[wrapping, giftWrap]}
         initialValues={{}}
         onSave={onSave}
@@ -170,6 +176,7 @@ describe("OrderFieldsSection", () => {
     const ref = createRef<OrderFieldsSectionHandle>();
     render(
       <OrderFieldsSection
+        country="us"
         ref={ref}
         definitions={[giftMessage]}
         initialValues={{}}
@@ -190,6 +197,7 @@ describe("OrderFieldsSection", () => {
     const ref = createRef<OrderFieldsSectionHandle>();
     render(
       <OrderFieldsSection
+        country="us"
         ref={ref}
         definitions={[giftMessage]}
         initialValues={{}}
@@ -212,6 +220,7 @@ describe("OrderFieldsSection", () => {
     const ref = createRef<OrderFieldsSectionHandle>();
     render(
       <OrderFieldsSection
+        country="us"
         ref={ref}
         definitions={[giftMessage]}
         initialValues={{}}
@@ -246,6 +255,7 @@ describe("OrderFieldsSection", () => {
     const ref = createRef<OrderFieldsSectionHandle>();
     render(
       <OrderFieldsSection
+        country="us"
         ref={ref}
         definitions={[giftMessage]}
         initialValues={{ "checkout.gift_message": "Hi" }}
@@ -274,12 +284,22 @@ describe("OrderFieldsSection", () => {
     ]);
   });
 
-  it("shows a stored date-time in the shopper's time zone and saves the instant", async () => {
-    const user = userEvent.setup();
-    const onSave = vi.fn().mockResolvedValue({ success: true });
-    const ref = createRef<OrderFieldsSectionHandle>();
-    const deliverAt: CustomFieldDefinition = {
+  describe("dates", () => {
+    const deliveryDate: CustomFieldDefinition = {
       ...giftMessage,
+      id: "cfdef_date",
+      key: "delivery_date",
+      full_key: "checkout.delivery_date",
+      label: "Delivery date",
+      field_type: "date",
+      validations: {
+        ...giftMessage.validations,
+        min: "2026-12-10",
+        max: "2027-01-31",
+      },
+    };
+    const deliverAt: CustomFieldDefinition = {
+      ...deliveryDate,
       id: "cfdef_at",
       key: "deliver_at",
       full_key: "checkout.deliver_at",
@@ -287,29 +307,163 @@ describe("OrderFieldsSection", () => {
       field_type: "date_time",
       validations: { ...giftMessage.validations, max: null },
     };
-    const stored = new Date("2026-12-24T18:30").toISOString();
-    render(
-      <OrderFieldsSection
-        ref={ref}
-        definitions={[deliverAt]}
-        initialValues={{ "checkout.deliver_at": stored }}
-        onSave={onSave}
-      />,
-    );
 
-    const input = screen.getByLabelText("Deliver at");
-    expect(input).toHaveValue("2026-12-24T18:30");
+    async function renderDate(
+      definition: CustomFieldDefinition,
+      value: string,
+      country = "us",
+    ) {
+      const onSave = vi.fn().mockResolvedValue({ success: true });
+      const ref = createRef<OrderFieldsSectionHandle>();
+      render(
+        <OrderFieldsSection
+          ref={ref}
+          country={country}
+          definitions={[definition]}
+          initialValues={{ [definition.full_key]: value }}
+          onSave={onSave}
+        />,
+      );
+      const input = await screen.findByLabelText(definition.label);
+      const flush = async (): Promise<boolean | undefined> => {
+        let flushed: boolean | undefined;
+        await act(async () => {
+          flushed = await ref.current?.flush();
+        });
+        return flushed;
+      };
+      return { user: userEvent.setup(), onSave, input, flush };
+    }
 
-    await user.clear(input);
-    await user.type(input, "2026-12-24T18:31");
-    await act(async () => {
-      await ref.current?.flush();
+    it("saves the day picked in the calendar at once", async () => {
+      const { user, onSave, input } = await renderDate(
+        deliveryDate,
+        "2026-12-24",
+      );
+      expect(input).toHaveValue("12/24/2026");
+
+      await user.click(
+        screen.getByRole("button", { name: "chooseDate:Delivery date" }),
+      );
+      await user.click(
+        screen.getByRole("gridcell", { name: /December 18, 2026/ }),
+      );
+
+      expect(input).toHaveValue("12/18/2026");
+      expect(onSave).toHaveBeenCalledWith([
+        { key: "checkout.delivery_date", value: "2026-12-18" },
+      ]);
     });
-    expect(onSave).toHaveBeenLastCalledWith([
-      {
-        key: "checkout.deliver_at",
-        value: new Date("2026-12-24T18:31").toISOString(),
-      },
-    ]);
+
+    it("reads a typed date in the way the shopper's country writes it", async () => {
+      const { user, onSave, input, flush } = await renderDate(
+        deliveryDate,
+        "",
+        "gb",
+      );
+
+      await user.type(input, "05/01/2027");
+      await user.tab();
+
+      expect(await flush()).toBe(true);
+      expect(onSave).toHaveBeenCalledExactlyOnceWith([
+        { key: "checkout.delivery_date", value: "2027-01-05" },
+      ]);
+    });
+
+    it.each([
+      ["text that is no date", "soon"],
+      ["a date out of bounds", "12/01/2026"],
+    ])("stops the payment on %s", async (_case, typed) => {
+      const { user, onSave, input, flush } = await renderDate(
+        deliveryDate,
+        "2026-12-24",
+      );
+
+      await user.clear(input);
+      await user.type(input, typed);
+      await user.tab();
+
+      // The cart still holds the 24th, which is not what the field shows.
+      expect(await flush()).toBe(false);
+      expect(onSave).not.toHaveBeenCalled();
+      expect(screen.getByText("invalidDate")).toBeVisible();
+      expect(input).toHaveAttribute("aria-invalid", "true");
+
+      await user.clear(input);
+      expect(screen.queryByText("invalidDate")).toBeNull();
+      await user.type(input, "12/25/2026");
+      await user.tab();
+      expect(await flush()).toBe(true);
+      expect(onSave).toHaveBeenLastCalledWith([
+        { key: "checkout.delivery_date", value: "2026-12-25" },
+      ]);
+    });
+
+    it("clears a date", async () => {
+      const { user, onSave, input, flush } = await renderDate(
+        deliveryDate,
+        "2026-12-24",
+      );
+
+      await user.clear(input);
+      await user.tab();
+
+      expect(await flush()).toBe(true);
+      expect(onSave).toHaveBeenCalledExactlyOnceWith([
+        { key: "checkout.delivery_date", value: "" },
+      ]);
+    });
+
+    it("shows a stored date-time in the shopper's time zone and saves the instant", async () => {
+      const { user, onSave, input, flush } = await renderDate(
+        deliverAt,
+        new Date("2026-12-24T18:30").toISOString(),
+      );
+      expect(input).toHaveValue("12/24/2026");
+      const [hour, minute, dayPeriod] = screen.getAllByRole("spinbutton");
+      expect(hour).toHaveValue("06");
+      expect(minute).toHaveValue("30");
+      expect(dayPeriod).toHaveValue("PM");
+
+      await user.click(minute);
+      await user.keyboard("31");
+
+      expect(await flush()).toBe(true);
+      expect(onSave).toHaveBeenLastCalledWith([
+        {
+          key: "checkout.deliver_at",
+          value: new Date("2026-12-24T18:31").toISOString(),
+        },
+      ]);
+    });
+
+    it("stops the payment on a date without its time", async () => {
+      const { user, onSave, input, flush } = await renderDate(
+        deliverAt,
+        "",
+        "gb",
+      );
+
+      await user.type(input, "24/12/2026");
+      await user.tab();
+      expect(await flush()).toBe(false);
+      expect(screen.getByText("invalidDateTime")).toBeVisible();
+      expect(onSave).not.toHaveBeenCalled();
+
+      const [hour] = screen.getAllByRole("spinbutton");
+      await user.click(hour);
+      await user.keyboard("18");
+      // Half a time is no time either.
+      expect(await flush()).toBe(false);
+      await user.keyboard("30");
+      expect(await flush()).toBe(true);
+      expect(onSave).toHaveBeenLastCalledWith([
+        {
+          key: "checkout.deliver_at",
+          value: new Date("2026-12-24T18:30").toISOString(),
+        },
+      ]);
+    });
   });
 });

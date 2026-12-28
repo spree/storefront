@@ -17,6 +17,7 @@ const LIGHT = [
   "ArrowRight",
   "ArrowSquareOut",
   "Buildings",
+  "CalendarBlank",
   "CaretDown",
   "CaretLeft",
   "CaretRight",

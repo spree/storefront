@@ -1129,6 +1129,7 @@ function CheckoutPageContentInner({
               definitions={orderFields.definitions}
               initialValues={orderFields.values}
               onSave={handleSaveOrderFields}
+              country={urlCountry}
               processing={processing}
               errors={orderFieldErrors}
             />

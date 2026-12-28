@@ -97,6 +97,10 @@ export const Search = /* @__PURE__ */ icon(paths.MagnifyingGlass, "Search");
 export const MapPin = /* @__PURE__ */ icon(paths.MapPin, "MapPin");
 export const LogOut = /* @__PURE__ */ icon(paths.SignOut, "LogOut");
 export const LockKeyhole = /* @__PURE__ */ icon(paths.LockKey, "LockKeyhole");
+export const CalendarIcon = /* @__PURE__ */ icon(
+  paths.CalendarBlank,
+  "CalendarIcon",
+);
 export const Clock = /* @__PURE__ */ icon(paths.Clock, "Clock");
 export const Building2 = /* @__PURE__ */ icon(paths.Buildings, "Building2");
 export const Truck = /* @__PURE__ */ icon(paths.Truck, "Truck");
