@@ -23,6 +23,7 @@ import {
   syncSession,
 } from "@/lib/data/customer";
 import { whileReplacingCart, whileUsingCart } from "@/lib/utils/cart-lock";
+import { clearCachedCompletedOrders } from "@/lib/utils/completed-order-cache";
 
 export interface User {
   id: string;
@@ -170,6 +171,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Signing out drops the browser's carts. On its own across tabs, so no
     // late answer about a cart puts the customer's cart back.
     await whileReplacingCart(() => logoutAction());
+    clearCachedCompletedOrders();
     setUser(null);
     // An analytics script can hold the shopper in memory too. It then takes a
     // full load before the next person on this browser browses anonymously.

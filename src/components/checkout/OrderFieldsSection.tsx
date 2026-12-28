@@ -213,23 +213,33 @@ export function OrderFieldsSection({
   }, [definitions, onSave]);
 
   const flush = useCallback(async (): Promise<boolean> => {
-    const dates = [...(fieldsRef.current?.children ?? [])]
-      .map((field, index) => ({ field, definition: definitions[index] }))
-      .filter(({ definition }) => isDateField(definition));
-    // A date input reads its text when focus leaves it, and pressing Pay Now
-    // does not always move focus. Rendered at once for the check below.
-    const focused = document.activeElement;
-    if (
-      focused instanceof HTMLElement &&
-      dates.some(({ field }) => field.contains(focused))
-    ) {
-      flushSync(() => focused.blur());
-    }
-    const found = dates
-      .filter(({ field }) => showsUnusableDate(field))
-      .map(({ definition }) => definition.full_key);
-    setUnusable(new Set(found));
-    return (await save()) && found.length === 0;
+    // Reads the dates on screen, and reports whether all of them can be used.
+    const readDates = (): boolean => {
+      const dates = [...(fieldsRef.current?.children ?? [])]
+        .map((field, index) => ({ field, definition: definitions[index] }))
+        .filter(({ definition }) => isDateField(definition));
+      // A date input reads its text when focus leaves it, and pressing Pay Now
+      // does not always move focus. Rendered at once for the check below.
+      const focused = document.activeElement;
+      if (
+        focused instanceof HTMLElement &&
+        dates.some(({ field }) => field.contains(focused))
+      ) {
+        flushSync(() => focused.blur());
+      }
+      const found = dates
+        .filter(({ field }) => showsUnusableDate(field))
+        .map(({ definition }) => definition.full_key);
+      setUnusable(new Set(found));
+      return found.length === 0;
+    };
+
+    readDates();
+    if (!(await save())) return false;
+    // The fields stay open while a save runs, so a date may have changed since.
+    // The second save writes nothing when none did.
+    const usable = readDates();
+    return (await save()) && usable;
   }, [definitions, save]);
 
   useImperativeHandle(ref, () => ({ flush }), [flush]);

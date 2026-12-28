@@ -349,7 +349,7 @@ describe("OrderFieldsSection", () => {
         });
         return flushed;
       };
-      return { user: userEvent.setup(), onSave, input, flush };
+      return { user: userEvent.setup(), onSave, input, flush, ref };
     }
 
     it("saves the day picked in the calendar at once", async () => {
@@ -454,6 +454,47 @@ describe("OrderFieldsSection", () => {
       expect(screen.queryByText("invalidDate")).toBeNull();
       expect(await flush()).toBe(true);
       expect(onSave).not.toHaveBeenCalled();
+    });
+
+    it("reads a date changed while a save is running", async () => {
+      const { user, onSave, input, ref } = await renderDate(
+        deliveryDate,
+        "2026-12-24",
+      );
+      const retype = async (text: string) => {
+        await user.clear(input);
+        await user.type(input, text);
+      };
+      // Pay Now with a save held open, and other text typed meanwhile.
+      const flushWhileTyping = async (text: string) => {
+        let finish!: (result: { success: true }) => void;
+        onSave.mockReturnValueOnce(
+          new Promise((resolve) => {
+            finish = resolve;
+          }),
+        );
+        let flushing: Promise<boolean> | undefined;
+        await act(async () => {
+          flushing = ref.current?.flush();
+        });
+        await retype(text);
+        let flushed: boolean | undefined;
+        await act(async () => {
+          finish({ success: true });
+          flushed = await flushing;
+        });
+        return flushed;
+      };
+
+      await retype("12/25/2026");
+      expect(await flushWhileTyping("soon")).toBe(false);
+      expect(screen.getByText("invalidDate")).toBeInTheDocument();
+
+      await retype("12/26/2026");
+      expect(await flushWhileTyping("12/28/2026")).toBe(true);
+      expect(onSave).toHaveBeenLastCalledWith([
+        { key: "checkout.delivery_date", value: "2026-12-28" },
+      ]);
     });
 
     it("leaves an unreadable number out of the date check", async () => {
