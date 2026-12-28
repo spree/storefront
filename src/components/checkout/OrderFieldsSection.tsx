@@ -1,6 +1,7 @@
 "use client";
 
 import type { CustomFieldDefinition } from "@spree/sdk";
+import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import {
   type ReactNode,
@@ -9,13 +10,14 @@ import {
   useImperativeHandle,
   useRef,
   useState,
-  useSyncExternalStore,
   useTransition,
 } from "react";
+import { flushSync } from "react-dom";
 import {
   CheckoutSectionHeader,
   checkoutFieldClassName,
 } from "@/components/checkout/CheckoutSection";
+import { NativeOrderDateField } from "@/components/checkout/NativeOrderDateField";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Loader2 } from "@/components/ui/icons";
@@ -29,10 +31,8 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   type CustomFieldEntry,
   type CustomFieldValue,
-  fromDateTimeLocal,
   isFilled,
   toApiValue,
-  toDateTimeLocal,
   valueSignature,
 } from "@/lib/checkout";
 
@@ -40,7 +40,39 @@ import {
 // it matches no value, so the next save sends that field again.
 const UNKNOWN_SAVED = "\u0000unknown";
 
-const subscribeNever = () => () => {};
+// Only a store that asks for a date downloads the calendar. It renders in the
+// browser alone, which knows the shopper's time zone.
+const OrderDateField = dynamic(
+  () =>
+    import("@/components/checkout/OrderDateField").then(
+      (module) => module.OrderDateField,
+      () => NativeOrderDateField,
+    ),
+  {
+    ssr: false,
+    loading: () => <div className="h-12 border border-border bg-muted" />,
+  },
+);
+
+function isDateField(definition: CustomFieldDefinition): boolean {
+  return (
+    definition.field_type === "date" || definition.field_type === "date_time"
+  );
+}
+
+/**
+ * Whether a date shows something the section does not hold: text that is no
+ * date, one out of bounds, or a date without its time. The date inputs keep
+ * their last good value then, and report the rest as a custom error.
+ */
+function showsUnusableDate(field: Element): boolean {
+  return (
+    field.querySelector("[data-incomplete]") !== null ||
+    [...field.querySelectorAll("input")].some(
+      (input) => input.validity.customError || input.validity.badInput,
+    )
+  );
+}
 
 export interface OrderFieldsSectionHandle {
   /**
@@ -49,7 +81,8 @@ export interface OrderFieldsSectionHandle {
    * reaches the cart before the card is charged.
    *
    * @returns whether the cart now holds what the fields show — false when a
-   *   write failed or was refused, and the payment must not go ahead.
+   *   write failed or was refused, or a date is not finished, and the payment
+   *   must not go ahead.
    */
   flush: () => Promise<boolean>;
 }
@@ -64,6 +97,8 @@ interface OrderFieldsSectionProps {
   /** Saved values by `full_key`. */
   initialValues: Record<string, CustomFieldValue>;
   onSave: (entries: CustomFieldEntry[]) => Promise<OrderFieldsSaveResult>;
+  /** The country in the URL. */
+  country: string;
   processing?: boolean;
   /** Unmet requirements by `full_key`, from the last Pay Now. */
   errors?: Record<string, string[]>;
@@ -79,6 +114,7 @@ export function OrderFieldsSection({
   definitions,
   initialValues,
   onSave,
+  country,
   processing,
   errors,
 }: OrderFieldsSectionProps): ReactNode {
@@ -89,6 +125,9 @@ export function OrderFieldsSection({
   const [saving, setSaving] = useState(false);
   // What the server refused, until the shopper changes that field.
   const [refused, setRefused] = useState<Record<string, string[]>>({});
+  // Dates found unusable by the last flush, until the shopper edits them.
+  const [unusable, setUnusable] = useState<ReadonlySet<string>>(new Set());
+  const fieldsRef = useRef<HTMLDivElement>(null);
 
   // Read by the save loop, which runs across renders. Updated together with
   // the state so a change saved straight away (a checkbox, a select) is sent
@@ -104,15 +143,18 @@ export function OrderFieldsSection({
   );
   const queueRef = useRef<Promise<boolean> | null>(null);
 
+  const pending = useCallback(
+    (): CustomFieldDefinition[] =>
+      definitions.filter(
+        (definition) =>
+          valueSignature(valuesRef.current[definition.full_key]) !==
+          (savedRef.current[definition.full_key] ?? ""),
+      ),
+    [definitions],
+  );
+
   const save = useCallback((): Promise<boolean> => {
     const write = async (): Promise<boolean> => {
-      const pending = () =>
-        definitions.filter(
-          (definition) =>
-            valueSignature(valuesRef.current[definition.full_key]) !==
-            (savedRef.current[definition.full_key] ?? ""),
-        );
-
       let dirty = pending();
       if (dirty.length === 0) return true;
 
@@ -171,13 +213,51 @@ export function OrderFieldsSection({
     const result = queueRef.current?.then(write) ?? write();
     queueRef.current = result.catch(() => false);
     return result;
-  }, [definitions, onSave]);
+  }, [onSave, pending]);
 
-  useImperativeHandle(ref, () => ({ flush: save }), [save]);
+  const flush = useCallback(async (): Promise<boolean> => {
+    // Reads the dates on screen, and reports whether all of them can be used.
+    const readDates = (): boolean => {
+      const dates = [...(fieldsRef.current?.children ?? [])]
+        .map((field, index) => ({ field, definition: definitions[index] }))
+        .filter(({ definition }) => isDateField(definition));
+      // A date input reads its text when focus leaves it, and pressing Pay Now
+      // does not always move focus. Rendered at once for the check below.
+      const focused = document.activeElement;
+      if (
+        focused instanceof HTMLElement &&
+        dates.some(({ field }) => field.contains(focused))
+      ) {
+        flushSync(() => focused.blur());
+      }
+      const found = dates
+        .filter(({ field }) => showsUnusableDate(field))
+        .map(({ definition }) => definition.full_key);
+      setUnusable(new Set(found));
+      return found.length === 0;
+    };
+
+    let usable = readDates();
+    // The fields stay open while a save runs, so the dates are read last, with
+    // nothing awaited after, and a value changed meanwhile is saved too.
+    do {
+      if (!(await save())) return false;
+      usable = readDates();
+    } while (pending().length > 0);
+    return usable;
+  }, [definitions, pending, save]);
+
+  useImperativeHandle(ref, () => ({ flush }), [flush]);
+
+  const clearUnusable = (key: string) => {
+    if (!unusable.has(key)) return;
+    setUnusable(new Set([...unusable].filter((other) => other !== key)));
+  };
 
   const setFieldValue = (key: string, value: CustomFieldValue) => {
     valuesRef.current = { ...valuesRef.current, [key]: value };
     setValues(valuesRef.current);
+    clearUnusable(key);
     if (refused[key]) {
       setRefused(({ [key]: _cleared, ...rest }) => rest);
     }
@@ -205,22 +285,33 @@ export function OrderFieldsSection({
         }
       />
 
-      <div className="space-y-4">
+      <div ref={fieldsRef} className="space-y-4">
         {definitions.map((definition) => {
           const key = definition.full_key;
           const value = values[key];
           // A requirement stops showing once the field is filled in: Pay Now
           // saves it and asks the cart again.
-          const messages = [
-            ...(refused[key] ?? []),
-            ...(isFilled(value) ? [] : (errors?.[key] ?? [])),
-          ];
+          const messages = unusable.has(key)
+            ? [
+                definition.field_type === "date_time"
+                  ? t("invalidDateTime")
+                  : t("invalidDate"),
+              ]
+            : [
+                ...(refused[key] ?? []),
+                // A cleared box is a saved value, but a rule can still refuse it.
+                ...(value !== false && isFilled(value)
+                  ? []
+                  : (errors?.[key] ?? [])),
+              ];
           return (
             <OrderField
               key={definition.id}
               definition={definition}
               value={value}
               errors={messages}
+              country={country}
+              onInput={() => clearUnusable(key)}
               disabled={processing}
               onChange={(next) => setFieldValue(key, next)}
               onCommit={(next) => setAndSave(key, next)}
@@ -237,7 +328,10 @@ interface OrderFieldProps {
   definition: CustomFieldDefinition;
   value: CustomFieldValue | undefined;
   errors: string[];
+  country: string;
   disabled?: boolean;
+  /** Anything typed, before it amounts to a value. */
+  onInput: () => void;
   /** A change saved when the shopper leaves the field (typing). */
   onChange: (value: CustomFieldValue) => void;
   /** A change saved at once (a click). */
@@ -249,7 +343,9 @@ function OrderField({
   definition,
   value,
   errors,
+  country,
   disabled,
+  onInput,
   onChange,
   onCommit,
   onBlur,
@@ -259,29 +355,15 @@ function OrderField({
   const errorId = `${id}-errors`;
   const { required, min, max, multiple, choices } = definition.validations;
   const invalid = errors.length > 0;
-  const a11y = {
-    "aria-invalid": invalid || undefined,
-    "aria-describedby": invalid ? errorId : undefined,
-  };
+  // Left out rather than undefined, which would override what a date picker
+  // says of its own text.
+  const a11y = invalid
+    ? { "aria-invalid": true as const, "aria-describedby": errorId }
+    : {};
   const label = required
     ? definition.label
     : t("optionalField", { label: definition.label });
   const text = typeof value === "string" ? value : "";
-  // A date-time is held as the stored instant and shown in the shopper's time
-  // zone, which only the browser knows — so the server renders it empty.
-  const hydrated = useSyncExternalStore(
-    subscribeNever,
-    () => true,
-    () => false,
-  );
-  const isDateTime = definition.field_type === "date_time";
-  const shown = isDateTime
-    ? hydrated && text
-      ? toDateTimeLocal(text)
-      : ""
-    : text;
-  const typed = (next: string) =>
-    onChange(isDateTime ? fromDateTimeLocal(next) : next);
 
   const errorList = invalid && (
     <div id={errorId} className="mt-2">
@@ -395,15 +477,24 @@ function OrderField({
         />
       );
       break;
+    case "date":
+    case "date_time":
+      control = (
+        <OrderDateField
+          id={id}
+          definition={definition}
+          value={text}
+          country={country}
+          onChange={onChange}
+          onCommit={onCommit}
+          onBlur={onBlur}
+          disabled={disabled}
+          {...a11y}
+        />
+      );
+      break;
     default: {
-      const inputType =
-        definition.field_type === "number"
-          ? "number"
-          : definition.field_type === "date"
-            ? "date"
-            : definition.field_type === "date_time"
-              ? "datetime-local"
-              : "text";
+      const inputType = definition.field_type === "number" ? "number" : "text";
       const lengthRules =
         definition.field_type === "short_text"
           ? {
@@ -411,9 +502,8 @@ function OrderField({
               maxLength: typeof max === "number" ? max : undefined,
             }
           : {};
-      // A date's bounds are ISO dates the date input takes as they are.
       const rangeRules =
-        definition.field_type === "number" || definition.field_type === "date"
+        definition.field_type === "number"
           ? { min: min ?? undefined, max: max ?? undefined }
           : {};
       control = (
@@ -423,8 +513,8 @@ function OrderField({
           type={inputType}
           inputMode={inputType === "number" ? "decimal" : undefined}
           step={inputType === "number" ? "any" : undefined}
-          value={shown}
-          onChange={(e) => typed(e.target.value)}
+          value={text}
+          onChange={(e) => onChange(e.target.value)}
           onBlur={onBlur}
           disabled={disabled}
           required={required}
@@ -437,7 +527,7 @@ function OrderField({
   }
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-2" onInput={onInput}>
       <Label htmlFor={id}>{label}</Label>
       {control}
       {errorList}

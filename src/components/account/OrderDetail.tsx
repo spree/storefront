@@ -10,6 +10,7 @@ import {
 } from "@/components/order/FailedPayment";
 import { FulfillmentBlock } from "@/components/order/FulfillmentBlock";
 import { LineItemCard } from "@/components/order/LineItemCard";
+import { OrderCustomFields } from "@/components/order/OrderCustomFields";
 import { OrderPaperwork } from "@/components/order/OrderPaperwork";
 import { OrderTotals } from "@/components/order/OrderTotals";
 import { PaymentInfo } from "@/components/order/PaymentInfo";
@@ -136,6 +137,17 @@ export async function OrderDetail({
               <p className="mt-3 border border-border bg-muted px-4 py-4 text-body font-light whitespace-pre-wrap text-muted-foreground">
                 {purchase.customer_note}
               </p>
+            </div>
+          )}
+
+          {purchase.custom_fields.length > 0 && (
+            <div className="mt-6 border-t border-border pt-6">
+              <h2 className={accountEyebrowClassName}>
+                {tc("additionalInformation")}
+              </h2>
+              <div className="mt-3">
+                <OrderCustomFields fields={purchase.custom_fields} />
+              </div>
             </div>
           )}
         </AccountSurface>

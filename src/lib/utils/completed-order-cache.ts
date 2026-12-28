@@ -30,6 +30,20 @@ export function cacheCompletedOrder(
   }
 }
 
+/**
+ * Drops every order no thank-you page has read yet. They hold the shopper's
+ * details, which the next person to use this tab must not find.
+ */
+export function clearCachedCompletedOrders(): void {
+  try {
+    for (const key of Object.keys(sessionStorage)) {
+      if (key.startsWith(STORAGE_KEY_PREFIX)) sessionStorage.removeItem(key);
+    }
+  } catch {
+    // Nothing was kept.
+  }
+}
+
 export function getCachedCompletedOrder(
   cartId: string,
 ): CompletedCheckout | null {

@@ -13,6 +13,7 @@ import type {
   Address,
   Cart,
   CurrencyCode,
+  CustomField,
   Fulfillment,
   LineItem,
   Order,
@@ -24,6 +25,12 @@ import { isOrderGroup, isZeroMoney, sumMoney } from "@spree/sdk";
 
 /** What a completed checkout comes back as. */
 export type CompletedPurchase = Order | OrderGroup;
+
+/**
+ * What to expand when reading a completed checkout, for `toPurchase`: the
+ * order's custom fields, which a split checkout holds on each of its orders.
+ */
+export const PURCHASE_EXPAND = ["custom_fields", "orders.custom_fields"];
 
 /**
  * One order inside the checkout — a single-seller checkout has exactly one,
@@ -57,6 +64,8 @@ export interface Purchase {
    */
   customer_note: string | null;
   po_number: string | null;
+  /** The order fields with a value, such as those filled in at checkout. */
+  custom_fields: CustomField[];
   billing_address: Address | null;
   shipping_address: Address | null;
   /** The payments that paid, or are paying, for the checkout. */
@@ -128,6 +137,21 @@ function toSegment(order: Order): PurchaseSegment {
 }
 
 /**
+ * The split copies the fields onto every order, so each is listed once, or
+ * once per value when the merchant has since changed it on one of them. JSON
+ * is data for the merchant's own code, not something to read.
+ */
+function filledCustomFields(orders: Order[]): CustomField[] {
+  const byValue = new Map<string, CustomField>();
+  for (const field of orders.flatMap((order) => order.custom_fields ?? [])) {
+    if (field.field_type === "json" || !field.display_value?.trim()) continue;
+    const id = JSON.stringify([field.key, field.display_value]);
+    if (!byValue.has(id)) byValue.set(id, field);
+  }
+  return [...byValue.values()];
+}
+
+/**
  * Builds the view of a checkout the summary page renders.
  *
  * @param result what completion (or a later lookup) answered with
@@ -151,6 +175,7 @@ export function toPurchase(result: CompletedPurchase): Purchase {
     customer_note:
       orders.find((order) => order.customer_note)?.customer_note ?? null,
     po_number: orders.find((order) => order.po_number)?.po_number ?? null,
+    custom_fields: filledCustomFields(orders),
     billing_address: result.billing_address,
     shipping_address: result.shipping_address,
     payments: counted,

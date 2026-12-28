@@ -9,6 +9,7 @@ import {
   DeclinedPayment,
   FailedPaymentNotice,
 } from "@/components/order/FailedPayment";
+import { OrderCustomFields } from "@/components/order/OrderCustomFields";
 import { OrderTotals } from "@/components/order/OrderTotals";
 import { PaymentInfo } from "@/components/order/PaymentInfo";
 import { PickupLocation } from "@/components/order/PickupLocation";
@@ -281,7 +282,8 @@ export function OrderPlacedContent({
       {(purchase.fulfillments.length > 0 ||
         showPayments ||
         showShippingAddress ||
-        purchase.billing_address) && (
+        purchase.billing_address ||
+        purchase.custom_fields.length > 0) && (
         <section className="space-y-5">
           <h2 className="text-xl font-light tracking-tight text-foreground">
             {t("orderDetails")}
@@ -369,6 +371,20 @@ export function OrderPlacedContent({
                 }
               >
                 <AddressBlock address={purchase.billing_address} />
+              </DetailGroup>
+            )}
+
+            {purchase.custom_fields.length > 0 && (
+              <DetailGroup
+                title={tc("additionalInformation")}
+                separated={
+                  purchase.fulfillments.length > 0 ||
+                  showPayments ||
+                  showShippingAddress ||
+                  !!purchase.billing_address
+                }
+              >
+                <OrderCustomFields fields={purchase.custom_fields} />
               </DetailGroup>
             )}
           </div>

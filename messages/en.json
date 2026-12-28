@@ -1,5 +1,6 @@
 {
   "common": {
+    "additionalInformation": "Additional information",
     "decreaseQuantity": "Decrease quantity",
     "increaseQuantity": "Increase quantity",
     "quantity": "Quantity",
@@ -327,6 +328,12 @@
     "tryAgain": "Try again",
     "optionalField": "{label} (optional)",
     "selectOption": "Select…",
+    "chooseDate": "{label}: choose a date",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "timeFor": "{label}: time",
+    "invalidDate": "Enter a valid date.",
+    "invalidDateTime": "Enter a valid date and time.",
     "failedToProceed": "Failed to proceed to next step",
     "generalError": "An error occurred. Please try again.",
     "failedToSelectRate": "Failed to select shipping rate",

@@ -28,7 +28,9 @@ import {
   requireCartId,
   type Surface,
 } from "@/lib/spree";
+import { PURCHASE_EXPAND } from "@/lib/utils/purchase";
 import { getCart } from "./cart";
+import { requestCartCompletion } from "./complete-cart";
 import { getOrder } from "./orders";
 import { actionResult, withFallback } from "./utils";
 import { getWholesaleChannel } from "./wholesale";
@@ -144,7 +146,7 @@ export async function getCompletedOrder(
 ): Promise<Order | OrderGroup | null> {
   const surface = knownSurface ?? (await resolveSurfaceForCart(cartId));
 
-  const order = await getOrder(cartId, undefined, surface);
+  const order = await getOrder(cartId, { expand: PURCHASE_EXPAND }, surface);
   if (order) return order;
 
   return withFallback(async () => {
@@ -163,7 +165,7 @@ export async function getCompletedOrder(
       if (!(error instanceof SpreeError) || error.status !== 404) throw error;
     }
 
-    return client.carts.complete(cartId, options);
+    return requestCartCompletion(client, cartId, options);
   }, null);
 }
 

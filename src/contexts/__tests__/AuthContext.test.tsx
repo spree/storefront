@@ -42,6 +42,10 @@ import {
   register,
   syncSession,
 } from "@/lib/data/customer";
+import {
+  cacheCompletedOrder,
+  getCachedCompletedOrder,
+} from "@/lib/utils/completed-order-cache";
 
 const mockSyncSession = vi.mocked(syncSession);
 
@@ -198,6 +202,22 @@ describe("AuthContext analytics identity", () => {
     });
 
     expect(mockRefresh).toHaveBeenCalled();
+  });
+
+  it("drops an order no thank-you page has read when signing out", async () => {
+    vi.mocked(logoutAction).mockResolvedValue(undefined as never);
+    vi.mocked(forgetCustomer).mockResolvedValue(false);
+    cacheCompletedOrder("cart_1", { id: "or_1" } as never);
+    sessionStorage.setItem("another-key", "kept");
+    const { result } = renderHook(() => useAuth(), { wrapper });
+
+    await act(async () => {
+      await result.current.logout();
+    });
+
+    expect(getCachedCompletedOrder("cart_1")).toBeNull();
+    expect(sessionStorage.getItem("another-key")).toBe("kept");
+    sessionStorage.clear();
   });
 
   it("signs out on its own across tabs, so no late cart answer undoes it", async () => {

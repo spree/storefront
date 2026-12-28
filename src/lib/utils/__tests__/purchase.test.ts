@@ -1,4 +1,4 @@
-import type { Order, OrderGroup } from "@spree/sdk";
+import type { CustomField, Order, OrderGroup } from "@spree/sdk";
 import { describe, expect, it } from "vitest";
 import { pickupLocation, summaryLines, toPurchase } from "../purchase";
 
@@ -42,6 +42,54 @@ function lineItem(id: string, name: string) {
 }
 
 describe("toPurchase", () => {
+  it("lists each filled order field once, however many orders carry it", () => {
+    const field = (
+      key: string,
+      display_value: string,
+      field_type = "short_text",
+    ) =>
+      ({
+        id: `cf_${key}`,
+        key,
+        label: key,
+        field_type,
+        value: display_value,
+        display_value,
+      }) as CustomField;
+    const gift = field("checkout.gift_message", "Love you");
+    const fields = [
+      gift,
+      field("checkout.note", " "),
+      field("checkout.data", "{}", "json"),
+    ];
+
+    expect(toPurchase(order({ custom_fields: fields })).custom_fields).toEqual([
+      gift,
+    ]);
+    expect(
+      toPurchase({
+        ...order(),
+        orders: [
+          order({ custom_fields: fields }),
+          order({ id: "or_2", custom_fields: fields }),
+        ],
+      } as unknown as OrderGroup).custom_fields,
+    ).toEqual([gift]);
+    expect(toPurchase(order()).custom_fields).toEqual([]);
+
+    // Changed on one seller's order since the split.
+    const changed = field("checkout.gift_message", "Miss you");
+    expect(
+      toPurchase({
+        ...order(),
+        orders: [
+          order({ custom_fields: [gift] }),
+          order({ id: "or_2", custom_fields: [changed] }),
+        ],
+      } as unknown as OrderGroup).custom_fields,
+    ).toEqual([gift, changed]);
+  });
+
   it("reads a single-seller checkout straight off the order", () => {
     const single = order({
       items: [lineItem("li_1", "Apple")] as Order["items"],
