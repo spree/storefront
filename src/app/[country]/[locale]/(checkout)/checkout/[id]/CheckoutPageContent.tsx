@@ -211,6 +211,11 @@ function CheckoutPageContentInner({
     billingFollowsShippingRef.current = checked;
   }, []);
 
+  // Set once a wallet has written its address to the cart, until the form's
+  // own is known to be back. A cancelled wallet leaves a stand-in there that
+  // this page never sees, and the order would ship and bill to it.
+  const walletWroteAddressRef = useRef(false);
+
   const errorBannerRef = useRef<HTMLDivElement>(null);
   const policyErrorRef = useRef(policyError);
   policyErrorRef.current = policyError;
@@ -821,13 +826,26 @@ function CheckoutPageContentInner({
     // not hold it yet; Place Order stops when that fails, as the cart still
     // holds another address. The error is set again because a failure may
     // have settled before this handler cleared the banner.
-    const addressResult = await addressRef.current?.flush();
+    let serverCart: Cart | undefined;
+    if (walletWroteAddressRef.current) {
+      serverCart = (await getCheckoutOrder(cart.id)) ?? undefined;
+      if (!serverCart) {
+        setError(t("failedToLoadCheckout"));
+        return;
+      }
+      if (isCheckoutComplete(serverCart)) {
+        routerRef.current.push(`${basePath}/order-placed/${cart.id}`);
+        return;
+      }
+    }
+    const addressResult = await addressRef.current?.flush(serverCart);
     if (addressResult?.error) {
       if (await openPlacedOrder()) return;
       // The banner scrolls itself into view when it is set.
       setError(addressResult.error);
       return;
     }
+    walletWroteAddressRef.current = false;
 
     // The typed reference may not have reached the cart yet, so write it
     // before the cart is re-read. A failed write stops the checkout: the order
@@ -1043,6 +1061,9 @@ function CheckoutPageContentInner({
             }}
             onProcessingChange={setProcessing}
             onAvailabilityChange={setExpressAvailable}
+            onAddressWrite={() => {
+              walletWroteAddressRef.current = true;
+            }}
             maxColumns={2}
             showDivider
           />

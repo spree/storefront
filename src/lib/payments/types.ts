@@ -148,6 +148,11 @@ export interface ExpressCheckoutButtonProps {
   onComplete: () => void | Promise<void>;
   onProcessingChange?: (processing: boolean) => void;
   onAvailabilityChange?: (available: boolean) => void;
+  /**
+   * Called before a wallet writes an address to the cart, which keeps it when
+   * the shopper then closes the wallet without paying.
+   */
+  onAddressWrite?: () => void;
   maxColumns?: number;
   showDivider?: boolean;
 }

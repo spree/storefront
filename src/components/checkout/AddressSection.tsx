@@ -49,8 +49,12 @@ export interface AddressSectionHandle {
    * or saved-address choice still running, then saves what the form shows if
    * the cart does not hold it yet. Resolves with an error when the cart
    * refused it, or when the form holds an address that is not finished.
+   *
+   * @param serverCart the cart just read, when something other than this form
+   *   may have changed its address. What the form shows is then saved over it
+   *   even if this form saved the same address before.
    */
-  flush: () => Promise<{ error?: string }>;
+  flush: (serverCart?: Cart) => Promise<{ error?: string }>;
 }
 
 interface AddressSectionProps {
@@ -237,8 +241,8 @@ export function AddressSection({
 
   // Resolves with the error when the cart refused the address. Only a save
   // the cart took is remembered, so a refused one is sent again next time.
-  // `force` sends a saved address whose id the cart already holds, as after
-  // an edit, when only its contents changed.
+  // `force` sends an address this form saved last: a saved one whose contents
+  // were edited, or one the cart has lost since.
   const tryAutoSave = useCallback(
     async (
       currentEmail: string,
@@ -272,7 +276,7 @@ export function AddressSection({
       if (!isAddressComplete(currentAddress)) return {};
 
       const hash = buildAutoSaveHash(currentEmail, currentAddress);
-      if (hash === lastSavedRef.current) return {};
+      if (!force && hash === lastSavedRef.current) return {};
       try {
         const result = await onAutoSave({
           email: currentEmail,
@@ -381,7 +385,7 @@ export function AddressSection({
     );
 
   useImperativeHandle(ref, () => ({
-    flush: async () => {
+    flush: async (serverCart) => {
       // A save may start while another is awaited, so wait until none is left.
       let operation = inFlightRef.current;
       await operation;
@@ -405,14 +409,14 @@ export function AddressSection({
       ) {
         // With no address on the cart, its requirement says what is missing.
         // With one, the buyer has started replacing it and not finished.
-        return cartRef.current.shipping_address
+        return (serverCart ?? cartRef.current).shipping_address
           ? { error: t("finishShippingAddress") }
           : {};
       }
       // Nothing to send when the cart already holds what the form shows. The
       // check is made here, not left to the last-save marker, because a form
       // filled from the cart's own address on load was never saved through it.
-      const cartAddress = cartRef.current.shipping_address;
+      const cartAddress = (serverCart ?? cartRef.current).shipping_address;
       if (cartAddress && isSameAddress(cartAddress, form.shipAddress)) {
         return {};
       }
@@ -421,6 +425,7 @@ export function AddressSection({
           emailRef.current,
           form.shipAddress,
           form.selectedSavedAddressId,
+          { force: serverCart !== undefined },
         ),
       );
     },

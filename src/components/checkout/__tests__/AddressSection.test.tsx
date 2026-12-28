@@ -403,6 +403,27 @@ describe("AddressSection flush before Place Order", () => {
     });
   });
 
+  it("saves its address again when the cart on the server lost it", async () => {
+    const ref = createRef<AddressSectionHandle>();
+    const onAutoSave = vi.fn().mockResolvedValue({});
+    renderSection({ ref, user, cart: cartOnA, onAutoSave });
+    changeField("ship-address1", "9 New St");
+    fireEvent.focusOut(document.getElementById("ship-address1") as HTMLElement);
+    await ref.current?.flush();
+    onAutoSave.mockClear();
+
+    const standIn = { ...addressA, address1: "TBD" };
+    await ref.current?.flush({
+      ...cartOnA,
+      shipping_address: standIn,
+    } as unknown as Cart);
+
+    expect(onAutoSave).toHaveBeenCalledOnce();
+    expect(onAutoSave.mock.calls[0][0].shipping_address).toMatchObject({
+      address1: "9 New St",
+    });
+  });
+
   it("settles the save that replaced the one it was waiting on, and sends what the form shows", async () => {
     const ref = createRef<AddressSectionHandle>();
     let refuseFirst: (value: { error: string }) => void = () => {};
