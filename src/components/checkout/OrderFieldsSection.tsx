@@ -31,7 +31,6 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   type CustomFieldEntry,
   type CustomFieldValue,
-  isFilled,
   toApiValue,
   valueSignature,
 } from "@/lib/checkout";
@@ -72,6 +71,11 @@ function showsUnusableDate(field: Element): boolean {
       (input) => input.validity.customError || input.validity.badInput,
     )
   );
+}
+
+/** A value to compare as an answer: a cleared box says what an untouched one does. */
+function answerOf(value: CustomFieldValue | undefined): string {
+  return value === false ? "" : valueSignature(value);
 }
 
 export interface OrderFieldsSectionHandle {
@@ -125,6 +129,8 @@ export function OrderFieldsSection({
   const [saving, setSaving] = useState(false);
   // What the server refused, until the shopper changes that field.
   const [refused, setRefused] = useState<Record<string, string[]>>({});
+  // The values the last flush left on the cart, which `errors` are about.
+  const [checked, setChecked] = useState(initialValues);
   // Dates found unusable by the last flush, until the shopper edits them.
   const [unusable, setUnusable] = useState<ReadonlySet<string>>(new Set());
   const fieldsRef = useRef<HTMLDivElement>(null);
@@ -244,6 +250,7 @@ export function OrderFieldsSection({
       if (!(await save())) return false;
       usable = readDates();
     } while (pending().length > 0);
+    setChecked(valuesRef.current);
     return usable;
   }, [definitions, pending, save]);
 
@@ -289,8 +296,9 @@ export function OrderFieldsSection({
         {definitions.map((definition) => {
           const key = definition.full_key;
           const value = values[key];
-          // A requirement stops showing once the field is filled in: Pay Now
-          // saves it and asks the cart again.
+          // A requirement is about the value Pay Now sent, a filled in one
+          // included, so it stops showing once the shopper changes that: Pay
+          // Now saves the new value and asks the cart again.
           const messages = unusable.has(key)
             ? [
                 definition.field_type === "date_time"
@@ -299,10 +307,9 @@ export function OrderFieldsSection({
               ]
             : [
                 ...(refused[key] ?? []),
-                // A cleared box is a saved value, but a rule can still refuse it.
-                ...(value !== false && isFilled(value)
-                  ? []
-                  : (errors?.[key] ?? [])),
+                ...(answerOf(value) === answerOf(checked[key])
+                  ? (errors?.[key] ?? [])
+                  : []),
               ];
           return (
             <OrderField

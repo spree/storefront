@@ -16,8 +16,8 @@ export function canOfferExpressCheckout(cart: Cart): boolean {
   // Express Checkout uses the first one that has it, and is unavailable when
   // none does.
   if (!expressCheckoutGateway(cart.payment_methods)) return false;
-  // A wallet charges from its own sheet, which cannot ask for the order fields
-  // the merchant requires, so it waits until the cart has them — otherwise the
-  // payment is taken and completion then refuses the order.
+  // A wallet charges from its own sheet, which cannot ask for order fields, so
+  // it waits until the cart has what the merchant requires of them — otherwise
+  // the payment is taken and completion then refuses the order.
   return !awaitsShopperFields(cart);
 }

@@ -24,9 +24,6 @@ export interface CheckoutOrderFields {
   failed: boolean;
 }
 
-/** The code of a requirement for a required custom field the cart has no value for. */
-export const CUSTOM_FIELD_REQUIRED = "custom_field_required";
-
 type Requirement = Cart["requirements"][number];
 
 // JSON and rich text are never shopper-writable; anything newer than this
@@ -46,15 +43,23 @@ export function isFillableField(definition: CustomFieldDefinition): boolean {
 }
 
 /**
- * Whether the cart still lacks a required value a shopper has to type. Wallet
- * buttons charge straight from the sheet, before the checkout form is seen, so
- * they stay hidden until the cart has these — otherwise the payment is taken
- * and completion then refuses the order.
+ * Whether a requirement is about a custom field: a required one left empty, or
+ * a value the store's own rule refuses. It then names the field by its
+ * `full_key`, and only those hold a dot. The code cannot tell, as each rule may
+ * have its own.
+ */
+export function isCustomFieldRequirement(requirement: Requirement): boolean {
+  return requirement.field.includes(".");
+}
+
+/**
+ * Whether a custom field still needs the shopper: a value, or another one.
+ * Wallet buttons charge straight from the sheet, before the checkout form is
+ * seen, so they stay hidden until then — otherwise the payment is taken and
+ * completion then refuses the order.
  */
 export function awaitsShopperFields(cart: Pick<Cart, "requirements">): boolean {
-  return (cart.requirements ?? []).some(
-    (requirement) => requirement.code === CUSTOM_FIELD_REQUIRED,
-  );
+  return (cart.requirements ?? []).some(isCustomFieldRequirement);
 }
 
 /**

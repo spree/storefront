@@ -1,7 +1,7 @@
 import type { Cart, Fulfillment } from "@spree/sdk";
 import {
   type CheckoutOrderFields,
-  CUSTOM_FIELD_REQUIRED,
+  isCustomFieldRequirement,
   isPaymentRequirement,
 } from "./order-fields";
 
@@ -34,7 +34,7 @@ export function requirementsForStep(
  * step, required order fields among them, stays in: completion refuses the
  * order otherwise, leaving the payment taken.
  */
-function requirementsBeforePayment(
+export function requirementsBeforePayment(
   cart: Pick<Cart, "requirements">,
 ): Requirement[] {
   return missingRequirements(cart).filter(
@@ -80,10 +80,10 @@ export function requirementMessages(
   );
 
   for (const requirement of requirementsBeforePayment(cart)) {
-    // A line's own required field shares the code but names its line; it is
-    // not an order field, so it never goes beside those inputs.
+    // A line's own required field names its line; it is not an order field, so
+    // it never goes beside those inputs.
     const isOrderField =
-      requirement.code === CUSTOM_FIELD_REQUIRED && !requirement.line_item_id;
+      isCustomFieldRequirement(requirement) && !requirement.line_item_id;
 
     if (
       isOrderField &&
@@ -96,8 +96,8 @@ export function requirementMessages(
       continue;
     }
 
-    // With the fields unreadable, a required one is reported where they would
-    // be, beside the offer to load them again.
+    // With the fields unreadable, the message goes where they would be, beside
+    // the offer to load them again.
     const section =
       isOrderField && orderFields.failed
         ? "order-fields"

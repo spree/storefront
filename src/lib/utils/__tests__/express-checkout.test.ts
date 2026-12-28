@@ -36,19 +36,41 @@ describe("canOfferExpressCheckout", () => {
     ).toBe(false);
   });
 
-  it("is false while the cart awaits order fields the shopper must fill", () => {
+  it.each(["custom_field_required", "delivery_date_too_soon"])(
+    "is false while an order field needs the shopper (%s)",
+    (code) => {
+      expect(
+        canOfferExpressCheckout(
+          offerable({
+            requirements: [
+              { code, field: "checkout.delivery_date", step: "payment" },
+            ],
+          }),
+        ),
+      ).toBe(false);
+    },
+  );
+
+  it("is true while the cart lacks only what a wallet brings", () => {
     expect(
       canOfferExpressCheckout(
         offerable({
           requirements: [
+            { code: "email_required", field: "email", step: "address" },
             {
-              code: "custom_field_required",
-              field: "order_po",
-              step: "payment",
+              code: "ship_address_required",
+              field: "ship_address",
+              step: "address",
             },
+            {
+              code: "delivery_method_required",
+              field: "delivery_method",
+              step: "delivery",
+            },
+            { code: "payment_required", field: "payment", step: "payment" },
           ],
         }),
       ),
-    ).toBe(false);
+    ).toBe(true);
   });
 });

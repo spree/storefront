@@ -4,6 +4,7 @@ import {
   awaitsShopperFields,
   type CustomFieldType,
   fromDateTimeLocal,
+  isCustomFieldRequirement,
   isFillableField,
   isFilled,
   isPaymentRequirement,
@@ -71,11 +72,51 @@ describe("isPaymentRequirement", () => {
   });
 });
 
+describe("isCustomFieldRequirement", () => {
+  it("goes by the field, whatever the code says is wrong with it", () => {
+    expect(isCustomFieldRequirement(giftMessageRequirement)).toBe(true);
+    expect(
+      isCustomFieldRequirement({
+        ...giftMessageRequirement,
+        code: "gift_message_too_rude",
+      }),
+    ).toBe(true);
+  });
+
+  it("is not a requirement about one of Spree's own fields", () => {
+    expect(isCustomFieldRequirement(paymentRequirement)).toBe(false);
+    expect(
+      isCustomFieldRequirement({
+        step: "address",
+        field: "po_number",
+        code: "po_number_required",
+        message: "Add a purchase order number",
+      }),
+    ).toBe(false);
+  });
+});
+
 describe("awaitsShopperFields", () => {
   it("holds while a required field the shopper fills is missing", () => {
     expect(
       awaitsShopperFields({
         requirements: [paymentRequirement, giftMessageRequirement],
+      }),
+    ).toBe(true);
+  });
+
+  it("holds while a store's own rule refuses a field's value", () => {
+    expect(
+      awaitsShopperFields({
+        requirements: [
+          paymentRequirement,
+          {
+            step: "delivery",
+            field: "checkout.delivery_date",
+            code: "delivery_date_too_soon",
+            message: "Choose a later date",
+          },
+        ],
       }),
     ).toBe(true);
   });

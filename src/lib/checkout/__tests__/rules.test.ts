@@ -144,6 +144,36 @@ describe("requirementMessages", () => {
     });
   });
 
+  it("puts what a store's own rule says about an order field beside its input too", () => {
+    const tooLong: Requirement = {
+      step: "delivery",
+      field: "checkout.gift_message",
+      code: "gift_message_too_long",
+      message: "Shorten the gift message",
+    };
+
+    expect(
+      requirementMessages(
+        cart({ requirements: [giftMessage, tooLong] }),
+        fields,
+      ),
+    ).toEqual({
+      bySection: { "order-fields": [] },
+      byOrderField: {
+        "checkout.gift_message": [
+          "Gift message is required",
+          "Shorten the gift message",
+        ],
+      },
+    });
+    expect(
+      requirementMessages(cart({ requirements: [tooLong] }), {
+        ...fields,
+        failed: true,
+      }).bySection,
+    ).toEqual({ "order-fields": ["Shorten the gift message"] });
+  });
+
   it("puts a required order field in its section when the fields failed to load", () => {
     expect(
       requirementMessages(cart({ requirements: [giftMessage] }), {

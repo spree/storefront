@@ -8,7 +8,6 @@ export {
   type CustomFieldValue,
   fromDateTimeLocal,
   isFillableField,
-  isFilled,
   toApiValue,
   toDateTimeLocal,
   toFieldValue,
@@ -25,5 +24,6 @@ export {
   isDigitalOnly,
   missingRequirements,
   requirementMessages,
+  requirementsBeforePayment,
   requirementsForStep,
 } from "./rules";

@@ -133,6 +133,42 @@ describe("OrderFieldsSection", () => {
     expect(screen.getByText("Tick the box")).toBeInTheDocument();
     await user.click(screen.getByRole("checkbox"));
     expect(screen.queryByText("Tick the box")).toBeNull();
+    await user.click(screen.getByRole("checkbox"));
+    expect(screen.getByText("Tick the box")).toBeInTheDocument();
+  });
+
+  it("shows what a rule says about a filled in field until it changes", async () => {
+    const user = userEvent.setup();
+    const ref = createRef<OrderFieldsSectionHandle>();
+    const section = (errors?: Record<string, string[]>) => (
+      <OrderFieldsSection
+        country="us"
+        ref={ref}
+        definitions={[giftMessage]}
+        initialValues={{}}
+        onSave={vi.fn().mockResolvedValue({ success: true })}
+        errors={errors}
+      />
+    );
+    const { rerender } = render(section());
+
+    const input = screen.getByLabelText("Gift message");
+    await user.type(input, "Love");
+    await act(async () => {
+      await ref.current?.flush();
+    });
+    // What Pay Now hands back once the cart holds the value.
+    rerender(section({ "checkout.gift_message": ["Sign the message"] }));
+
+    expect(input).toHaveAccessibleDescription("Sign the message");
+    expect(input).toHaveAttribute("aria-invalid", "true");
+
+    await user.type(input, ", Ana");
+    expect(screen.queryByText("Sign the message")).toBeNull();
+
+    // The rule was about the text, not about an empty field.
+    await user.clear(input);
+    expect(screen.queryByText("Sign the message")).toBeNull();
   });
 
   it("saves a typed value when the shopper leaves the field", async () => {
