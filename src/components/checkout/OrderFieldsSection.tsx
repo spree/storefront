@@ -284,7 +284,10 @@ export function OrderFieldsSection({
               ]
             : [
                 ...(refused[key] ?? []),
-                ...(isFilled(value) ? [] : (errors?.[key] ?? [])),
+                // A cleared box is a saved value, but a rule can still refuse it.
+                ...(value !== false && isFilled(value)
+                  ? []
+                  : (errors?.[key] ?? [])),
               ];
           return (
             <OrderField

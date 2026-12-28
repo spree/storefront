@@ -118,6 +118,23 @@ describe("OrderFieldsSection", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("shows the requirement under a box that was ticked and cleared", async () => {
+    const user = userEvent.setup();
+    render(
+      <OrderFieldsSection
+        country="us"
+        definitions={[giftWrap]}
+        initialValues={{ "checkout.gift_wrap": false }}
+        onSave={vi.fn().mockResolvedValue({ success: true })}
+        errors={{ "checkout.gift_wrap": ["Tick the box"] }}
+      />,
+    );
+
+    expect(screen.getByText("Tick the box")).toBeInTheDocument();
+    await user.click(screen.getByRole("checkbox"));
+    expect(screen.queryByText("Tick the box")).toBeNull();
+  });
+
   it("saves a typed value when the shopper leaves the field", async () => {
     const user = userEvent.setup();
     const onSave = vi.fn().mockResolvedValue({ success: true });
