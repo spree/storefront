@@ -55,6 +55,30 @@ export function canPlaceOrder(cart: Pick<Cart, "requirements">): boolean {
   return requirementsBeforePayment(cart).length === 0;
 }
 
+// What a wallet's sheet brings: an email, an address, a delivery and a payment.
+// Another address can also clear the two about where the order goes.
+const MET_BY_WALLET = new Set([
+  "email_required",
+  "ship_address_required",
+  "ship_address_outside_market",
+  "delivery_method_required",
+  "delivery_unavailable",
+  "payment_required",
+]);
+
+/**
+ * Whether a wallet's sheet can bring all the cart still needs. It charges from
+ * there, before the checkout form is seen, and cannot ask for a purchase order
+ * number, an order field or whatever a rule of the store's own is about.
+ */
+export function walletCanMeetRequirements(
+  cart: Pick<Cart, "requirements">,
+): boolean {
+  return missingRequirements(cart).every((requirement) =>
+    MET_BY_WALLET.has(requirement.code),
+  );
+}
+
 /** Requirement messages, grouped where checkout shows them. */
 interface RequirementMessages {
   /**

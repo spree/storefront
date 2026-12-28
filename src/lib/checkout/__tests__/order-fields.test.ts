@@ -1,7 +1,6 @@
 import type { Cart, CustomFieldDefinition } from "@spree/sdk";
 import { describe, expect, it } from "vitest";
 import {
-  awaitsShopperFields,
   type CustomFieldType,
   fromDateTimeLocal,
   isCustomFieldRequirement,
@@ -65,6 +64,15 @@ describe("isPaymentRequirement", () => {
     ).toBe(true);
   });
 
+  it("is not a balance that cannot pay for the cart, which paying leaves in place", () => {
+    expect(
+      isPaymentRequirement({
+        ...paymentRequirement,
+        code: "gift_card_paid_with_balance",
+      }),
+    ).toBe(false);
+  });
+
   // The server files a required order field under the payment step; paying
   // does not clear it, so Pay Now has to check it before the card is charged.
   it("is not a required order field filed under the payment step", () => {
@@ -91,43 +99,6 @@ describe("isCustomFieldRequirement", () => {
         field: "po_number",
         code: "po_number_required",
         message: "Add a purchase order number",
-      }),
-    ).toBe(false);
-  });
-});
-
-describe("awaitsShopperFields", () => {
-  it("holds while a required field the shopper fills is missing", () => {
-    expect(
-      awaitsShopperFields({
-        requirements: [paymentRequirement, giftMessageRequirement],
-      }),
-    ).toBe(true);
-  });
-
-  it("holds while a store's own rule refuses a field's value", () => {
-    expect(
-      awaitsShopperFields({
-        requirements: [
-          paymentRequirement,
-          {
-            step: "delivery",
-            field: "checkout.delivery_date",
-            code: "delivery_date_too_soon",
-            message: "Choose a later date",
-          },
-        ],
-      }),
-    ).toBe(true);
-  });
-
-  it("clears once only other requirements are left", () => {
-    expect(awaitsShopperFields({ requirements: [paymentRequirement] })).toBe(
-      false,
-    );
-    expect(
-      awaitsShopperFields({
-        requirements: undefined as unknown as Cart["requirements"],
       }),
     ).toBe(false);
   });

@@ -53,22 +53,17 @@ export function isCustomFieldRequirement(requirement: Requirement): boolean {
 }
 
 /**
- * Whether a custom field still needs the shopper: a value, or another one.
- * Wallet buttons charge straight from the sheet, before the checkout form is
- * seen, so they stay hidden until then — otherwise the payment is taken and
- * completion then refuses the order.
- */
-export function awaitsShopperFields(cart: Pick<Cart, "requirements">): boolean {
-  return (cart.requirements ?? []).some(isCustomFieldRequirement);
-}
-
-/**
  * Whether a requirement is the payment itself, which only paying clears. Other
  * requirements the server files under the `payment` step — required order
- * fields among them — have to be met before the card is charged.
+ * fields among them — have to be met before the card is charged. So does a gift
+ * card or store credit on a cart it cannot pay for: the shopper has to remove
+ * it, and completion refuses the order however the rest is paid.
  */
 export function isPaymentRequirement(requirement: Requirement): boolean {
-  return requirement.field === "payment";
+  return (
+    requirement.field === "payment" &&
+    requirement.code !== "gift_card_paid_with_balance"
+  );
 }
 
 /** A value the API returned, in the shape the field's input holds. */
