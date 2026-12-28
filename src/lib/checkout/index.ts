@@ -2,13 +2,11 @@
 // page, and a browser agent's tools, ask the same questions the same way.
 
 export {
-  awaitsShopperFields,
   type CheckoutOrderFields,
   type CustomFieldEntry,
   type CustomFieldValue,
   fromDateTimeLocal,
   isFillableField,
-  isFilled,
   toApiValue,
   toDateTimeLocal,
   toFieldValue,
@@ -25,5 +23,7 @@ export {
   isDigitalOnly,
   missingRequirements,
   requirementMessages,
+  requirementsBeforePayment,
   requirementsForStep,
+  walletCanMeetRequirements,
 } from "./rules";

@@ -12,6 +12,7 @@ import {
   missingRequirements,
   requirementMessages,
   requirementsForStep,
+  walletCanMeetRequirements,
 } from "../rules";
 
 type Requirement = Cart["requirements"][number];
@@ -83,11 +84,73 @@ describe("canPlaceOrder", () => {
     expect(canPlaceOrder(cart({ requirements: [payment] }))).toBe(true);
   });
 
+  // Spree files it with the payment, but would refuse the order once paid.
+  it("does not hold while a gift card is paid for with a balance", () => {
+    expect(
+      canPlaceOrder(
+        cart({
+          requirements: [
+            payment,
+            { ...payment, code: "gift_card_paid_with_balance" },
+          ],
+        }),
+      ),
+    ).toBe(false);
+  });
+
   it("does not hold while something else is missing, even under the payment step", () => {
     expect(canPlaceOrder(cart({ requirements: [address] }))).toBe(false);
     expect(canPlaceOrder(cart({ requirements: [payment, giftMessage] }))).toBe(
       false,
     );
+  });
+});
+
+describe("walletCanMeetRequirements", () => {
+  const requirement = (code: string, field: string, step = "address") => ({
+    step,
+    field,
+    code,
+    message: code,
+  });
+
+  it("holds while the cart lacks only what the sheet brings", () => {
+    expect(walletCanMeetRequirements(cart())).toBe(true);
+    expect(walletCanMeetRequirements(cart({ requirements: undefined }))).toBe(
+      true,
+    );
+    expect(
+      walletCanMeetRequirements(
+        cart({
+          requirements: [
+            requirement("email_required", "email"),
+            requirement("ship_address_required", "ship_address"),
+            // Another address can clear these two.
+            requirement("ship_address_outside_market", "ship_address"),
+            requirement("delivery_unavailable", "line_items", "delivery"),
+            requirement(
+              "delivery_method_required",
+              "delivery_method",
+              "delivery",
+            ),
+            payment,
+          ],
+        }),
+      ),
+    ).toBe(true);
+  });
+
+  it.each([
+    giftMessage,
+    requirement("delivery_date_too_soon", "checkout.delivery_date", "delivery"),
+    requirement("po_number_required", "po_number"),
+    requirement("company_unavailable", "company"),
+    requirement("order_minimum_not_met", "order_minimum", "cart"),
+    requirement("gift_card_paid_with_balance", "payment", "payment"),
+  ])("does not hold for what the sheet cannot ask for ($code)", (unmet) => {
+    expect(
+      walletCanMeetRequirements(cart({ requirements: [payment, unmet] })),
+    ).toBe(false);
   });
 });
 
@@ -142,6 +205,36 @@ describe("requirementMessages", () => {
       bySection: { "order-fields": [] },
       byOrderField: { "checkout.gift_message": ["Gift message is required"] },
     });
+  });
+
+  it("puts what a store's own rule says about an order field beside its input too", () => {
+    const tooLong: Requirement = {
+      step: "delivery",
+      field: "checkout.gift_message",
+      code: "gift_message_too_long",
+      message: "Shorten the gift message",
+    };
+
+    expect(
+      requirementMessages(
+        cart({ requirements: [giftMessage, tooLong] }),
+        fields,
+      ),
+    ).toEqual({
+      bySection: { "order-fields": [] },
+      byOrderField: {
+        "checkout.gift_message": [
+          "Gift message is required",
+          "Shorten the gift message",
+        ],
+      },
+    });
+    expect(
+      requirementMessages(cart({ requirements: [tooLong] }), {
+        ...fields,
+        failed: true,
+      }).bySection,
+    ).toEqual({ "order-fields": ["Shorten the gift message"] });
   });
 
   it("puts a required order field in its section when the fields failed to load", () => {

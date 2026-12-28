@@ -1,5 +1,5 @@
 import type { Cart } from "@spree/sdk";
-import { awaitsShopperFields, hasPayableTotal } from "@/lib/checkout";
+import { hasPayableTotal, walletCanMeetRequirements } from "@/lib/checkout";
 import { expressCheckoutGateway } from "@/lib/payments";
 
 /**
@@ -16,8 +16,7 @@ export function canOfferExpressCheckout(cart: Cart): boolean {
   // Express Checkout uses the first one that has it, and is unavailable when
   // none does.
   if (!expressCheckoutGateway(cart.payment_methods)) return false;
-  // A wallet charges from its own sheet, which cannot ask for the order fields
-  // the merchant requires, so it waits until the cart has them — otherwise the
-  // payment is taken and completion then refuses the order.
-  return !awaitsShopperFields(cart);
+  // What the sheet cannot ask for, such as an order field, has to be on the cart
+  // first — otherwise completion refuses the order.
+  return walletCanMeetRequirements(cart);
 }

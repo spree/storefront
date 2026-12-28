@@ -54,9 +54,11 @@ export function DatePicker({
   disabled,
   required,
   className,
+  "aria-describedby": describedBy,
   ...props
 }: DatePickerProps) {
   const [controller] = React.useState(createDatePickerController);
+  const hintId = React.useId();
   const droppingText = React.useRef(false);
 
   // The primitive reports no change when the day it already holds is picked,
@@ -90,6 +92,13 @@ export function DatePicker({
       className="relative"
     >
       <DatePickerInput
+        // The primitive describes its input by the hint alone and drops the
+        // prop, such as an error's id. The element given here can name both.
+        render={
+          <input
+            aria-describedby={[describedBy, hintId].filter(Boolean).join(" ")}
+          />
+        }
         placeholder=" "
         className={cn(
           "peer h-12 w-full min-w-0 rounded-none border border-border bg-background pr-12 pl-4 text-body font-light text-foreground transition-colors outline-none motion-reduce:transition-none enabled:hover:not-focus:border-foreground/40 focus:border-foreground disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground aria-invalid:border-destructive",
@@ -98,7 +107,10 @@ export function DatePicker({
         {...props}
       />
       {/* Stands in for the placeholder, which can't be read from the locale. */}
-      <DatePickerHint className="pointer-events-none absolute inset-y-0 left-4 hidden items-center text-body font-light text-muted-foreground peer-placeholder-shown:flex" />
+      <DatePickerHint
+        id={hintId}
+        className="pointer-events-none absolute inset-y-0 left-4 hidden items-center text-body font-light text-muted-foreground peer-placeholder-shown:flex"
+      />
       <DatePickerTrigger
         aria-label={labels.choose}
         className="absolute inset-y-0 right-0 flex w-12 items-center justify-center text-muted-foreground outline-none transition-colors motion-reduce:transition-none hover:text-foreground focus-visible:text-foreground focus-visible:ring-1 focus-visible:ring-foreground focus-visible:ring-inset data-disabled:pointer-events-none data-disabled:opacity-50"

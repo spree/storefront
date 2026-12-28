@@ -1162,6 +1162,7 @@ export function PaymentSection({
       <section className="scroll-mt-8 space-y-5">
         <CheckoutSectionHeader title={t("paymentMethod")} />
         {totalNotice && <PaymentAlert>{totalNotice}</PaymentAlert>}
+        <CheckoutErrors errors={errors} />
         <CheckoutNotice>
           <p>{t("noPaymentRequired")}</p>
         </CheckoutNotice>
@@ -1175,6 +1176,7 @@ export function PaymentSection({
     return (
       <section className="scroll-mt-8 space-y-5">
         <CheckoutSectionHeader title={t("paymentMethod")} />
+        <CheckoutErrors errors={errors} />
         <CheckoutNotice>
           <p>{t("noPaymentMethods")}</p>
         </CheckoutNotice>

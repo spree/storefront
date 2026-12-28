@@ -24,9 +24,6 @@ export interface CheckoutOrderFields {
   failed: boolean;
 }
 
-/** The code of a requirement for a required custom field the cart has no value for. */
-export const CUSTOM_FIELD_REQUIRED = "custom_field_required";
-
 type Requirement = Cart["requirements"][number];
 
 // JSON and rich text are never shopper-writable; anything newer than this
@@ -46,24 +43,27 @@ export function isFillableField(definition: CustomFieldDefinition): boolean {
 }
 
 /**
- * Whether the cart still lacks a required value a shopper has to type. Wallet
- * buttons charge straight from the sheet, before the checkout form is seen, so
- * they stay hidden until the cart has these — otherwise the payment is taken
- * and completion then refuses the order.
+ * Whether a requirement is about a custom field: a required one left empty, or
+ * a value the store's own rule refuses. It then names the field by its
+ * `full_key`, and only those hold a dot. The code cannot tell, as each rule may
+ * have its own.
  */
-export function awaitsShopperFields(cart: Pick<Cart, "requirements">): boolean {
-  return (cart.requirements ?? []).some(
-    (requirement) => requirement.code === CUSTOM_FIELD_REQUIRED,
-  );
+export function isCustomFieldRequirement(requirement: Requirement): boolean {
+  return requirement.field.includes(".");
 }
 
 /**
  * Whether a requirement is the payment itself, which only paying clears. Other
  * requirements the server files under the `payment` step — required order
- * fields among them — have to be met before the card is charged.
+ * fields among them — have to be met before the card is charged. So does a gift
+ * card or store credit on a cart it cannot pay for: the shopper has to remove
+ * it, and completion refuses the order however the rest is paid.
  */
 export function isPaymentRequirement(requirement: Requirement): boolean {
-  return requirement.field === "payment";
+  return (
+    requirement.field === "payment" &&
+    requirement.code !== "gift_card_paid_with_balance"
+  );
 }
 
 /** A value the API returned, in the shape the field's input holds. */

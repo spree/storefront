@@ -1,9 +1,9 @@
 import type { Cart, CustomFieldDefinition } from "@spree/sdk";
 import { describe, expect, it } from "vitest";
 import {
-  awaitsShopperFields,
   type CustomFieldType,
   fromDateTimeLocal,
+  isCustomFieldRequirement,
   isFillableField,
   isFilled,
   isPaymentRequirement,
@@ -64,6 +64,15 @@ describe("isPaymentRequirement", () => {
     ).toBe(true);
   });
 
+  it("is not a balance that cannot pay for the cart, which paying leaves in place", () => {
+    expect(
+      isPaymentRequirement({
+        ...paymentRequirement,
+        code: "gift_card_paid_with_balance",
+      }),
+    ).toBe(false);
+  });
+
   // The server files a required order field under the payment step; paying
   // does not clear it, so Pay Now has to check it before the card is charged.
   it("is not a required order field filed under the payment step", () => {
@@ -71,22 +80,25 @@ describe("isPaymentRequirement", () => {
   });
 });
 
-describe("awaitsShopperFields", () => {
-  it("holds while a required field the shopper fills is missing", () => {
+describe("isCustomFieldRequirement", () => {
+  it("goes by the field, whatever the code says is wrong with it", () => {
+    expect(isCustomFieldRequirement(giftMessageRequirement)).toBe(true);
     expect(
-      awaitsShopperFields({
-        requirements: [paymentRequirement, giftMessageRequirement],
+      isCustomFieldRequirement({
+        ...giftMessageRequirement,
+        code: "gift_message_too_rude",
       }),
     ).toBe(true);
   });
 
-  it("clears once only other requirements are left", () => {
-    expect(awaitsShopperFields({ requirements: [paymentRequirement] })).toBe(
-      false,
-    );
+  it("is not a requirement about one of Spree's own fields", () => {
+    expect(isCustomFieldRequirement(paymentRequirement)).toBe(false);
     expect(
-      awaitsShopperFields({
-        requirements: undefined as unknown as Cart["requirements"],
+      isCustomFieldRequirement({
+        step: "address",
+        field: "po_number",
+        code: "po_number_required",
+        message: "Add a purchase order number",
       }),
     ).toBe(false);
   });

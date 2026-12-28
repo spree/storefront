@@ -168,11 +168,13 @@ function section(
     onUpdateBillingAddress?: () => Promise<Cart | null>;
     onPaymentComplete?: () => Promise<boolean>;
     ref?: Ref<PaymentSectionHandle>;
+    errors?: string[];
   } = {},
 ) {
   return (
     <PaymentSection
       ref={handlers.ref}
+      errors={handlers.errors}
       cart={currentCart}
       countries={[]}
       isAuthenticated
@@ -393,6 +395,19 @@ describe("PaymentSection", () => {
     render(section({ ...cart, payment_methods: [directMethod] } as Cart));
 
     expect(screen.getByRole("radio", { name: "Check" })).toBeChecked();
+  });
+
+  it.each([
+    ["nothing is due", { amount_due: "0.00" }],
+    ["no method is offered", { payment_methods: [] }],
+  ])("says what stops the payment when %s", (_case, overrides) => {
+    render(
+      section({ ...cart, ...overrides } as Cart, undefined, {
+        errors: ["Remove the gift card"],
+      }),
+    );
+
+    expect(screen.getByText("Remove the gift card")).toBeInTheDocument();
   });
 
   it("names each method when there is a choice", () => {

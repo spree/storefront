@@ -193,6 +193,34 @@ describe("CheckoutPageContent Pay Now", () => {
     expect(screen.getByTestId("payment-errors")).toBeEmptyDOMElement();
   });
 
+  it("shows a store's own rule beside the filled in field instead of charging the card", async () => {
+    const user = userEvent.setup();
+    const cart = cartWith([
+      paymentRequirement,
+      {
+        step: "delivery",
+        field: "checkout.gift_message",
+        code: "gift_message_unsigned",
+        message: "Sign the message",
+      },
+    ]);
+    vi.mocked(updateCartCustomFields).mockResolvedValue({
+      success: true,
+      cart,
+    });
+    vi.mocked(getCheckoutOrder).mockResolvedValue(cart);
+    renderCheckout(cartWith([paymentRequirement]));
+
+    const input = screen.getByLabelText("Gift message");
+    await user.type(input, "Love");
+    await user.click(screen.getByRole("button", { name: "payNow" }));
+
+    await waitFor(() =>
+      expect(input).toHaveAccessibleDescription("Sign the message"),
+    );
+    expect(submitPayment).not.toHaveBeenCalled();
+  });
+
   it("saves the typed field, then pays once the cart has it", async () => {
     const user = userEvent.setup();
     const filled = cartWith([paymentRequirement]);

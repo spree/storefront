@@ -133,6 +133,101 @@ describe("OrderFieldsSection", () => {
     expect(screen.getByText("Tick the box")).toBeInTheDocument();
     await user.click(screen.getByRole("checkbox"));
     expect(screen.queryByText("Tick the box")).toBeNull();
+    await user.click(screen.getByRole("checkbox"));
+    expect(screen.getByText("Tick the box")).toBeInTheDocument();
+  });
+
+  it("shows what a rule says about a filled in field until it changes", async () => {
+    const user = userEvent.setup();
+    const ref = createRef<OrderFieldsSectionHandle>();
+    const section = (errors?: Record<string, string[]>) => (
+      <OrderFieldsSection
+        country="us"
+        ref={ref}
+        definitions={[giftMessage]}
+        initialValues={{}}
+        onSave={vi.fn().mockResolvedValue({ success: true })}
+        errors={errors}
+      />
+    );
+    const { rerender } = render(section());
+
+    const input = screen.getByLabelText("Gift message");
+    await user.type(input, "Love");
+    await act(async () => {
+      await ref.current?.flush();
+    });
+    // What Pay Now hands back once the cart holds the value.
+    rerender(section({ "checkout.gift_message": ["Sign the message"] }));
+
+    expect(input).toHaveAccessibleDescription("Sign the message");
+    expect(input).toHaveAttribute("aria-invalid", "true");
+
+    await user.type(input, ", Ana");
+    expect(screen.queryByText("Sign the message")).toBeNull();
+
+    // The rule was about the text, not about an empty field.
+    await user.clear(input);
+    expect(screen.queryByText("Sign the message")).toBeNull();
+  });
+
+  it("shows what is wrong with an answer saved after Pay Now sent another", async () => {
+    const user = userEvent.setup();
+    const ref = createRef<OrderFieldsSectionHandle>();
+    const onSave = vi.fn().mockResolvedValue({ success: true });
+    const section = (errors?: Record<string, string[]>) => (
+      <OrderFieldsSection
+        country="us"
+        ref={ref}
+        definitions={[giftMessage]}
+        initialValues={{}}
+        onSave={onSave}
+        errors={errors}
+      />
+    );
+    const { rerender } = render(section());
+
+    const input = screen.getByLabelText("Gift message");
+    await user.type(input, "Love");
+    await act(async () => {
+      await ref.current?.flush();
+    });
+    // The fields stay open while Pay Now reads the cart, which by then holds
+    // the empty answer.
+    await user.clear(input);
+    await user.tab();
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(2));
+    rerender(
+      section({ "checkout.gift_message": ["Gift message is required"] }),
+    );
+
+    expect(input).toHaveAccessibleDescription("Gift message is required");
+  });
+
+  it("does not blame an answer typed since on the one the cart holds", async () => {
+    const user = userEvent.setup();
+    const ref = createRef<OrderFieldsSectionHandle>();
+    const section = (errors?: Record<string, string[]>) => (
+      <OrderFieldsSection
+        country="us"
+        ref={ref}
+        definitions={[giftMessage]}
+        initialValues={{}}
+        onSave={vi.fn().mockResolvedValue({ success: true })}
+        errors={errors}
+      />
+    );
+    const { rerender } = render(section());
+
+    const input = screen.getByLabelText("Gift message");
+    await user.type(input, "Love");
+    await act(async () => {
+      await ref.current?.flush();
+    });
+    await user.type(input, ", Ana");
+    rerender(section({ "checkout.gift_message": ["Sign the message"] }));
+
+    expect(screen.queryByText("Sign the message")).toBeNull();
   });
 
   it("saves a typed value when the shopper leaves the field", async () => {
@@ -351,6 +446,31 @@ describe("OrderFieldsSection", () => {
       };
       return { user: userEvent.setup(), onSave, input, flush, ref };
     }
+
+    it("reads out what is wrong with a date along with its format", async () => {
+      render(
+        <OrderFieldsSection
+          country="us"
+          definitions={[deliveryDate, deliverAt]}
+          initialValues={{}}
+          onSave={vi.fn()}
+          errors={{
+            "checkout.delivery_date": ["Choose a later date"],
+            "checkout.deliver_at": ["Choose a later time"],
+          }}
+        />,
+      );
+
+      expect(
+        await screen.findByLabelText("Delivery date"),
+      ).toHaveAccessibleDescription("Choose a later date MM/DD/YYYY");
+      expect(screen.getByLabelText("Deliver at")).toHaveAccessibleDescription(
+        "Choose a later time MM/DD/YYYY",
+      );
+      expect(
+        screen.getByRole("group", { name: "timeFor:Deliver at" }),
+      ).toHaveAccessibleDescription("Choose a later time");
+    });
 
     it("saves the day picked in the calendar at once", async () => {
       const { user, onSave, input } = await renderDate(

@@ -22,6 +22,7 @@ import {
   ExpressCheckoutSpinner,
 } from "@/components/checkout/ExpressCheckoutPlaceholder";
 import { CircleAlert, Loader2 } from "@/components/ui/icons";
+import { requirementsBeforePayment } from "@/lib/checkout";
 import {
   expressCheckoutCreateSession,
   expressCheckoutFinalize,
@@ -352,6 +353,15 @@ function ExpressCheckoutInner({
           return;
         }
         const advancedOrder = selectResult.cart;
+
+        // The sheet's address can bring a requirement the cart did not have
+        // when the button was offered, and completion would refuse the order
+        // after the payment was taken.
+        const [unmet] = requirementsBeforePayment(advancedOrder);
+        if (unmet) {
+          fail("fail", unmet.message, true);
+          return;
+        }
 
         const submitResult = await elements.submit();
         if (submitResult.error) {
