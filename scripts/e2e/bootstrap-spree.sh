@@ -273,6 +273,19 @@ market.update!(currency: 'USD', default_locale: 'en', country_codes: ['NZ']) if 
 puts "OK: #{market.name} (#{market.country_codes.join(', ')})"
 RUBY
 
+# Optional, so every other checkout spec can leave them empty.
+echo "==> Creating the order fields checkout asks for"
+docker compose exec -T web bin/rails runner - <<'RUBY'
+store = Spree::Store.default
+[['preferred_day', 'Preferred day', 'date'], ['call_at', 'Call me at', 'date_time']].each do |key, label, type|
+  definition = Spree::CustomFieldDefinition.find_or_initialize_by(store: store, resource_type: 'Spree::Order', namespace: 'e2e', key: key)
+  definition.assign_attributes(label: label, storefront_visible: true, storefront_writable: true)
+  definition.field_type = type if definition.new_record?
+  definition.save!
+  puts "OK: #{definition.label}"
+end
+RUBY
+
 # Created via `bin/rails runner` rather than `spree api-key create`, because the
 # key must be bound to a channel and the CLI has no --channel flag. Sample data
 # seeds three channels ("Online Store", "Wholesale", "Point of Sale"), and a key
