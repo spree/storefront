@@ -9,8 +9,13 @@ import {
 import { useCallback, useEffect, useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { CircleAlert } from "@/components/ui/icons";
-import type { GatewayFormHandle, PaymentResult } from "@/lib/payments";
+import type {
+  BillingDetails,
+  GatewayFormHandle,
+  PaymentResult,
+} from "@/lib/payments";
 import { STRIPE_APPEARANCE, STRIPE_FONTS } from "./appearance";
+import { stripeBillingDetails } from "./billing-details";
 import { getStripe } from "./stripe";
 
 interface StripePaymentFormProps {
@@ -30,7 +35,7 @@ function StripePaymentFormInner({
   const [error, setError] = useState<string | null>(null);
 
   const confirmPayment = useCallback(
-    async (returnUrl: string) => {
+    async (returnUrl: string, billing: BillingDetails) => {
       if (!stripe || !elements) {
         return { error: "Stripe has not loaded yet" };
       }
@@ -41,6 +46,9 @@ function StripePaymentFormInner({
         elements,
         confirmParams: {
           return_url: returnUrl,
+          payment_method_data: {
+            billing_details: stripeBillingDetails(billing),
+          },
         },
         redirect: "if_required",
       });
@@ -71,6 +79,8 @@ function StripePaymentFormInner({
           // No Link: its "save my information" sign-up box crowds the
           // checkout. Express checkout still offers Link as a wallet.
           wallets: { link: "never" },
+          // Checkout has the billing address already; confirmPayment sends it.
+          fields: { billingDetails: { address: "never" } },
         }}
       />
       {error && (

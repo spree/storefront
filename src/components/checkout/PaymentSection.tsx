@@ -1001,7 +1001,12 @@ export function PaymentSection({
                   returnUrl,
                 });
               } else {
-                payment = gatewayHandleRef.current?.confirmPayment(returnUrl);
+                payment = gatewayHandleRef.current?.confirmPayment(returnUrl, {
+                  // Billing that follows shipping is the shipping address.
+                  address:
+                    updatedCart.billing_address ?? updatedCart.shipping_address,
+                  email: updatedCart.email,
+                });
               }
               if (!payment) {
                 const msg = t("failedToInitPayment");
