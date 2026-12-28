@@ -36,6 +36,7 @@ import { CircleAlert, CreditCard, Loader2 } from "@/components/ui/icons";
 import { RadioGroup } from "@/components/ui/radio-group";
 import { useCountryStates } from "@/hooks/useCountryStates";
 import { useGatewayModule } from "@/hooks/useGatewayModule";
+import { billingFollowsShipping } from "@/lib/checkout";
 import { getCreditCards } from "@/lib/data/credit-cards";
 import {
   createCheckoutPaymentSession,
@@ -93,11 +94,6 @@ interface PaymentSectionProps {
    * billing to follow: the billing address is then always entered here. */
   shippingRequired?: boolean;
   errors?: string[];
-}
-
-/** Whether billing starts out as "Same as shipping address" for this cart. */
-export function billingFollowsShipping(cart: Cart): boolean {
-  return !cart.billing_address || !!cart.shipping_eq_billing_address;
 }
 
 /**

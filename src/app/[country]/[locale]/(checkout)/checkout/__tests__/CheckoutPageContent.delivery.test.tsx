@@ -3,7 +3,10 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { type Ref, useImperativeHandle } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { submitPayment } = vi.hoisted(() => ({ submitPayment: vi.fn() }));
+const { push, submitPayment } = vi.hoisted(() => ({
+  push: vi.fn(),
+  submitPayment: vi.fn(),
+}));
 const mockAutoSaves: Promise<{ error?: string }>[] = [];
 
 vi.mock("next-intl", () => ({
@@ -13,7 +16,7 @@ vi.mock("next-intl", () => ({
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/us/en/checkout/cart_1",
-  useRouter: () => ({ push: vi.fn() }),
+  useRouter: () => ({ push }),
   useSearchParams: () => new URLSearchParams(),
 }));
 
@@ -64,7 +67,6 @@ vi.mock("@/components/policy/PolicyConsent", () => ({
 }));
 vi.mock("../[id]/CheckoutSidebar", () => ({ CheckoutSidebar: () => null }));
 vi.mock("@/components/checkout/PaymentSection", () => ({
-  billingFollowsShipping: () => false,
   PaymentSection: ({ ref }: { ref: Ref<{ submit: () => Promise<void> }> }) => {
     useImperativeHandle(ref, () => ({ submit: submitPayment }));
     return null;
@@ -223,8 +225,26 @@ describe("CheckoutPageContent Place Order delivery", () => {
     expect(screen.getByText("chooseDeliveryMethod")).toBeInTheDocument();
   });
 
-  it("stops without reading the cart when the address save the press started fails", async () => {
+  it("opens the order when the address save fails because another tab placed it", async () => {
     renderCheckout(buildCart([standard]));
+    mockUpdateOrderAddresses.mockResolvedValue({
+      success: false,
+      error: "Cart not found",
+    } as SaveResult);
+    mockGetCheckoutOrder.mockResolvedValue({
+      ...buildCart([standard]),
+      current_step: "complete",
+    });
+
+    await pressPlaceOrder({ leavingAddress: true });
+
+    expect(push).toHaveBeenCalledWith("/us/en/order-placed/cart_1");
+    expect(submitPayment).not.toHaveBeenCalled();
+  });
+
+  it("stops when the address save the press started fails", async () => {
+    renderCheckout(buildCart([standard]));
+    mockGetCheckoutOrder.mockResolvedValue(buildCart([standard]));
     mockUpdateOrderAddresses.mockResolvedValue({
       success: false,
       error: "Postal code is invalid",
@@ -233,7 +253,7 @@ describe("CheckoutPageContent Place Order delivery", () => {
     await pressPlaceOrder({ leavingAddress: true });
 
     expect(submitPayment).not.toHaveBeenCalled();
-    expect(mockGetCheckoutOrder).not.toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
     expect(screen.getByText("Postal code is invalid")).toBeInTheDocument();
   });
 
@@ -258,7 +278,7 @@ describe("CheckoutPageContent Place Order delivery", () => {
     });
 
     expect(submitPayment).not.toHaveBeenCalled();
-    expect(mockGetCheckoutOrder).not.toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
     expect(screen.getByText("Postal code is invalid")).toBeInTheDocument();
   });
 

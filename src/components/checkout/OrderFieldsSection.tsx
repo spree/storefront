@@ -27,13 +27,14 @@ import {
 } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import {
+  type CustomFieldEntry,
+  type CustomFieldValue,
   fromDateTimeLocal,
   isFilled,
   toApiValue,
   toDateTimeLocal,
   valueSignature,
-} from "@/lib/utils/custom-fields";
-import type { CustomFieldEntry, CustomFieldValue } from "@/types/custom-fields";
+} from "@/lib/checkout";
 
 // What a field's saved value reads as after a write whose outcome is unknown:
 // it matches no value, so the next save sends that field again.

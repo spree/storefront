@@ -13,6 +13,12 @@ import { SpreeError } from "@spree/sdk";
 import { updateTag } from "next/cache";
 import { unstable_rethrow } from "next/navigation";
 import {
+  type CheckoutOrderFields,
+  type CustomFieldEntry,
+  isFillableField,
+  toFieldValue,
+} from "@/lib/checkout";
+import {
   cacheTagSuffix,
   getCartId,
   getCartOptions,
@@ -22,11 +28,6 @@ import {
   requireCartId,
   type Surface,
 } from "@/lib/spree";
-import { isFillableField, toFieldValue } from "@/lib/utils/custom-fields";
-import type {
-  CheckoutOrderFields,
-  CustomFieldEntry,
-} from "@/types/custom-fields";
 import { getCart } from "./cart";
 import { getOrder } from "./orders";
 import { actionResult, withFallback } from "./utils";
@@ -109,7 +110,7 @@ export async function getCheckoutOrder(cartId: string): Promise<Cart | null> {
   if (cart && cart.id === cartId) return cart;
 
   // Cart completed — fetch the order it became. A Spree 6 order has no
-  // checkout step, so mark it complete: callers check `current_step` to send
+  // checkout step, so mark it complete: callers ask `isCheckoutComplete` to send
   // the buyer to the order-placed page instead of reopening checkout.
   return withFallback(async () => {
     const order = await getOrder(cartId, undefined, surface);

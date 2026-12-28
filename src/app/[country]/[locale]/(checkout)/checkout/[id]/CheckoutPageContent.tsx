@@ -32,7 +32,6 @@ import {
   OrderFieldsUnavailable,
 } from "@/components/checkout/OrderFieldsSection";
 import {
-  billingFollowsShipping,
   type PaymentCompleteResult,
   PaymentSection,
   type PaymentSectionHandle,
@@ -48,6 +47,18 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useCart } from "@/contexts/CartContext";
 import { useCheckout } from "@/contexts/CheckoutContext";
 import { track } from "@/lib/analytics";
+import {
+  asksForPurchaseOrder,
+  billingFollowsShipping,
+  type CheckoutOrderFields,
+  type CustomFieldEntry,
+  canPlaceOrder,
+  cartItemsFingerprint,
+  deliveryChanged,
+  isCheckoutComplete,
+  isDigitalOnly,
+  requirementMessages,
+} from "@/lib/checkout";
 import type { RouteCountry } from "@/lib/codes";
 import { updateAddress } from "@/lib/data/addresses";
 import {
@@ -73,17 +84,8 @@ import {
   completeCheckoutPaymentSession,
 } from "@/lib/data/payment";
 import { cn } from "@/lib/utils";
-import {
-  CUSTOM_FIELD_REQUIRED,
-  isPaymentRequirement,
-} from "@/lib/utils/custom-fields";
 import { canOfferExpressCheckout } from "@/lib/utils/express-checkout";
-import { isDigitalOnly } from "@/lib/utils/fulfillment";
 import { extractBasePath } from "@/lib/utils/path";
-import type {
-  CheckoutOrderFields,
-  CustomFieldEntry,
-} from "@/types/custom-fields";
 import { CheckoutSidebar } from "./CheckoutSidebar";
 import type { CheckoutInitialData } from "./page";
 
@@ -92,35 +94,6 @@ const NO_ORDER_FIELDS: CheckoutOrderFields = {
   values: {},
   failed: false,
 };
-
-// Fingerprint of line-item state only. Used to detect when CartContext
-// has a different set of line items than our local checkout cart —
-// happens when Next's router cache restores a prior /checkout/[id] view
-// after the user went back, added/removed/changed quantities, and
-// returned.
-//
-// Intentionally excludes discount/total/tax/delivery fields: those
-// change as a result of checkout-page mutations (apply discount, select
-// shipping, etc.) that update local `cart` but not `contextCart`, and
-// we don't want those legitimate divergences to trigger an overwrite.
-// Line items don't change from checkout-page mutations.
-function cartItemsFingerprint(cart: Cart | null): string {
-  if (!cart) return "";
-  return (cart.items ?? []).map((i) => `${i.id}:${i.quantity}`).join(",");
-}
-
-// The delivery the buyer is looking at: each shipment's selected option, as
-// named and priced on screen. Ids are left out because a rebuild that keeps
-// the choice (after a corrected phone number) issues new ones.
-function deliveryFingerprint(cart: Cart | null): string {
-  if (!cart) return "";
-  return (cart.fulfillments ?? [])
-    .map((f) => {
-      const rate = f.delivery_rates.find((r) => r.selected);
-      return `${rate?.name ?? ""}:${rate?.display_cost ?? ""}`;
-    })
-    .join(",");
-}
 
 interface CheckoutPageContentProps {
   cartId: string;
@@ -337,7 +310,7 @@ function CheckoutPageContentInner({
       // it for them — before the addresses are read, since that is what puts
       // their employer's sites on offer. Does nothing once the cart names one.
       const cartData =
-        authStatus && loadedCart && loadedCart.current_step !== "complete"
+        authStatus && loadedCart && !isCheckoutComplete(loadedCart)
           ? ((await adoptSoleStandingCompany(loadedCart)) ?? loadedCart)
           : loadedCart;
 
@@ -360,7 +333,7 @@ function CheckoutPageContentInner({
         return;
       }
 
-      if (cartData.current_step === "complete") {
+      if (isCheckoutComplete(cartData)) {
         routerRef.current.push(`${basePath}/order-placed/${cartId}`);
         return;
       }
@@ -435,7 +408,7 @@ function CheckoutPageContentInner({
       .then((fresh) => {
         if (cancelled || !fresh) return;
         syncedContextFingerprintRef.current = contextFingerprint;
-        if (fresh.current_step === "complete") {
+        if (isCheckoutComplete(fresh)) {
           routerRef.current.push(`${basePath}/order-placed/${cartId}`);
           return;
         }
@@ -700,7 +673,7 @@ function CheckoutPageContentInner({
           const fresh = await getCheckoutOrder(currentOrder.id);
           // A cart set meanwhile, such as a discount applied, is newer than this read.
           if (!fresh || cartRef.current !== shown) return;
-          if (fresh.current_step === "complete") {
+          if (isCheckoutComplete(fresh)) {
             routerRef.current.push(
               `${basePath}/order-placed/${currentOrder.id}`,
             );
@@ -828,6 +801,20 @@ function CheckoutPageContentInner({
       return;
     }
 
+    // Opens the order when the cart became one meanwhile, in another tab for
+    // one. Spree refuses every write to a placed cart, so a step that fails
+    // below asks this before it stops on an error no retry can clear.
+    const openPlacedOrder = async (): Promise<boolean> => {
+      try {
+        if (!isCheckoutComplete(await getCheckoutOrder(cart.id))) return false;
+      } catch {
+        // The step's own error stands.
+        return false;
+      }
+      routerRef.current.push(`${basePath}/order-placed/${cart.id}`);
+      return true;
+    };
+
     // The press may have started an address save by moving focus out of the
     // address block, and an earlier one may have been refused. The address
     // block waits for its saves, then sends what it shows if the cart does
@@ -836,6 +823,7 @@ function CheckoutPageContentInner({
     // have settled before this handler cleared the banner.
     const addressResult = await addressRef.current?.flush();
     if (addressResult?.error) {
+      if (await openPlacedOrder()) return;
       // The banner scrolls itself into view when it is set.
       setError(addressResult.error);
       return;
@@ -845,11 +833,15 @@ function CheckoutPageContentInner({
     // before the cart is re-read. A failed write stops the checkout: the order
     // would otherwise be placed with the reference the buyer was replacing, or
     // none at all, which no requirement would catch.
-    if ((await purchaseOrderRef.current?.flush()) === false) return;
+    if ((await purchaseOrderRef.current?.flush()) === false) {
+      await openPlacedOrder();
+      return;
+    }
 
     // Likewise the order fields: what is typed has to be on the cart before
     // its requirements are read, and a refused value stops the payment.
     if ((await orderFieldsRef.current?.flush()) === false) {
+      if (await openPlacedOrder()) return;
       scrollToSection("order-fields");
       return;
     }
@@ -871,6 +863,7 @@ function CheckoutPageContentInner({
         return;
       }
       if (!emailResult.success) {
+        if (await openPlacedOrder()) return;
         setError(emailResult.error || t("generalError"));
         return;
       }
@@ -882,6 +875,12 @@ function CheckoutPageContentInner({
       setError(t("failedToLoadCheckout"));
       return;
     }
+    // Placed meanwhile, in another tab for one. A placed order lacks nothing,
+    // so the checks below would let it be paid for again.
+    if (isCheckoutComplete(freshOrder)) {
+      routerRef.current.push(`${basePath}/order-placed/${cart.id}`);
+      return;
+    }
     setCart(freshOrder);
 
     // Fields that failed to load get one more try, so a passing blip doesn't
@@ -890,71 +889,18 @@ function CheckoutPageContentInner({
       ? ((await reloadOrderFields()) ?? orderFields)
       : orderFields;
 
-    // Check requirements — skip only the payment itself, which the
-    // PaymentSection imperative submit takes (the payment is created at
-    // confirmation time). Everything else, including what the server files
-    // under the payment step such as required order fields, must be met
-    // before the card is charged: completion refuses the order otherwise,
-    // leaving the payment taken.
-    const prePaymentReqs = (freshOrder.requirements || []).filter(
-      (req) => !isPaymentRequirement(req),
-    );
+    // Everything but the payment itself, which the PaymentSection imperative
+    // submit takes, must be met before the card is charged. Pressing Place
+    // Order also moves focus out of the address block, which saves the address
+    // and can bring a delivery the buyer has not seen; that is reported along
+    // with any unmet requirement.
+    const isDeliveryChanged = deliveryChanged(shownCart, freshOrder);
 
-    // Pressing Place Order moves focus out of the address block, which saves
-    // the address and has the server pick a delivery the buyer has not seen.
-    // Reported with any other unmet requirement: the cart set below becomes
-    // what the next press compares against, so this press is the only one
-    // that can tell.
-    const deliveryChanged =
-      !isDigitalOnly(freshOrder.fulfillments) &&
-      deliveryFingerprint(freshOrder) !== deliveryFingerprint(shownCart);
+    if (!canPlaceOrder(freshOrder) || isDeliveryChanged) {
+      const { bySection: errorsBySection, byOrderField: errorsByOrderField } =
+        requirementMessages(freshOrder, currentOrderFields);
 
-    if (prePaymentReqs.length > 0 || deliveryChanged) {
-      const errorsBySection: Record<string, string[]> = {};
-      const errorsByOrderField: Record<string, string[]> = {};
-      const orderFieldKeys = new Set(
-        currentOrderFields.definitions.map((definition) => definition.full_key),
-      );
-
-      for (const req of prePaymentReqs) {
-        // A line's own required field shares the code but names its line;
-        // it is not an order field, so it never goes beside those inputs.
-        const isOrderFieldReq =
-          req.code === CUSTOM_FIELD_REQUIRED && !req.line_item_id;
-        // With the fields unreadable, a required one is reported where they
-        // would be, beside the offer to load them again.
-        if (isOrderFieldReq && currentOrderFields.failed) {
-          errorsBySection["order-fields"] = [
-            ...(errorsBySection["order-fields"] ?? []),
-            req.message,
-          ];
-          continue;
-        }
-        if (isOrderFieldReq && orderFieldKeys.has(req.field)) {
-          errorsByOrderField[req.field] = [
-            ...(errorsByOrderField[req.field] ?? []),
-            req.message,
-          ];
-          errorsBySection["order-fields"] ??= [];
-          continue;
-        }
-
-        // Map requirement steps to section IDs.
-        const sectionId =
-          req.field === "po_number" && freshOrder.po_number_required
-            ? "po"
-            : req.step === "address"
-              ? "address"
-              : req.step === "delivery"
-                ? "shipping"
-                : req.step;
-        if (!errorsBySection[sectionId]) {
-          errorsBySection[sectionId] = [];
-        }
-        errorsBySection[sectionId].push(req.message);
-      }
-
-      if (deliveryChanged) {
+      if (isDeliveryChanged) {
         errorsBySection.shipping = [
           t("chooseDeliveryMethod"),
           ...(errorsBySection.shipping ?? []),
@@ -977,7 +923,7 @@ function CheckoutPageContentInner({
         // The banner scrolls itself into view when it is set.
         setError(unplaced.join(" "));
       }
-      if (deliveryChanged) {
+      if (isDeliveryChanged) {
         // Focuses the selected delivery once the fresh options render.
         setErrorSection("shipping");
       } else if (unplaced.length === 0) {
@@ -1141,7 +1087,7 @@ function CheckoutPageContentInner({
 
         {/* Purchase order — company buyers only, and mandatory for a company
             that requires one. */}
-        {(cart.company_id || cart.po_number_required) && (
+        {asksForPurchaseOrder(cart) && (
           <div id="checkout-section-po" className="scroll-mt-8">
             <PurchaseOrderSection
               ref={purchaseOrderRef}

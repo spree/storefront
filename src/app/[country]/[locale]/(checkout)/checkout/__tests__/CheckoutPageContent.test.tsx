@@ -3,9 +3,12 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { type Ref, useImperativeHandle } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { CheckoutOrderFields } from "@/types/custom-fields";
+import type { CheckoutOrderFields } from "@/lib/checkout";
 
-const { submitPayment } = vi.hoisted(() => ({ submitPayment: vi.fn() }));
+const { push, submitPayment } = vi.hoisted(() => ({
+  push: vi.fn(),
+  submitPayment: vi.fn(),
+}));
 
 vi.mock("next-intl", () => ({
   useTranslations: () => (key: string, values?: Record<string, unknown>) =>
@@ -14,7 +17,7 @@ vi.mock("next-intl", () => ({
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/us/en/checkout/cart_1",
-  useRouter: () => ({ push: vi.fn() }),
+  useRouter: () => ({ push }),
   useSearchParams: () => new URLSearchParams(),
 }));
 
@@ -85,6 +88,8 @@ import {
   getCheckoutOrder,
   getCheckoutOrderFields,
   updateCartCustomFields,
+  updateCartPoNumber,
+  updateOrderAddresses,
 } from "@/lib/data/checkout";
 import { CheckoutPageContent } from "../[id]/CheckoutPageContent";
 
@@ -211,21 +216,95 @@ describe("CheckoutPageContent Pay Now", () => {
     ).toBeLessThan(vi.mocked(getCheckoutOrder).mock.invocationCallOrder[0]);
   });
 
+  it("opens the order instead of paying again when another tab placed it", async () => {
+    const user = userEvent.setup();
+    // The order read back as a cart lists no requirements.
+    vi.mocked(getCheckoutOrder).mockResolvedValue({
+      ...cartWith([]),
+      current_step: "complete",
+    });
+    renderCheckout(cartWith([paymentRequirement]));
+
+    await user.click(screen.getByRole("button", { name: "payNow" }));
+
+    await waitFor(() =>
+      expect(push).toHaveBeenCalledWith("/us/en/order-placed/cart_1"),
+    );
+    expect(submitPayment).not.toHaveBeenCalled();
+  });
+
+  // Spree refuses every write to a cart that became an order.
+  describe("when another tab placed the order and a write is refused", () => {
+    beforeEach(() => {
+      vi.mocked(getCheckoutOrder).mockResolvedValue({
+        ...cartWith([]),
+        current_step: "complete",
+      });
+    });
+
+    async function payAndExpectOrder(): Promise<void> {
+      await userEvent.click(screen.getByRole("button", { name: "payNow" }));
+      await waitFor(() =>
+        expect(push).toHaveBeenCalledWith("/us/en/order-placed/cart_1"),
+      );
+      expect(submitPayment).not.toHaveBeenCalled();
+    }
+
+    it("opens the order after an order field", async () => {
+      vi.mocked(updateCartCustomFields).mockResolvedValue({
+        success: false,
+        error: "Cart not found",
+        fieldErrors: {},
+        fieldsChanged: false,
+      });
+      renderCheckout(cartWith([paymentRequirement]));
+
+      await userEvent.type(screen.getByLabelText("Gift message"), "Love you");
+      await payAndExpectOrder();
+    });
+
+    it("opens the order after a purchase order number", async () => {
+      vi.mocked(updateCartPoNumber).mockResolvedValue({
+        success: false,
+        error: "Cart not found",
+      });
+      renderCheckout({
+        ...cartWith([paymentRequirement]),
+        po_number_required: true,
+      });
+
+      await userEvent.type(screen.getByRole("textbox", { name: /po/i }), "42");
+      await payAndExpectOrder();
+    });
+
+    it("opens the order after the account's email", async () => {
+      vi.mocked(updateOrderAddresses).mockResolvedValue({
+        success: false,
+        error: "Cart not found",
+      });
+      renderCheckout({ ...cartWith([paymentRequirement]), email: null });
+
+      await payAndExpectOrder();
+    });
+  });
+
   it("does not pay when the field cannot be saved", async () => {
     const user = userEvent.setup();
+    const cart = cartWith([paymentRequirement, giftMessageRequirement]);
+    vi.mocked(getCheckoutOrder).mockResolvedValue(cart);
     vi.mocked(updateCartCustomFields).mockResolvedValue({
       success: false,
       error: "Validation failed",
       fieldErrors: { "checkout.gift_message": ["Gift message is too long"] },
       fieldsChanged: false,
     });
-    renderCheckout(cartWith([paymentRequirement, giftMessageRequirement]));
+    renderCheckout(cart);
 
     await user.type(screen.getByLabelText("Gift message"), "Love you");
     await user.click(screen.getByRole("button", { name: "payNow" }));
 
     expect(await screen.findByText("Gift message is too long")).toBeVisible();
-    expect(getCheckoutOrder).not.toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
     expect(submitPayment).not.toHaveBeenCalled();
   });
 

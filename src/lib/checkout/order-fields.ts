@@ -1,5 +1,28 @@
 import type { Cart, CustomFieldDefinition } from "@spree/sdk";
-import type { CustomFieldType, CustomFieldValue } from "@/types/custom-fields";
+
+export type CustomFieldType = CustomFieldDefinition["field_type"];
+
+/** A value as the cart is sent it. Blank removes the value. */
+export type CustomFieldValue = string | boolean | string[];
+
+export interface CustomFieldEntry {
+  /** The field's `full_key`. */
+  key: string;
+  value: CustomFieldValue;
+}
+
+/** The order fields a shopper fills in at checkout, and what the cart holds for them. */
+export interface CheckoutOrderFields {
+  definitions: CustomFieldDefinition[];
+  /** Saved values by `full_key`. */
+  values: Record<string, CustomFieldValue>;
+  /**
+   * The fields or their saved values could not be read. Checkout cannot tell
+   * whether anything is required, so it says so and offers to try again
+   * rather than showing no fields.
+   */
+  failed: boolean;
+}
 
 /** The code of a requirement for a required custom field the cart has no value for. */
 export const CUSTOM_FIELD_REQUIRED = "custom_field_required";
