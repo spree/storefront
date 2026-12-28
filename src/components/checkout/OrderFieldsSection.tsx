@@ -143,15 +143,18 @@ export function OrderFieldsSection({
   );
   const queueRef = useRef<Promise<boolean> | null>(null);
 
+  const pending = useCallback(
+    (): CustomFieldDefinition[] =>
+      definitions.filter(
+        (definition) =>
+          valueSignature(valuesRef.current[definition.full_key]) !==
+          (savedRef.current[definition.full_key] ?? ""),
+      ),
+    [definitions],
+  );
+
   const save = useCallback((): Promise<boolean> => {
     const write = async (): Promise<boolean> => {
-      const pending = () =>
-        definitions.filter(
-          (definition) =>
-            valueSignature(valuesRef.current[definition.full_key]) !==
-            (savedRef.current[definition.full_key] ?? ""),
-        );
-
       let dirty = pending();
       if (dirty.length === 0) return true;
 
@@ -210,7 +213,7 @@ export function OrderFieldsSection({
     const result = queueRef.current?.then(write) ?? write();
     queueRef.current = result.catch(() => false);
     return result;
-  }, [definitions, onSave]);
+  }, [onSave, pending]);
 
   const flush = useCallback(async (): Promise<boolean> => {
     // Reads the dates on screen, and reports whether all of them can be used.
@@ -234,13 +237,15 @@ export function OrderFieldsSection({
       return found.length === 0;
     };
 
-    readDates();
-    if (!(await save())) return false;
-    // The fields stay open while a save runs, so a date may have changed since.
-    // The second save writes nothing when none did.
-    const usable = readDates();
-    return (await save()) && usable;
-  }, [definitions, save]);
+    let usable = readDates();
+    // The fields stay open while a save runs, so the dates are read last, with
+    // nothing awaited after, and a value changed meanwhile is saved too.
+    do {
+      if (!(await save())) return false;
+      usable = readDates();
+    } while (pending().length > 0);
+    return usable;
+  }, [definitions, pending, save]);
 
   useImperativeHandle(ref, () => ({ flush }), [flush]);
 

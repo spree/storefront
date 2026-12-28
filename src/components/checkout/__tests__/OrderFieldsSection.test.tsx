@@ -465,24 +465,27 @@ describe("OrderFieldsSection", () => {
         await user.clear(input);
         await user.type(input, text);
       };
-      // Pay Now with a save held open, and other text typed meanwhile.
-      const flushWhileTyping = async (text: string) => {
-        let finish!: (result: { success: true }) => void;
-        onSave.mockReturnValueOnce(
-          new Promise((resolve) => {
-            finish = resolve;
-          }),
-        );
-        let flushing: Promise<boolean> | undefined;
-        await act(async () => {
-          flushing = ref.current?.flush();
-        });
-        await retype(text);
+      // Pay Now with each save held open while the next text is typed.
+      const flushWhileTyping = async (...texts: string[]) => {
+        const finish: Array<() => void> = [];
+        for (const _ of texts) {
+          onSave.mockReturnValueOnce(
+            new Promise((resolve) => {
+              finish.push(() => resolve({ success: true }));
+            }),
+          );
+        }
         let flushed: boolean | undefined;
         await act(async () => {
-          finish({ success: true });
-          flushed = await flushing;
+          void ref.current?.flush().then((result) => {
+            flushed = result;
+          });
         });
+        for (const [index, text] of texts.entries()) {
+          await retype(text);
+          await act(async () => finish[index]());
+        }
+        await waitFor(() => expect(flushed).toBeDefined());
         return flushed;
       };
 
@@ -495,6 +498,10 @@ describe("OrderFieldsSection", () => {
       expect(onSave).toHaveBeenLastCalledWith([
         { key: "checkout.delivery_date", value: "2026-12-28" },
       ]);
+
+      // The date typed during the first save is written by a second one.
+      await retype("12/29/2026");
+      expect(await flushWhileTyping("12/30/2026", "later")).toBe(false);
     });
 
     it("leaves an unreadable number out of the date check", async () => {
