@@ -1,4 +1,4 @@
-import type { Cart, CurrencyCode, PaymentMethod } from "@spree/sdk";
+import type { Address, Cart, CurrencyCode, PaymentMethod } from "@spree/sdk";
 import type { ComponentType } from "react";
 
 /** What a gateway may read of a payment method before its code loads. */
@@ -113,8 +113,21 @@ export interface GatewayFormProps {
 export type ApprovalOutcome = "completed" | "restart" | "failed";
 
 export interface GatewayFormHandle {
-  /** Pays with what the shopper entered. An error means nothing was paid. */
-  confirmPayment: (returnUrl: string) => Promise<PaymentResult>;
+  /**
+   * Pays with what the shopper entered. An error means nothing was paid.
+   *
+   * @param billing for an SDK whose own billing fields the form hides
+   */
+  confirmPayment: (
+    returnUrl: string,
+    billing: BillingDetails,
+  ) => Promise<PaymentResult>;
+}
+
+/** Who pays, as saved on the cart, so a form need not ask for it again. */
+export interface BillingDetails {
+  address: Address | null;
+  email: string | null;
 }
 
 export interface SavedCardPayment {
@@ -135,6 +148,11 @@ export interface ExpressCheckoutButtonProps {
   onComplete: () => void | Promise<void>;
   onProcessingChange?: (processing: boolean) => void;
   onAvailabilityChange?: (available: boolean) => void;
+  /**
+   * Called before a wallet writes an address to the cart, which keeps it when
+   * the shopper then closes the wallet without paying.
+   */
+  onAddressWrite?: () => void;
   maxColumns?: number;
   showDivider?: boolean;
 }

@@ -56,6 +56,7 @@ function ExpressCheckoutInner({
   onComplete,
   onProcessingChange,
   onAvailabilityChange,
+  onAddressWrite,
   maxColumns = 1,
   showDivider = true,
 }: ExpressCheckoutInnerProps) {
@@ -76,6 +77,8 @@ function ExpressCheckoutInner({
   onProcessingChangeRef.current = onProcessingChange;
   const onAvailabilityChangeRef = useRef(onAvailabilityChange);
   onAvailabilityChangeRef.current = onAvailabilityChange;
+  const onAddressWriteRef = useRef(onAddressWrite);
+  onAddressWriteRef.current = onAddressWrite;
 
   const updateProcessing = useCallback((value: boolean) => {
     setProcessing(value);
@@ -148,6 +151,7 @@ function ExpressCheckoutInner({
     async (event: StripeExpressCheckoutElementShippingAddressChangeEvent) => {
       try {
         const { address } = event;
+        onAddressWriteRef.current?.();
         const result = await expressCheckoutResolveShipping(cart.id, {
           city: address.city,
           postal_code: address.postal_code,
@@ -307,6 +311,7 @@ function ExpressCheckoutInner({
           return;
         }
 
+        onAddressWriteRef.current?.();
         const prepareResult = await expressCheckoutPreparePayment(orderId, {
           email,
           shipAddress: buildSpreeAddress(shippingName, shipAddr, phone),
@@ -471,8 +476,8 @@ function ExpressCheckoutInner({
   );
 
   const handleCancel = useCallback(() => {
-    // No-op: placeholder address on cart doesn't persist to address book
-    // and will be overwritten by next checkout attempt.
+    // No-op: the placeholder address stays on the cart but not in the address
+    // book. Checkout saves its own address over it (see onAddressWrite).
   }, []);
 
   if (available === false) return null;
@@ -568,6 +573,7 @@ function ExpressCheckoutWithElements({
   onComplete,
   onProcessingChange,
   onAvailabilityChange,
+  onAddressWrite,
   maxColumns,
   showDivider,
 }: ExpressCheckoutInnerProps) {
@@ -605,6 +611,7 @@ function ExpressCheckoutWithElements({
         onComplete={onComplete}
         onProcessingChange={onProcessingChange}
         onAvailabilityChange={onAvailabilityChange}
+        onAddressWrite={onAddressWrite}
         maxColumns={maxColumns}
         showDivider={showDivider}
       />

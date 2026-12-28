@@ -275,6 +275,32 @@ describe("PaymentSection loading a gateway", () => {
     expect(onPaymentComplete).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    ["the billing address", { city: "Paris" }, { city: "Paris" }],
+    ["the shipping address when it has none", null, { city: "New York" }],
+  ])(
+    "hands the form the saved cart's %s",
+    async (_name, billing_address, address) => {
+      const cart = cartWith(stripeUs);
+      const saved = {
+        ...cart,
+        email: "ada@example.com",
+        shipping_address: { city: "New York" },
+        billing_address,
+      } as unknown as Cart;
+      const ref = createRef<PaymentSectionHandle>();
+      render(sectionFor(cart, ref, async () => saved));
+      await act(async () => {});
+
+      expect(await payNow(ref)).toEqual({});
+
+      expect(confirmPayment).toHaveBeenCalledExactlyOnceWith(
+        expect.any(String),
+        { address, email: "ada@example.com" },
+      );
+    },
+  );
+
   it("charges no saved card until the gateway is here", async () => {
     getCreditCards.mockResolvedValue({ data: [savedCard] });
     const arrive = pendingLoad();

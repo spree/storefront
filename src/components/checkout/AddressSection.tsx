@@ -38,8 +38,9 @@ import { useCountryStates } from "@/hooks/useCountryStates";
 import {
   type AddressFormData,
   addressToFormData,
-  formDataToAddress,
+  formDataToCartAddress,
   isSameAddress,
+  isWalletStandIn,
   updateAddressField,
 } from "@/lib/utils/address";
 
@@ -49,8 +50,12 @@ export interface AddressSectionHandle {
    * or saved-address choice still running, then saves what the form shows if
    * the cart does not hold it yet. Resolves with an error when the cart
    * refused it, or when the form holds an address that is not finished.
+   *
+   * @param readCart reads the cart from the server, given once a wallet may
+   *   have written to it. While the cart holds the wallet's address, what the
+   *   form shows is saved over it, email included.
    */
-  flush: () => Promise<{ error?: string }>;
+  flush: (readCart?: () => Promise<Cart | null>) => Promise<{ error?: string }>;
 }
 
 interface AddressSectionProps {
@@ -64,12 +69,13 @@ interface AddressSectionProps {
   signInUrl: string;
   fetchStates: (countryIso: CountryCode) => Promise<State[]>;
   onEmailBlur: (email: string) => Promise<void>;
-  /** Resolves with the error when the cart refused the address. */
+  /** Resolves with the error when the cart refused the address, or else with
+   * the cart that took it. */
   onAutoSave: (data: {
     email: string;
     shipping_address?: CartAddressParams;
     shipping_address_id?: string;
-  }) => Promise<{ error?: string }>;
+  }) => Promise<{ error?: string; cart?: Cart }>;
   onUpdateSavedAddress?: (
     id: string,
     data: AddressUpdateParams,
@@ -105,7 +111,7 @@ function buildAutoSaveHash(
   }
   return JSON.stringify({
     email,
-    shipping_address: formDataToAddress(address),
+    shipping_address: formDataToCartAddress(address),
   });
 }
 
@@ -146,7 +152,9 @@ export function AddressSection({
   // nominates where its deliveries go by default, so that site wins over
   // whichever entry happens to come back first.
   const initialSavedAddress =
-    !cart.shipping_address && isAuthenticated && offeredAddresses.length > 0
+    (!cart.shipping_address || isWalletStandIn(cart.shipping_address)) &&
+    isAuthenticated &&
+    offeredAddresses.length > 0
       ? (offeredAddresses.find((address) => address.is_default_shipping) ??
         offeredAddresses[0])
       : undefined;
@@ -235,10 +243,25 @@ export function AddressSection({
   const processingRef = useRef(processing);
   processingRef.current = processing;
 
+  // The cart a save answers with is held at once: flush continues before React
+  // renders it, and would compare the form with the address it replaced.
+  const settleSave = useCallback(
+    (
+      { error, cart: savedCart }: { error?: string; cart?: Cart },
+      hash: string,
+    ): { error?: string } => {
+      if (error) return { error };
+      lastSavedRef.current = hash;
+      if (savedCart) cartRef.current = savedCart;
+      return {};
+    },
+    [],
+  );
+
   // Resolves with the error when the cart refused the address. Only a save
   // the cart took is remembered, so a refused one is sent again next time.
-  // `force` sends a saved address whose id the cart already holds, as after
-  // an edit, when only its contents changed.
+  // `force` sends an address this form saved last: a saved one whose contents
+  // were edited, or one the cart has lost since.
   const tryAutoSave = useCallback(
     async (
       currentEmail: string,
@@ -261,8 +284,7 @@ export function AddressSection({
             email: currentEmail,
             shipping_address_id: savedAddrId,
           });
-          if (!result.error) lastSavedRef.current = hash;
-          return result;
+          return settleSave(result, hash);
         } catch {
           // Allow retry on next blur
           return {};
@@ -272,20 +294,19 @@ export function AddressSection({
       if (!isAddressComplete(currentAddress)) return {};
 
       const hash = buildAutoSaveHash(currentEmail, currentAddress);
-      if (hash === lastSavedRef.current) return {};
+      if (!force && hash === lastSavedRef.current) return {};
       try {
         const result = await onAutoSave({
           email: currentEmail,
-          shipping_address: formDataToAddress(currentAddress),
+          shipping_address: formDataToCartAddress(currentAddress),
         });
-        if (!result.error) lastSavedRef.current = hash;
-        return result;
+        return settleSave(result, hash);
       } catch {
         // Allow retry on next blur
         return {};
       }
     },
-    [onAutoSave],
+    [onAutoSave, settleSave],
   );
 
   // Auto-save the pre-selected saved address once an email is available. The
@@ -381,14 +402,19 @@ export function AddressSection({
     );
 
   useImperativeHandle(ref, () => ({
-    flush: async () => {
+    flush: async (readCart) => {
       // A save may start while another is awaited, so wait until none is left.
-      let operation = inFlightRef.current;
-      await operation;
-      while (inFlightRef.current !== operation) {
+      // The cart is read after them, as one may replace the wallet's address.
+      let serverCart: Cart | null | undefined;
+      let operation: Promise<unknown>;
+      do {
         operation = inFlightRef.current;
         await operation;
-      }
+        serverCart = await readCart?.();
+      } while (inFlightRef.current !== operation);
+      if (serverCart === null) return { error: t("failedToLoadCheckout") };
+      const holdsWalletAddress =
+        serverCart?.shipping_address?.quick_checkout === true;
       // With no shipping address to settle, only a typed email that has not
       // reached the cart yet is left to send.
       if (!shippingRequired) {
@@ -405,7 +431,7 @@ export function AddressSection({
       ) {
         // With no address on the cart, its requirement says what is missing.
         // With one, the buyer has started replacing it and not finished.
-        return cartRef.current.shipping_address
+        return (serverCart ?? cartRef.current).shipping_address
           ? { error: t("finishShippingAddress") }
           : {};
       }
@@ -413,14 +439,23 @@ export function AddressSection({
       // check is made here, not left to the last-save marker, because a form
       // filled from the cart's own address on load was never saved through it.
       const cartAddress = cartRef.current.shipping_address;
-      if (cartAddress && isSameAddress(cartAddress, form.shipAddress)) {
+      if (
+        !holdsWalletAddress &&
+        cartAddress &&
+        isSameAddress(cartAddress, form.shipAddress)
+      ) {
         return {};
+      }
+      // Without an email nothing is saved, and the wallet's address would stay.
+      if (holdsWalletAddress && !emailRef.current.trim()) {
+        return { error: t("enterEmail") };
       }
       return track(
         tryAutoSave(
           emailRef.current,
           form.shipAddress,
           form.selectedSavedAddressId,
+          { force: holdsWalletAddress },
         ),
       );
     },

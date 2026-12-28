@@ -79,7 +79,7 @@ export function PayPalPaymentForm({
 
   useEffect(() => {
     onReadyRef.current({
-      confirmPayment: (...args) => confirmPaymentRef.current(...args),
+      confirmPayment: (returnUrl) => confirmPaymentRef.current(returnUrl),
     });
   }, []);
 

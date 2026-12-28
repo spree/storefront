@@ -3,6 +3,7 @@ import type { GatewayMethod, PaymentGateway } from "./types";
 
 export type {
   ApprovalOutcome,
+  BillingDetails,
   ExpressCheckoutButtonProps,
   GatewayFormHandle,
   GatewayFormProps,

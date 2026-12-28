@@ -33,6 +33,8 @@ vi.mock("@paypal/react-paypal-js", () => ({
 import type { GatewayFormHandle } from "@/lib/payments";
 import { PayPalPaymentForm } from "@/lib/payments/paypal/PayPalPaymentForm";
 
+const billing = { address: null, email: null };
+
 describe("PayPalPaymentForm", () => {
   it("loads the SDK for Pay Later and Venmo and renders one button per allowed source", async () => {
     render(
@@ -111,7 +113,7 @@ describe("PayPalPaymentForm", () => {
 
     it("keeps the approval once the order is placed", async () => {
       const { handle } = renderForm(vi.fn().mockResolvedValue("completed"));
-      await expect(handle.confirmPayment("/return")).resolves.toEqual({
+      await expect(handle.confirmPayment("/return", billing)).resolves.toEqual({
         error: "paypalApproveFirst",
       });
 
@@ -119,7 +121,9 @@ describe("PayPalPaymentForm", () => {
 
       expect(restart).not.toHaveBeenCalled();
       expect(screen.getByText("paypalApproved")).toBeInTheDocument();
-      await expect(handle.confirmPayment("/return")).resolves.toEqual({});
+      await expect(handle.confirmPayment("/return", billing)).resolves.toEqual(
+        {},
+      );
     });
 
     it("reopens the choice in the popup when PayPal declined the source", async () => {
@@ -129,7 +133,7 @@ describe("PayPalPaymentForm", () => {
 
       expect(restart).toHaveBeenCalledTimes(1);
       expect(screen.getByText("paypalChooseAnother")).toBeInTheDocument();
-      await expect(handle.confirmPayment("/return")).resolves.toEqual({
+      await expect(handle.confirmPayment("/return", billing)).resolves.toEqual({
         error: "paypalApproveFirst",
       });
     });
@@ -141,7 +145,7 @@ describe("PayPalPaymentForm", () => {
 
       expect(restart).not.toHaveBeenCalled();
       expect(screen.queryByText("paypalApproved")).not.toBeInTheDocument();
-      await expect(handle.confirmPayment("/return")).resolves.toEqual({
+      await expect(handle.confirmPayment("/return", billing)).resolves.toEqual({
         error: "paypalApproveFirst",
       });
     });

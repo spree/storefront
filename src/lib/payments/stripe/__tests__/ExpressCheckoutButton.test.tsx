@@ -158,6 +158,8 @@ async function openSheetAndChooseExpress() {
   return addressEvent;
 }
 
+const onAddressWrite = vi.fn();
+
 describe("ExpressCheckoutButton", () => {
   beforeEach(() => {
     vi.resetAllMocks();
@@ -184,8 +186,19 @@ describe("ExpressCheckoutButton", () => {
         cart={cartWith([], "0.00")}
         basePath="/us/en"
         onComplete={vi.fn()}
+        onAddressWrite={onAddressWrite}
       />,
     );
+  });
+
+  it("says it wrote an address to the cart, even when the cart refused it", async () => {
+    expect(onAddressWrite).not.toHaveBeenCalled();
+    flow.expressCheckoutResolveShipping.mockResolvedValue({ success: false });
+    await act(() =>
+      elementProps.onShippingAddressChange({ address, reject: vi.fn() }),
+    );
+
+    expect(onAddressWrite).toHaveBeenCalledOnce();
   });
 
   it("offers the cart's selected delivery first, so the sheet opens on the total the cart holds", async () => {

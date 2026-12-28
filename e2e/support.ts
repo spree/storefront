@@ -276,12 +276,10 @@ export async function fillStripeTestCard(page: Page): Promise<void> {
   await expiry.fill("12 / 30", { timeout: 10_000 });
   const cvc = cardFrame.getByRole("textbox", { name: "Security code" });
   await cvc.fill("123", { timeout: 10_000 });
-  // US card forms include their own required ZIP field (distinct from
-  // the shipping address) — Pay Now fails validation if it stays blank.
-  const zip = cardFrame.getByRole("textbox", { name: /zip code/i });
-  if (await zip.count()) {
-    await zip.fill("10001", { timeout: 10_000 });
-  }
+  // Checkout sends its own billing address, so the card form asks for none.
+  await expect(cardFrame.getByLabel(/country|zip|postal/i)).toHaveCount(0, {
+    timeout: 2_000,
+  });
   // A remount wipes the fields a beat after the fill "succeeds" — only
   // accept values that survive the pause. (Stripe formats the number
   // with spaces, hence the patterns.)

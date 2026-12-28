@@ -1,4 +1,8 @@
-import type { AddressCreateParams, CountryCode } from "@spree/sdk";
+import type {
+  AddressCreateParams,
+  CartAddressParams,
+  CountryCode,
+} from "@spree/sdk";
 
 export interface AddressFormData {
   first_name: string;
@@ -28,6 +32,28 @@ export const emptyAddress: AddressFormData = {
   state_name: "",
 };
 
+/**
+ * What fills the fields a wallet withholds until the shopper pays. It is only
+ * good for quoting delivery, never for shipping or billing.
+ */
+export const WALLET_STAND_IN = {
+  first_name: "Express",
+  last_name: "Checkout",
+  address1: "TBD",
+};
+
+/** Whether an address is one a wallet left when it was closed without paying. */
+export function isWalletStandIn(address: {
+  address1: string | null;
+  quick_checkout?: boolean;
+}): boolean {
+  return (
+    address.quick_checkout === true &&
+    address.address1 === WALLET_STAND_IN.address1
+  );
+}
+
+/** Leaves out a wallet's stand-in name and street, which no one typed. */
 export function addressToFormData(
   address?: {
     first_name: string | null;
@@ -41,13 +67,15 @@ export function addressToFormData(
     country_code: string;
     state_code: string | null;
     state_name: string | null;
+    quick_checkout?: boolean;
   } | null,
 ): AddressFormData {
   if (!address) return { ...emptyAddress };
+  const standIn = isWalletStandIn(address);
   return {
-    first_name: address.first_name || "",
-    last_name: address.last_name || "",
-    address1: address.address1 || "",
+    first_name: standIn ? "" : address.first_name || "",
+    last_name: standIn ? "" : address.last_name || "",
+    address1: standIn ? "" : address.address1 || "",
     address2: address.address2 || "",
     city: address.city || "",
     postal_code: address.postal_code || "",
@@ -88,6 +116,24 @@ export function formDataToAddress(data: AddressFormData): AddressCreateParams {
     country_code: data.country_code as CountryCode,
     state_code: data.state_code || undefined,
     state_name: data.state_name || undefined,
+  };
+}
+
+/**
+ * An address the shopper typed, as a cart takes it. A guest's cart edits the
+ * address it holds in place and keeps what is not sent, so blank fields are
+ * sent as blank and the wallet mark is taken off: otherwise the address of a
+ * wallet closed without paying would show through.
+ */
+export function formDataToCartAddress(
+  data: AddressFormData,
+): CartAddressParams {
+  return {
+    ...formDataToAddress(data),
+    address2: data.address2,
+    company: data.company,
+    phone: data.phone,
+    quick_checkout: false,
   };
 }
 

@@ -291,6 +291,7 @@
     "enterShippingAddressForMethods": "Enter your shipping address to view available shipping methods.",
     "chooseDeliveryMethod": "Choose a delivery method, then place your order again.",
     "finishShippingAddress": "Finish your new shipping address, then place your order again.",
+    "enterEmail": "Enter your email address, then place your order again.",
     "shipmentOf": "Shipment {current} of {total}",
     "shipsFrom": "Ships from {location}",
     "phone": "Phone: {phone}",

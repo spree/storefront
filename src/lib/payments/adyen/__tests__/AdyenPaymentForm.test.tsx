@@ -59,6 +59,7 @@ vi.mock("@adyen/adyen-web", () => {
   };
 });
 
+import type { GatewayFormHandle } from "@/lib/payments";
 import {
   ADYEN_DROPIN_COMPONENTS,
   AdyenPaymentForm,
@@ -86,6 +87,8 @@ async function adyenOptions() {
   await waitFor(() => expect(checkoutOptions).toHaveBeenCalled());
   return checkoutOptions.mock.calls.at(-1)?.[0] as Record<string, any>;
 }
+
+const billing = { address: null, email: null };
 
 describe("AdyenPaymentForm", () => {
   beforeEach(() => {
@@ -204,9 +207,7 @@ describe("AdyenPaymentForm", () => {
   });
 
   it("clears the last attempt's message when the shopper pays again", async () => {
-    let handle:
-      | { confirmPayment: (url: string) => Promise<unknown> }
-      | undefined;
+    let handle: GatewayFormHandle | undefined;
     renderForm({
       onReady: (h) => {
         handle = h;
@@ -219,7 +220,7 @@ describe("AdyenPaymentForm", () => {
     expect(await screen.findByText("paymentDidNotGoThrough")).toBeTruthy();
 
     await act(async () => {
-      await handle?.confirmPayment("https://shop.test/return");
+      await handle?.confirmPayment("https://shop.test/return", billing);
     });
 
     expect(screen.queryByText("paymentDidNotGoThrough")).toBeNull();
@@ -242,8 +243,7 @@ describe("AdyenPaymentForm", () => {
 
   describe("an attempt that ends without a payment", () => {
     async function loadedForm(onFailed = vi.fn()) {
-      let handle: { confirmPayment: (url: string) => Promise<unknown> } | null =
-        null;
+      let handle: GatewayFormHandle | null = null;
       renderForm({
         onFailed,
         onReady: (h) => {
@@ -260,7 +260,7 @@ describe("AdyenPaymentForm", () => {
       dropinState.isValid = false;
 
       await expect(
-        handle.confirmPayment("https://shop/return"),
+        handle.confirmPayment("https://shop/return", billing),
       ).resolves.toEqual({});
 
       expect(showValidation).toHaveBeenCalled();
@@ -271,7 +271,7 @@ describe("AdyenPaymentForm", () => {
     it("submits valid fields without reporting a failure", async () => {
       const { handle, onFailed } = await loadedForm();
 
-      await handle.confirmPayment("https://shop/return");
+      await handle.confirmPayment("https://shop/return", billing);
 
       expect(dropinSubmit).toHaveBeenCalled();
       expect(onFailed).not.toHaveBeenCalled();
