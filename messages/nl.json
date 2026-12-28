@@ -102,6 +102,22 @@
     "copyright": "© {year} {storeName}. Mogelijk gemaakt door Spree Commerce.",
     "sellers": "Verkopers"
   },
+  "consent": {
+    "title": "Cookies",
+    "description": "Kies welke optionele cookies deze winkel mag gebruiken. Wijzig dit altijd via ‘Cookie-instellingen’ onder aan de pagina.",
+    "necessary": "Noodzakelijk",
+    "necessaryDescription": "Zorgen dat je winkelwagen, inloggen, afrekenen en betalen werken.",
+    "alwaysOn": "Altijd aan",
+    "analytics": "Statistieken",
+    "analyticsDescription": "Meten hoe de winkel wordt gebruikt, zoals welke producten worden bekeken en gekocht.",
+    "marketing": "Marketing",
+    "marketingDescription": "Leggen vast wat je bekijkt en koopt, om je aanbiedingen te sturen en advertenties te tonen.",
+    "acceptAll": "Alles accepteren",
+    "rejectAll": "Alles weigeren",
+    "save": "Keuze opslaan",
+    "settings": "Cookie-instellingen",
+    "close": "Cookie-instellingen sluiten"
+  },
   "home": {
     "heroEyebrow": "Nieuw binnen",
     "heroTitle": "Gevormd door zonlicht",

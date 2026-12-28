@@ -3,6 +3,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
+import { CookieSettings } from "@/components/consent/CookieSettings";
 import { CatalogOnly } from "@/components/layout/CatalogOnly";
 import { chromeLinkClass } from "@/components/layout/link-styles";
 import { NewsletterSignup } from "@/components/layout/NewsletterSignup";
@@ -233,7 +234,10 @@ export async function Footer({
           </div>
 
           <div className="mt-5 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex flex-wrap gap-x-6 gap-y-3">{policyLinks}</div>
+            <div className="flex flex-wrap gap-x-6 gap-y-3">
+              {policyLinks}
+              <CookieSettings className={`${chromeLinkClass} cursor-pointer`} />
+            </div>
 
             <p className="text-sm font-light text-muted-foreground">
               &copy; <CurrentYear /> {storeName}. {t("poweredBy")}{" "}

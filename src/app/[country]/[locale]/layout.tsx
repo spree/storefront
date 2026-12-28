@@ -7,6 +7,7 @@ import { Suspense } from "react";
 import "../../globals.css";
 import { AgentBridge } from "@/components/agent/AgentBridge";
 import { CartDrawer } from "@/components/cart/CartDrawer";
+import { CookieConsent } from "@/components/consent/CookieConsent";
 import { DocumentShell } from "@/components/layout/DocumentShell";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { Toaster } from "@/components/ui/sonner";
@@ -223,9 +224,14 @@ export function CountryLocaleProviders({
           <CartProvider>
             <WishlistProvider>
               <JsonLd data={buildOrganizationJsonLd(store)} />
+              <CookieConsent country={country} locale={locale} />
               {children}
               <CartDrawer />
-              <Toaster />
+              {/* Clear of the cookie banner; see globals.css. */}
+              <Toaster
+                offset={{ bottom: "calc(24px + var(--toast-lift, 0px))" }}
+                mobileOffset={{ bottom: "calc(16px + var(--toast-lift, 0px))" }}
+              />
               <AgentBridge />
             </WishlistProvider>
           </CartProvider>
