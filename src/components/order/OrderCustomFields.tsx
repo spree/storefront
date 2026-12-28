@@ -16,7 +16,10 @@ export function OrderCustomFields({
   return (
     <dl className="space-y-4">
       {fields.map((field) => (
-        <div key={field.key} className="space-y-1 text-body font-light">
+        <div
+          key={`${field.key}:${field.display_value}`}
+          className="space-y-1 text-body font-light"
+        >
           <dt className="text-muted-foreground">{field.label}</dt>
           <dd className="whitespace-pre-wrap text-foreground wrap-anywhere">
             <FieldValue field={field} />

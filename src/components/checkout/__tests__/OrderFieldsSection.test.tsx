@@ -400,6 +400,57 @@ describe("OrderFieldsSection", () => {
       ]);
     });
 
+    it("saves a date and a time the shopper never left", async () => {
+      const date = await renderDate(deliveryDate, "2026-12-24");
+      await date.user.clear(date.input);
+      await date.user.type(date.input, "12/25/2026");
+      expect(await date.flush()).toBe(true);
+      expect(date.onSave).toHaveBeenLastCalledWith([
+        { key: "checkout.delivery_date", value: "2026-12-25" },
+      ]);
+
+      const at = await renderDate(deliverAt, "");
+      await at.user.type(at.input, "12/24/2026");
+      // Left without its time, which the check has to see right away.
+      expect(await at.flush()).toBe(false);
+      expect(at.onSave).not.toHaveBeenCalled();
+    });
+
+    it("replaces text that is no date when the day it held is picked again", async () => {
+      const { user, onSave, input, flush } = await renderDate(
+        deliveryDate,
+        "2026-12-24",
+      );
+      await user.clear(input);
+      await user.type(input, "soon");
+      await user.tab();
+      expect(await flush()).toBe(false);
+
+      await user.click(
+        screen.getByRole("button", { name: "chooseDate:Delivery date" }),
+      );
+      await user.click(
+        screen.getByRole("gridcell", { name: /December 24, 2026/ }),
+      );
+
+      expect(input).toHaveValue("12/24/2026");
+      expect(screen.queryByText("invalidDate")).toBeNull();
+      expect(await flush()).toBe(true);
+      expect(onSave).not.toHaveBeenCalled();
+    });
+
+    it("leaves an unreadable number out of the date check", async () => {
+      const { input, flush } = await renderDate(
+        { ...giftMessage, field_type: "number", label: "Gift message" },
+        "5",
+      );
+      // jsdom reports no bad input for a number.
+      Object.defineProperty(input, "validity", { value: { badInput: true } });
+
+      expect(await flush()).toBe(true);
+      expect(screen.queryByText("invalidDate")).toBeNull();
+    });
+
     it("clears a date", async () => {
       const { user, onSave, input, flush } = await renderDate(
         deliveryDate,
@@ -438,6 +489,26 @@ describe("OrderFieldsSection", () => {
       ]);
     });
 
+    it("shows the time that is saved when the clocks skip the one typed", async () => {
+      vi.stubEnv("TZ", "America/New_York");
+      try {
+        const { user, onSave, input, flush } = await renderDate(deliverAt, "");
+        await user.type(input, "03/08/2026");
+        await user.tab();
+        const segments = screen.getAllByRole("spinbutton");
+        await user.click(segments[0]);
+        await user.keyboard("0230a");
+
+        expect(await flush()).toBe(true);
+        expect(onSave).toHaveBeenLastCalledWith([
+          { key: "checkout.deliver_at", value: "2026-03-08T07:30:00.000Z" },
+        ]);
+        expect(segments[0]).toHaveValue("03");
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    });
+
     it("stops the payment on a date without its time", async () => {
       const { user, onSave, input, flush } = await renderDate(
         deliverAt,
@@ -456,6 +527,7 @@ describe("OrderFieldsSection", () => {
       await user.keyboard("18");
       // Half a time is no time either.
       expect(await flush()).toBe(false);
+      await user.click(screen.getAllByRole("spinbutton")[1]);
       await user.keyboard("30");
       expect(await flush()).toBe(true);
       expect(onSave).toHaveBeenLastCalledWith([

@@ -72,6 +72,15 @@ function DateField(props: OrderDateFieldProps): ReactNode {
   );
 }
 
+/** The day and the time of a stored instant, in the shopper's time zone. */
+function toParts(instant: string): {
+  date: string | null;
+  time: string | null;
+} {
+  const [date, time] = instant ? toDateTimeLocal(instant).split("T") : [];
+  return { date: date || null, time: time || null };
+}
+
 /**
  * The value changes once both parts are filled in, or both are empty. With
  * only one, `data-incomplete` tells the section that what the shopper sees is
@@ -80,23 +89,22 @@ function DateField(props: OrderDateFieldProps): ReactNode {
 function DateTimeField(props: OrderDateFieldProps): ReactNode {
   const t = useTranslations("checkout");
   const pickerProps = useDatePickerProps(props);
-  const [parts, setParts] = useState(() => {
-    const [date, time] = props.value
-      ? toDateTimeLocal(props.value).split("T")
-      : [];
-    return { date: date || null, time: time || null };
-  });
+  const [parts, setParts] = useState(() => toParts(props.value));
 
   const update = (
     next: typeof parts,
     report: (value: string) => void,
   ): void => {
-    setParts(next);
     if (next.date && next.time) {
-      report(fromDateTimeLocal(`${next.date}T${next.time}`));
-    } else if (!next.date && !next.time) {
-      report("");
+      const instant = fromDateTimeLocal(`${next.date}T${next.time}`);
+      // Read back from what is saved: a time the clocks skip in spring is
+      // saved as the one an hour later.
+      setParts(toParts(instant));
+      report(instant);
+      return;
     }
+    setParts(next);
+    if (!next.date && !next.time) report("");
   };
 
   const handleBlur = (event: FocusEvent<HTMLDivElement>): void => {

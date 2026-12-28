@@ -12,6 +12,7 @@ import {
   useState,
   useTransition,
 } from "react";
+import { flushSync } from "react-dom";
 import {
   CheckoutSectionHeader,
   checkoutFieldClassName,
@@ -52,6 +53,12 @@ const OrderDateField = dynamic(
     loading: () => <div className="h-12 border border-border bg-muted" />,
   },
 );
+
+function isDateField(definition: CustomFieldDefinition): boolean {
+  return (
+    definition.field_type === "date" || definition.field_type === "date_time"
+  );
+}
 
 /**
  * Whether a date shows something the section does not hold: text that is no
@@ -206,10 +213,21 @@ export function OrderFieldsSection({
   }, [definitions, onSave]);
 
   const flush = useCallback(async (): Promise<boolean> => {
-    const found = [...(fieldsRef.current?.children ?? [])].flatMap(
-      (field, index) =>
-        showsUnusableDate(field) ? [definitions[index].full_key] : [],
-    );
+    const dates = [...(fieldsRef.current?.children ?? [])]
+      .map((field, index) => ({ field, definition: definitions[index] }))
+      .filter(({ definition }) => isDateField(definition));
+    // A date input reads its text when focus leaves it, and pressing Pay Now
+    // does not always move focus. Rendered at once for the check below.
+    const focused = document.activeElement;
+    if (
+      focused instanceof HTMLElement &&
+      dates.some(({ field }) => field.contains(focused))
+    ) {
+      flushSync(() => focused.blur());
+    }
+    const found = dates
+      .filter(({ field }) => showsUnusableDate(field))
+      .map(({ definition }) => definition.full_key);
     setUnusable(new Set(found));
     return (await save()) && found.length === 0;
   }, [definitions, save]);

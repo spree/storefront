@@ -9,13 +9,14 @@ import {
   CalendarWeekday,
   CalendarWeekdays,
   CalendarWeeks,
+  createDatePickerController,
   DatePickerContent,
   DatePickerHint,
   DatePickerInput,
   DatePicker as DatePickerPrimitive,
   DatePickerTrigger,
 } from "@ui-sdk/react/date-picker";
-import type * as React from "react";
+import * as React from "react";
 import { CalendarIcon, ChevronLeft, ChevronRight } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 
@@ -55,12 +56,30 @@ export function DatePicker({
   className,
   ...props
 }: DatePickerProps) {
+  const [controller] = React.useState(createDatePickerController);
+  const droppingText = React.useRef(false);
+
+  // The primitive reports no change when the day it already holds is picked,
+  // and would leave text that is no date on screen. Clearing drops that text;
+  // the change to no date that comes with it is canceled below.
+  const pickHeldDay = (day: string) => {
+    droppingText.current = true;
+    controller.clear();
+    droppingText.current = false;
+    onValueChange(day);
+  };
+
   return (
     <DatePickerPrimitive
+      controller={controller}
       value={value}
-      onValueChange={(next) =>
-        onValueChange(typeof next === "string" ? next : null)
-      }
+      onValueChange={(next, details) => {
+        if (droppingText.current) {
+          details.cancel();
+          return;
+        }
+        onValueChange(typeof next === "string" ? next : null);
+      }}
       min={min}
       max={max}
       locale={locale}
@@ -120,6 +139,9 @@ export function DatePicker({
             {(cell) => (
               <CalendarDay
                 value={cell.date}
+                onClick={
+                  cell.date === value ? () => pickHeldDay(cell.date) : undefined
+                }
                 className="size-10 cursor-pointer text-center text-sm font-light tabular-nums outline-none hover:bg-muted focus-visible:ring-1 focus-visible:ring-foreground focus-visible:ring-inset data-outside:text-muted-foreground data-today:font-medium data-today:underline data-today:underline-offset-4 data-disabled:pointer-events-none data-disabled:opacity-30 data-[selected]:bg-foreground data-[selected]:text-background data-[selected]:hover:bg-foreground"
               />
             )}

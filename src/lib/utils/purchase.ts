@@ -137,16 +137,18 @@ function toSegment(order: Order): PurchaseSegment {
 }
 
 /**
- * The split copies the fields onto every order, so each is listed once. JSON
+ * The split copies the fields onto every order, so each is listed once, or
+ * once per value when the merchant has since changed it on one of them. JSON
  * is data for the merchant's own code, not something to read.
  */
 function filledCustomFields(orders: Order[]): CustomField[] {
-  const byKey = new Map<string, CustomField>();
+  const byValue = new Map<string, CustomField>();
   for (const field of orders.flatMap((order) => order.custom_fields ?? [])) {
     if (field.field_type === "json" || !field.display_value?.trim()) continue;
-    if (!byKey.has(field.key)) byKey.set(field.key, field);
+    const id = JSON.stringify([field.key, field.display_value]);
+    if (!byValue.has(id)) byValue.set(id, field);
   }
-  return [...byKey.values()];
+  return [...byValue.values()];
 }
 
 /**

@@ -76,6 +76,18 @@ describe("toPurchase", () => {
       } as unknown as OrderGroup).custom_fields,
     ).toEqual([gift]);
     expect(toPurchase(order()).custom_fields).toEqual([]);
+
+    // Changed on one seller's order since the split.
+    const changed = field("checkout.gift_message", "Miss you");
+    expect(
+      toPurchase({
+        ...order(),
+        orders: [
+          order({ custom_fields: [gift] }),
+          order({ id: "or_2", custom_fields: [changed] }),
+        ],
+      } as unknown as OrderGroup).custom_fields,
+    ).toEqual([gift, changed]);
   });
 
   it("reads a single-seller checkout straight off the order", () => {
