@@ -155,6 +155,34 @@ test.describe("category page", () => {
     await openFirstProduct(page, page.url());
   });
 
+  test("a card opens its product in the colour picked on it", async ({
+    page,
+  }) => {
+    // scripts/e2e/bootstrap-spree.sh gives this product black and red.
+    const name = TWO_IMAGE_PRODUCT;
+    await page.goto(`${BASE_PATH}/products?q=${encodeURIComponent(name)}`);
+    const card = page
+      .getByRole("main")
+      .locator("article")
+      .filter({ hasText: name })
+      .first();
+    const red = card.getByRole("button", { name: "Red", exact: true });
+    await waitForHydration(red);
+    await red.click();
+    await card.getByRole("link", { name }).click();
+
+    await expect(page).toHaveURL(/[?&]variant=/, { timeout: 30_000 });
+    await expect(page.getByRole("heading", { level: 1, name })).toBeVisible({
+      timeout: 30_000,
+    });
+    await expect(
+      page
+        .getByRole("main")
+        .getByText(/^Red \/ /)
+        .filter({ visible: true }),
+    ).toBeVisible();
+  });
+
   test("hovering a product card shows its next image", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     // The bootstrap gives this product two images; the sample catalog's

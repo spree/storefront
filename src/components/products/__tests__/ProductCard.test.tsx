@@ -278,6 +278,26 @@ describe("ProductCard", () => {
       expect(heart).toHaveAttribute("data-variant-id", "var-red");
     });
 
+    it("links to the picked colour's variant, and plainly to the default", () => {
+      render(
+        <ProductCard
+          product={swatchProduct}
+          basePath="/us/en"
+          categoryId="ctg_1"
+          variant="listing"
+        />,
+      );
+      const link = screen.getByRole("link");
+      const plainHref = "/us/en/products/classic-t-shirt?category_id=ctg_1";
+      expect(link).toHaveAttribute("href", plainHref);
+
+      fireEvent.click(screen.getByRole("button", { name: "Red" }));
+      expect(link).toHaveAttribute("href", `${plainHref}&variant=var-red`);
+
+      fireEvent.click(screen.getByRole("button", { name: "Black" }));
+      expect(link).toHaveAttribute("href", plainHref);
+    });
+
     it("renders no swatches when no option is a colour", () => {
       const sizedProduct = {
         ...baseProduct,

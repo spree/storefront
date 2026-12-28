@@ -40,4 +40,16 @@ describe("IntentLink", () => {
       expect(handler).toHaveBeenCalledOnce();
     },
   );
+
+  it("waits for intent again when it points at another page", () => {
+    const { rerender } = render(<IntentLink href="/tote">Tote</IntentLink>);
+    fireEvent.mouseEnter(screen.getByRole("link"));
+    expect(screen.getByRole("link")).toHaveAttribute("data-prefetch", "true");
+
+    rerender(<IntentLink href="/tote?variant=red">Tote</IntentLink>);
+    expect(screen.getByRole("link")).toHaveAttribute("data-prefetch", "auto");
+
+    fireEvent.mouseEnter(screen.getByRole("link"));
+    expect(screen.getByRole("link")).toHaveAttribute("data-prefetch", "true");
+  });
 });
