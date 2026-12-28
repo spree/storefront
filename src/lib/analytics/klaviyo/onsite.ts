@@ -15,6 +15,13 @@ export function onsiteScript(): KlaviyoOnsite | undefined {
   return onsite && typeof onsite.track === "function" ? onsite : undefined;
 }
 
+/** Drops the calls still waiting for klaviyo.js, so it never runs them. */
+export function emptyOnsiteQueue(): void {
+  const { _klOnsite: queue } = window as unknown as KlaviyoWindow;
+  // Once klaviyo.js has arrived this is its own object, with nothing waiting.
+  if (Array.isArray(queue)) queue.length = 0;
+}
+
 /**
  * Klaviyo's loader, written out from the snippet they publish: `klaviyo.track`
  * and the like wait in `_klOnsite` until klaviyo.js arrives and runs them.

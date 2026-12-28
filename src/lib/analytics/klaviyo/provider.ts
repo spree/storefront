@@ -2,7 +2,12 @@ import type { LineItem, Product, Variant } from "@spree/sdk";
 import { lineItemAmount } from "@/lib/utils/price";
 import type { CommerceEvent } from "../events";
 import type { AnalyticsProvider } from "../types";
-import { installOnsiteQueue, type KlaviyoOnsite, onsiteScript } from "./onsite";
+import {
+  emptyOnsiteQueue,
+  installOnsiteQueue,
+  type KlaviyoOnsite,
+  onsiteScript,
+} from "./onsite";
 import {
   dropKlaviyoBacklog,
   dropKlaviyoIdentity,
@@ -158,6 +163,7 @@ export const klaviyo: AnalyticsProvider = {
   },
   applyConsent: ({ marketing }) => {
     if (marketing) installOnsiteQueue();
+    else emptyOnsiteQueue();
   },
   forgetRefused: async ({ marketing }) => {
     if (marketing) return;

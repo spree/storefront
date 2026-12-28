@@ -52,8 +52,10 @@ export async function enforceConsent(): Promise<void> {
     }),
   );
 
+  // Read again: the shopper may have allowed it back in the meantime.
+  const current = readConsent() ?? {};
   const withdrawn = providers.some(
-    (provider) => loaded.has(provider.id) && !choice[provider.consent],
+    (provider) => loaded.has(provider.id) && !current[provider.consent],
   );
   if (withdrawn) window.location.reload();
 }

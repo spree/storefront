@@ -65,6 +65,18 @@ describe("enforceConsent", () => {
     expect(reload).toHaveBeenCalledOnce();
   });
 
+  it("does not reload when the shopper allows it again meanwhile", async () => {
+    setUpConsent("fake", { analytics: true });
+    enforce.beforeScript("fake");
+    provider.forgetRefused.mockImplementationOnce(async () => {
+      storeConsent("v=1&analytics=yes");
+    });
+    storeConsent("v=1&analytics=no");
+    await enforce.enforceConsent();
+
+    expect(reload).not.toHaveBeenCalled();
+  });
+
   it("still reloads when a provider fails to clear", async () => {
     setUpConsent("fake", { analytics: true });
     enforce.beforeScript("fake");

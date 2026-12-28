@@ -226,6 +226,15 @@ describe("Klaviyo and the shopper's choice", () => {
     expect(done).toHaveBeenCalledWith(true);
   });
 
+  it("drops the calls still waiting when marketing is withdrawn", () => {
+    klaviyo.applyConsent?.({ marketing: true });
+    send({ type: "customer_identified", email: "ada@example.com" });
+    expect(page._klOnsite).toHaveLength(1);
+
+    klaviyo.applyConsent?.({ marketing: false });
+    expect(page._klOnsite).toEqual([]);
+  });
+
   it("leaves no queue when marketing is refused", () => {
     klaviyo.applyConsent?.({ analytics: true, marketing: false });
 
