@@ -129,8 +129,11 @@ export function OrderFieldsSection({
   const [saving, setSaving] = useState(false);
   // What the server refused, until the shopper changes that field.
   const [refused, setRefused] = useState<Record<string, string[]>>({});
-  // The values the last flush left on the cart, which `errors` are about.
-  const [checked, setChecked] = useState(initialValues);
+  // The values the cart holds, and those it held when `errors` came, which are
+  // the answers they are about.
+  const [saved, setSaved] = useState(initialValues);
+  const [refusal, setRefusal] = useState({ errors, answers: initialValues });
+  if (refusal.errors !== errors) setRefusal({ errors, answers: saved });
   // Dates found unusable by the last flush, until the shopper edits them.
   const [unusable, setUnusable] = useState<ReadonlySet<string>>(new Set());
   const fieldsRef = useRef<HTMLDivElement>(null);
@@ -201,6 +204,12 @@ export function OrderFieldsSection({
           for (const { definition, value } of sent) {
             savedRef.current[definition.full_key] = valueSignature(value);
           }
+          setSaved((current) => ({
+            ...current,
+            ...Object.fromEntries(
+              sent.map(({ definition, value }) => [definition.full_key, value]),
+            ),
+          }));
           setRefused((current) => {
             const next = { ...current };
             for (const { definition } of sent) delete next[definition.full_key];
@@ -250,7 +259,6 @@ export function OrderFieldsSection({
       if (!(await save())) return false;
       usable = readDates();
     } while (pending().length > 0);
-    setChecked(valuesRef.current);
     return usable;
   }, [definitions, pending, save]);
 
@@ -296,7 +304,7 @@ export function OrderFieldsSection({
         {definitions.map((definition) => {
           const key = definition.full_key;
           const value = values[key];
-          // A requirement is about the value Pay Now sent, a filled in one
+          // A requirement is about the value the cart holds, a filled in one
           // included, so it stops showing once the shopper changes that: Pay
           // Now saves the new value and asks the cart again.
           const messages = unusable.has(key)
@@ -307,7 +315,7 @@ export function OrderFieldsSection({
               ]
             : [
                 ...(refused[key] ?? []),
-                ...(answerOf(value) === answerOf(checked[key])
+                ...(answerOf(value) === answerOf(refusal.answers[key])
                   ? (errors?.[key] ?? [])
                   : []),
               ];

@@ -171,6 +171,65 @@ describe("OrderFieldsSection", () => {
     expect(screen.queryByText("Sign the message")).toBeNull();
   });
 
+  it("shows what is wrong with an answer saved after Pay Now sent another", async () => {
+    const user = userEvent.setup();
+    const ref = createRef<OrderFieldsSectionHandle>();
+    const onSave = vi.fn().mockResolvedValue({ success: true });
+    const section = (errors?: Record<string, string[]>) => (
+      <OrderFieldsSection
+        country="us"
+        ref={ref}
+        definitions={[giftMessage]}
+        initialValues={{}}
+        onSave={onSave}
+        errors={errors}
+      />
+    );
+    const { rerender } = render(section());
+
+    const input = screen.getByLabelText("Gift message");
+    await user.type(input, "Love");
+    await act(async () => {
+      await ref.current?.flush();
+    });
+    // The fields stay open while Pay Now reads the cart, which by then holds
+    // the empty answer.
+    await user.clear(input);
+    await user.tab();
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(2));
+    rerender(
+      section({ "checkout.gift_message": ["Gift message is required"] }),
+    );
+
+    expect(input).toHaveAccessibleDescription("Gift message is required");
+  });
+
+  it("does not blame an answer typed since on the one the cart holds", async () => {
+    const user = userEvent.setup();
+    const ref = createRef<OrderFieldsSectionHandle>();
+    const section = (errors?: Record<string, string[]>) => (
+      <OrderFieldsSection
+        country="us"
+        ref={ref}
+        definitions={[giftMessage]}
+        initialValues={{}}
+        onSave={vi.fn().mockResolvedValue({ success: true })}
+        errors={errors}
+      />
+    );
+    const { rerender } = render(section());
+
+    const input = screen.getByLabelText("Gift message");
+    await user.type(input, "Love");
+    await act(async () => {
+      await ref.current?.flush();
+    });
+    await user.type(input, ", Ana");
+    rerender(section({ "checkout.gift_message": ["Sign the message"] }));
+
+    expect(screen.queryByText("Sign the message")).toBeNull();
+  });
+
   it("saves a typed value when the shopper leaves the field", async () => {
     const user = userEvent.setup();
     const onSave = vi.fn().mockResolvedValue({ success: true });
