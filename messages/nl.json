@@ -1,5 +1,6 @@
 {
   "common": {
+    "additionalInformation": "Aanvullende informatie",
     "decreaseQuantity": "Aantal verlagen",
     "increaseQuantity": "Aantal verhogen",
     "quantity": "Aantal",

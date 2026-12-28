@@ -4,7 +4,6 @@ const mockClient = {
   carts: {
     get: vi.fn(),
     list: vi.fn(),
-    complete: vi.fn(),
     payments: {
       create: vi.fn(),
     },
@@ -18,6 +17,8 @@ const mockClient = {
   orders: {
     get: vi.fn(),
   },
+  // Completion goes through it.
+  request: vi.fn(),
 };
 
 vi.mock("@/lib/spree", () => ({
@@ -269,13 +270,13 @@ describe("payment server actions", () => {
       const result = await completeCheckoutOrder("cart-1");
 
       expect(result).toEqual({ success: false, error: "Reload the page" });
-      expect(mockClient.carts.complete).not.toHaveBeenCalled();
+      expect(mockClient.request).not.toHaveBeenCalled();
     });
 
     it("never completes with a replaced cart's token, also with no cart held", async () => {
       const { getCartOptions } = await import("@/lib/spree");
       vi.mocked(getCartOptions).mockClear();
-      mockClient.carts.complete.mockResolvedValue(mockOrder);
+      mockClient.request.mockResolvedValue(mockOrder);
 
       await completeCheckoutOrder("cart-1");
 
@@ -286,7 +287,7 @@ describe("payment server actions", () => {
     it("does not read a refusal as placed when the browser holds another cart", async () => {
       const { holdsAnotherCart } = await import("@/lib/spree");
       vi.mocked(holdsAnotherCart).mockResolvedValueOnce(true);
-      mockClient.carts.complete.mockRejectedValue({ status: 403 });
+      mockClient.request.mockRejectedValue({ status: 403 });
       mockClient.orders.get.mockRejectedValue(new Error("Not found"));
 
       mockClient.carts.get.mockResolvedValue({
@@ -303,19 +304,24 @@ describe("payment server actions", () => {
     });
 
     it("returns success with order", async () => {
-      mockClient.carts.complete.mockResolvedValue(mockOrder);
+      mockClient.request.mockResolvedValue(mockOrder);
 
       const result = await completeCheckoutOrder("cart-1");
 
-      expect(mockClient.carts.complete).toHaveBeenCalledWith("cart-1", {
-        spreeToken: "order-token-123",
-        token: undefined,
-      });
+      expect(mockClient.request).toHaveBeenCalledWith(
+        "POST",
+        "/carts/cart-1/complete",
+        {
+          params: { expand: "custom_fields,orders.custom_fields" },
+          spreeToken: "order-token-123",
+          token: undefined,
+        },
+      );
       expect(result).toEqual({ success: true, order: mockOrder });
     });
 
     it("returns the order group when the checkout was split by seller", async () => {
-      mockClient.carts.complete.mockResolvedValue(mockOrderGroup);
+      mockClient.request.mockResolvedValue(mockOrderGroup);
 
       const result = await completeCheckoutOrder("cart-1");
 
@@ -326,7 +332,7 @@ describe("payment server actions", () => {
       const spreeError = Object.assign(new Error("Not authorized"), {
         status: 403,
       });
-      mockClient.carts.complete.mockRejectedValue(spreeError);
+      mockClient.request.mockRejectedValue(spreeError);
 
       const result = await completeCheckoutOrder("cart-1");
 
@@ -337,7 +343,7 @@ describe("payment server actions", () => {
       const spreeError = Object.assign(new Error("Unprocessable Content"), {
         status: 422,
       });
-      mockClient.carts.complete.mockRejectedValue(spreeError);
+      mockClient.request.mockRejectedValue(spreeError);
       mockClient.orders.get.mockResolvedValue(mockOrder);
 
       const result = await completeCheckoutOrder("cart-1");
@@ -350,7 +356,7 @@ describe("payment server actions", () => {
         new Error("Regional Mug cannot be delivered to the selected address"),
         { status: 422 },
       );
-      mockClient.carts.complete.mockRejectedValue(spreeError);
+      mockClient.request.mockRejectedValue(spreeError);
 
       const result = await completeCheckoutOrder("cart-1");
 
@@ -361,9 +367,7 @@ describe("payment server actions", () => {
     });
 
     it("returns error on non-403 failure", async () => {
-      mockClient.carts.complete.mockRejectedValue(
-        new Error("Payment required"),
-      );
+      mockClient.request.mockRejectedValue(new Error("Payment required"));
 
       const result = await completeCheckoutOrder("cart-1");
 
@@ -371,7 +375,7 @@ describe("payment server actions", () => {
     });
 
     it("returns fallback message for non-Error throws", async () => {
-      mockClient.carts.complete.mockRejectedValue("unexpected");
+      mockClient.request.mockRejectedValue("unexpected");
 
       const result = await completeCheckoutOrder("cart-1");
 
@@ -408,7 +412,7 @@ describe("payment server actions", () => {
       // A cart is not the placed order: the thank-you page loads that itself.
       expect(result).toEqual({ success: true, order: null });
       expect(mockClient.carts.paymentSessions.complete).not.toHaveBeenCalled();
-      expect(mockClient.carts.complete).not.toHaveBeenCalled();
+      expect(mockClient.request).not.toHaveBeenCalled();
     });
 
     it("completes payment session then completes the order", async () => {
@@ -420,15 +424,20 @@ describe("payment server actions", () => {
         id: "session-1",
         status: "completed",
       });
-      mockClient.carts.complete.mockResolvedValue(mockOrder);
+      mockClient.request.mockResolvedValue(mockOrder);
 
       const result = await confirmPaymentAndCompleteCart("cart-1", "session-1");
 
       expect(mockClient.carts.paymentSessions.complete).toHaveBeenCalled();
-      expect(mockClient.carts.complete).toHaveBeenCalledWith("cart-1", {
-        spreeToken: "order-token-123",
-        token: undefined,
-      });
+      expect(mockClient.request).toHaveBeenCalledWith(
+        "POST",
+        "/carts/cart-1/complete",
+        {
+          params: { expand: "custom_fields,orders.custom_fields" },
+          spreeToken: "order-token-123",
+          token: undefined,
+        },
+      );
       expect(result).toEqual({ success: true, order: mockOrder });
     });
 
@@ -448,7 +457,7 @@ describe("payment server actions", () => {
         success: false,
         error: "Payment was not successful. Please try again.",
       });
-      expect(mockClient.carts.complete).not.toHaveBeenCalled();
+      expect(mockClient.request).not.toHaveBeenCalled();
     });
 
     it("skips session completion when no session ID provided", async () => {
@@ -456,15 +465,20 @@ describe("payment server actions", () => {
         id: "cart-1",
         current_step: "payment",
       });
-      mockClient.carts.complete.mockResolvedValue(mockOrder);
+      mockClient.request.mockResolvedValue(mockOrder);
 
       const result = await confirmPaymentAndCompleteCart("cart-1");
 
       expect(mockClient.carts.paymentSessions.complete).not.toHaveBeenCalled();
-      expect(mockClient.carts.complete).toHaveBeenCalledWith("cart-1", {
-        spreeToken: "order-token-123",
-        token: undefined,
-      });
+      expect(mockClient.request).toHaveBeenCalledWith(
+        "POST",
+        "/carts/cart-1/complete",
+        {
+          params: { expand: "custom_fields,orders.custom_fields" },
+          spreeToken: "order-token-123",
+          token: undefined,
+        },
+      );
       expect(result).toEqual({ success: true, order: mockOrder });
     });
 
@@ -473,7 +487,7 @@ describe("payment server actions", () => {
 
       const result = await confirmPaymentAndCompleteCart("cart-1", "session-1");
 
-      expect(mockClient.carts.complete).not.toHaveBeenCalled();
+      expect(mockClient.request).not.toHaveBeenCalled();
       expect(result).toEqual({ success: true, order: null });
     });
 
@@ -498,7 +512,7 @@ describe("payment server actions", () => {
       mockClient.carts.paymentSessions.complete.mockResolvedValue({
         status: "completed",
       });
-      mockClient.carts.complete.mockResolvedValue(mockOrder);
+      mockClient.request.mockResolvedValue(mockOrder);
 
       const result = await confirmPaymentAndCompleteCart("cart-1", "session-1");
 
@@ -515,7 +529,7 @@ describe("payment server actions", () => {
         id: "cart-1",
         current_step: "payment",
       });
-      mockClient.carts.complete.mockRejectedValue(
+      mockClient.request.mockRejectedValue(
         new Error("Order cannot be completed"),
       );
 
@@ -535,7 +549,7 @@ describe("payment server actions", () => {
       const spreeError = Object.assign(new Error("Not authorized"), {
         status: 403,
       });
-      mockClient.carts.complete.mockRejectedValue(spreeError);
+      mockClient.request.mockRejectedValue(spreeError);
 
       const result = await confirmPaymentAndCompleteCart("cart-1");
 

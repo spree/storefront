@@ -18,6 +18,7 @@ import {
   resolveSurfaceForCart,
   resolveSurfaceForCartVerified,
 } from "./checkout";
+import { requestCartCompletion } from "./complete-cart";
 import { actionResult } from "./utils";
 
 function checkoutTag(surface: Surface): string {
@@ -173,9 +174,11 @@ async function completeCart(
   options: Awaited<ReturnType<typeof getCartOptions>>,
 ) {
   try {
-    const order: Order | OrderGroup = await getClientForSurface(
-      surface,
-    ).carts.complete(cartId, options);
+    const order: Order | OrderGroup = await requestCartCompletion(
+      getClientForSurface(surface),
+      cartId,
+      options,
+    );
     updateTag(checkoutTag(surface));
     updateTag(cartTag(surface));
     return { success: true as const, order };

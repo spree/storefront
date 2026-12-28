@@ -1,5 +1,6 @@
 {
   "common": {
+    "additionalInformation": "Informations complémentaires",
     "decreaseQuantity": "Diminuer la quantité",
     "increaseQuantity": "Augmenter la quantité",
     "quantity": "Quantité",
