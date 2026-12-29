@@ -29,7 +29,12 @@ interface InviteMemberProps {
 export function InviteMember({ companyId, roles }: InviteMemberProps) {
   const t = useTranslations("company");
   const [email, setEmail] = useState("");
-  const [roleId, setRoleId] = useState(leastPrivilegedRole(roles)?.id ?? "");
+  const [pickedRoleId, setPickedRoleId] = useState<string | null>(null);
+  // The roles can change while the page is open, and take the picked one away.
+  const roleId =
+    roles.find(({ id }) => id === pickedRoleId)?.id ??
+    leastPrivilegedRole(roles)?.id ??
+    "";
   const [error, setError] = useState<string | null>(null);
   const { pending, run } = useCompanyAction();
 
@@ -81,7 +86,7 @@ export function InviteMember({ companyId, roles }: InviteMemberProps) {
             id="invite-role"
             className="w-full"
             value={roleId}
-            onChange={(event) => setRoleId(event.target.value)}
+            onChange={(event) => setPickedRoleId(event.target.value)}
             disabled={pending}
           >
             {roles.map((role) => (

@@ -63,16 +63,23 @@ export function FailedPaymentNotice({
 export function DeclinedPayment({
   payment,
   currency,
+  hideBalance,
 }: {
   payment: Payment;
   currency: CurrencyCode;
+  /** Set when the reader is not the buyer; see `PaymentInfo`. */
+  hideBalance?: boolean;
 }) {
   const t = useTranslations("orders");
   const key = failureKey(payment);
 
   return (
     <div className="mb-3 last:mb-0">
-      <PaymentInfo payment={payment} currency={currency} />
+      <PaymentInfo
+        payment={payment}
+        currency={currency}
+        hideBalance={hideBalance}
+      />
       <p className="mt-1 text-body font-light text-destructive">
         {key ? t(`paymentFailureLabel.${key}`) : t("paymentDeclined")}
       </p>

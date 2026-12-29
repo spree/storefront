@@ -177,6 +177,15 @@ async function tryRefresh(): Promise<string | null> {
   return refresh;
 }
 
+/**
+ * Gives the customer a new JWT. Catalog reads are cached for each JWT, so call
+ * this from a Server Action that changed what the customer is offered, such as
+ * joining a company. When it fails, those entries expire as usual.
+ */
+export async function renewSession(): Promise<void> {
+  await tryRefresh();
+}
+
 export async function clearAuthCookies(): Promise<void> {
   try {
     await clearAccessToken();

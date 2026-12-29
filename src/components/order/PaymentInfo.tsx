@@ -22,12 +22,18 @@ interface PaymentInfoProps {
    * credit, so a store credit payment of exactly this amount is the gift card.
    */
   giftCardTotal?: string | null;
+  /**
+   * Leaves out what is left on the store credit or gift card. Set when the
+   * reader is not the buyer, whose balance it is.
+   */
+  hideBalance?: boolean;
 }
 
 export function PaymentInfo({
   payment,
   currency,
   giftCardTotal,
+  hideBalance = false,
 }: PaymentInfoProps) {
   const t = useTranslations("orders");
   const tc = useTranslations("common");
@@ -68,10 +74,15 @@ export function PaymentInfo({
       <div>
         <p className="text-body font-light text-foreground">{label}</p>
         <p className="text-body font-light text-muted-foreground">
-          {t("storeCreditApplied", {
-            amount: formatMoney(payment.amount, currency),
-            remaining: formatMoney(credit.amount_remaining, credit.currency),
-          })}
+          {hideBalance
+            ? formatMoney(payment.amount, currency)
+            : t("storeCreditApplied", {
+                amount: formatMoney(payment.amount, currency),
+                remaining: formatMoney(
+                  credit.amount_remaining,
+                  credit.currency,
+                ),
+              })}
         </p>
       </div>
     );

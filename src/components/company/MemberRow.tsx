@@ -30,13 +30,17 @@ interface MemberRowProps {
 
 export function MemberRow({ member, roles, actions, isSelf }: MemberRowProps) {
   const t = useTranslations("company");
-  const [roleId, setRoleId] = useState(member.role_id);
+  const [pickedRoleId, setPickedRoleId] = useState(member.role_id);
   const { pending, run } = useCompanyAction();
   const email = member.email ?? t("unknownMember");
   // Their own role is always listed, or the picker would show another one.
   const choices = roles.some((role) => role.id === member.role_id)
     ? roles
     : [member.role, ...roles];
+  // The roles can change while the page is open, and take the picked one away.
+  const roleId = choices.some(({ id }) => id === pickedRoleId)
+    ? pickedRoleId
+    : member.role_id;
   const canChange = actions.changeRole && choices.length > 1;
 
   return (
@@ -65,7 +69,7 @@ export function MemberRow({ member, roles, actions, isSelf }: MemberRowProps) {
           <NativeSelect
             aria-label={t("roleOf", { email })}
             value={roleId}
-            onChange={(event) => setRoleId(event.target.value)}
+            onChange={(event) => setPickedRoleId(event.target.value)}
             disabled={pending}
           >
             {choices.map((role) => (

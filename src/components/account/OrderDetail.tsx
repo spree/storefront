@@ -254,6 +254,7 @@ export async function OrderDetail({
                     payment={payment}
                     currency={purchase.currency}
                     giftCardTotal={purchase.totals.gift_card_total}
+                    hideBalance={companyId !== undefined}
                   />
                   <div className="mt-4">
                     <AccountInfoBlock
@@ -272,6 +273,7 @@ export async function OrderDetail({
                   <DeclinedPayment
                     payment={purchase.failedPayment}
                     currency={purchase.currency}
+                    hideBalance={companyId !== undefined}
                   />
                 </div>
               )}

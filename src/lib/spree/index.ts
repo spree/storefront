@@ -6,6 +6,7 @@ export {
   ensureFreshSession,
   getAuthOptions,
   isAuthError,
+  renewSession,
   type SessionState,
   withAuthRefresh,
 } from "./auth-helpers";

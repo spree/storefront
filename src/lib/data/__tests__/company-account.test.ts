@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   refresh: vi.fn(),
+  renewSession: vi.fn(),
   accessToken: "jwt" as string | undefined,
   client: {
     account: { companies: vi.fn() },
@@ -20,13 +21,17 @@ const mocks = vi.hoisted(() => ({
     companyInvitations: { lookup: vi.fn(), accept: vi.fn() },
   },
 }));
-const { client, refresh } = mocks;
+const { client, refresh, renewSession } = mocks;
 const AUTH = { token: "jwt" };
+// Changes also send the shopper's language, for the refusals Spree words.
+const AUTH_IN_LANGUAGE = { ...AUTH, locale: "de" };
 
 vi.mock("@/lib/spree", () => ({
   getClient: () => mocks.client,
   getAccessToken: () => Promise.resolve(mocks.accessToken),
   getBuyerIpOptions: () => Promise.resolve({}),
+  renewSession: mocks.renewSession,
+  getLocaleOptions: () => Promise.resolve({ locale: "de", country: "DE" }),
   withAuthRefresh: (fn: (options: unknown) => unknown) => fn({ token: "jwt" }),
 }));
 vi.mock("next/cache", () => ({ refresh: mocks.refresh }));
@@ -158,7 +163,7 @@ describe("changing a company", () => {
     expect(client.companies.members.create).toHaveBeenCalledWith(
       "comp_1",
       { customer_email: "ada@example.com", role_id: "crole_1" },
-      AUTH,
+      AUTH_IN_LANGUAGE,
     );
     expect(refresh).toHaveBeenCalledOnce();
   });
@@ -192,13 +197,13 @@ describe("changing a company", () => {
     expect(refresh).toHaveBeenCalledOnce();
   });
 
-  it("leaves without reading the page of the company left", async () => {
+  it("renews the session after leaving, so company prices go", async () => {
     client.companies.members.delete.mockResolvedValue(undefined);
 
     expect(await leaveCompany("comp_1", "cmem_1")).toMatchObject({
       success: true,
     });
-    expect(refresh).not.toHaveBeenCalled();
+    expect(renewSession).toHaveBeenCalledOnce();
   });
 });
 
@@ -242,7 +247,9 @@ describe("company invitations", () => {
     expect(client.companyInvitations.accept).toHaveBeenCalledWith(
       "t",
       undefined,
-      AUTH,
+      AUTH_IN_LANGUAGE,
     );
+    // Catalogs and prices of the company follow at once.
+    expect(renewSession).toHaveBeenCalledOnce();
   });
 });

@@ -101,6 +101,20 @@ describe("MemberRow", () => {
     await waitFor(() => expect(mocks.error).toHaveBeenCalledWith("error"));
   });
 
+  it("drops a picked role that can no longer be given", () => {
+    const row = (roles: CompanyRole[]) => (
+      <MemberRow member={member} roles={roles} actions={ALL} isSelf={false} />
+    );
+    const { rerender } = render(row([role("admin"), role("buyer")]));
+    fireEvent.change(screen.getByRole("combobox"), {
+      target: { value: "crole_admin" },
+    });
+
+    rerender(row([role("buyer"), role("viewer")]));
+    expect(screen.getByRole("combobox")).toHaveValue("crole_buyer");
+    expect(screen.queryByRole("button", { name: /saveRoleOf/ })).toBeNull();
+  });
+
   it("does not let a member remove themself here", () => {
     renderRow({ isSelf: true });
     expect(screen.queryByRole("button", { name: /removeMember/ })).toBeNull();

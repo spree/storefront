@@ -26,6 +26,8 @@ import {
   getAccessToken,
   getBuyerIpOptions,
   getClient,
+  getLocaleOptions,
+  renewSession,
   withAuthRefresh,
 } from "@/lib/spree";
 import { PURCHASE_EXPAND } from "@/lib/utils/purchase";
@@ -130,14 +132,21 @@ async function companyRead<T>(
  * Runs a change and reads the page's data again, so what it lists and what it
  * lets the customer do are current. A refusal does that too: it means the page
  * offered something it no longer should.
+ *
+ * `ownMembership` is a change to which companies the customer belongs to. It
+ * renews their session, so catalogs and prices follow at once.
  */
 async function companyWrite<T>(
   fn: (options: RequestOptions) => Promise<T>,
-  { rereadPage = true } = {},
+  { ownMembership = false } = {},
 ): Promise<CompanyWrite<T>> {
   try {
-    const data = await withAuthRefresh(fn);
-    if (rereadPage) refresh();
+    // The shopper's language, so a rule that refuses comes back translated.
+    const { locale } = await getLocaleOptions();
+    const data = await withAuthRefresh((options) => fn({ ...options, locale }));
+    // Writing the new session's cookies reads the page again as well.
+    if (ownMembership) await renewSession();
+    else refresh();
     return { success: true, data };
   } catch (error) {
     unstable_rethrow(error);
@@ -273,10 +282,7 @@ export async function removeCompanyMember(
   );
 }
 
-/**
- * Ends the customer's own membership. The page is not read again: it is the
- * page of a company they just left, and the caller moves them off it.
- */
+/** Ends the customer's own membership. The caller moves them off the page. */
 export async function leaveCompany(
   companyId: string,
   membershipId: string,
@@ -284,7 +290,7 @@ export async function leaveCompany(
   return companyWrite(
     (options) =>
       getClient().companies.members.delete(companyId, membershipId, options),
-    { rereadPage: false },
+    { ownMembership: true },
   );
 }
 
@@ -420,6 +426,6 @@ export async function acceptCompanyInvitation(
         undefined,
         options,
       ),
-    { rereadPage: false },
+    { ownMembership: true },
   );
 }

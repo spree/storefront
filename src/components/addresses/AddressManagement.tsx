@@ -190,6 +190,13 @@ export function AddressManagement({
     },
   };
   const [addresses, setAddresses] = useState<Address[]>(initialAddresses);
+  // The page reads the book again after a change, and after a refusal, which
+  // can mean that someone else changed it.
+  const [loadedAddresses, setLoadedAddresses] = useState(initialAddresses);
+  if (loadedAddresses !== initialAddresses) {
+    setLoadedAddresses(initialAddresses);
+    setAddresses(initialAddresses);
+  }
   const [modalOpen, setModalOpen] = useState(false);
   const [editingAddress, setEditingAddress] = useState<Address | null>(null);
 
@@ -221,7 +228,10 @@ export function AddressManagement({
       );
     } else {
       const address = await book.create(data);
-      setAddresses((prev) => [...prev, address]);
+      // The page may have read the new address already.
+      setAddresses((prev) =>
+        prev.some(({ id }) => id === address.id) ? prev : [...prev, address],
+      );
     }
   };
 
