@@ -1,20 +1,27 @@
 "use server";
 
-import type {
-  Address,
-  AddressCreateParams,
-  Cart,
-  Company,
-  CompanyInvitation,
-  CompanyMembership,
-  CompanyRole,
-  Order,
-  PaginatedResponse,
-  RequestOptions,
+import {
+  type Address,
+  type AddressCreateParams,
+  type Cart,
+  type Company,
+  type CompanyInvitation,
+  type CompanyMembership,
+  type CompanyRole,
+  type Order,
+  type OrderGroup,
+  type PaginatedResponse,
+  type RequestOptions,
+  SpreeError,
 } from "@spree/sdk";
 import { refresh } from "next/cache";
 import { unstable_rethrow } from "next/navigation";
-import { type CompanyRefusal, companyRefusal } from "@/lib/companies";
+import {
+  type CompanyRefusal,
+  companyRefusal,
+  type InvitationProblem,
+  invitationProblem,
+} from "@/lib/companies";
 import {
   getAccessToken,
   getBuyerIpOptions,
@@ -352,33 +359,35 @@ export async function getCompanyOrders(
 }
 
 /**
- * One of a company's orders by its number. Read from the company's list,
- * because `GET /orders/:id` finds only orders the customer placed themselves.
+ * One of a company's orders, whoever placed it, or null when the customer may
+ * not see it. An order group's id gives the whole checkout.
  */
 export async function getCompanyOrder(
   companyId: string,
-  number: string,
-): Promise<CompanyRead<Order | null>> {
+  orderId: string,
+): Promise<CompanyRead<Order | OrderGroup | null>> {
   return companyRead(async (options) => {
-    const { data } = await getClient().companies.orders.list(
-      companyId,
-      { q: { number_eq: number }, limit: 1, expand: PURCHASE_EXPAND },
-      options,
-    );
-    return data[0] ?? null;
+    try {
+      return await getClient().companies.orders.get(
+        companyId,
+        orderId,
+        { expand: PURCHASE_EXPAND },
+        options,
+      );
+    } catch (error) {
+      if (error instanceof SpreeError && error.code === "order_not_found") {
+        return null;
+      }
+      throw error;
+    }
   });
 }
 
 export type CompanyInvitationLookup =
   | { found: true; invitation: CompanyInvitation }
-  | { found: false; reason: "invalid" | "error" };
+  | { found: false; reason: InvitationProblem };
 
-/**
- * The invitation an emailed token belongs to. Spree does not say whether a
- * token it refuses is expired, revoked or used; all are "invalid". Any other
- * failure is "error", so the page offers a retry instead of calling a good
- * link broken.
- */
+/** The invitation an emailed token belongs to, or why it can't be accepted. */
 export async function getCompanyInvitation(
   token: string,
 ): Promise<CompanyInvitationLookup> {
@@ -391,17 +400,15 @@ export async function getCompanyInvitation(
     return { found: true, invitation };
   } catch (error) {
     unstable_rethrow(error);
-    const reason = companyRefusal(error);
-    if (reason === "not_found") return { found: false, reason: "invalid" };
-    console.error(error);
-    return { found: false, reason: "error" };
+    const reason = invitationProblem(error);
+    if (reason === "error") console.error(error);
+    return { found: false, reason };
   }
 }
 
 /**
- * Accepts an invitation as the signed-in customer. Spree can also register the
- * person here, but that takes no custom fields or terms consent and signs
- * nobody in, so a new person registers as anyone does and then accepts.
+ * Accepts an invitation as the signed-in customer. A new person registers and
+ * joins at once instead, with `register` in `customer.ts`.
  */
 export async function acceptCompanyInvitation(
   token: string,

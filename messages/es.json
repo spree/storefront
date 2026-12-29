@@ -817,8 +817,22 @@
     "wrongAccountDescription": "Se envió a {invited} y has iniciado sesión como {current}. Cierra sesión para continuar como {invited}.",
     "switchAccount": "Cerrar sesión y continuar",
     "signingOut": "Cerrando sesión…",
-    "invalid": "Esta invitación ya no es válida",
-    "invalidDescription": "Puede que ya se haya aceptado, revocado o caducado. Si la aceptaste, encontrarás la empresa en tu cuenta. Si no, pide una nueva a la persona que te invitó.",
+    "accepted": {
+      "title": "Esta invitación ya se ha aceptado",
+      "description": "Si la aceptaste, encontrarás la empresa en tu cuenta."
+    },
+    "expired": {
+      "title": "Esta invitación ha caducado",
+      "description": "Pide una nueva a la persona que te invitó."
+    },
+    "revoked": {
+      "title": "Esta invitación se ha retirado",
+      "description": "Pregunta a la persona que te invitó si todavía necesitas acceso."
+    },
+    "invalid": {
+      "title": "No reconocemos esta invitación",
+      "description": "Comprueba que has abierto el enlace completo del correo o pide uno nuevo a la persona que te invitó."
+    },
     "goToAccount": "Ir a mi cuenta",
     "loadError": "No pudimos comprobar tu invitación",
     "loadErrorDescription": "Algo salió mal por nuestra parte. Inténtalo de nuevo en un momento.",

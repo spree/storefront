@@ -34,6 +34,7 @@ const member: CompanyMembership = {
   role_id: "crole_buyer",
   role: role("buyer"),
   email: "ben@example.com",
+  full_name: "Ben Buyer",
 };
 const ALL = { changeRole: true, remove: true };
 
@@ -64,6 +65,7 @@ describe("MemberRow", () => {
   it("only shows the role when nothing may be changed", () => {
     renderRow({ actions: { changeRole: false, remove: false } });
     expect(screen.getByText("Buyer")).toBeInTheDocument();
+    expect(screen.getByText("Ben Buyer")).toBeInTheDocument();
     expect(screen.queryByRole("combobox")).toBeNull();
     expect(screen.queryByRole("button")).toBeNull();
   });

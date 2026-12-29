@@ -22,8 +22,11 @@ interface RegistrationFormProps {
   country: string;
   /** The customer fields the store asks for. */
   customFields: ShopperFields;
-  /** The email the account must have, such as the one an invitation names. */
-  fixedEmail?: string;
+  /**
+   * The company invitation being accepted. The account gets the email it
+   * names, and joins the company as it is created.
+   */
+  invitation?: { token: string; email: string };
   /** Called once the customer is registered and signed in. */
   onRegistered: () => void;
 }
@@ -35,7 +38,7 @@ interface RegistrationFormProps {
 export function RegistrationForm({
   country,
   customFields,
-  fixedEmail,
+  invitation,
   onRegistered,
 }: RegistrationFormProps) {
   const t = useTranslations("register");
@@ -44,7 +47,7 @@ export function RegistrationForm({
 
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
-  const [email, setEmail] = useState(fixedEmail ?? "");
+  const [email, setEmail] = useState(invitation?.email ?? "");
   const [password, setPassword] = useState("");
   const [passwordConfirmation, setPasswordConfirmation] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -86,19 +89,22 @@ export function RegistrationForm({
     setSubmitting(true);
 
     try {
-      const result = await register({
-        email,
-        password,
-        password_confirmation: passwordConfirmation,
-        ...(firstName && { first_name: firstName }),
-        ...(lastName && { last_name: lastName }),
-        // The form only submits once the box is ticked; Spree records the
-        // agreement as a terms_of_service consent only when this is true.
-        terms_of_service: policyConsent,
-        ...(customFieldEntries.length > 0 && {
-          custom_fields: customFieldEntries,
-        }),
-      });
+      const result = await register(
+        {
+          email,
+          password,
+          password_confirmation: passwordConfirmation,
+          ...(firstName && { first_name: firstName }),
+          ...(lastName && { last_name: lastName }),
+          // The form only submits once the box is ticked; Spree records the
+          // agreement as a terms_of_service consent only when this is true.
+          terms_of_service: policyConsent,
+          ...(customFieldEntries.length > 0 && {
+            custom_fields: customFieldEntries,
+          }),
+        },
+        invitation?.token,
+      );
       if (result.success) {
         onRegistered();
       } else {
@@ -155,7 +161,7 @@ export function RegistrationForm({
         value={email}
         onChange={(e) => setEmail(e.target.value)}
         required
-        readOnly={fixedEmail !== undefined}
+        readOnly={invitation !== undefined}
         disabled={submitting}
         placeholder={t("emailPlaceholder")}
         label={ta("email")}

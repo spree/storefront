@@ -13,8 +13,13 @@ import { getClient, withAuthRefresh } from "@/lib/spree";
 import { isPlausibleTaxId, normalizeTaxId } from "@/lib/utils/vat";
 import { actionResult, withFallback } from "./utils";
 
-const ORDER_PAGE =
-  "/[country]/[locale]/(storefront)/account/(authenticated)/orders/[id]";
+const ACCOUNT = "/[country]/[locale]/(storefront)/account/(authenticated)";
+
+/** Reads the order again on the pages that show it. */
+function revalidateOrderPages(): void {
+  revalidatePath(`${ACCOUNT}/orders/[id]`, "page");
+  revalidatePath(`${ACCOUNT}/company/[companyId]/orders/[orderId]`, "page");
+}
 
 export interface OrderPaperwork {
   invoices: Invoice[];
@@ -32,18 +37,39 @@ export interface OrderPaperwork {
  * customer added, and whether an invoice request is waiting. Each list loads
  * on its own, so one failing call hides only what depends on it. Null when
  * neither invoices nor documents could be loaded.
+ *
+ * With a company, an order a colleague placed for it. Its files can be read,
+ * but only the buyer may ask for an invoice.
  */
 export async function getOrderPaperwork(
   orderId: string,
+  companyId?: string,
 ): Promise<OrderPaperwork | null> {
   return withFallback(
     () =>
       withAuthRefresh(async (options) => {
         const client = getClient();
+        const page = { limit: 100 };
         const [invoices, documents, requests] = await Promise.allSettled([
-          client.orders.invoices.list(orderId, { limit: 100 }, options),
-          client.orders.documents.list(orderId, { limit: 100 }, options),
-          client.orders.invoiceRequests.list(orderId, options),
+          companyId
+            ? client.companies.orders.invoices.list(
+                companyId,
+                orderId,
+                page,
+                options,
+              )
+            : client.orders.invoices.list(orderId, page, options),
+          companyId
+            ? client.companies.orders.documents.list(
+                companyId,
+                orderId,
+                page,
+                options,
+              )
+            : client.orders.documents.list(orderId, page, options),
+          companyId
+            ? null
+            : client.orders.invoiceRequests.list(orderId, options),
         ]);
         const failures = [invoices, documents, requests].flatMap((result) =>
           result.status === "rejected" ? [result.reason] : [],
@@ -65,12 +91,14 @@ export async function getOrderPaperwork(
             documents.status === "fulfilled" ? documents.value.data : [],
           openRequest:
             requests.status === "fulfilled"
-              ? (requests.value.data.find(
+              ? (requests.value?.data.find(
                   (request) => request.status === "open",
                 ) ?? null)
               : null,
           canRequestInvoice:
-            invoices.status === "fulfilled" && requests.status === "fulfilled",
+            invoices.status === "fulfilled" &&
+            requests.status === "fulfilled" &&
+            requests.value !== null,
         };
       }),
     null,
@@ -109,7 +137,7 @@ export async function requestInvoice(
         options,
       ),
     );
-    revalidatePath(ORDER_PAGE, "page");
+    revalidateOrderPages();
     return {};
   }, "Could not request an invoice");
 }
@@ -143,7 +171,7 @@ export async function uploadOrderDocument(orderId: string, formData: FormData) {
         options,
       ),
     );
-    revalidatePath(ORDER_PAGE, "page");
+    revalidateOrderPages();
     return {};
   }, "Could not upload the document");
 }

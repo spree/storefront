@@ -817,8 +817,22 @@
     "wrongAccountDescription": "De uitnodiging is verstuurd naar {invited} en je bent ingelogd als {current}. Log uit om verder te gaan als {invited}.",
     "switchAccount": "Uitloggen en doorgaan",
     "signingOut": "Uitloggen…",
-    "invalid": "Deze uitnodiging is niet meer geldig",
-    "invalidDescription": "Mogelijk is die al geaccepteerd, ingetrokken of verlopen. Heb je de uitnodiging geaccepteerd, dan vind je het bedrijf in je account. Vraag anders een nieuwe aan de persoon die je heeft uitgenodigd.",
+    "accepted": {
+      "title": "Deze uitnodiging is al geaccepteerd",
+      "description": "Heb je de uitnodiging geaccepteerd, dan vind je het bedrijf in je account."
+    },
+    "expired": {
+      "title": "Deze uitnodiging is verlopen",
+      "description": "Vraag een nieuwe aan de persoon die je heeft uitgenodigd."
+    },
+    "revoked": {
+      "title": "Deze uitnodiging is ingetrokken",
+      "description": "Neem contact op met de persoon die je heeft uitgenodigd als je nog toegang nodig hebt."
+    },
+    "invalid": {
+      "title": "We kennen deze uitnodiging niet",
+      "description": "Controleer of je de volledige link uit de e-mail hebt geopend, of vraag een nieuwe aan de persoon die je heeft uitgenodigd."
+    },
     "goToAccount": "Naar mijn account",
     "loadError": "We konden je uitnodiging niet controleren",
     "loadErrorDescription": "Er ging iets mis aan onze kant. Probeer het zo opnieuw.",

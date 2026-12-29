@@ -63,11 +63,13 @@ export function CompanyInvitation({
     null,
   );
 
+  const showJoined = ({ company_id, company }: Invitation) =>
+    setJoined({ id: company_id, name: company?.name ?? "" });
+
   const join = (invitation: Invitation) => {
     setError(null);
     run(() => acceptCompanyInvitation(token), {
-      onSuccess: ({ company_id }) =>
-        setJoined({ id: company_id, name: invitation.company?.name ?? "" }),
+      onSuccess: () => showJoined(invitation),
       onRefused: setError,
     });
   };
@@ -98,10 +100,10 @@ export function CompanyInvitation({
   }
 
   if (!lookup.found) {
-    return lookup.reason === "invalid" ? (
+    return lookup.reason !== "error" ? (
       <AuthShell
-        title={t("invalid")}
-        description={error ?? t("invalidDescription")}
+        title={t(`${lookup.reason}.title`)}
+        description={t(`${lookup.reason}.description`)}
         footer={
           <Link
             href={`${basePath}/account`}
@@ -185,10 +187,11 @@ export function CompanyInvitation({
     <IdentifyInvitee
       title={title}
       description={t("identifyDescription", { company, role })}
-      email={email}
+      invitation={{ token, email }}
       country={country}
       customFields={customFields}
-      onIdentified={() => join(invitation)}
+      onRegistered={() => showJoined(invitation)}
+      onSignedIn={() => join(invitation)}
     />
   );
 }
@@ -196,21 +199,24 @@ export function CompanyInvitation({
 interface IdentifyInviteeProps {
   title: string;
   description: string;
-  email: string;
+  invitation: { token: string; email: string };
   country: string;
   customFields: ShopperFields;
-  /** Called once the person invited is signed in. */
-  onIdentified: () => void;
+  /** Called once a new person has registered, which also joins the company. */
+  onRegistered: () => void;
+  /** Called once a person with an account is signed in, and has yet to join. */
+  onSignedIn: () => void;
 }
 
 /** Registers the person invited, or signs them in when they have an account. */
 function IdentifyInvitee({
   title,
   description,
-  email,
+  invitation,
   country,
   customFields,
-  onIdentified,
+  onRegistered,
+  onSignedIn,
 }: IdentifyInviteeProps) {
   const t = useTranslations("companyInvitation");
   const tr = useTranslations("register");
@@ -234,13 +240,13 @@ function IdentifyInvitee({
       }
     >
       {hasAccount ? (
-        <InviteeSignIn email={email} onSignedIn={onIdentified} />
+        <InviteeSignIn email={invitation.email} onSignedIn={onSignedIn} />
       ) : (
         <RegistrationForm
           country={country}
           customFields={customFields}
-          fixedEmail={email}
-          onRegistered={onIdentified}
+          invitation={invitation}
+          onRegistered={onRegistered}
         />
       )}
     </AuthShell>

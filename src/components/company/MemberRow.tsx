@@ -15,6 +15,7 @@ import {
   changeCompanyMemberRole,
   removeCompanyMember,
 } from "@/lib/data/companies";
+import { cn } from "@/lib/utils";
 import { ConfirmButton } from "./ConfirmButton";
 import { useCompanyAction } from "./useCompanyAction";
 
@@ -41,9 +42,21 @@ export function MemberRow({ member, roles, actions, isSelf }: MemberRowProps) {
   return (
     <li className="flex flex-col gap-4 border-b border-border py-5 first:pt-0 last:border-b-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex min-w-0 flex-wrap items-center gap-3">
-        <p className="min-w-0 text-body font-light break-all text-foreground">
-          {email}
-        </p>
+        <div className="min-w-0">
+          {member.full_name && (
+            <p className="text-body font-light break-words text-foreground">
+              {member.full_name}
+            </p>
+          )}
+          <p
+            className={cn(
+              "text-body font-light break-all",
+              member.full_name ? "text-muted-foreground" : "text-foreground",
+            )}
+          >
+            {email}
+          </p>
+        </div>
         {isSelf && <AccountPill>{t("you")}</AccountPill>}
       </div>
 

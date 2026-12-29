@@ -293,7 +293,7 @@ A customer who belongs to a company gets a Company section in the account (`acco
 
 Reads and changes are Server Actions in `src/lib/data/companies.ts`. They return the reason for a refusal, because a role can change while a page is open; run changes with `useCompanyAction` (`src/components/company/`), which explains it. Don't use `isAuthError` for them: it takes a 403 for a lost session.
 
-`account/company-invitation` is where Spree's invitation email leads. A new person registers with the usual registration form and then accepts, because Spree's own registration through an invitation takes no custom fields. The company section needs Spree 6.2.
+`account/company-invitation` is where Spree's invitation email leads. A new person fills in the usual registration form, and `register` with the invitation's token creates the account and the membership at once; someone with an account signs in and then accepts. The company section needs Spree 6.2.
 
 ## Custom fields shoppers fill in
 

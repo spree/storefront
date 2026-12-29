@@ -15,7 +15,7 @@ const mocks = vi.hoisted(() => ({
         delete: vi.fn(),
       },
       addresses: { delete: vi.fn() },
-      orders: { list: vi.fn() },
+      orders: { get: vi.fn() },
     },
     companyInvitations: { lookup: vi.fn(), accept: vi.fn() },
   },
@@ -44,8 +44,8 @@ import {
   leaveCompany,
 } from "../companies";
 
-const refused = (status: number, message = "Refused") =>
-  new SpreeError({ error: { code: "x", message } }, status);
+const refused = (status: number, message = "Refused", code = "x") =>
+  new SpreeError({ error: { code, message } }, status);
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -112,19 +112,36 @@ describe("reading a company", () => {
     });
   });
 
-  // A colleague's order is not found at GET /orders/:id.
-  it("finds an order by number in the company's list", async () => {
-    client.companies.orders.list.mockResolvedValue({ data: [] });
+  it("opens an order whoever placed it", async () => {
+    client.companies.orders.get.mockResolvedValue({ id: "or_1" });
 
-    expect(await getCompanyOrder("comp_1", "R1")).toEqual({
+    expect(await getCompanyOrder("comp_1", "or_1")).toEqual({
+      success: true,
+      data: { id: "or_1" },
+    });
+    expect(client.companies.orders.get).toHaveBeenCalledWith(
+      "comp_1",
+      "or_1",
+      expect.anything(),
+      AUTH,
+    );
+  });
+
+  it("tells a missing order from a company they can't act for", async () => {
+    client.companies.orders.get.mockRejectedValueOnce(
+      refused(404, "Gone", "order_not_found"),
+    );
+    expect(await getCompanyOrder("comp_1", "or_1")).toEqual({
       success: true,
       data: null,
     });
-    expect(client.companies.orders.list).toHaveBeenCalledWith(
-      "comp_1",
-      expect.objectContaining({ q: { number_eq: "R1" } }),
-      AUTH,
+    client.companies.orders.get.mockRejectedValueOnce(
+      refused(404, "Gone", "record_not_found"),
     );
+    expect(await getCompanyOrder("comp_1", "or_1")).toEqual({
+      success: false,
+      reason: "not_found",
+    });
   });
 });
 
@@ -200,17 +217,17 @@ describe("company invitations", () => {
     );
   });
 
-  it("tells a spent link from a failed request", async () => {
-    client.companyInvitations.lookup.mockRejectedValueOnce(refused(404));
-    expect(await getCompanyInvitation("t")).toEqual({
-      found: false,
-      reason: "invalid",
-    });
-    client.companyInvitations.lookup.mockRejectedValueOnce(refused(503));
-    expect(await getCompanyInvitation("t")).toEqual({
-      found: false,
-      reason: "error",
-    });
+  it.each([
+    [404, "company_invitation_accepted", "accepted"],
+    [404, "company_invitation_expired", "expired"],
+    [404, "company_invitation_revoked", "revoked"],
+    [404, "record_not_found", "invalid"],
+    [503, "unavailable", "error"],
+  ])("reads %i %s as %s", async (status, code, reason) => {
+    client.companyInvitations.lookup.mockRejectedValue(
+      refused(status, "No", code),
+    );
+    expect(await getCompanyInvitation("t")).toEqual({ found: false, reason });
   });
 
   it("accepts as the signed-in customer", async () => {

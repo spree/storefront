@@ -817,8 +817,22 @@
     "wrongAccountDescription": "Elle a été envoyée à {invited} et vous êtes connecté en tant que {current}. Déconnectez-vous pour continuer en tant que {invited}.",
     "switchAccount": "Se déconnecter et continuer",
     "signingOut": "Déconnexion…",
-    "invalid": "Cette invitation n'est plus valide",
-    "invalidDescription": "Elle a peut-être déjà été acceptée, révoquée, ou a expiré. Si vous l'avez acceptée, vous trouverez l'entreprise dans votre compte. Sinon, demandez-en une nouvelle à la personne qui vous a invité.",
+    "accepted": {
+      "title": "Cette invitation a déjà été acceptée",
+      "description": "Si vous l'avez acceptée, vous trouverez l'entreprise dans votre compte."
+    },
+    "expired": {
+      "title": "Cette invitation a expiré",
+      "description": "Demandez-en une nouvelle à la personne qui vous a invité."
+    },
+    "revoked": {
+      "title": "Cette invitation a été retirée",
+      "description": "Contactez la personne qui vous a invité si vous avez toujours besoin d'un accès."
+    },
+    "invalid": {
+      "title": "Nous ne reconnaissons pas cette invitation",
+      "description": "Vérifiez que vous avez ouvert le lien complet de l'e-mail, ou demandez-en un nouveau à la personne qui vous a invité."
+    },
     "goToAccount": "Aller à mon compte",
     "loadError": "Impossible de vérifier votre invitation",
     "loadErrorDescription": "Une erreur est survenue de notre côté. Veuillez réessayer dans un instant.",

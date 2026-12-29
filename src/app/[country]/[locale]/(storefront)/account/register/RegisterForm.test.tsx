@@ -111,14 +111,17 @@ describe("RegisterForm", () => {
     submit();
 
     await waitFor(() => expect(mocks.register).toHaveBeenCalledOnce());
-    expect(mocks.register).toHaveBeenCalledWith({
-      email: "jane@example.com",
-      password: "secret123",
-      password_confirmation: "secret123",
-      first_name: "Jane",
-      last_name: "Doe",
-      terms_of_service: true,
-    });
+    expect(mocks.register).toHaveBeenCalledWith(
+      {
+        email: "jane@example.com",
+        password: "secret123",
+        password_confirmation: "secret123",
+        first_name: "Jane",
+        last_name: "Doe",
+        terms_of_service: true,
+      },
+      undefined,
+    );
   });
 
   it("sends only the customer fields that were filled in", async () => {
@@ -138,6 +141,7 @@ describe("RegisterForm", () => {
       expect.objectContaining({
         custom_fields: [{ key: "profile.nickname", value: "Jo" }],
       }),
+      undefined,
     );
   });
 
@@ -257,6 +261,7 @@ describe("RegisterForm", () => {
       expect.objectContaining({
         custom_fields: [{ key: "profile.vip", value: false }],
       }),
+      undefined,
     );
   });
 

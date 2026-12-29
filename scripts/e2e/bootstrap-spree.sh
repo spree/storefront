@@ -426,6 +426,15 @@ variant = store.products.find_by!(slug: 'e2e-first-party-mug').default_variant
   order.update_columns(completed_at: Time.current, status: 'placed', company_id: bought_for.id)
 end
 
+# A file the merchant shared on the buyer's order, which an admin reads through
+# the company.
+buyer_order = store.orders.find_by!(number: 'R-E2E-COMPANY-2')
+unless buyer_order.order_documents.exists?(label: 'E2E Delivery note')
+  note = Spree::OrderDocument.new(order: buyer_order, store: store, label: 'E2E Delivery note', customer_visible: true)
+  note.file.attach(io: StringIO.new("%PDF-1.4\n%e2e\n%%EOF\n"), filename: 'delivery-note.pdf', content_type: 'application/pdf')
+  note.save!
+end
+
 # The token travels only in the invitation email, which nothing sends here, so
 # it is fixed. Accepting spends an invitation: one for each time Playwright
 # may try the spec, made again on every run.

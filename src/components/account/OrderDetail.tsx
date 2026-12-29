@@ -40,10 +40,10 @@ interface OrderDetailProps {
   /** Who the order was bought for and by, when that is not the reader alone. */
   note?: string;
   /**
-   * False for an order someone else placed: Spree gives its invoices and
-   * documents only to the customer who did.
+   * The company an order was placed for by a colleague. Its files are read
+   * through the company, and nothing can be added to it.
    */
-  showPaperwork?: boolean;
+  companyId?: string;
 }
 
 function OrderMetaStat({
@@ -67,7 +67,7 @@ export async function OrderDetail({
   locale,
   backHref = `${basePath}/account/orders`,
   note,
-  showPaperwork = true,
+  companyId,
 }: OrderDetailProps) {
   const [t, tc] = await Promise.all([
     getTranslations({ locale: locale as Locale, namespace: "orders" }),
@@ -301,19 +301,19 @@ export async function OrderDetail({
         </div>
       )}
 
-      {showPaperwork &&
-        purchase.segments.map((segment) => (
-          <Suspense key={`paperwork-${segment.id}`} fallback={null}>
-            <OrderPaperwork
-              orderId={segment.id}
-              orderNumber={purchase.split ? segment.number : undefined}
-              companyName={segment.company_name}
-              billingAddress={purchase.billing_address}
-              forCompany={segment.company_id !== null}
-              locale={locale}
-            />
-          </Suspense>
-        ))}
+      {purchase.segments.map((segment) => (
+        <Suspense key={`paperwork-${segment.id}`} fallback={null}>
+          <OrderPaperwork
+            orderId={segment.id}
+            companyId={companyId}
+            orderNumber={purchase.split ? segment.number : undefined}
+            companyName={segment.company_name}
+            billingAddress={purchase.billing_address}
+            forCompany={segment.company_id !== null}
+            locale={locale}
+          />
+        </Suspense>
+      ))}
     </div>
   );
 }

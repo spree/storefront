@@ -47,6 +47,7 @@ const FOUND: CompanyInvitationLookup = {
       id: "comp_1",
       name: "Acme",
       kind: "company",
+      status: "active",
       po_number_required: false,
       parent_id: null,
       ancestors: [],
@@ -121,8 +122,10 @@ describe("CompanyInvitation", () => {
         terms_of_service: true,
         custom_fields: [expect.objectContaining({ value: "AB-1" })],
       }),
+      "secret",
     );
-    expect(mocks.accept).toHaveBeenCalledExactlyOnceWith("secret");
+    // Registering with the token has joined them already.
+    expect(mocks.accept).not.toHaveBeenCalled();
   });
 
   it("joins nobody when registration is refused", async () => {
@@ -161,7 +164,7 @@ describe("CompanyInvitation", () => {
     await screen.findByRole("heading", { name: "joined:Acme" });
 
     // The token is spent now, and the page still says they joined.
-    rerender(page({ found: false, reason: "invalid" }));
+    rerender(page({ found: false, reason: "accepted" }));
     expect(
       screen.getByRole("heading", { name: "joined:Acme" }),
     ).toBeInTheDocument();
@@ -198,12 +201,17 @@ describe("CompanyInvitation", () => {
     await waitFor(() => expect(mocks.logout).toHaveBeenCalledOnce());
   });
 
-  it("tells a spent invitation from one that couldn't be checked", () => {
-    const { rerender } = render(page({ found: false, reason: "invalid" }));
-    expect(screen.getByRole("heading")).toHaveTextContent("invalid");
-    expect(screen.queryByRole("button", { name: "retry" })).toBeNull();
+  it.each(["accepted", "expired", "revoked", "invalid"] as const)(
+    "says why a link that is %s no longer works",
+    (reason) => {
+      render(page({ found: false, reason }));
+      expect(screen.getByRole("heading")).toHaveTextContent(`${reason}.title`);
+      expect(screen.queryByRole("button", { name: "retry" })).toBeNull();
+    },
+  );
 
-    rerender(page({ found: false, reason: "error" }));
+  it("offers a retry when the invitation couldn't be checked", () => {
+    render(page({ found: false, reason: "error" }));
     expect(screen.getByRole("button", { name: "retry" })).toBeInTheDocument();
   });
 });

@@ -817,8 +817,22 @@
     "wrongAccountDescription": "It was sent to {invited}, and you are signed in as {current}. Sign out to continue as {invited}.",
     "switchAccount": "Sign out and continue",
     "signingOut": "Signing out…",
-    "invalid": "This invitation is no longer valid",
-    "invalidDescription": "It may have been accepted already, revoked, or expired. If you have accepted it, you will find the company in your account. Otherwise, ask the person who invited you for a new one.",
+    "accepted": {
+      "title": "This invitation was already accepted",
+      "description": "If you accepted it, you will find the company in your account."
+    },
+    "expired": {
+      "title": "This invitation has expired",
+      "description": "Ask the person who invited you for a new one."
+    },
+    "revoked": {
+      "title": "This invitation was withdrawn",
+      "description": "Ask the person who invited you if you still need access."
+    },
+    "invalid": {
+      "title": "We don't know this invitation",
+      "description": "Check that you opened the whole link from the email, or ask the person who invited you for a new one."
+    },
     "goToAccount": "Go to my account",
     "loadError": "We couldn't check your invitation",
     "loadErrorDescription": "Something went wrong on our side. Please try again in a moment.",

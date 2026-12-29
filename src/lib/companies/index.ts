@@ -4,7 +4,9 @@
 
 export {
   COMPANY_INVITATION_PATH,
+  type InvitationProblem,
   type InvitationStep,
+  invitationProblem,
   invitationStep,
 } from "./invitations";
 export {

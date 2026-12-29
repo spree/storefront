@@ -123,7 +123,7 @@ test.describe("company account", () => {
     );
     await expect(
       page.getByRole("heading", {
-        name: "This invitation is no longer valid",
+        name: "This invitation was already accepted",
       }),
     ).toBeVisible({ timeout: 30_000 });
     await admin.context().close();
@@ -193,6 +193,17 @@ test.describe("company account", () => {
     await expect(
       page.getByRole("heading", { name: "Order #R-E2E-COMPANY-2" }),
     ).toBeVisible({ timeout: 30_000 });
+    // A colleague's files can be read, and only the buyer may add one.
+    const file = page.getByRole("link", { name: /E2E Delivery note/ });
+    await expect(file).toBeVisible({ timeout: 30_000 });
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      file.click(),
+    ]);
+    expect(download.suggestedFilename()).toBe("delivery-note.pdf");
+    await expect(
+      page.getByRole("button", { name: "Add document" }),
+    ).toHaveCount(0);
 
     const buyer = await (await browser.newContext()).newPage();
     await openCompany(buyer, BUYER);

@@ -81,7 +81,10 @@ export default async function CompanyOrdersPage({
               ? order.company_name
               : null;
           return (
-            [boughtFor, everyone ? order.email : null]
+            [
+              boughtFor,
+              everyone ? (order.buyer?.full_name ?? order.email) : null,
+            ]
               .filter(Boolean)
               .join(" · ") || null
           );
@@ -95,9 +98,7 @@ export default async function CompanyOrdersPage({
               locale={locale}
               title={title}
               description={description}
-              orderHref={(order) =>
-                `${ordersPath}/${encodeURIComponent(order.number)}`
-              }
+              orderHref={(order) => `${ordersPath}/${order.id}`}
               orderNote={orderNote}
             />
             {meta.pages > 1 && (

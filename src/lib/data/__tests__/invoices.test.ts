@@ -2,6 +2,12 @@ import { SpreeError } from "@spree/sdk";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockClient = {
+  companies: {
+    orders: {
+      invoices: { list: vi.fn() },
+      documents: { list: vi.fn() },
+    },
+  },
   orders: {
     invoices: { list: vi.fn() },
     documents: { list: vi.fn() },
@@ -74,6 +80,27 @@ describe("getOrderPaperwork", () => {
     mockClient.orders.documents.list.mockRejectedValue(new Error("boom"));
 
     expect(await getOrderPaperwork("or_1")).toBeNull();
+  });
+
+  it("reads a colleague's files through the company, without requests", async () => {
+    const { orders } = mockClient.companies;
+    orders.invoices.list.mockResolvedValue({ data: [INVOICE] });
+    orders.documents.list.mockResolvedValue({ data: [DOCUMENT] });
+
+    expect(await getOrderPaperwork("or_1", "comp_1")).toEqual({
+      invoices: [INVOICE],
+      documents: [DOCUMENT],
+      openRequest: null,
+      canRequestInvoice: false,
+    });
+    expect(orders.invoices.list).toHaveBeenCalledWith(
+      "comp_1",
+      "or_1",
+      { limit: 100 },
+      {},
+    );
+    expect(mockClient.orders.invoices.list).not.toHaveBeenCalled();
+    expect(mockClient.orders.invoiceRequests.list).not.toHaveBeenCalled();
   });
 
   // withAuthRefresh renews the token only when the 401 reaches it.

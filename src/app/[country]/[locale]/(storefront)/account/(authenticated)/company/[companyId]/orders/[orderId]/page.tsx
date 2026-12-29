@@ -18,7 +18,7 @@ interface CompanyOrderPageProps {
     country: string;
     locale: string;
     companyId: string;
-    number: string;
+    orderId: string;
   }>;
 }
 
@@ -26,12 +26,12 @@ export default async function CompanyOrderPage({
   params,
 }: CompanyOrderPageProps) {
   await connection();
-  const { country, locale, companyId, number } = routeParams(await params);
+  const { country, locale, companyId, orderId } = routeParams(await params);
   const basePath = `/${country}/${locale}`;
   const backHref = companyPath(basePath, companyId, "orders");
   const [t, order, customer] = await Promise.all([
     getTranslations({ locale: locale as Locale, namespace: "orders" }),
-    getCompanyOrder(companyId, decodeURIComponent(number)),
+    getCompanyOrder(companyId, orderId),
     getCustomer().catch(() => null),
   ]);
 
@@ -55,7 +55,10 @@ export default async function CompanyOrderPage({
     );
   }
 
-  const { company_name, email } = order.data;
+  const { buyer, email } = order.data;
+  const boughtFor =
+    "company_name" in order.data ? order.data.company_name : null;
+  const isOwn = customer !== null && buyer?.id === customer.id;
 
   return (
     <OrderDetail
@@ -63,8 +66,8 @@ export default async function CompanyOrderPage({
       basePath={basePath}
       locale={locale}
       backHref={backHref}
-      note={[company_name, email].filter(Boolean).join(" · ")}
-      showPaperwork={customer !== null && customer.email === email}
+      note={[boughtFor, buyer?.full_name, email].filter(Boolean).join(" · ")}
+      companyId={isOwn ? undefined : companyId}
     />
   );
 }

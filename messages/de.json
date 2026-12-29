@@ -817,8 +817,22 @@
     "wrongAccountDescription": "Sie wurde an {invited} gesendet, und Sie sind als {current} angemeldet. Melden Sie sich ab, um als {invited} fortzufahren.",
     "switchAccount": "Abmelden und fortfahren",
     "signingOut": "Abmeldung läuft…",
-    "invalid": "Diese Einladung ist nicht mehr gültig",
-    "invalidDescription": "Möglicherweise wurde sie bereits angenommen, zurückgezogen oder ist abgelaufen. Wenn Sie sie angenommen haben, finden Sie das Unternehmen in Ihrem Konto. Andernfalls bitten Sie die einladende Person um eine neue.",
+    "accepted": {
+      "title": "Diese Einladung wurde bereits angenommen",
+      "description": "Wenn Sie sie angenommen haben, finden Sie das Unternehmen in Ihrem Konto."
+    },
+    "expired": {
+      "title": "Diese Einladung ist abgelaufen",
+      "description": "Bitten Sie die Person, die Sie eingeladen hat, um eine neue."
+    },
+    "revoked": {
+      "title": "Diese Einladung wurde zurückgezogen",
+      "description": "Fragen Sie die Person, die Sie eingeladen hat, wenn Sie weiterhin Zugriff benötigen."
+    },
+    "invalid": {
+      "title": "Wir kennen diese Einladung nicht",
+      "description": "Prüfen Sie, ob Sie den vollständigen Link aus der E-Mail geöffnet haben, oder bitten Sie die Person, die Sie eingeladen hat, um eine neue Einladung."
+    },
     "goToAccount": "Zu meinem Konto",
     "loadError": "Ihre Einladung konnte nicht geprüft werden",
     "loadErrorDescription": "Bei uns ist etwas schiefgelaufen. Bitte versuchen Sie es gleich noch einmal.",

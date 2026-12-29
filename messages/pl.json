@@ -817,8 +817,22 @@
     "wrongAccountDescription": "Wysłano je na adres {invited}, a zalogowano Cię jako {current}. Wyloguj się, aby kontynuować jako {invited}.",
     "switchAccount": "Wyloguj się i kontynuuj",
     "signingOut": "Wylogowywanie…",
-    "invalid": "To zaproszenie nie jest już ważne",
-    "invalidDescription": "Mogło zostać już zaakceptowane, wycofane lub wygasło. Jeśli zostało przez Ciebie zaakceptowane, firmę znajdziesz na swoim koncie. W przeciwnym razie poproś o nowe osobę, która Cię zaprosiła.",
+    "accepted": {
+      "title": "To zaproszenie zostało już zaakceptowane",
+      "description": "Jeśli zostało przyjęte przez Ciebie, firmę znajdziesz na swoim koncie."
+    },
+    "expired": {
+      "title": "To zaproszenie wygasło",
+      "description": "Poproś o nowe osobę, która Cię zaprosiła."
+    },
+    "revoked": {
+      "title": "To zaproszenie zostało wycofane",
+      "description": "Jeśli nadal potrzebujesz dostępu, skontaktuj się z osobą, która Cię zaprosiła."
+    },
+    "invalid": {
+      "title": "Nie znamy tego zaproszenia",
+      "description": "Sprawdź, czy otwarto cały link z e-maila, lub poproś o nowe zaproszenie osobę, która Cię zaprosiła."
+    },
     "goToAccount": "Przejdź do mojego konta",
     "loadError": "Nie udało się sprawdzić zaproszenia",
     "loadErrorDescription": "Coś poszło nie tak po naszej stronie. Spróbuj ponownie za chwilę.",
