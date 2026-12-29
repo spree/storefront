@@ -3,7 +3,7 @@ import { routeParams } from "@/i18n/route-params";
 import { getCustomer } from "@/lib/data/customer";
 import { getWholesaleChannel } from "@/lib/data/wholesale";
 import { safeRedirectPath } from "@/lib/utils/path";
-import { WholesaleSignInWall } from "../_components/WholesaleSignInWall";
+import { WholesaleSignInWall } from "../../_components/WholesaleSignInWall";
 
 interface WholesaleSignInPageProps {
   params: Promise<{ country: string; locale: string }>;

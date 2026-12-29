@@ -778,8 +778,6 @@
       "gatedNotice": "Este portal está disponible solo para compradores mayoristas aprobados. Los precios y productos son visibles después de iniciar sesión.",
       "noAccount": "¿No tienes una cuenta mayorista?",
       "applyLink": "Solicitar acceso",
-      "formTitle": "Iniciar sesión",
-      "formDescription": "Usa el correo electrónico y la contraseña de tu cuenta mayorista.",
       "submit": "Iniciar sesión"
     },
     "pending": {

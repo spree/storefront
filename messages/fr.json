@@ -778,8 +778,6 @@
       "gatedNotice": "Ce portail est réservé aux acheteurs en gros approuvés. Les prix et les produits sont visibles après votre connexion.",
       "noAccount": "Vous n'avez pas de compte grossiste ?",
       "applyLink": "Demander un accès",
-      "formTitle": "Se connecter",
-      "formDescription": "Utilisez l'e-mail et le mot de passe de votre compte grossiste.",
       "submit": "Se connecter"
     },
     "pending": {

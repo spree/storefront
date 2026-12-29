@@ -1,16 +1,20 @@
+import type { LocaleCode } from "@spree/sdk";
 import { CartDrawer } from "@/components/cart/CartDrawer";
-import { MainContent, SkipLink } from "@/components/layout/SkipLink";
+import { SiteFooter, SiteLayout } from "@/components/layout/SiteLayout";
 import { CartProvider } from "@/contexts/CartContext";
+import type { RouteCountry } from "@/lib/codes";
 import { getCustomer } from "@/lib/data/customer";
 import { getWholesaleChannel } from "@/lib/data/wholesale";
 import { isWholesaleApproved } from "@/lib/wholesale";
 import { WholesaleApplicationPending } from "./WholesaleApplicationPending";
 import { WholesaleGuestBrowse } from "./WholesaleGuestBrowse";
 import { WholesaleHeader } from "./WholesaleHeader";
+import { WholesalePortal } from "./WholesalePortal";
 import { WholesaleSignInWall } from "./WholesaleSignInWall";
 
 interface WholesaleGateProps {
-  basePath: string;
+  country: RouteCountry;
+  locale: LocaleCode;
   /**
    * Portal content, as a function so it is invoked only in branches that should
    * render it — never for the sign-in wall or the pending state. A plain
@@ -47,12 +51,17 @@ interface WholesaleGateProps {
  * Runs per navigation, so a login (which triggers a server re-render)
  * re-evaluates it. The apply page renders outside this gate so guests can
  * reach it.
+ *
+ * Visitors who are not in the portal yet (the wall and the pending state) see
+ * the store's own header, whose cart is the retail one from the root provider.
  */
 export async function WholesaleGate({
-  basePath,
+  country,
+  locale,
   children,
   allowGuestBrowse = false,
 }: WholesaleGateProps) {
+  const basePath = `/${country}/${locale}`;
   const [customer, channel] = await Promise.all([
     getCustomer(),
     getWholesaleChannel(),
@@ -66,41 +75,22 @@ export async function WholesaleGate({
     // (login_required, or an unknown/unreachable channel) always walls.
     if (allowGuestBrowse && channel?.storefront_access === "prices_hidden") {
       return (
-        <WholesaleGuestBrowse basePath={basePath}>
+        <WholesaleGuestBrowse
+          basePath={basePath}
+          footer={<SiteFooter country={country} locale={locale} />}
+        >
           {children()}
         </WholesaleGuestBrowse>
       );
     }
 
     return (
-      <>
-        <SkipLink />
-        <MainContent>
-          <WholesaleSignInWall
-            basePath={basePath}
-            storefrontAccess={channel?.storefront_access}
-          />
-        </MainContent>
-      </>
-    );
-  }
-
-  if (!isWholesaleApproved(customer)) {
-    return (
-      <>
-        <SkipLink />
-        <MainContent>
-          <WholesaleApplicationPending
-            basePath={basePath}
-            customerName={
-              [customer.first_name, customer.last_name]
-                .filter(Boolean)
-                .join(" ") || customer.email
-            }
-            email={customer.email}
-          />
-        </MainContent>
-      </>
+      <SiteLayout country={country} locale={locale}>
+        <WholesaleSignInWall
+          basePath={basePath}
+          storefrontAccess={channel?.storefront_access}
+        />
+      </SiteLayout>
     );
   }
 
@@ -108,11 +98,28 @@ export async function WholesaleGate({
     [customer.first_name, customer.last_name].filter(Boolean).join(" ") ||
     customer.email;
 
+  if (!isWholesaleApproved(customer)) {
+    return (
+      <SiteLayout country={country} locale={locale}>
+        <WholesaleApplicationPending
+          basePath={basePath}
+          customerName={displayName}
+          email={customer.email}
+        />
+      </SiteLayout>
+    );
+  }
+
   return (
     <CartProvider surface="wholesale">
-      <SkipLink />
-      <WholesaleHeader basePath={basePath} customerName={displayName} />
-      <MainContent>{children()}</MainContent>
+      <WholesalePortal
+        header={
+          <WholesaleHeader basePath={basePath} customerName={displayName} />
+        }
+        footer={<SiteFooter country={country} locale={locale} />}
+      >
+        {children()}
+      </WholesalePortal>
       {/* The wholesale portal needs its own drawer bound to THIS provider —
           the root layout's <CartDrawer /> reads the outer DTC context, so
           wholesale add-to-cart / quick-order opens would never reach it. */}

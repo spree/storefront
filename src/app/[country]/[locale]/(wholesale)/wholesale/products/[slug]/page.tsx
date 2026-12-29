@@ -32,7 +32,7 @@ export default async function WholesaleProductPage({
   const requestedVariantId = typeof variant === "string" ? variant : null;
 
   return (
-    <WholesaleGate basePath={`/${country}/${locale}`} allowGuestBrowse>
+    <WholesaleGate country={country} locale={locale} allowGuestBrowse>
       {() => (
         <WholesaleProductContent
           country={country}

@@ -27,7 +27,7 @@ vi.mock("@/components/layout/Footer", () => ({
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
 import { MainContent, SkipLink } from "@/components/layout/SkipLink";
-import StorefrontLayout from "./layout";
+import { SiteFooter, SiteLayout } from "../SiteLayout";
 
 interface LayoutElementProps {
   children?: ReactNode;
@@ -37,13 +37,14 @@ interface LayoutElementProps {
   fallback?: ReactNode;
 }
 
-describe("StorefrontLayout", () => {
-  it("renders a skip link first and keeps page chrome outside the category navigation Suspense boundaries", async () => {
+describe("SiteLayout", () => {
+  it("renders a skip link first and keeps page chrome outside the category navigation Suspense boundaries", () => {
     const content = <section>Storefront content</section>;
-    const layout = (await StorefrontLayout({
+    const layout = SiteLayout({
       children: content,
-      params: Promise.resolve({ country: "us", locale: "en" }),
-    })) as ReactElement<LayoutElementProps>;
+      country: "us",
+      locale: "en",
+    }) as ReactElement<LayoutElementProps>;
 
     expect(layout.type).toBe(Fragment);
 
@@ -56,14 +57,26 @@ describe("StorefrontLayout", () => {
     expect(hiddenNavigation.type).toBe(Suspense);
     expect(main.type).toBe(MainContent);
     expect(main.props.children).toBe(content);
-    expect(footer.type).toBe(Footer);
+    expect(footer.type).toBe(SiteFooter);
 
     const mobileNavigation = header.props.mobileNavigation;
-    const categoryLinks = footer.props.categoryLinks;
 
     expect(mobileNavigation?.type).toBe(Suspense);
     expect(mobileNavigation?.props.fallback).not.toBeNull();
     expect(hiddenNavigation.props.fallback).toBeNull();
+  });
+});
+
+describe("SiteFooter", () => {
+  it("streams its links in behind their own boundaries", () => {
+    const footer = SiteFooter({
+      country: "us",
+      locale: "en",
+    }) as ReactElement<LayoutElementProps>;
+
+    expect(footer.type).toBe(Footer);
+
+    const categoryLinks = footer.props.categoryLinks;
     expect(categoryLinks?.type).toBe(Suspense);
     expect(categoryLinks?.props.fallback).not.toBeNull();
 

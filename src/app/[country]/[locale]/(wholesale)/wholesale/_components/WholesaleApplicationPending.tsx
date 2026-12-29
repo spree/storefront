@@ -65,13 +65,17 @@ export function WholesaleApplicationPending({
         </div>
 
         <div className="flex flex-col gap-3 sm:flex-row">
-          <Button asChild variant="outline" className="flex-1">
+          <Button asChild variant="outline" className="sm:flex-1">
             <Link href={basePath}>
               <ArrowLeft aria-hidden="true" />
               {t("nav.backToStore")}
             </Link>
           </Button>
-          <Button variant="ghost" className="flex-1" onClick={() => logout()}>
+          <Button
+            variant="ghost"
+            className="sm:flex-1"
+            onClick={() => logout()}
+          >
             <LogOut aria-hidden="true" />
             {t("nav.signOut")}
           </Button>

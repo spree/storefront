@@ -37,7 +37,7 @@ export default async function WholesaleProductsPage({
   });
 
   return (
-    <WholesaleGate basePath={`/${country}/${locale}`} allowGuestBrowse>
+    <WholesaleGate country={country} locale={locale} allowGuestBrowse>
       {() => (
         <section className={`${LISTING_SECTION_CLASS_NAME} pt-2 md:pt-6`}>
           <ListingHeader

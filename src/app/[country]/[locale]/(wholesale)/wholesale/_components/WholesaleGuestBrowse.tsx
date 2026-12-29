@@ -2,13 +2,15 @@
 
 import { usePathname, useSearchParams } from "next/navigation";
 import { useMemo } from "react";
-import { MainContent, SkipLink } from "@/components/layout/SkipLink";
 import { HiddenPricingProvider } from "@/contexts/HiddenPricingContext";
 import { wholesaleSignInHref } from "@/lib/wholesale";
 import { WholesaleHeader } from "./WholesaleHeader";
+import { WholesalePortal } from "./WholesalePortal";
 
 interface WholesaleGuestBrowseProps {
   basePath: string;
+  /** The site footer, rendered on the server. */
+  footer: React.ReactNode;
   children: React.ReactNode;
 }
 
@@ -23,6 +25,7 @@ interface WholesaleGuestBrowseProps {
  */
 export function WholesaleGuestBrowse({
   basePath,
+  footer,
   children,
 }: WholesaleGuestBrowseProps) {
   const pathname = usePathname();
@@ -40,13 +43,18 @@ export function WholesaleGuestBrowse({
 
   return (
     <HiddenPricingProvider value={hiddenPricing}>
-      <SkipLink />
-      <WholesaleHeader
-        basePath={basePath}
-        authenticated={false}
-        signInHref={signInHref}
-      />
-      <MainContent>{children}</MainContent>
+      <WholesalePortal
+        header={
+          <WholesaleHeader
+            basePath={basePath}
+            authenticated={false}
+            signInHref={signInHref}
+          />
+        }
+        footer={footer}
+      >
+        {children}
+      </WholesalePortal>
     </HiddenPricingProvider>
   );
 }

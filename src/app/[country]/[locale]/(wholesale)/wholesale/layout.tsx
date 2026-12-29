@@ -9,9 +9,9 @@ interface WholesaleLayoutProps {
 }
 
 /**
- * Shell for the wholesale portal. The per-page <WholesaleGate> owns auth
- * branching and the portal chrome so the public apply page can render without
- * the gate.
+ * Root of the wholesale routes. It renders no header or footer: the per-page
+ * <WholesaleGate> picks them by who is visiting, and (site)/layout.tsx adds the
+ * store's own to the public application and sign-in pages.
  *
  * Wholesale is an opt-in addon: when it's disabled every route in this group
  * 404s here in one place (PLP/PDP/cart/quick-order/apply), so a DTC-only
@@ -20,13 +20,7 @@ interface WholesaleLayoutProps {
 export default function WholesaleLayout({ children }: WholesaleLayoutProps) {
   if (!isWholesaleEnabled()) notFound();
 
-  return (
-    // The wholesale header has no announcement bar: only its bar (h-16,
-    // xl:h-18) and border sit above sticky content such as the filter bar.
-    <div className="flex min-h-screen flex-col bg-background [--site-header-height:calc(4rem+1px)] xl:[--site-header-height:calc(4.5rem+1px)]">
-      {children}
-    </div>
-  );
+  return children;
 }
 
 export async function generateMetadata({

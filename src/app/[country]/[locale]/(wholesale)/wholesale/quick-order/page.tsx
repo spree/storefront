@@ -11,7 +11,7 @@ export default async function WholesaleQuickOrderPage({
 }: QuickOrderPageProps) {
   const { country, locale } = routeParams(await params);
   return (
-    <WholesaleGate basePath={`/${country}/${locale}`}>
+    <WholesaleGate country={country} locale={locale}>
       {() => <QuickOrderView />}
     </WholesaleGate>
   );
