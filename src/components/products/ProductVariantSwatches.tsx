@@ -29,10 +29,11 @@ export function ProductVariantSwatches({
   return (
     // A fieldset so the label names the group. `relative z-10` lifts the row
     // above the card's stretched link overlay; `min-w-0` undoes the
-    // fieldset's min-content width so the row can scroll.
+    // fieldset's min-content width so the row can scroll. Keep the row
+    // within the card so carousel overflow doesn't clip the first ring.
     <fieldset
       aria-label={label}
-      className="relative z-10 mt-2 -ml-1 flex h-6 min-w-0 flex-nowrap items-center gap-0.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      className="relative z-10 mt-2 flex h-6 min-w-0 flex-nowrap items-center gap-0.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
       {colorVariants.map(({ optionValue, variant }) => {
         const isActive = activeVariantId === variant.id;
@@ -42,7 +43,7 @@ export function ProductVariantSwatches({
           <button
             aria-label={optionValue.label}
             aria-pressed={isActive}
-            className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
+            className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-foreground"
             key={optionValue.id}
             onClick={selectVariant}
             onFocus={(event) => {
