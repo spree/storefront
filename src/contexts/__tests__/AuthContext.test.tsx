@@ -392,14 +392,78 @@ describe("AuthContext identity once marketing is allowed", () => {
     );
   });
 
-  it("leaves it to the visible tab", async () => {
+  it("tries again after a session check that failed", async () => {
     const { result, choose } = await open(null);
     await waitFor(() => expect(result.current.isAuthenticated).toBe(true));
-    vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    mockSyncSession.mockResolvedValueOnce({
+      customer: null,
+      refreshed: false,
+      stale: true,
+    });
+    await choose({ marketing: true });
+    expect(track).not.toHaveBeenCalled();
+
+    await returnToTab(31_000);
+
+    expect(track).toHaveBeenCalledExactlyOnceWith(
+      identified("test@example.com"),
+    );
+  });
+
+  it("does not identify when marketing is withdrawn during the check", async () => {
+    const { result, choose } = await open(null);
+    await waitFor(() => expect(result.current.isAuthenticated).toBe(true));
+    let answer: (value: never) => void = () => {};
+    mockSyncSession.mockReturnValueOnce(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+    await choose({ marketing: true });
+    await choose({ marketing: false });
+    await act(async () => answer(session(mockCustomer)));
+
+    expect(track).not.toHaveBeenCalled();
+  });
+
+  it("ignores a session check that a sign-out overtook", async () => {
+    vi.mocked(logoutAction).mockResolvedValue(undefined as never);
+    vi.mocked(forgetCustomer).mockResolvedValue(false);
+    const { result, choose } = await open(null);
+    await waitFor(() => expect(result.current.isAuthenticated).toBe(true));
+    let answer: (value: never) => void = () => {};
+    mockSyncSession.mockReturnValueOnce(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+    await choose({ marketing: true });
+    await act(async () => {
+      await result.current.logout();
+    });
+    await act(async () => answer(session(mockCustomer)));
+
+    expect(result.current.isAuthenticated).toBe(false);
+    expect(track).not.toHaveBeenCalled();
+  });
+
+  it("leaves it to the visible tab until the shopper returns", async () => {
+    const { result, choose } = await open(null);
+    await waitFor(() => expect(result.current.isAuthenticated).toBe(true));
+    const visibility = vi
+      .spyOn(document, "visibilityState", "get")
+      .mockReturnValue("hidden");
 
     await choose({ marketing: true });
 
     expect(track).not.toHaveBeenCalled();
     expect(mockSyncSession).toHaveBeenCalledTimes(1);
+
+    visibility.mockReturnValue("visible");
+    await returnToTab(31_000);
+
+    expect(track).toHaveBeenCalledExactlyOnceWith(
+      identified("test@example.com"),
+    );
   });
 });
