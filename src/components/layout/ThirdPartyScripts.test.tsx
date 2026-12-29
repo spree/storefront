@@ -1,7 +1,14 @@
 import { render, screen } from "@testing-library/react";
 import { cloneElement, type ReactElement, useEffect } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { keepLink, keptLink } from "@/lib/agent-checkout-link";
+
+/** The page Vitest runs the tests in. */
+declare const jsdom: {
+  virtualConsole: {
+    once(event: "jsdomError", listener: (error: Error) => void): void;
+  };
+};
 
 const address = vi.hoisted(() => ({ pathname: "" }));
 
@@ -22,6 +29,18 @@ function Tag() {
 let scripts: ReactElement;
 
 describe("ThirdPartyScripts", () => {
+  const listen = vi.spyOn(window, "addEventListener");
+
+  // The guard listens as long as its document, which here is one test.
+  afterEach(() => {
+    for (const [type, listener, options] of listen.mock.calls) {
+      if (type === "popstate") {
+        window.removeEventListener(type, listener, options);
+      }
+    }
+    listen.mockClear();
+  });
+
   beforeEach(async () => {
     // Each test is a new document, which has not shown an invitation.
     vi.resetModules();
@@ -69,7 +88,7 @@ describe("ThirdPartyScripts", () => {
     expect(seen).toHaveBeenCalledExactlyOnceWith(null);
   });
 
-  it("hides an invitation Back returns to from running scripts", () => {
+  it("hides an invitation Back returns to from running scripts", async () => {
     address.pathname = "/us/en";
     render(scripts);
     const heard = vi.fn();
@@ -78,8 +97,9 @@ describe("ThirdPartyScripts", () => {
     window.dispatchEvent(new PopStateEvent("popstate"));
     expect(heard).toHaveBeenCalledOnce();
 
-    // jsdom can't leave the page, and says so instead.
-    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    // jsdom can't open the invitation again, and says so instead.
+    const notOpened = vi.fn();
+    jsdom.virtualConsole.once("jsdomError", notOpened);
     window.history.replaceState(
       null,
       "",
@@ -88,8 +108,10 @@ describe("ThirdPartyScripts", () => {
     window.dispatchEvent(new PopStateEvent("popstate"));
     expect(heard).toHaveBeenCalledOnce();
     expect(window.location.href).not.toContain("secret");
+    await vi.waitFor(() =>
+      expect(String(notOpened.mock.calls[0]?.[0])).toMatch(/navigation/i),
+    );
 
-    window.removeEventListener("popstate", heard);
     window.history.replaceState(null, "", "/");
   });
 
