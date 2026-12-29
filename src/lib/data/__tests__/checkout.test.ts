@@ -455,9 +455,38 @@ describe("checkout server actions", () => {
       expect(mockClient.carts.update).toHaveBeenCalledWith(
         "order-1",
         { currency: "EUR", locale: "de" },
-        { spreeToken: "order-token-123", token: undefined },
+        {
+          spreeToken: "order-token-123",
+          token: undefined,
+          signal: expect.any(AbortSignal),
+        },
       );
       expect(result).toEqual({ success: true, cart: updatedOrder });
+    });
+
+    it("gives up on a stalled request instead of hanging the switch", async () => {
+      const deadline = new AbortController();
+      const timeout = vi
+        .spyOn(AbortSignal, "timeout")
+        .mockReturnValue(deadline.signal);
+      mockClient.carts.update.mockImplementation(
+        (_id, _params, { signal }: { signal: AbortSignal }) =>
+          new Promise((_, reject) => {
+            signal.addEventListener("abort", () => reject(signal.reason));
+          }),
+      );
+
+      const result = updateCartMarket("order-1", {
+        currency: "EUR",
+        locale: "de",
+      });
+      await vi.waitFor(() =>
+        expect(mockClient.carts.update).toHaveBeenCalled(),
+      );
+      deadline.abort(new Error("Timed out"));
+
+      expect(await result).toEqual({ success: false, error: "Timed out" });
+      timeout.mockRestore();
     });
 
     it("returns error on failure", async () => {
@@ -504,11 +533,6 @@ describe("checkout server actions", () => {
         async (surface = "dtc") =>
           surface === "wholesale" ? "cart-w" : "cart-r",
       );
-      mockClient.carts.get.mockImplementation(async (id: string) => ({
-        id,
-        currency: "USD",
-        locale: "en",
-      }));
       mockClient.carts.update.mockResolvedValue(mockOrder);
     });
 
@@ -519,7 +543,6 @@ describe("checkout server actions", () => {
         surface === "wholesale" ? undefined : "order-1",
       );
       vi.mocked(spree.requireCartId).mockReset().mockResolvedValue("order-1");
-      mockClient.carts.get.mockReset();
     });
 
     it.each([
@@ -534,17 +557,6 @@ describe("checkout server actions", () => {
         params,
         expect.anything(),
       );
-    });
-
-    it("leaves a cart already in the new region alone", async () => {
-      mockClient.carts.get.mockImplementation(async (id: string) => ({
-        id,
-        ...params,
-      }));
-
-      await updateOtherCartsMarket("cart-w", params);
-
-      expect(mockClient.carts.update).not.toHaveBeenCalled();
     });
 
     it("does not throw when the other cart can't be updated", async () => {

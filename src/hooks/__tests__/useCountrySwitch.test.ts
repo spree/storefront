@@ -144,6 +144,51 @@ describe("useCountrySwitch", () => {
     expect(mockAssign).toHaveBeenCalledWith("/de/de/products");
   });
 
+  it("waits for another tab's switch before it reads or moves a cart", async () => {
+    let release = (): void => {};
+    const otherTab = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const request = vi.fn(
+      async (
+        name: string,
+        _options: LockOptions,
+        run: () => Promise<unknown>,
+      ) => {
+        if (name === "spree-region") await otherTab;
+        return run();
+      },
+    );
+    vi.stubGlobal("navigator", { locks: { request } });
+    const refreshCart = vi
+      .fn()
+      .mockResolvedValue({ success: true, cart: usdCart });
+    mockUseCart.mockReturnValue({ loading: false, refreshCart } as never);
+
+    const { result } = renderHook(() =>
+      useCountrySwitch({ currentCountry: "us", currentLocale: "en" }),
+    );
+    vi.stubGlobal("window", {
+      location: { assign: vi.fn(), hash: "", search: "" },
+    });
+
+    await act(async () => {
+      const switching = result.current.handleCountrySelect(targetCountry, "de");
+      await Promise.resolve();
+      expect(refreshCart).not.toHaveBeenCalled();
+      expect(mockUpdateCartMarket).not.toHaveBeenCalled();
+      release();
+      await switching;
+    });
+
+    expect(request).toHaveBeenCalledWith(
+      "spree-region",
+      { mode: "exclusive" },
+      expect.any(Function),
+    );
+    expect(mockSetStoreCookies).toHaveBeenCalledWith("de", "de");
+  });
+
   it("does not switch the region when the cart could not be read", async () => {
     mockUseCart.mockReturnValue({
       loading: false,

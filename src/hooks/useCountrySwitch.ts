@@ -9,7 +9,7 @@ import { matchLocale } from "@/i18n/normalize";
 import { type RouteCountry, routeCountryOf } from "@/lib/codes";
 import { updateCartMarket, updateOtherCartsMarket } from "@/lib/data/checkout";
 import { rebaseAccountRedirectSearch } from "@/lib/utils/account-redirect";
-import { whileUsingCart } from "@/lib/utils/cart-lock";
+import { whileSwitchingRegion, whileUsingCart } from "@/lib/utils/cart-lock";
 import { setStoreCookies } from "@/lib/utils/cookies";
 import {
   readLocaleAlternates,
@@ -77,43 +77,47 @@ export function useCountrySwitch({
     );
 
     try {
-      // Not the cart this tab last read: another tab may have replaced it.
-      const lookup = await refreshCart();
-      if (!lookup.success) return false;
+      return await whileSwitchingRegion(async () => {
+        // Not the cart this tab last read: another tab may have replaced it.
+        const lookup = await refreshCart();
+        if (!lookup.success) return false;
 
-      const { cart } = lookup;
-      if (
-        cart &&
-        (cart.currency !== newCurrency || cart.locale !== newLocale)
-      ) {
-        const result = await updateCartMarket(cart.id, {
-          currency: newCurrency,
-          locale: newLocale,
-        });
+        const { cart } = lookup;
+        if (
+          cart &&
+          (cart.currency !== newCurrency || cart.locale !== newLocale)
+        ) {
+          const result = await updateCartMarket(cart.id, {
+            currency: newCurrency,
+            locale: newLocale,
+          });
 
-        if (!result.success) {
-          return false;
+          if (!result.success) {
+            return false;
+          }
         }
-      }
 
-      // The region is the whole browser's, so its other cart follows. A
-      // failure there must not keep the shopper in the old region.
-      await whileUsingCart(() =>
-        updateOtherCartsMarket(cart?.id, {
-          currency: newCurrency,
-          locale: newLocale,
-        }),
-      ).catch(() => {});
+        // The region is the whole browser's, so its other cart follows. A
+        // failure there must not keep the shopper in the old region.
+        await whileUsingCart(() =>
+          updateOtherCartsMarket(cart?.id, {
+            currency: newCurrency,
+            locale: newLocale,
+          }),
+        ).catch(() => {});
 
-      setStoreCookies(nextCountry, newLocale);
-      onBeforeNavigate?.();
-      const nextSearch = rebaseAccountRedirectSearch(
-        window.location.search,
-        currentBasePath,
-        nextBasePath,
-      );
-      window.location.assign(`${newPath}${nextSearch}${window.location.hash}`);
-      return true;
+        setStoreCookies(nextCountry, newLocale);
+        onBeforeNavigate?.();
+        const nextSearch = rebaseAccountRedirectSearch(
+          window.location.search,
+          currentBasePath,
+          nextBasePath,
+        );
+        window.location.assign(
+          `${newPath}${nextSearch}${window.location.hash}`,
+        );
+        return true;
+      });
     } catch {
       return false;
     } finally {

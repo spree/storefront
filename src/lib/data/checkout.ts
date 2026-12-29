@@ -25,7 +25,7 @@ import {
   type Surface,
 } from "@/lib/spree";
 import { PURCHASE_EXPAND } from "@/lib/utils/purchase";
-import { getCart, lookUpCart } from "./cart";
+import { getCart } from "./cart";
 import { requestCartCompletion } from "./complete-cart";
 import { getOrder } from "./orders";
 import {
@@ -294,6 +294,13 @@ export async function updateCartCustomFields(
   }
 }
 
+/**
+ * How long a cart gets to move to a new region. The request is aborted here on
+ * the server, so a stalled one neither holds the shopper up nor is retried
+ * after a later switch.
+ */
+const CART_MARKET_TIMEOUT_MS = 8000;
+
 export async function updateCartMarket(
   cartId: string,
   params: { currency: CurrencyCode; locale: LocaleCode },
@@ -304,11 +311,10 @@ export async function updateCartMarket(
     // The region applies to the whole browser, so to the cart it holds now,
     // which another tab may have changed since this page read it.
     const id = await requireCartId(surface);
-    const cart = await getClientForSurface(surface).carts.update(
-      id,
-      params,
-      options,
-    );
+    const cart = await getClientForSurface(surface).carts.update(id, params, {
+      ...options,
+      signal: AbortSignal.timeout(CART_MARKET_TIMEOUT_MS),
+    });
     updateTag(checkoutTag(surface));
     return { cart };
   }, "Failed to update order market");
@@ -326,22 +332,10 @@ export async function updateOtherCartsMarket(
   if (!isWholesaleEnabled()) return;
 
   for (const surface of SURFACES) {
-    const lookup = await lookUpCart(surface);
-    if (!lookup.success) {
-      console.error(`Failed to read the ${surface} cart:`, lookup.error);
-      continue;
-    }
+    const cartId = await getCartId(surface);
+    if (!cartId || cartId === shownCartId) continue;
 
-    const { cart } = lookup;
-    if (
-      !cart ||
-      cart.id === shownCartId ||
-      (cart.currency === params.currency && cart.locale === params.locale)
-    ) {
-      continue;
-    }
-
-    const result = await updateCartMarket(cart.id, params);
+    const result = await updateCartMarket(cartId, params);
     if (!result.success) {
       console.error(`Failed to update the ${surface} cart:`, result.error);
     }
