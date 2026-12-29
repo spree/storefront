@@ -544,7 +544,8 @@ function CheckoutPageContentInner({
   }, []);
 
   const retryOrderFields = useCallback(async (): Promise<void> => {
-    await reloadOrderFields();
+    // A request that fails, such as offline, leaves the offer to try again.
+    await reloadOrderFields().catch(() => undefined);
   }, [reloadOrderFields]);
 
   // Handle the shopper-filled order fields. Written on blur (or at once for a

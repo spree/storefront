@@ -218,4 +218,62 @@ describe("RegisterForm", () => {
     expect(await screen.findByText("invalidDateTime")).toBeInTheDocument();
     expect(mocks.register).not.toHaveBeenCalled();
   });
+
+  it("keeps the form when reading the fields again fails", async () => {
+    mocks.getRegistrationFields.mockRejectedValue(new Error("offline"));
+    renderForm({ ...NO_FIELDS, failed: true });
+    fillForm();
+    const retry = screen.getByRole("button", { name: "tryAgain" });
+    fireEvent.click(retry);
+
+    await waitFor(() =>
+      expect(mocks.getRegistrationFields).toHaveBeenCalledOnce(),
+    );
+    await waitFor(() => expect(retry).toBeEnabled());
+    expect(screen.getByText("loadFailed")).toBeInTheDocument();
+    expect(screen.getByLabelText("email")).toHaveValue("jane@example.com");
+  });
+
+  it("sends a required checkbox left unticked as no", async () => {
+    const required = {
+      ...field("vip", "VIP").validations,
+      required: true,
+    };
+    renderForm({
+      ...NO_FIELDS,
+      definitions: [
+        field("vip", "VIP", { field_type: "boolean", validations: required }),
+        field("sms", "SMS", { field_type: "boolean" }),
+      ],
+    });
+    fillForm();
+    fireEvent.click(
+      screen.getByRole("checkbox", { name: /policy|terms|agree/i }),
+    );
+    submit();
+
+    await waitFor(() => expect(mocks.register).toHaveBeenCalledOnce());
+    expect(mocks.register).toHaveBeenCalledWith(
+      expect.objectContaining({
+        custom_fields: [{ key: "profile.vip", value: false }],
+      }),
+    );
+  });
+
+  it("says in the shopper's language that a date is not valid", async () => {
+    renderForm({
+      ...NO_FIELDS,
+      definitions: [field("birthday", "Birthday", { field_type: "date" })],
+    });
+    fillForm();
+    fireEvent.click(screen.getByRole("checkbox"));
+    const date = await screen.findByRole("textbox", { name: /Birthday/ });
+    fireEvent.change(date, { target: { value: "not a date" } });
+    fireEvent.blur(date);
+    submit();
+
+    expect(await screen.findByText("invalidDate")).toBeInTheDocument();
+    expect(date).toHaveFocus();
+    expect(mocks.register).not.toHaveBeenCalled();
+  });
 });

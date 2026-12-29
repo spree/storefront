@@ -51,6 +51,13 @@ export interface ShopperFields {
    * rather than showing no fields.
    */
   failed: boolean;
+  /**
+   * With `failed`: the server read them for a session that had expired or was
+   * another customer's. The form reads them again by itself.
+   */
+  stale?: boolean;
+  /** Whose saved values these are, when a customer's were read. */
+  customerId?: string;
 }
 
 // JSON and rich text are never shopper-writable; anything newer than this

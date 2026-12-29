@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { CustomFieldInput } from "@/components/custom-fields/CustomFieldInput";
 import { CustomFieldsUnavailable } from "@/components/custom-fields/CustomFieldsUnavailable";
 import type { CustomFieldsForm } from "@/hooks/useCustomFieldsForm";
@@ -22,6 +22,7 @@ export function CustomFields({
   const t = useTranslations("customFields");
   const { fields, values, errors, containerRef } = form;
 
+  if (fields.stale) return <StaleFields onShow={form.reload} />;
   if (fields.failed) {
     return (
       <CustomFieldsUnavailable
@@ -33,7 +34,11 @@ export function CustomFields({
   if (fields.definitions.length === 0) return null;
 
   return (
-    <div ref={containerRef} className="space-y-5">
+    <div
+      ref={containerRef}
+      className="space-y-5"
+      onInvalidCapture={form.onInvalid}
+    >
       {fields.definitions.map((definition) => {
         const key = definition.full_key;
         return (
@@ -52,6 +57,19 @@ export function CustomFields({
       })}
     </div>
   );
+}
+
+/** Stands in for fields the server could not read for this session, and reads them. */
+function StaleFields({ onShow }: { onShow: () => Promise<void> }): ReactNode {
+  const asked = useRef(false);
+  // Only a Server Action can renew the session, and no event of the shopper's
+  // leads here: the page arrives without the fields.
+  useEffect(() => {
+    if (asked.current) return;
+    asked.current = true;
+    void onShow();
+  });
+  return <div className="h-12 border border-border bg-muted" />;
 }
 
 function clearErrorsOf(form: CustomFieldsForm, key: string): void {

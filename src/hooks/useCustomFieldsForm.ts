@@ -1,5 +1,6 @@
+import type { CustomFieldDefinition } from "@spree/sdk";
 import { useTranslations } from "next-intl";
-import { useRef, useState } from "react";
+import { type FormEvent, useRef, useState } from "react";
 import {
   isDateField,
   readUnusableDates,
@@ -24,6 +25,23 @@ function changedEntries(fields: ShopperFields, edits: Values) {
       ? []
       : [{ key, value: toApiValue(definition, edit) }];
   });
+}
+
+/**
+ * A required checkbox nobody touched, as the "no" it shows: the store refuses
+ * a required field that is left out.
+ */
+function untickedBoxes(fields: ShopperFields): Values {
+  return Object.fromEntries(
+    fields.definitions
+      .filter(
+        ({ field_type, full_key, validations }) =>
+          field_type === "boolean" &&
+          validations.required &&
+          fields.values[full_key] === undefined,
+      )
+      .map(({ full_key }) => [full_key, false]),
+  );
 }
 
 /**
@@ -61,10 +79,27 @@ export function useCustomFieldsForm(
     setErrors(({ [key]: _cleared, ...rest }) => rest);
 
   const reload = async (): Promise<void> => {
-    const next = await read();
-    // Fields already on screen are worth more than none.
-    if (!next.failed) setFields(next);
+    try {
+      const next = await read();
+      // Fields already on screen are worth more than none.
+      if (!next.failed) {
+        setFields(next);
+        return;
+      }
+    } catch {
+      // The request itself failed, such as offline. What is on screen stays,
+      // and so does the offer to try again.
+    }
+    setFields((current) =>
+      current.stale ? { ...current, stale: false } : current,
+    );
   };
+
+  const unusableDateError = (definition: CustomFieldDefinition): string[] => [
+    t(
+      definition.field_type === "date_time" ? "invalidDateTime" : "invalidDate",
+    ),
+  ];
 
   return {
     fields,
@@ -92,21 +127,18 @@ export function useCustomFieldsForm(
       const { definitions } = fields;
       const unusable = readUnusableDates(containerRef.current, definitions);
       if (unusable.length === 0)
-        return changedEntries(fields, editsRef.current);
+        return changedEntries(fields, {
+          ...untickedBoxes(fields),
+          ...editsRef.current,
+        });
 
       setErrors(
         Object.fromEntries(
           definitions
             .filter(({ full_key }) => unusable.includes(full_key))
-            .map(({ full_key, field_type }) => [
-              full_key,
-              [
-                t(
-                  field_type === "date_time"
-                    ? "invalidDateTime"
-                    : "invalidDate",
-                ),
-              ],
+            .map((definition) => [
+              definition.full_key,
+              unusableDateError(definition),
             ]),
         ),
       );
@@ -115,6 +147,34 @@ export function useCustomFieldsForm(
       );
       containerRef.current?.children[first]?.querySelector("input")?.focus();
       return null;
+    },
+    /**
+     * The browser refuses to send a form with an unusable date before
+     * `collect` can, and says so with the date input's own message, which is
+     * always English. Shows the translated one beside the field instead.
+     */
+    onInvalid: (event: FormEvent<HTMLElement>): void => {
+      const input = event.target;
+      if (!(input instanceof HTMLInputElement) || !input.validity.customError)
+        return;
+      const index = [...(containerRef.current?.children ?? [])].findIndex(
+        (field) => field.contains(input),
+      );
+      const definition = fields.definitions[index];
+      if (!definition) return;
+
+      event.preventDefault();
+      setErrors((current) => ({
+        ...current,
+        [definition.full_key]: unusableDateError(definition),
+      }));
+      // The browser focuses the first refused control, unless it is this one.
+      const first = [...(input.form?.elements ?? [])].find(
+        (element) =>
+          (element as HTMLInputElement).willValidate &&
+          !(element as HTMLInputElement).validity.valid,
+      );
+      if (first === input) input.focus();
     },
     /** The form was saved, so what it shows is what the store holds. */
     markSaved: (): void => {

@@ -326,7 +326,7 @@ describe("customer server actions", () => {
           first_name: "Test",
           last_name: "User",
         },
-        { buyerIp: "203.0.113.7" },
+        { buyerIp: "203.0.113.7", locale: "en" },
       );
       expect(result).toEqual({ success: true, user: mockUser });
     });
@@ -347,7 +347,7 @@ describe("customer server actions", () => {
 
       expect(mockClient.customers.create).toHaveBeenCalledWith(
         expect.objectContaining({ terms_of_service: true }),
-        { buyerIp: "203.0.113.7" },
+        { buyerIp: "203.0.113.7", locale: "en" },
       );
     });
   });
@@ -461,7 +461,7 @@ describe("customer server actions", () => {
         await updateCustomer({
           custom_fields: [{ key: "profile.nickname", value: "" }],
         }),
-      ).toEqual(expected);
+      ).toEqual({ ...expected, passwordRefused: false });
     });
   });
 
@@ -498,7 +498,7 @@ describe("customer server actions", () => {
 
       expect(mockClient.customer.update).toHaveBeenCalledWith(
         { first_name: "Updated" },
-        { token: "jwt-token" },
+        { token: "jwt-token", locale: "en" },
       );
       expect(result).toEqual({ success: true, customer: mockUser });
     });
@@ -513,7 +513,7 @@ describe("customer server actions", () => {
 
       expect(mockClient.customer.update).toHaveBeenCalledWith(
         { email: "new@example.com", current_password: "secret" },
-        { token: "jwt-token" },
+        { token: "jwt-token", locale: "en" },
       );
       expect(result).toEqual({ success: true, customer: mockUser });
     });
@@ -526,6 +526,7 @@ describe("customer server actions", () => {
       expect(result).toEqual({
         success: false,
         error: "Email taken",
+        passwordRefused: false,
         fieldErrors: {},
         fieldsChanged: false,
       });
@@ -533,7 +534,15 @@ describe("customer server actions", () => {
 
     it("surfaces invalid current password error", async () => {
       mockClient.customer.update.mockRejectedValue(
-        new Error("Current password is invalid or missing"),
+        new SpreeError(
+          {
+            error: {
+              code: "current_password_invalid",
+              message: "Aktuelles Passwort ist ungültig oder fehlt",
+            },
+          },
+          422,
+        ),
       );
 
       const result = await updateCustomer({
@@ -543,7 +552,8 @@ describe("customer server actions", () => {
 
       expect(result).toEqual({
         success: false,
-        error: "Current password is invalid or missing",
+        error: "Aktuelles Passwort ist ungültig oder fehlt",
+        passwordRefused: true,
         fieldErrors: {},
         fieldsChanged: false,
       });
@@ -557,6 +567,7 @@ describe("customer server actions", () => {
       expect(result).toEqual({
         success: false,
         error: "Update failed",
+        passwordRefused: false,
         fieldErrors: {},
         fieldsChanged: false,
       });

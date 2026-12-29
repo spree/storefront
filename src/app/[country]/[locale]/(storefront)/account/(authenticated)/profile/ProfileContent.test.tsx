@@ -147,4 +147,96 @@ describe("ProfileContent", () => {
     expect(input("Nickname")).toHaveValue("Joe");
     expect(input("Team")).toHaveValue("Blue");
   });
+
+  it("does not show the values of a customer signed out in another tab", async () => {
+    mocks.getProfileFields.mockResolvedValue({
+      ...fields,
+      values: { "profile.nickname": "Jane" },
+      customerId: "cus_1",
+    });
+    render(
+      <ProfileContent
+        country="us"
+        customFields={{ ...fields, customerId: "cus_2" }}
+      />,
+    );
+    expect(screen.queryByDisplayValue("Jo")).toBeNull();
+    await waitFor(() => expect(input("Nickname")).toHaveValue("Jane"));
+  });
+
+  it("reads the fields again by itself after an expired session", async () => {
+    const expired = { definitions: [], values: {}, failed: true, stale: true };
+    mocks.getProfileFields.mockResolvedValueOnce(fields);
+    const { unmount } = render(
+      <ProfileContent country="us" customFields={expired} />,
+    );
+    expect(screen.queryByText("loadFailed")).toBeNull();
+    await waitFor(() => expect(input("Nickname")).toHaveValue("Jo"));
+    unmount();
+
+    mocks.getProfileFields.mockResolvedValueOnce(expired);
+    render(<ProfileContent country="us" customFields={expired} />);
+    expect(await screen.findByText("loadFailed")).toBeInTheDocument();
+    expect(mocks.getProfileFields).toHaveBeenCalledTimes(2);
+  });
+
+  it("drops a saved choice the store no longer offers from what it sends", async () => {
+    const colors: CustomFieldDefinition = {
+      ...nickname,
+      id: "cfdef_colors",
+      key: "colors",
+      full_key: "profile.colors",
+      label: "Colors",
+      field_type: "choice",
+      validations: {
+        ...nickname.validations,
+        multiple: true,
+        choices: [
+          { value: "blue", label: "Blue" },
+          { value: "green", label: "Green" },
+        ],
+      },
+    };
+    render(
+      <ProfileContent
+        country="us"
+        customFields={{
+          definitions: [colors],
+          values: { "profile.colors": ["red", "blue"] },
+          failed: false,
+        }}
+      />,
+    );
+    fireEvent.click(screen.getByRole("checkbox", { name: "Green" }));
+    fireEvent.click(save());
+
+    await waitFor(() =>
+      expect(mocks.updateCustomer).toHaveBeenCalledWith(
+        expect.objectContaining({
+          custom_fields: [{ key: "profile.colors", value: ["blue", "green"] }],
+        }),
+      ),
+    );
+  });
+
+  it("shows a refused password beside its field in any language", async () => {
+    mocks.updateCustomer.mockResolvedValue({
+      success: false,
+      error: "Aktuelles Passwort ist ungültig oder fehlt",
+      passwordRefused: true,
+      fieldErrors: {},
+      fieldsChanged: false,
+    });
+    render(<ProfileContent country="us" customFields={fields} />);
+    fireEvent.change(screen.getByLabelText("emailAddress"), {
+      target: { value: "new@example.com" },
+    });
+    const password = screen.getByLabelText("currentPassword");
+    fireEvent.change(password, { target: { value: "wrong" } });
+    fireEvent.click(save());
+
+    await waitFor(() =>
+      expect(password).toHaveAccessibleDescription(/Aktuelles Passwort/),
+    );
+  });
 });

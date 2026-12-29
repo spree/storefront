@@ -86,7 +86,7 @@ function ProfileForm({
     } else {
       customFieldsForm.refuse(result);
       const message = result.error || t("failedToUpdate");
-      if (emailChanged && /current password/i.test(message)) {
+      if (emailChanged && result.passwordRefused) {
         setPasswordError(message);
       } else {
         setError(message);
@@ -256,6 +256,13 @@ function ProfileFact({
   );
 }
 
+const UNREAD_FIELDS: ShopperFields = {
+  definitions: [],
+  values: {},
+  failed: true,
+  stale: true,
+};
+
 // Uses key prop to reset form when user changes
 export function ProfileContent({ country, customFields }: ProfileContentProps) {
   const t = useTranslations("profile");
@@ -271,6 +278,12 @@ export function ProfileContent({ country, customFields }: ProfileContentProps) {
     );
   }
 
+  // Signing in as someone else in another tab changes the user here, but not
+  // the fields the server rendered: those would show the last customer's.
+  const isOtherCustomers =
+    customFields.customerId !== undefined &&
+    customFields.customerId !== user.id;
+
   // Use key={user.id} to reset the form component when user changes
   return (
     <ProfileForm
@@ -278,7 +291,7 @@ export function ProfileContent({ country, customFields }: ProfileContentProps) {
       user={user}
       refreshUser={refreshUser}
       country={country}
-      customFields={customFields}
+      customFields={isOtherCustomers ? UNREAD_FIELDS : customFields}
     />
   );
 }

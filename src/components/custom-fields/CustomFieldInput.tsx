@@ -109,7 +109,11 @@ export function CustomFieldInput({
   }
 
   if (definition.field_type === "choice" && multiple) {
-    const chosen = Array.isArray(value) ? value : [];
+    // A saved choice the store no longer offers has no box to untick, and a
+    // write that still names it is refused.
+    const chosen = Array.isArray(value)
+      ? value.filter((v) => choices.some((choice) => choice.value === v))
+      : [];
     return (
       <fieldset {...a11y}>
         <legend className="mb-2 text-sm font-normal text-foreground">
