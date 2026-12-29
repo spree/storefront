@@ -279,11 +279,15 @@ Code outside `src/lib/payments/` imports only `@/lib/payments`, and only a gatew
 
 ## Checkout rules
 
-What checkout decides from the cart alone is a pure function in `src/lib/checkout/`: which requirements are unmet and in which section each message goes, whether the cart lacks only its payment, whether the delivery changed, whether checkout is complete, and how order field values are read and sent. Ask `@/lib/checkout` instead of reading `cart.requirements` or `cart.current_step` in a component, so every checkout page and browser agent gets the same answer. A new rule takes the cart, returns facts and comes with a unit test that needs no mocks.
+What checkout decides from the cart alone is a pure function in `src/lib/checkout/`: which requirements are unmet and in which section each message goes, whether the cart lacks only its payment, whether the delivery changed, and whether checkout is complete. Ask `@/lib/checkout` instead of reading `cart.requirements` or `cart.current_step` in a component, so every checkout page and browser agent gets the same answer. A new rule takes the cart, returns facts and comes with a unit test that needs no mocks.
 
 The rest stays in `CheckoutPageContent.tsx`, which developers may rewrite: the order of the steps in `placeOrder`, requests, translated text, scrolling and focus. So do the checks the cart can't answer: guest policy consent and input not saved yet. `canPlaceOrder(cart)` covers none of these, so it is not permission to charge. `canOfferExpressCheckout` stays in `src/lib/utils/`, because it asks the gateway list and `src/lib/checkout/` must not depend on `src/lib/payments/`.
 
 Files in `src/lib/checkout/` import no React, Next.js, components, contexts, Server Actions, analytics or gateways, and code outside imports only `@/lib/checkout`; a Biome rule enforces both.
+
+## Custom fields shoppers fill in
+
+A store can ask shoppers for custom fields: order fields at checkout, customer fields at registration (the wholesale application included) and in the profile. How a value is read, compared and sent is in `src/lib/custom-fields.ts`, and each field's input is `CustomFieldInput` in `src/components/custom-fields/`. Checkout saves each field as the shopper leaves it (`OrderFieldsSection`). A form that is sent whole uses `useCustomFieldsForm` with `<CustomFields>`: `collect()` gives the `custom_fields` to send, and `refuse(result)` shows what the store refused beside each field. Every form that registers a customer must render them, because Spree refuses a registration that lacks a required one.
 
 ## State Management
 

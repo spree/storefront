@@ -6,7 +6,7 @@ import { expect, it, vi } from "vitest";
 vi.mock("next-intl", () => ({
   useTranslations: () => (key: string) => key,
 }));
-vi.mock("@/components/checkout/OrderDateField", () => {
+vi.mock("@/components/custom-fields/CustomDateField", () => {
   throw new Error("Failed to load chunk");
 });
 

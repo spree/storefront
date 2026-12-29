@@ -1,21 +1,21 @@
 import type { ReactNode } from "react";
 import { checkoutFieldClassName } from "@/components/checkout/CheckoutSection";
-import type { OrderDateFieldProps } from "@/components/checkout/OrderDateField";
+import type { CustomDateFieldProps } from "@/components/custom-fields/CustomDateField";
 import { Input } from "@/components/ui/input";
-import { fromDateTimeLocal, toDateTimeLocal } from "@/lib/checkout";
+import { fromDateTimeLocal, toDateTimeLocal } from "@/lib/custom-fields";
 
 /**
  * The browser's own date input, for when the date picker's code fails to
  * download: a required date must still have an input.
  */
-export function NativeOrderDateField({
+export function NativeCustomDateField({
   definition,
   value,
   country: _country,
   onChange,
   onCommit: _onCommit,
   ...props
-}: OrderDateFieldProps): ReactNode {
+}: CustomDateFieldProps): ReactNode {
   const { required, min, max } = definition.validations;
   const isDateTime = definition.field_type === "date_time";
   return (

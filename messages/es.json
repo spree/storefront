@@ -327,14 +327,6 @@
     "orderDetails": "Detalles del pedido",
     "orderDetailsLoadFailed": "No se pudieron cargar los detalles del pedido.",
     "tryAgain": "Reintentar",
-    "optionalField": "{label} (opcional)",
-    "selectOption": "Selecciona…",
-    "chooseDate": "{label}: elegir una fecha",
-    "previousMonth": "Mes anterior",
-    "nextMonth": "Mes siguiente",
-    "timeFor": "{label}: hora",
-    "invalidDate": "Introduce una fecha válida.",
-    "invalidDateTime": "Introduce una fecha y una hora válidas.",
     "failedToProceed": "Error al continuar al siguiente paso",
     "generalError": "Ocurrio un error. Por favor, intenta de nuevo.",
     "failedToSelectRate": "Error al seleccionar la tarifa de envio",
@@ -364,6 +356,18 @@
     "policySeparatorComma": ", ",
     "policySeparatorAnd": " y ",
     "deliveryDescription": "Introduce tus datos de envío para ver los métodos disponibles."
+  },
+  "customFields": {
+    "optionalField": "{label} (opcional)",
+    "selectOption": "Selecciona…",
+    "chooseDate": "{label}: elegir una fecha",
+    "previousMonth": "Mes anterior",
+    "nextMonth": "Mes siguiente",
+    "timeFor": "{label}: hora",
+    "invalidDate": "Introduce una fecha válida.",
+    "invalidDateTime": "Introduce una fecha y una hora válidas.",
+    "loadFailed": "No se pudieron cargar algunos campos de este formulario.",
+    "tryAgain": "Reintentar"
   },
   "address": {
     "firstName": "Nombre",

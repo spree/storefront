@@ -327,14 +327,6 @@
     "orderDetails": "Bestelgegevens",
     "orderDetailsLoadFailed": "De bestelgegevens konden niet worden geladen.",
     "tryAgain": "Opnieuw proberen",
-    "optionalField": "{label} (optioneel)",
-    "selectOption": "Selecteer…",
-    "chooseDate": "{label}: kies een datum",
-    "previousMonth": "Vorige maand",
-    "nextMonth": "Volgende maand",
-    "timeFor": "{label}: tijd",
-    "invalidDate": "Voer een geldige datum in.",
-    "invalidDateTime": "Voer een geldige datum en tijd in.",
     "failedToProceed": "Kon niet doorgaan naar de volgende stap",
     "generalError": "Er is een fout opgetreden. Probeer het opnieuw.",
     "failedToSelectRate": "Verzendtarief kon niet worden geselecteerd",
@@ -364,6 +356,18 @@
     "policySeparatorComma": ", ",
     "policySeparatorAnd": " en ",
     "deliveryDescription": "Vul je verzendgegevens in om de beschikbare methoden te zien."
+  },
+  "customFields": {
+    "optionalField": "{label} (optioneel)",
+    "selectOption": "Selecteer…",
+    "chooseDate": "{label}: kies een datum",
+    "previousMonth": "Vorige maand",
+    "nextMonth": "Volgende maand",
+    "timeFor": "{label}: tijd",
+    "invalidDate": "Voer een geldige datum in.",
+    "invalidDateTime": "Voer een geldige datum en tijd in.",
+    "loadFailed": "Sommige velden van dit formulier konden niet worden geladen.",
+    "tryAgain": "Opnieuw proberen"
   },
   "address": {
     "firstName": "Voornaam",

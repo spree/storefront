@@ -51,7 +51,6 @@ import {
   asksForPurchaseOrder,
   billingFollowsShipping,
   type CheckoutOrderFields,
-  type CustomFieldEntry,
   canPlaceOrder,
   cartItemsFingerprint,
   deliveryChanged,
@@ -60,6 +59,7 @@ import {
   requirementMessages,
 } from "@/lib/checkout";
 import type { RouteCountry } from "@/lib/codes";
+import type { CustomFieldEntry } from "@/lib/custom-fields";
 import { updateAddress } from "@/lib/data/addresses";
 import {
   applyCode,

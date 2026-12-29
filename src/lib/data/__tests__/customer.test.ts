@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockClient = {
+  request: vi.fn(),
+  customFieldDefinitions: { list: vi.fn() },
   auth: {
     login: vi.fn(),
     logout: vi.fn(),
@@ -19,6 +21,7 @@ const mockClient = {
 
 vi.mock("@/lib/spree", () => ({
   getClient: () => mockClient,
+  getLocaleOptions: async () => ({ locale: "en", country: "US" }),
   getBuyerIpOptions: async () => ({ buyerIp: "203.0.113.7" }),
   withAuthRefresh: vi.fn(
     async (fn: (options: { token: string }) => Promise<unknown>) => {
@@ -52,13 +55,21 @@ vi.mock("@spree/sdk", () => ({
   SpreeError: class SpreeError extends Error {
     code: string;
     status: number;
+    details?: Record<string, unknown[]>;
     constructor(
-      response: { error: { code: string; message: string } },
+      response: {
+        error: {
+          code: string;
+          message: string;
+          details?: Record<string, unknown[]>;
+        };
+      },
       status: number,
     ) {
       super(response.error.message);
       this.code = response.error.code;
       this.status = status;
+      this.details = response.error.details;
     }
   },
 }));
@@ -67,8 +78,11 @@ vi.mock("next/cache", () => ({
   updateTag: vi.fn(),
 }));
 
+import { SpreeError } from "@spree/sdk";
 import {
   getCustomer,
+  getProfileFields,
+  getRegistrationFields,
   login,
   logout,
   register,
@@ -338,6 +352,119 @@ describe("customer server actions", () => {
     });
   });
 
+  describe("customer fields", () => {
+    const nickname = {
+      id: "cfdef_1",
+      full_key: "profile.nickname",
+      label: "Nickname",
+      field_type: "short_text",
+      validations: { required: true },
+    };
+
+    it("lists the fields of every page that a form can show", async () => {
+      mockClient.customFieldDefinitions.list
+        .mockResolvedValueOnce({ data: [nickname], meta: { pages: 2 } })
+        .mockResolvedValueOnce({
+          data: [{ ...nickname, id: "cfdef_2", field_type: "json" }],
+          meta: { pages: 2 },
+        });
+
+      expect(await getRegistrationFields()).toEqual({
+        definitions: [nickname],
+        values: {},
+        failed: false,
+      });
+      expect(mockClient.customFieldDefinitions.list).toHaveBeenLastCalledWith(
+        { resource_type_eq: "customer", limit: 100, page: 2 },
+        { locale: "en", country: "US" },
+      );
+    });
+
+    it("reads the saved values for the profile", async () => {
+      mockClient.customFieldDefinitions.list.mockResolvedValue({
+        data: [nickname],
+        meta: { pages: 1 },
+      });
+      mockClient.request.mockResolvedValue({
+        custom_fields: [
+          { key: "profile.nickname", value: "Jo" },
+          { key: "profile.staff_note", value: "x" },
+        ],
+      });
+
+      expect(await getProfileFields()).toEqual({
+        definitions: [nickname],
+        values: { "profile.nickname": "Jo" },
+        failed: false,
+      });
+      expect(mockClient.request).toHaveBeenCalledWith("GET", "/customers/me", {
+        token: "jwt-token",
+        params: { expand: "custom_fields" },
+      });
+    });
+
+    it("does not read the customer for a store that asks for nothing", async () => {
+      mockClient.customFieldDefinitions.list.mockResolvedValue({
+        data: [],
+        meta: { pages: 1 },
+      });
+
+      expect((await getProfileFields()).definitions).toEqual([]);
+      expect(mockClient.request).not.toHaveBeenCalled();
+    });
+
+    it("says so when the fields or their values cannot be read", async () => {
+      const log = vi.spyOn(console, "error").mockImplementation(() => {});
+      const failed = { definitions: [], values: {}, failed: true };
+      mockClient.customFieldDefinitions.list.mockRejectedValueOnce(
+        new Error("down"),
+      );
+      expect(await getRegistrationFields()).toEqual(failed);
+
+      mockClient.customFieldDefinitions.list.mockResolvedValue({
+        data: [nickname],
+        meta: { pages: 1 },
+      });
+      mockClient.request.mockRejectedValue(new Error("down"));
+      expect(await getProfileFields()).toEqual(failed);
+      log.mockRestore();
+    });
+
+    it("names each refused field of a registration and an update", async () => {
+      const refusal = new SpreeError(
+        {
+          error: {
+            code: "validation_error",
+            message: "Nickname can't be blank",
+            details: { "custom_fields.profile.nickname": ["can't be blank"] },
+          },
+        } as ConstructorParameters<typeof SpreeError>[0],
+        422,
+      );
+      const expected = {
+        success: false,
+        error: "Nickname can't be blank",
+        fieldErrors: { "profile.nickname": ["can't be blank"] },
+        fieldsChanged: false,
+      };
+      mockClient.customers.create.mockRejectedValue(refusal);
+      mockClient.customer.update.mockRejectedValue(refusal);
+
+      expect(
+        await register({
+          email: "test@example.com",
+          password: "pass",
+          password_confirmation: "pass",
+        }),
+      ).toEqual(expected);
+      expect(
+        await updateCustomer({
+          custom_fields: [{ key: "profile.nickname", value: "" }],
+        }),
+      ).toEqual(expected);
+    });
+  });
+
   describe("logout", () => {
     it("clears cookies", async () => {
       await logout();
@@ -399,6 +526,8 @@ describe("customer server actions", () => {
       expect(result).toEqual({
         success: false,
         error: "Email taken",
+        fieldErrors: {},
+        fieldsChanged: false,
       });
     });
 
@@ -415,6 +544,8 @@ describe("customer server actions", () => {
       expect(result).toEqual({
         success: false,
         error: "Current password is invalid or missing",
+        fieldErrors: {},
+        fieldsChanged: false,
       });
     });
 
@@ -426,6 +557,8 @@ describe("customer server actions", () => {
       expect(result).toEqual({
         success: false,
         error: "Update failed",
+        fieldErrors: {},
+        fieldsChanged: false,
       });
     });
   });

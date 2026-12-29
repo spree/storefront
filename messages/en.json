@@ -327,14 +327,6 @@
     "orderDetails": "Order details",
     "orderDetailsLoadFailed": "We couldn't load the order details.",
     "tryAgain": "Try again",
-    "optionalField": "{label} (optional)",
-    "selectOption": "Select…",
-    "chooseDate": "{label}: choose a date",
-    "previousMonth": "Previous month",
-    "nextMonth": "Next month",
-    "timeFor": "{label}: time",
-    "invalidDate": "Enter a valid date.",
-    "invalidDateTime": "Enter a valid date and time.",
     "failedToProceed": "Failed to proceed to next step",
     "generalError": "An error occurred. Please try again.",
     "failedToSelectRate": "Failed to select shipping rate",
@@ -364,6 +356,18 @@
     "policySeparatorComma": ", ",
     "policySeparatorAnd": " and ",
     "deliveryDescription": "Enter your shipping details to view available methods."
+  },
+  "customFields": {
+    "optionalField": "{label} (optional)",
+    "selectOption": "Select…",
+    "chooseDate": "{label}: choose a date",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "timeFor": "{label}: time",
+    "invalidDate": "Enter a valid date.",
+    "invalidDateTime": "Enter a valid date and time.",
+    "loadFailed": "We couldn't load some of the fields on this form.",
+    "tryAgain": "Try again"
   },
   "address": {
     "firstName": "First name",
