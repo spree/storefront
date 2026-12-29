@@ -7,8 +7,9 @@ import { useCart } from "@/contexts/CartContext";
 import type { CountryWithMarket } from "@/contexts/StoreContext";
 import { matchLocale } from "@/i18n/normalize";
 import { type RouteCountry, routeCountryOf } from "@/lib/codes";
-import { updateCartMarket } from "@/lib/data/checkout";
+import { updateCartMarket, updateOtherCartsMarket } from "@/lib/data/checkout";
 import { rebaseAccountRedirectSearch } from "@/lib/utils/account-redirect";
+import { whileUsingCart } from "@/lib/utils/cart-lock";
 import { setStoreCookies } from "@/lib/utils/cookies";
 import {
   readLocaleAlternates,
@@ -94,6 +95,15 @@ export function useCountrySwitch({
           return false;
         }
       }
+
+      // The region is the whole browser's, so its other cart follows. A
+      // failure there must not keep the shopper in the old region.
+      await whileUsingCart(() =>
+        updateOtherCartsMarket(cart?.id, {
+          currency: newCurrency,
+          locale: newLocale,
+        }),
+      ).catch(() => {});
 
       setStoreCookies(nextCountry, newLocale);
       onBeforeNavigate?.();

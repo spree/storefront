@@ -2,7 +2,7 @@ import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useCart } from "@/contexts/CartContext";
 import type { CountryWithMarket } from "@/contexts/StoreContext";
-import { updateCartMarket } from "@/lib/data/checkout";
+import { updateCartMarket, updateOtherCartsMarket } from "@/lib/data/checkout";
 import { setStoreCookies } from "@/lib/utils/cookies";
 import { useCountrySwitch } from "../useCountrySwitch";
 
@@ -18,6 +18,7 @@ vi.mock("@/contexts/CartContext", () => ({
 
 vi.mock("@/lib/data/checkout", () => ({
   updateCartMarket: vi.fn(),
+  updateOtherCartsMarket: vi.fn(),
 }));
 
 vi.mock("@/lib/utils/cookies", () => ({
@@ -44,6 +45,7 @@ const usdCart = { id: "cart-1", currency: "USD", locale: "en" };
 describe("useCountrySwitch", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(updateOtherCartsMarket).mockResolvedValue(undefined);
     mockUpdateCartMarket.mockResolvedValue({
       success: true,
       cart: null as never,
@@ -118,6 +120,27 @@ describe("useCountrySwitch", () => {
     });
     expect(refreshCart).toHaveBeenCalledOnce();
     expect(mockSetStoreCookies).toHaveBeenCalledWith("de", "de");
+    expect(mockAssign).toHaveBeenCalledWith("/de/de/products");
+  });
+
+  it("moves the browser's other cart too, and switches even if that fails", async () => {
+    vi.mocked(updateOtherCartsMarket).mockRejectedValue(new Error("offline"));
+    const { result } = renderHook(() =>
+      useCountrySwitch({ currentCountry: "us", currentLocale: "en" }),
+    );
+    const mockAssign = vi.fn();
+    vi.stubGlobal("window", {
+      location: { assign: mockAssign, hash: "", search: "" },
+    });
+
+    await act(async () => {
+      await result.current.handleCountrySelect(targetCountry, "de");
+    });
+
+    expect(updateOtherCartsMarket).toHaveBeenCalledWith("cart-1", {
+      currency: "EUR",
+      locale: "de",
+    });
     expect(mockAssign).toHaveBeenCalledWith("/de/de/products");
   });
 

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockClient = {
   carts: {
@@ -20,6 +20,7 @@ vi.mock("@/lib/spree", () => ({
   getClientForSurface: () => mockClient,
   cacheTagSuffix: () => "",
   DEFAULT_SURFACE: "dtc",
+  SURFACES: ["dtc", "wholesale"],
   isWholesaleEnabled: vi.fn().mockReturnValue(false),
   getCartToken: vi.fn().mockResolvedValue("order-token-123"),
   // DTC cart only; the wholesale cart cookie is absent so poison/surface
@@ -76,6 +77,7 @@ import {
   updateCartMarket,
   updateCartPoNumber,
   updateOrderAddresses,
+  updateOtherCartsMarket,
 } from "@/lib/data/checkout";
 
 const mockOrder = {
@@ -486,6 +488,74 @@ describe("checkout server actions", () => {
         success: false,
         error: "Failed to update order market",
       });
+    });
+  });
+
+  describe("updateOtherCartsMarket", () => {
+    const params = { currency: "EUR", locale: "de" } as const;
+
+    beforeEach(async () => {
+      const spree = await import("@/lib/spree");
+      vi.mocked(spree.isWholesaleEnabled).mockReturnValue(true);
+      vi.mocked(spree.getCartId).mockImplementation(async (surface = "dtc") =>
+        surface === "wholesale" ? "cart-w" : "cart-r",
+      );
+      vi.mocked(spree.requireCartId).mockImplementation(
+        async (surface = "dtc") =>
+          surface === "wholesale" ? "cart-w" : "cart-r",
+      );
+      mockClient.carts.get.mockImplementation(async (id: string) => ({
+        id,
+        currency: "USD",
+        locale: "en",
+      }));
+      mockClient.carts.update.mockResolvedValue(mockOrder);
+    });
+
+    afterEach(async () => {
+      const spree = await import("@/lib/spree");
+      vi.mocked(spree.isWholesaleEnabled).mockReturnValue(false);
+      vi.mocked(spree.getCartId).mockImplementation(async (surface = "dtc") =>
+        surface === "wholesale" ? undefined : "order-1",
+      );
+      vi.mocked(spree.requireCartId).mockReset().mockResolvedValue("order-1");
+      mockClient.carts.get.mockReset();
+    });
+
+    it.each([
+      ["retail", "cart-w", "cart-r"],
+      ["wholesale", "cart-r", "cart-w"],
+    ])("updates the %s cart the page doesn't show", async (_, shown, other) => {
+      await updateOtherCartsMarket(shown, params);
+
+      expect(mockClient.carts.update).toHaveBeenCalledOnce();
+      expect(mockClient.carts.update).toHaveBeenCalledWith(
+        other,
+        params,
+        expect.anything(),
+      );
+    });
+
+    it("leaves a cart already in the new region alone", async () => {
+      mockClient.carts.get.mockImplementation(async (id: string) => ({
+        id,
+        ...params,
+      }));
+
+      await updateOtherCartsMarket("cart-w", params);
+
+      expect(mockClient.carts.update).not.toHaveBeenCalled();
+    });
+
+    it("does not throw when the other cart can't be updated", async () => {
+      const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+      mockClient.carts.update.mockRejectedValue(new Error("Not supported"));
+
+      await expect(
+        updateOtherCartsMarket("cart-w", params),
+      ).resolves.toBeUndefined();
+      expect(logged).toHaveBeenCalledOnce();
+      logged.mockRestore();
     });
   });
 

@@ -21,10 +21,11 @@ import {
   getLocaleOptions,
   isWholesaleEnabled,
   requireCartId,
+  SURFACES,
   type Surface,
 } from "@/lib/spree";
 import { PURCHASE_EXPAND } from "@/lib/utils/purchase";
-import { getCart } from "./cart";
+import { getCart, lookUpCart } from "./cart";
 import { requestCartCompletion } from "./complete-cart";
 import { getOrder } from "./orders";
 import {
@@ -311,6 +312,40 @@ export async function updateCartMarket(
     updateTag(checkoutTag(surface));
     return { cart };
   }, "Failed to update order market");
+}
+
+/**
+ * Moves the carts this page doesn't show to the browser's new region: a buyer
+ * can hold a retail and a wholesale cart, and a page reads only one of them.
+ * Best effort: a cart the shopper can't see must not stop the switch.
+ */
+export async function updateOtherCartsMarket(
+  shownCartId: string | undefined,
+  params: { currency: CurrencyCode; locale: LocaleCode },
+): Promise<void> {
+  if (!isWholesaleEnabled()) return;
+
+  for (const surface of SURFACES) {
+    const lookup = await lookUpCart(surface);
+    if (!lookup.success) {
+      console.error(`Failed to read the ${surface} cart:`, lookup.error);
+      continue;
+    }
+
+    const { cart } = lookup;
+    if (
+      !cart ||
+      cart.id === shownCartId ||
+      (cart.currency === params.currency && cart.locale === params.locale)
+    ) {
+      continue;
+    }
+
+    const result = await updateCartMarket(cart.id, params);
+    if (!result.success) {
+      console.error(`Failed to update the ${surface} cart:`, result.error);
+    }
+  }
 }
 
 export async function selectDeliveryRate(
