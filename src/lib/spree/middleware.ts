@@ -7,6 +7,7 @@ import {
 } from "@/i18n/normalize";
 import { REQUEST_PATHNAME_HEADER, REQUEST_SEARCH_HEADER } from "@/i18n/routing";
 import { type RouteCountry, toRouteCountry } from "@/lib/codes";
+import { COMPANY_INVITATION_PATH } from "@/lib/companies";
 import { buildAccountLoginHref } from "@/lib/utils/account-redirect";
 
 const COUNTRY_COOKIE = "spree_country";
@@ -39,6 +40,7 @@ const PUBLIC_ACCOUNT_PATHS = new Set([
   "/account/forgot-password",
   "/account/reset-password",
   "/account/data-requests/confirm",
+  COMPANY_INVITATION_PATH,
 ]);
 
 function isProtectedAccountPath(pathname: string, localizedPrefix: string) {

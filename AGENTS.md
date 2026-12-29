@@ -120,6 +120,7 @@ src/
 ├── lib/
 │   ├── analytics/                # Ecommerce events and the providers that receive them
 │   ├── checkout/                 # What checkout decides from the cart, as pure functions
+│   ├── companies/                # What a company role allows, as pure functions
 │   ├── constants/                # Shared constants (policy links)
 │   ├── data/                     # Server Actions for data fetching
 │   ├── emails/                   # Transactional emails (React Email) and sending
@@ -285,6 +286,14 @@ What checkout decides from the cart alone is a pure function in `src/lib/checkou
 The rest stays in `CheckoutPageContent.tsx`, which developers may rewrite: the order of the steps in `placeOrder`, requests, translated text, scrolling and focus. So do the checks the cart can't answer: guest policy consent and input not saved yet. `canPlaceOrder(cart)` covers none of these, so it is not permission to charge. `canOfferExpressCheckout` stays in `src/lib/utils/`, because it asks the gateway list and `src/lib/checkout/` must not depend on `src/lib/payments/`.
 
 Files in `src/lib/checkout/` import no React, Next.js, components, contexts, Server Actions, analytics or gateways, and code outside imports only `@/lib/checkout`; a Biome rule enforces both.
+
+## Companies
+
+A customer who belongs to a company gets a Company section in the account (`account/company`): its members, invitations, address book and orders. What they may see and do is decided by pure functions in `src/lib/companies/` from the `permissions` keys Spree returns on a company, never from a role's name: stores rename roles and add their own. Code outside the folder imports only `@/lib/companies`; a Biome rule enforces it.
+
+Reads and changes are Server Actions in `src/lib/data/companies.ts`. They return the reason for a refusal, because a role can change while a page is open; run changes with `useCompanyAction` (`src/components/company/`), which explains it. Don't use `isAuthError` for them: it takes a 403 for a lost session.
+
+`account/company-invitation` is where Spree's invitation email leads. A new person registers with the usual registration form and then accepts, because Spree's own registration through an invitation takes no custom fields. The company section needs Spree 6.2.
 
 ## Custom fields shoppers fill in
 

@@ -17,6 +17,9 @@ vi.mock("@/lib/spree", () => ({
   getAccessToken: () => Promise.resolve(mocks.accessToken),
   getRefreshToken: () => Promise.resolve(mocks.refreshToken),
 }));
+vi.mock("@/lib/data/companies", () => ({
+  belongsToCompany: () => Promise.resolve(false),
+}));
 vi.mock("@/components/account/AuthenticatedAccountShell", () => ({
   AuthenticatedAccountShell: ({
     children,

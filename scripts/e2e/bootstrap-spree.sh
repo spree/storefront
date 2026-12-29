@@ -377,6 +377,73 @@ gift_card.update!(
 puts "OK: #{order.number} (#{order.invoices.count} invoices, #{order.order_documents.count} documents, gift card #{gift_card.display_code})"
 RUBY
 
+# The company area needs company roles, which Spree has from 6.2. An older image
+# gets no company, and the company spec skips itself.
+echo "==> Creating a company with members, a division, orders and invitations"
+company_output=$(docker compose exec -T web bin/rails runner - <<'RUBY'
+unless Spree::Company.method_defined?(:buyer_role)
+  puts 'SKIPPED: this Spree has no company roles'
+  exit
+end
+
+store = Spree::Store.default
+person = lambda do |email, first_name, last_name|
+  customer = store.customers.find_or_initialize_by(email: email)
+  customer.assign_attributes(password: 'spree123!', password_confirmation: 'spree123!', first_name: first_name, last_name: last_name)
+  customer.save!
+  customer
+end
+node = lambda do |name, kind, parent = nil|
+  Spree::Company.find_or_create_by!(store: store, name: name) { |company| company.assign_attributes(kind: kind, parent: parent) }
+end
+
+admin = person.call('e2e-company-admin@example.com', 'Ada', 'Admin')
+buyer = person.call('e2e-company-buyer@example.com', 'Ben', 'Buyer')
+company = node.call('E2E Acme', 'company')
+division = node.call('E2E Acme North', 'division', company)
+company.memberships.find_or_initialize_by(customer: admin).update!(role: company.admin_role)
+company.memberships.find_or_initialize_by(customer: buyer).update!(role: company.buyer_role)
+company.memberships.where.not(customer: [admin, buyer]).find_each(&:destroy!)
+company.addresses.find_each(&:destroy!)
+
+# One order placed by the admin for the division, one by the buyer for the
+# company, written directly because a checkout can't be paid without Stripe.
+variant = store.products.find_by!(slug: 'e2e-first-party-mug').default_variant
+[[admin, division, 'R-E2E-COMPANY-1'], [buyer, company, 'R-E2E-COMPANY-2']].each do |customer, bought_for, number|
+  next if store.orders.exists?(number: number)
+
+  address = Spree::Address.create!(
+    first_name: customer.first_name, last_name: customer.last_name, address1: '14 Dock Road', city: 'New York',
+    postal_code: '10001', phone: '555-555-0100', country_code: 'US', state_code: 'NY'
+  )
+  order = Spree::Order.create!(
+    store: store, customer: customer, email: customer.email, currency: 'USD', locale: 'en',
+    number: number, bill_address: address, ship_address: address
+  )
+  Spree::LineItem.create!(order: order, variant: variant, quantity: 1, price: 12, currency: 'USD')
+  order.line_items.reload
+  order.recalculate_totals!
+  order.update_columns(completed_at: Time.current, status: 'placed', company_id: bought_for.id)
+end
+
+# The token travels only in the invitation email, which nothing sends here, so
+# it is fixed. Accepting spends an invitation: one for each time Playwright
+# may try the spec, made again on every run.
+company.invitations.destroy_all
+3.times do |attempt|
+  email = "e2e-company-invitee-#{attempt}@example.com"
+  store.customers.find_by(email: email)&.destroy!
+  company.invitations.create!(email: email, role: company.buyer_role, token: "e2e-company-invitation-#{attempt}")
+end
+puts "OK: #{company.name} (#{company.memberships.count} members, #{company.invitations.count} invitations)"
+RUBY
+)
+printf '%s\n' "$company_output"
+company_roles=false
+if printf '%s\n' "$company_output" | grep -q '^OK: E2E Acme'; then
+  company_roles=true
+fi
+
 echo "==> Creating publishable API key bound to a public channel"
 api_key_output=$(docker compose exec -T web bin/rails runner - <<'RUBY'
 store = Spree::Store.default
@@ -406,6 +473,7 @@ SPREE_API_URL=$SPREE_URL
 SPREE_PUBLISHABLE_KEY=$publishable_key
 STRIPE_PUBLISHABLE_KEY=${STRIPE_PUBLISHABLE_KEY:-}
 SPREE_MARKETPLACE_ENABLED=true
+E2E_COMPANY_ROLES=$company_roles
 EOF
 
 echo

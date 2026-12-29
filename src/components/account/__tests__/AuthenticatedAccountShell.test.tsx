@@ -35,7 +35,10 @@ describe("AuthenticatedAccountShell", () => {
 
   it("keeps account chrome hidden behind the skeleton while the session is loading", () => {
     render(
-      <AuthenticatedAccountShell loginHref="/us/en/account">
+      <AuthenticatedAccountShell
+        loginHref="/us/en/account"
+        companyMember={Promise.resolve(false)}
+      >
         Protected account content
       </AuthenticatedAccountShell>,
     );
@@ -50,7 +53,10 @@ describe("AuthenticatedAccountShell", () => {
     mocks.auth.loading = false;
 
     render(
-      <AuthenticatedAccountShell loginHref="/us/en/account?redirect=%2Fus%2Fen%2Faccount%2Forders">
+      <AuthenticatedAccountShell
+        loginHref="/us/en/account?redirect=%2Fus%2Fen%2Faccount%2Forders"
+        companyMember={Promise.resolve(false)}
+      >
         Protected account content
       </AuthenticatedAccountShell>,
     );
@@ -68,7 +74,10 @@ describe("AuthenticatedAccountShell", () => {
     mocks.auth.isAuthenticated = true;
 
     render(
-      <AuthenticatedAccountShell loginHref="/us/en/account">
+      <AuthenticatedAccountShell
+        loginHref="/us/en/account"
+        companyMember={Promise.resolve(false)}
+      >
         Protected account content
       </AuthenticatedAccountShell>,
     );

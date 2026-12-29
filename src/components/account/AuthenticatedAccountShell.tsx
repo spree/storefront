@@ -9,6 +9,8 @@ import { AccountShell } from "./AccountShell";
 interface AuthenticatedAccountShellProps {
   children: React.ReactNode;
   loginHref: string;
+  /** Whether the customer belongs to a company, still being asked. */
+  companyMember: Promise<boolean>;
 }
 
 /**
@@ -19,6 +21,7 @@ interface AuthenticatedAccountShellProps {
 export function AuthenticatedAccountShell({
   children,
   loginHref,
+  companyMember,
 }: AuthenticatedAccountShellProps) {
   const router = useRouter();
   const { isAuthenticated, loading } = useAuth();
@@ -38,7 +41,7 @@ export function AuthenticatedAccountShell({
     <>
       {loading && <AccountShellLoading />}
       <div hidden={loading}>
-        <AccountShell>{children}</AccountShell>
+        <AccountShell companyMember={companyMember}>{children}</AccountShell>
       </div>
     </>
   );
