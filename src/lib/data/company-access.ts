@@ -17,8 +17,21 @@ import {
 
 /** Stands beside the companies while the customer's email holds one back. */
 const UNCONFIRMED_EMAIL = "email";
+/** Stands for a company above the customer's own that can't trade. */
+const BLOCKED_ABOVE = "parent";
 
-/** What keeps the customer's companies from trading, or null when Spree can't be asked. */
+/**
+ * Whether Spree withholds prices from a customer. Spree sends a company's
+ * ancestors without their status, so for a member of an active division this
+ * is the only sign that one above it can't trade. It shows only in a store
+ * whose prices are for companies.
+ */
+async function pricesWithheld(auth: RequestOptions): Promise<boolean> {
+  const { data } = await getClient().products.list({ limit: 1 }, auth);
+  return !!data[0]?.pricing_access;
+}
+
+/** What keeps the customer's companies from trading; null if Spree can't be asked. */
 async function readBlockedCompanies(
   options?: RequestOptions,
 ): Promise<string[] | null> {
@@ -32,7 +45,15 @@ async function readBlockedCompanies(
     const unconfirmed = data.some((membership) =>
       mayAwaitEmailConfirmation(customer, membership, { justRegistered: true }),
     );
-    return unconfirmed ? [...blocked, UNCONFIRMED_EMAIL] : blocked;
+    const mayBeBlockedAbove =
+      blocked.length === 0 &&
+      !unconfirmed &&
+      data.some(({ company }) => company.parent_id !== null);
+    if (unconfirmed) blocked.push(UNCONFIRMED_EMAIL);
+    if (mayBeBlockedAbove && (await pricesWithheld(auth))) {
+      blocked.push(BLOCKED_ABOVE);
+    }
+    return blocked;
   };
   try {
     return await (options ? read(options) : withAuthRefresh(read));
@@ -59,8 +80,9 @@ export async function noteBlockedCompanies(
 }
 
 /**
- * Renews the session when a company that could not trade now can, such as one
- * the store approved or whose customer confirmed their email on another device. Asks Spree only about a customer who has one, or whose
+ * Renews the session when something that kept a company from trading is gone:
+ * the store approved it, say, or the customer confirmed their email on another
+ * device. Asks Spree only about a customer who has such a company, or whose
  * companies were never looked at. Needs a Server Action.
  *
  * @returns whether the session was renewed, so the page has to be read again.

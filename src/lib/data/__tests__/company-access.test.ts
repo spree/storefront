@@ -4,6 +4,7 @@ const mocks = vi.hoisted(() => ({
   known: undefined as string[] | undefined,
   companies: vi.fn(),
   customer: vi.fn(),
+  products: vi.fn(),
   renewSession: vi.fn(),
   setBlockedCompanies: vi.fn(),
 }));
@@ -13,6 +14,7 @@ vi.mock("@/lib/spree", () => ({
   getClient: () => ({
     account: { companies: mocks.companies },
     customer: { get: mocks.customer },
+    products: { list: mocks.products },
   }),
   getBlockedCompanies: async () => mocks.known,
   setBlockedCompanies: mocks.setBlockedCompanies,
@@ -76,6 +78,28 @@ describe("renewAfterApproval", () => {
 
     expect(await renewAfterApproval()).toBe(true);
     expect(setBlockedCompanies).toHaveBeenCalledWith(["comp_1"]);
+  });
+
+  it("follows a division whose parent can't trade by the prices it hides", async () => {
+    companies.mockResolvedValue({
+      data: [
+        {
+          company: { id: "comp_2", status: "active", parent_id: "comp_1" },
+          role: { permissions: ["write_company_carts"] },
+        },
+      ],
+    });
+    mocks.customer.mockResolvedValue({ email_confirmed: true });
+    mocks.products.mockResolvedValue({
+      data: [{ pricing_access: "company_required" }],
+    });
+    expect(await renewAfterApproval()).toBe(false);
+    expect(setBlockedCompanies).toHaveBeenCalledWith(["parent"]);
+
+    mocks.known = ["parent"];
+    mocks.products.mockResolvedValue({ data: [{ pricing_access: null }] });
+    expect(await renewAfterApproval()).toBe(true);
+    expect(setBlockedCompanies).toHaveBeenLastCalledWith([]);
   });
 
   it("asks nothing about a customer with no waiting company", async () => {

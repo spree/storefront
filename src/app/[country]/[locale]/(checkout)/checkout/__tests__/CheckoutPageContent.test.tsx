@@ -50,11 +50,15 @@ vi.mock("@/components/checkout/PaymentSection", () => ({
   PaymentSection: ({
     ref,
     errors,
+    onPaymentComplete,
   }: {
     ref: Ref<{ submit: () => Promise<void> }>;
     errors?: string[];
+    onPaymentComplete: (result: { type: "direct" }) => Promise<boolean>;
   }) => {
-    useImperativeHandle(ref, () => ({ submit: submitPayment }));
+    useImperativeHandle(ref, () => ({
+      submit: () => submitPayment(onPaymentComplete),
+    }));
     return <div data-testid="payment-errors">{errors?.join(" ")}</div>;
   },
 }));
@@ -94,6 +98,7 @@ import {
   updateCartPoNumber,
   updateOrderAddresses,
 } from "@/lib/data/checkout";
+import { completeCheckoutOrder } from "@/lib/data/payment";
 import { CheckoutPageContent } from "../[id]/CheckoutPageContent";
 
 const giftMessage: CustomFieldDefinition = {
@@ -413,5 +418,65 @@ describe("CheckoutPageContent Pay Now", () => {
       "true",
     );
     expect(submitPayment).not.toHaveBeenCalled();
+  });
+});
+
+describe("CheckoutPageContent without a company", () => {
+  const hidden = (pricing_access: Cart["pricing_access"]): Cart => ({
+    ...cartWith([paymentRequirement]),
+    pricing_access,
+  });
+  const payNow = () =>
+    userEvent.click(screen.getByRole("button", { name: "payNow" }));
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    submitPayment.mockReset();
+    Element.prototype.scrollIntoView = vi.fn();
+  });
+
+  it("shows the prices once the email was confirmed in another tab", async () => {
+    renderCheckout(hidden("email_confirmation_required"));
+    expect(screen.getByText("confirm_email.title")).toBeVisible();
+
+    vi.mocked(getCheckoutOrder).mockResolvedValue(hidden("approval_pending"));
+    await payNow();
+    expect(await screen.findByText("approval.title")).toBeVisible();
+
+    vi.mocked(getCheckoutOrder).mockResolvedValue(hidden(null));
+    await payNow();
+    await waitFor(() =>
+      expect(screen.queryByText("approval.title")).toBeNull(),
+    );
+    // The shopper has not seen the total yet.
+    expect(submitPayment).not.toHaveBeenCalled();
+
+    await payNow();
+    await waitFor(() => expect(submitPayment).toHaveBeenCalledOnce());
+  });
+
+  it("brings the notice back into view when the order is refused again", async () => {
+    const cart = hidden(null);
+    vi.mocked(getCheckoutOrder).mockResolvedValue(cart);
+    vi.mocked(completeCheckoutOrder).mockResolvedValue({
+      success: false,
+      error: "Choose a company",
+      code: "company_selection_required",
+    });
+    submitPayment.mockImplementation((complete) =>
+      complete({ type: "direct" }),
+    );
+    renderCheckout(cart);
+
+    await payNow();
+    const notice = (await screen.findByText("selection.title")).closest(
+      "[role=alert]",
+    );
+    const scrolled = vi.mocked(Element.prototype.scrollIntoView);
+    scrolled.mockClear();
+
+    await payNow();
+    await waitFor(() => expect(submitPayment).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(scrolled.mock.contexts).toContain(notice));
   });
 });

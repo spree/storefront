@@ -510,6 +510,15 @@ describe("companyObstacle", () => {
     expect(refusedWith("email_confirmation_required")).toBe("confirm_email");
     expect(refusedWith("out_of_stock")).toBeNull();
   });
+
+  it("explains a refusal whose reason for hiding prices it does not know", () => {
+    expect(
+      companyObstacle(
+        { pricing_access: "credit_check" },
+        { ...open, refusal: "company_activation_required" },
+      ),
+    ).toBe("register");
+  });
 });
 
 describe("refusalCode", () => {

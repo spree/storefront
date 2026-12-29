@@ -742,7 +742,10 @@ function CheckoutPageContentInner({
           const code = "code" in completeResult ? completeResult.code : null;
           setRefusal(code);
           // The notice about a missing company says more than Spree's message.
-          if (!isCompanyRefusal(code)) {
+          // One already there is scrolled to, because it does not change.
+          if (isCompanyRefusal(code)) {
+            scrollToNotice(obstacleRef.current);
+          } else {
             setError(
               completeResult.error || tRef.current("failedToCompleteOrder"),
             );
@@ -820,9 +823,11 @@ function CheckoutPageContentInner({
     setOrderFieldErrors({});
     setError(null);
 
-    // Spree would refuse the payment, and nothing on this page can change it.
+    // Spree would refuse the payment, unless the obstacle went away since the
+    // cart was read: the store approved the company, or the shopper confirmed
+    // their email in another tab.
     if (companyObstacle(cart, { companyRegistration })) {
-      scrollToNotice(obstacleRef.current);
+      await recheckCompany(cart.id);
       return;
     }
 
@@ -995,6 +1000,41 @@ function CheckoutPageContentInner({
     setProcessing(true);
     await paymentRef.current.submit();
     // PaymentSection handles setProcessing(false) on error internally
+
+    // Without a company Spree opens no payment session, so the press ends here
+    // with nothing new to show. No notice, no scroll.
+    scrollToNotice(obstacleRef.current);
+  };
+
+  // Reads the cart again for a shopper a missing company held back. It never
+  // goes on to pay: the cart hid its prices until now, so they come first.
+  const recheckCompany = async (id: string): Promise<void> => {
+    setProcessing(true);
+    try {
+      const read = await getCheckoutOrder(id);
+      if (!read) {
+        scrollToNotice(obstacleRef.current);
+        return;
+      }
+      if (isCheckoutComplete(read)) {
+        routerRef.current.push(`${basePath}/order-placed/${id}`);
+        return;
+      }
+      // Only an active company can be named, so loading checkout could not.
+      const fresh =
+        (isAuthenticated ? await adoptSoleStandingCompany(read) : null) ?? read;
+      setCart(fresh);
+      // It answered the cart as it was: an email confirmed since can leave the
+      // company waiting for approval.
+      setRefusal(null);
+      if (companyObstacle(fresh, { companyRegistration })) {
+        scrollToNotice(obstacleRef.current);
+      }
+    } catch {
+      scrollToNotice(obstacleRef.current);
+    } finally {
+      setProcessing(false);
+    }
   };
 
   function scrollToSection(sectionId: string | undefined): void {

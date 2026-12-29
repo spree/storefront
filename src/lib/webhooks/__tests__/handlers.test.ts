@@ -3,6 +3,11 @@ import type { ReactElement } from "react";
 import { render } from "react-email";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+// Read when the handlers load.
+vi.hoisted(() => {
+  process.env.NEXT_PUBLIC_SITE_URL = "https://shop.example";
+});
+
 vi.mock("@/lib/emails/send", () => ({
   sendEmail: vi.fn().mockResolvedValue(undefined),
 }));
@@ -13,6 +18,7 @@ vi.mock("@/lib/data/store", () => ({
 
 import { sendEmail } from "@/lib/emails/send";
 import {
+  handleEmailConfirmation,
   handleOrderCanceled,
   handleOrderFulfilled,
   handleOrderGroupCompleted,
@@ -256,6 +262,34 @@ describe("webhook handlers", () => {
         event("order.fulfilled", {
           ...order,
           fulfillments: [{ id: "ful_1", status: "unfulfilled", items: [] }],
+        }),
+      );
+
+      expect(mockSendEmail).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("handleEmailConfirmation", () => {
+    it("sends the link that confirms the address of who registered a company", async () => {
+      await handleEmailConfirmation(
+        event("customer.email_confirmation_requested", {
+          email: "hana@example.com",
+          confirmation_token: "a+b/c==",
+          store_id: "store_1",
+        }),
+      );
+
+      const [{ to, react }] = mockSendEmail.mock.calls[0];
+      expect(to).toBe("hana@example.com");
+      expect(await render(react as ReactElement)).toContain(
+        "https://shop.example/account/confirm-email?token=a%2Bb%2Fc%3D%3D",
+      );
+    });
+
+    it("sends nothing without a token", async () => {
+      await handleEmailConfirmation(
+        event("customer.email_confirmation_requested", {
+          email: "hana@example.com",
         }),
       );
 

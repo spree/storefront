@@ -1,8 +1,10 @@
 import { formatMoney, type Order, type OrderGroup } from "@spree/sdk";
 import type { WebhookEvent } from "@spree/sdk/webhooks";
 import { createElement } from "react";
+import { EMAIL_CONFIRMATION_PATH } from "@/lib/companies";
 import { getStore } from "@/lib/data/store";
 import { DataRequestConfirmationEmail } from "@/lib/emails/data-request-confirmation";
+import { EmailConfirmationEmail } from "@/lib/emails/email-confirmation";
 import { OrderCanceledEmail } from "@/lib/emails/order-canceled";
 import { OrderConfirmationEmail } from "@/lib/emails/order-confirmation";
 import { PasswordResetEmail } from "@/lib/emails/password-reset";
@@ -333,6 +335,39 @@ export async function handlePasswordReset(
     react: createElement(PasswordResetEmail, {
       storeName,
       resetUrl,
+    }),
+  });
+
+  markProcessed(event.id);
+}
+
+/**
+ * Handle customer.email_confirmation_requested webhook — send a customer who
+ * registered a company the link that confirms their email address. Until they
+ * do, the company can't trade.
+ */
+export async function handleEmailConfirmation(
+  event: WebhookEvent<"customer.email_confirmation_requested">,
+) {
+  if (isAlreadyProcessed(event.id)) return;
+  const { email, confirmation_token } = event.data;
+  if (!email || !confirmation_token) return;
+
+  if (!SITE_URL) {
+    throw new Error(
+      "Missing NEXT_PUBLIC_SITE_URL configuration — cannot build email confirmation link",
+    );
+  }
+  const { name: storeName } = await getStore();
+  const url = new URL(EMAIL_CONFIRMATION_PATH, SITE_URL);
+  url.searchParams.set("token", confirmation_token);
+
+  await sendEmail({
+    to: email,
+    subject: `${storeName} Confirm Your Email Address`,
+    react: createElement(EmailConfirmationEmail, {
+      storeName,
+      confirmUrl: url.toString(),
     }),
   });
 

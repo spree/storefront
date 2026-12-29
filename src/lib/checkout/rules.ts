@@ -201,7 +201,8 @@ export function refusalCode(error: unknown): string | null {
  * never lists it in the cart's `requirements`. A cart whose shopper has no
  * active company also hides its prices, and that says so from the start. For
  * the rest pass `refusal`, the code Spree last refused a payment or the order
- * with.
+ * with. Every refusal about a company has an obstacle, also when the prices
+ * are hidden for a reason this storefront does not know.
  */
 export function companyObstacle(
   cart: Pick<Cart, "pricing_access">,
@@ -212,17 +213,19 @@ export function companyObstacle(
 ): CompanyObstacle | null {
   if (refusal === "company_selection_required") return "selection";
   if (refusal === EMAIL_CONFIRMATION_REQUIRED) return "confirm_email";
-  const reason = hiddenPriceReason(
-    cart.pricing_access ??
-      (refusal === "company_activation_required" ? "company_required" : null),
-    { companyRegistration },
-  );
-  return reason === "register" ||
+  const reason = hiddenPriceReason(cart.pricing_access, {
+    companyRegistration,
+  });
+  if (
+    reason === "register" ||
     reason === "company_only" ||
     reason === "confirm_email" ||
     reason === "approval"
-    ? reason
-    : null;
+  ) {
+    return reason;
+  }
+  if (refusal !== "company_activation_required") return null;
+  return companyRegistration ? "register" : "company_only";
 }
 
 // ── The state of the cart ─────────────────────────────────────────────
