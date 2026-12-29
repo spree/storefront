@@ -79,14 +79,21 @@ export function useCustomFieldsForm(
 ) {
   const t = useTranslations("customFields");
   const [source, setSource] = useState(initial);
-  const [fields, setFields] = useState(initial);
-  // Reading the fields again failed while the earlier ones are still shown.
-  const [rereadFailed, setRereadFailed] = useState(false);
+  const [{ fields, rendered, rereadFailed }, setShown] = useState({
+    fields: initial,
+    // The last server render whose fields were used.
+    rendered: initial,
+    // Reading the fields again failed while the earlier ones are still shown.
+    rereadFailed: false,
+  });
   if (source !== initial) {
     setSource(initial);
     if (!initial.failed) {
-      setFields(initial);
-      setRereadFailed(false);
+      setShown({ fields: initial, rendered: initial, rereadFailed: false });
+    } else if (!initial.stale) {
+      // Fields that are only stale failed for want of a renewed session, which
+      // the next save renews: nothing to report.
+      setShown((current) => ({ ...current, rereadFailed: true }));
     }
   }
   // Only what the shopper changed. The ref is read when the form is sent,
@@ -115,17 +122,20 @@ export function useCustomFieldsForm(
     if (readRef.current !== thisRead) return;
     readRef.current = null;
 
-    if (next && !next.failed) {
-      setFields(next);
-      setRereadFailed(false);
-      return;
-    }
-    // Fields already on screen are worth more than none, so they stay, with
-    // the offer to try again.
-    setRereadFailed(true);
-    setFields((current) =>
-      current.stale ? { ...current, stale: false } : current,
-    );
+    setShown((current) => {
+      // The server has rendered newer fields since this read began.
+      if (current.rendered !== rendered) return current;
+      if (next && !next.failed) {
+        return { ...current, fields: next, rereadFailed: false };
+      }
+      // Fields already on screen are worth more than none, so they stay, with
+      // the offer to try again.
+      return {
+        ...current,
+        fields: { ...current.fields, stale: false },
+        rereadFailed: true,
+      };
+    });
   };
 
   const unusableDateError = (definition: CustomFieldDefinition): string[] => [
@@ -212,13 +222,15 @@ export function useCustomFieldsForm(
       const saved = Object.fromEntries(
         entries.map(({ key, value }) => [key, value]),
       );
-      setFields((current) => ({
+      setShown((current) => ({
         ...current,
-        values: { ...current.values, ...saved },
+        fields: {
+          ...current.fields,
+          values: { ...current.fields.values, ...saved },
+        },
       }));
       updateEdits({});
       setErrors({});
-      setRereadFailed(false);
       // A read that began before the save may hold what was saved before it.
       if (readRef.current) void reload();
     },

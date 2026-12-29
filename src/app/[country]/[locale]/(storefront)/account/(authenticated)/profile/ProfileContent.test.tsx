@@ -398,8 +398,17 @@ describe("ProfileContent", () => {
     expect(await screen.findByText("loadFailed")).toBeInTheDocument();
     expect(input("Nickname")).toHaveValue("Joe");
 
+    // Saving does not read them, so the message stays.
+    mocks.updateCustomer.mockResolvedValue({ success: true });
+    await waitFor(() => expect(save()).toBeEnabled());
+    fireEvent.click(save());
+    await waitFor(() => expect(save()).toBeDisabled());
+    await waitFor(() => expect(input("Nickname")).toBeEnabled());
+    expect(screen.getByText("loadFailed")).toBeInTheDocument();
+
     mocks.getProfileFields.mockResolvedValue({
       ...fields,
+      values: { "profile.nickname": "Joe" },
       definitions: [nickname],
     });
     fireEvent.click(screen.getByRole("button", { name: "tryAgain" }));
@@ -436,6 +445,50 @@ describe("ProfileContent", () => {
     await waitFor(() => expect(input("Team")).toHaveValue("Blue"));
     await act(async () => answerOldRead(fields));
     expect(input("Nickname")).toHaveValue("Joe");
+    expect(input("Team")).toHaveValue("Blue");
+  });
+
+  it("says when a later server render could not read the fields", () => {
+    const unread = { definitions: [], values: {}, failed: true };
+    const { rerender } = render(
+      <ProfileContent country="us" customFields={fields} />,
+    );
+    // An expired session is no failure to report.
+    rerender(
+      <ProfileContent country="us" customFields={{ ...unread, stale: true }} />,
+    );
+    expect(screen.queryByText("loadFailed")).not.toBeInTheDocument();
+
+    rerender(<ProfileContent country="us" customFields={unread} />);
+    expect(screen.getByText("loadFailed")).toBeInTheDocument();
+    expect(input("Nickname")).toHaveValue("Jo");
+
+    rerender(<ProfileContent country="us" customFields={{ ...fields }} />);
+    expect(screen.queryByText("loadFailed")).not.toBeInTheDocument();
+  });
+
+  it("does not let a read replace a newer server render", async () => {
+    let answerOldRead = (_fields: ShopperFields): void => {};
+    mocks.updateCustomer.mockResolvedValue(refusedForOtherFields);
+    mocks.getProfileFields.mockReturnValue(
+      new Promise<ShopperFields>((resolve) => {
+        answerOldRead = resolve;
+      }),
+    );
+    const { rerender } = render(
+      <ProfileContent country="us" customFields={fields} />,
+    );
+    fireEvent.change(input("Nickname"), { target: { value: "Joe" } });
+    fireEvent.click(save());
+    await waitFor(() => expect(mocks.getProfileFields).toHaveBeenCalledOnce());
+
+    rerender(
+      <ProfileContent
+        country="us"
+        customFields={{ ...fields, values: { "profile.team": "Blue" } }}
+      />,
+    );
+    await act(async () => answerOldRead(fields));
     expect(input("Team")).toHaveValue("Blue");
   });
 });
