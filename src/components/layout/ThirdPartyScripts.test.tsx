@@ -69,6 +69,30 @@ describe("ThirdPartyScripts", () => {
     expect(seen).toHaveBeenCalledExactlyOnceWith(null);
   });
 
+  it("hides an invitation Back returns to from running scripts", () => {
+    address.pathname = "/us/en";
+    render(scripts);
+    const heard = vi.fn();
+    window.addEventListener("popstate", heard);
+
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    expect(heard).toHaveBeenCalledOnce();
+
+    // jsdom can't leave the page, and says so instead.
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    window.history.replaceState(
+      null,
+      "",
+      "/us/en/account/company-invitation?token=secret",
+    );
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    expect(heard).toHaveBeenCalledOnce();
+    expect(window.location.href).not.toContain("secret");
+
+    window.removeEventListener("popstate", heard);
+    window.history.replaceState(null, "", "/");
+  });
+
   it("stays off after an invitation, whose address Back would show", () => {
     address.pathname = "/us/en/account/company-invitation";
     const { rerender } = render(scripts);

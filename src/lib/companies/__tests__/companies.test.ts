@@ -199,6 +199,19 @@ describe("roles", () => {
     expect(leastPrivilegedRole([])).toBeUndefined();
   });
 
+  it("puts managing members last, and changing things after reading", () => {
+    const manager = role("manager", ["write_company_members"]);
+    const buyer = role("buyer", BUYER);
+    const viewer = role("viewer", [
+      "read_company_profile",
+      "read_company_addresses",
+      "read_company_orders",
+      "read_company_members",
+    ]);
+    expect(leastPrivilegedRole([manager, buyer, viewer])).toBe(viewer);
+    expect(leastPrivilegedRole([manager, buyer])).toBe(buyer);
+  });
+
   it("counts what a role may read by writing", () => {
     const editor = role("editor", ["write_company_addresses"]);
     const reader = role("reader", ["read_company_addresses"]);

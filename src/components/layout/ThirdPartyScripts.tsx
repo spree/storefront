@@ -11,6 +11,39 @@ function ForgetCheckoutLink() {
   return null;
 }
 
+function isInvitationPage(pathname: string): boolean {
+  return getPathWithoutPrefix(pathname) === COMPANY_INVITATION_PATH;
+}
+
+/**
+ * Back and Forward can bring an invitation's address into a document whose
+ * scripts are running, for example after a reload of the page that followed
+ * it. This hears of it before they do, takes the address away, and opens the
+ * invitation in a new document.
+ */
+function hideInvitationFromScripts(event: PopStateEvent) {
+  const { href, pathname, search } = window.location;
+  if (!isInvitationPage(pathname) || !search) return;
+
+  event.stopImmediatePropagation();
+  // The browser's own method: scripts and Next.js replace the one on `history`.
+  History.prototype.replaceState.call(
+    window.history,
+    window.history.state,
+    "",
+    pathname,
+  );
+  window.location.replace(href);
+}
+
+function GuardInvitation() {
+  useEffect(() => {
+    // Never removed: scripts that have loaded run as long as the document.
+    window.addEventListener("popstate", hideInvitationFromScripts, true);
+  }, []);
+  return null;
+}
+
 // Whether this document has shown an invitation. Only an effect sets it, so it
 // stays false on the server.
 let invitationShown = false;
@@ -24,15 +57,14 @@ function RememberInvitation() {
 
 function OffTokenPages({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  if (getPathWithoutPrefix(pathname) === COMPANY_INVITATION_PATH) {
-    return <RememberInvitation />;
-  }
+  if (isInvitationPage(pathname)) return <RememberInvitation />;
   if (invitationShown || isCheckoutLinkPage(pathname)) return null;
 
   return (
     <>
       {/* First: effects run in order, and the scripts load in theirs. */}
       <ForgetCheckoutLink />
+      <GuardInvitation />
       {children}
     </>
   );
