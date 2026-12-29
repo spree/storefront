@@ -1,8 +1,14 @@
 import { render, screen } from "@testing-library/react";
-import { useEffect } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { cloneElement, type ReactElement, useEffect } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { keepLink, keptLink } from "@/lib/agent-checkout-link";
-import { ThirdPartyScripts } from "./ThirdPartyScripts";
+
+/** The page Vitest runs the tests in. */
+declare const jsdom: {
+  virtualConsole: {
+    once(event: "jsdomError", listener: (error: Error) => void): void;
+  };
+};
 
 const address = vi.hoisted(() => ({ pathname: "" }));
 
@@ -20,14 +26,30 @@ function Tag() {
   return <span>tag</span>;
 }
 
-const scripts = (
-  <ThirdPartyScripts>
-    <Tag />
-  </ThirdPartyScripts>
-);
+let scripts: ReactElement;
 
 describe("ThirdPartyScripts", () => {
-  beforeEach(() => {
+  const listen = vi.spyOn(window, "addEventListener");
+
+  // The guard listens as long as its document, which here is one test.
+  afterEach(() => {
+    for (const [type, listener, options] of listen.mock.calls) {
+      if (type === "popstate") {
+        window.removeEventListener(type, listener, options);
+      }
+    }
+    listen.mockClear();
+  });
+
+  beforeEach(async () => {
+    // Each test is a new document, which has not shown an invitation.
+    vi.resetModules();
+    const { ThirdPartyScripts } = await import("./ThirdPartyScripts");
+    scripts = (
+      <ThirdPartyScripts>
+        <Tag />
+      </ThirdPartyScripts>
+    );
     seen.mockClear();
     window.sessionStorage.clear();
   });
@@ -48,18 +70,58 @@ describe("ThirdPartyScripts", () => {
     expect(keptLink()).toEqual(link);
   });
 
+  it("loads nothing where a company invitation opens", () => {
+    address.pathname = "/us/en/account/company-invitation";
+    render(scripts);
+
+    expect(seen).not.toHaveBeenCalled();
+  });
+
   it("drops the kept link before the scripts load on the next page", () => {
     address.pathname = "/us/en/cart/resume";
     keepLink(link);
     const { rerender } = render(scripts);
 
     address.pathname = "/us/en/checkout/cart_abc123";
-    rerender(
-      <ThirdPartyScripts>
-        <Tag />
-      </ThirdPartyScripts>,
-    );
+    rerender(cloneElement(scripts));
 
     expect(seen).toHaveBeenCalledExactlyOnceWith(null);
+  });
+
+  it("hides an invitation Back returns to from running scripts", async () => {
+    address.pathname = "/us/en";
+    render(scripts);
+    const heard = vi.fn();
+    window.addEventListener("popstate", heard);
+
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    expect(heard).toHaveBeenCalledOnce();
+
+    // jsdom can't open the invitation again, and says so instead.
+    const notOpened = vi.fn();
+    jsdom.virtualConsole.once("jsdomError", notOpened);
+    window.history.replaceState(
+      null,
+      "",
+      "/us/en/account/company-invitation?token=secret",
+    );
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    expect(heard).toHaveBeenCalledOnce();
+    expect(window.location.href).not.toContain("secret");
+    await vi.waitFor(() =>
+      expect(String(notOpened.mock.calls[0]?.[0])).toMatch(/navigation/i),
+    );
+
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("stays off after an invitation, whose address Back would show", () => {
+    address.pathname = "/us/en/account/company-invitation";
+    const { rerender } = render(scripts);
+
+    address.pathname = "/us/en";
+    rerender(cloneElement(scripts));
+
+    expect(seen).not.toHaveBeenCalled();
   });
 });

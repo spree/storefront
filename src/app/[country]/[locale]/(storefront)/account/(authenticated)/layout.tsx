@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { AccountShellLoading } from "@/components/account/AccountSectionLoading";
 import { AuthenticatedAccountShell } from "@/components/account/AuthenticatedAccountShell";
 import { REQUEST_PATHNAME_HEADER, REQUEST_SEARCH_HEADER } from "@/i18n/routing";
+import { belongsToCompany } from "@/lib/data/companies";
 import { getAccessToken, getRefreshToken } from "@/lib/spree";
 import {
   buildAccountLoginHref,
@@ -48,7 +49,10 @@ export async function AuthenticatedAccountLayoutContent({
   if (!accessToken && !refreshToken) redirect(loginHref);
 
   return (
-    <AuthenticatedAccountShell loginHref={loginHref}>
+    <AuthenticatedAccountShell
+      loginHref={loginHref}
+      companyMember={belongsToCompany()}
+    >
       {children}
     </AuthenticatedAccountShell>
   );

@@ -35,6 +35,15 @@ interface OrderDetailProps {
   order: Order | OrderGroup;
   basePath: string;
   locale: LocaleCode;
+  /** The list the order was opened from; the order history when left out. */
+  backHref?: string;
+  /** Who the order was bought for and by, when that is not the reader alone. */
+  note?: string;
+  /**
+   * The company an order was placed for by a colleague. Its files are read
+   * through the company, and nothing can be added to it.
+   */
+  companyId?: string;
 }
 
 function OrderMetaStat({
@@ -56,6 +65,9 @@ export async function OrderDetail({
   order,
   basePath,
   locale,
+  backHref = `${basePath}/account/orders`,
+  note,
+  companyId,
 }: OrderDetailProps) {
   const [t, tc] = await Promise.all([
     getTranslations({ locale: locale as Locale, namespace: "orders" }),
@@ -77,10 +89,7 @@ export async function OrderDetail({
 
   return (
     <div className="space-y-6">
-      <Link
-        href={`${basePath}/account/orders`}
-        className={accountTextLinkClassName}
-      >
+      <Link href={backHref} className={accountTextLinkClassName}>
         <ChevronLeft aria-hidden="true" className="h-3.5 w-3.5" />
         {t("backToOrders")}
       </Link>
@@ -100,6 +109,11 @@ export async function OrderDetail({
               date: formatDateTime(purchase.completed_at, locale),
             })}
           </p>
+          {note && (
+            <p className="text-body font-light break-words text-muted-foreground">
+              {note}
+            </p>
+          )}
           {purchase.po_number && (
             <p className="text-body font-light text-muted-foreground">
               {t("poNumber", { number: purchase.po_number })}
@@ -240,6 +254,7 @@ export async function OrderDetail({
                     payment={payment}
                     currency={purchase.currency}
                     giftCardTotal={purchase.totals.gift_card_total}
+                    hideBalance={companyId !== undefined}
                   />
                   <div className="mt-4">
                     <AccountInfoBlock
@@ -258,6 +273,7 @@ export async function OrderDetail({
                   <DeclinedPayment
                     payment={purchase.failedPayment}
                     currency={purchase.currency}
+                    hideBalance={companyId !== undefined}
                   />
                 </div>
               )}
@@ -291,6 +307,7 @@ export async function OrderDetail({
         <Suspense key={`paperwork-${segment.id}`} fallback={null}>
           <OrderPaperwork
             orderId={segment.id}
+            companyId={companyId}
             orderNumber={purchase.split ? segment.number : undefined}
             companyName={segment.company_name}
             billingAddress={purchase.billing_address}

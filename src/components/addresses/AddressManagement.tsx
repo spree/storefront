@@ -8,8 +8,10 @@ import type {
 } from "@spree/sdk";
 import { useTranslations } from "next-intl";
 import { useCallback, useState } from "react";
+import { toast } from "sonner";
 import {
   AccountEmptyState,
+  AccountPill,
   AccountSectionHeader,
   AccountSurface,
 } from "@/components/account/AccountUi";
@@ -36,13 +38,31 @@ import {
 } from "@/lib/data/addresses";
 import { getCountry } from "@/lib/data/countries";
 
-interface AddressCardProps {
-  address: Address;
-  onEdit: () => void;
-  onDelete: () => void;
+/**
+ * How a book of addresses is changed. Each function throws an error whose
+ * message is shown to the customer.
+ */
+export interface AddressBookActions {
+  create: (address: AddressCreateParams) => Promise<Address>;
+  update: (id: string, address: AddressCreateParams) => Promise<Address>;
+  remove: (id: string) => Promise<void>;
 }
 
-function AddressCard({ address, onEdit, onDelete }: AddressCardProps) {
+interface AddressCardProps {
+  address: Address;
+  note?: string | null;
+  editable: boolean;
+  onEdit: () => void;
+  onDelete: () => Promise<void>;
+}
+
+function AddressCard({
+  address,
+  note,
+  editable,
+  onEdit,
+  onDelete,
+}: AddressCardProps) {
   const t = useTranslations("address");
   const [deleting, setDeleting] = useState(false);
 
@@ -62,46 +82,55 @@ function AddressCard({ address, onEdit, onDelete }: AddressCardProps) {
           {address.full_name}
         </h2>
 
-        <div className="flex shrink-0 flex-wrap gap-2">
-          <Button type="button" variant="secondary" size="sm" onClick={onEdit}>
-            <Pencil aria-hidden="true" className="h-3.5 w-3.5" />
-            {t("edit")}
-          </Button>
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button
-                type="button"
-                variant="destructive"
-                size="sm"
-                disabled={deleting}
-              >
-                <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
-                {deleting ? t("deleting") : t("delete")}
-              </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>{t("deleteAddressTitle")}</AlertDialogTitle>
-                <AlertDialogDescription>
-                  {t("deleteAddressConfirmation")}
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <div className="border border-border bg-muted p-4">
-                <AddressBlock address={address} />
-              </div>
-              <AlertDialogFooter>
-                <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
-                <AlertDialogAction
+        {note && <AccountPill className="w-fit">{note}</AccountPill>}
+
+        {editable && (
+          <div className="flex shrink-0 flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={onEdit}
+            >
+              <Pencil aria-hidden="true" className="h-3.5 w-3.5" />
+              {t("edit")}
+            </Button>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button
+                  type="button"
                   variant="destructive"
-                  onClick={handleDelete}
-                  data-agent-confirm={t("deleteAddressTitle")}
+                  size="sm"
+                  disabled={deleting}
                 >
-                  {t("delete")}
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
-        </div>
+                  <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
+                  {deleting ? t("deleting") : t("delete")}
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>{t("deleteAddressTitle")}</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    {t("deleteAddressConfirmation")}
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <div className="border border-border bg-muted p-4">
+                  <AddressBlock address={address} />
+                </div>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
+                  <AlertDialogAction
+                    variant="destructive"
+                    onClick={handleDelete}
+                    data-agent-confirm={t("deleteAddressTitle")}
+                  >
+                    {t("delete")}
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </div>
+        )}
       </div>
 
       <div className="mt-5">
@@ -109,6 +138,16 @@ function AddressCard({ address, onEdit, onDelete }: AddressCardProps) {
       </div>
     </AccountSurface>
   );
+}
+
+/** The address an action saved, or its error thrown for the form to show. */
+function saved(
+  result:
+    | { success: true; address: Address }
+    | { success: false; error: string },
+): Address {
+  if (!result.success) throw new Error(result.error);
+  return result.address;
 }
 
 interface AddressManagementProps {
@@ -121,6 +160,14 @@ interface AddressManagementProps {
     emptyTitle: string;
     emptyDescription: string;
   };
+  /** Where changes go; the customer's own address book when left out. */
+  actions?: AddressBookActions;
+  /** Whether addresses can be added. */
+  canAdd?: boolean;
+  /** Whether an address can be edited and deleted; all can when left out. */
+  canEdit?: (address: Address) => boolean;
+  /** A label on an address, such as which company it comes from. */
+  addressNote?: (address: Address) => string | null;
 }
 
 export function AddressManagement({
@@ -128,9 +175,28 @@ export function AddressManagement({
   countries,
   user,
   labels,
+  actions,
+  canAdd = true,
+  canEdit = () => true,
+  addressNote,
 }: AddressManagementProps) {
   const t = useTranslations("address");
+  const book: AddressBookActions = actions ?? {
+    create: async (data) => saved(await createAddress(data)),
+    update: async (id, data) => saved(await updateAddress(id, data)),
+    remove: async (id) => {
+      const result = await deleteAddress(id);
+      if (!result.success) throw new Error(t("failedToDeleteAddress"));
+    },
+  };
   const [addresses, setAddresses] = useState<Address[]>(initialAddresses);
+  // The page reads the book again after a change, and after a refusal, which
+  // can mean that someone else changed it.
+  const [loadedAddresses, setLoadedAddresses] = useState(initialAddresses);
+  if (loadedAddresses !== initialAddresses) {
+    setLoadedAddresses(initialAddresses);
+    setAddresses(initialAddresses);
+  }
   const [modalOpen, setModalOpen] = useState(false);
   const [editingAddress, setEditingAddress] = useState<Address | null>(null);
 
@@ -155,34 +221,28 @@ export function AddressManagement({
 
   const handleSave = async (data: AddressCreateParams, id?: string) => {
     if (id) {
-      const result = await updateAddress(id, data);
-      if (!result.success) {
-        throw new Error(result.error);
-      }
+      const address = await book.update(id, data);
       // Update just the one address in state
-      if (result.address) {
-        setAddresses((prev) =>
-          prev.map((addr) => (addr.id === id ? result.address! : addr)),
-        );
-      }
+      setAddresses((prev) =>
+        prev.map((addr) => (addr.id === id ? address : addr)),
+      );
     } else {
-      const result = await createAddress(data);
-      if (!result.success) {
-        throw new Error(result.error);
-      }
-      // Append the new address
-      if (result.address) {
-        setAddresses((prev) => [...prev, result.address!]);
-      }
+      const address = await book.create(data);
+      // The page may have read the new address already.
+      setAddresses((prev) =>
+        prev.some(({ id }) => id === address.id) ? prev : [...prev, address],
+      );
     }
   };
 
   const handleDelete = async (id: string) => {
-    const result = await deleteAddress(id);
-    if (result.success) {
+    try {
+      await book.remove(id);
       setAddresses((prev) => prev.filter((addr) => addr.id !== id));
-    } else {
-      alert(t("failedToDeleteAddress"));
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : t("failedToDeleteAddress"),
+      );
     }
   };
 
@@ -197,7 +257,7 @@ export function AddressManagement({
             title={labels.title}
             description={labels.description}
             action={
-              isEmpty ? undefined : (
+              isEmpty || !canAdd ? undefined : (
                 <Button type="button" onClick={handleAdd}>
                   <Plus aria-hidden="true" className="h-4 w-4" />
                   {t("addAddress")}
@@ -213,10 +273,12 @@ export function AddressManagement({
             title={labels.emptyTitle}
             description={labels.emptyDescription}
             action={
-              <Button type="button" onClick={handleAdd}>
-                <Plus aria-hidden="true" className="h-4 w-4" />
-                {t("addFirstAddress")}
-              </Button>
+              canAdd && (
+                <Button type="button" onClick={handleAdd}>
+                  <Plus aria-hidden="true" className="h-4 w-4" />
+                  {t("addFirstAddress")}
+                </Button>
+              )
             }
           />
         ) : (
@@ -225,6 +287,8 @@ export function AddressManagement({
               <AddressCard
                 key={address.id}
                 address={address}
+                note={addressNote?.(address)}
+                editable={canEdit(address)}
                 onEdit={() => handleEdit(address)}
                 onDelete={() => handleDelete(address.id)}
               />

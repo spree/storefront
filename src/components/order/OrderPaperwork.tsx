@@ -21,6 +21,7 @@ import { DocumentUploadForm, InvoiceRequestForm } from "./OrderPaperworkForms";
  */
 export async function OrderPaperwork({
   orderId,
+  companyId,
   orderNumber,
   companyName,
   billingAddress,
@@ -28,6 +29,8 @@ export async function OrderPaperwork({
   locale,
 }: {
   orderId: string;
+  /** Set for an order a colleague placed for this company: read only. */
+  companyId?: string;
   /** Set when the checkout split, to tell the sellers' orders apart. */
   orderNumber?: string;
   /** The company the order was bought for, to put on a requested invoice. */
@@ -45,7 +48,7 @@ export async function OrderPaperwork({
     locale: locale as Locale,
     namespace: "orders",
   });
-  const paperwork = await getOrderPaperwork(orderId);
+  const paperwork = await getOrderPaperwork(orderId, companyId);
   if (!paperwork) return null;
 
   const { invoices, documents, openRequest, canRequestInvoice } = paperwork;
@@ -57,7 +60,7 @@ export async function OrderPaperwork({
     ? await withFallback(async () => (await getCountries()).data, [])
     : [];
   const fileUrl = (kind: "invoices" | "documents", id: string) =>
-    `/api/orders/${orderId}/files/${kind}/${id}`;
+    `/api/orders/${orderId}/files/${kind}/${id}${companyId ? `?company=${companyId}` : ""}`;
 
   const files = [
     ...invoices.map((invoice) => ({
@@ -90,7 +93,7 @@ export async function OrderPaperwork({
             ? t("documentsFor", { number: orderNumber })
             : t("documents")
         }
-        description={t("documentsDescription")}
+        description={companyId ? undefined : t("documentsDescription")}
       />
 
       <div className="mt-6 flex flex-col gap-4">
@@ -154,7 +157,7 @@ export async function OrderPaperwork({
               countries={countries}
             />
           )}
-          {forCompany && <DocumentUploadForm orderId={orderId} />}
+          {forCompany && !companyId && <DocumentUploadForm orderId={orderId} />}
         </div>
       </div>
     </AccountSurface>

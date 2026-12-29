@@ -437,7 +437,8 @@
     "name": "Nom",
     "notProvided": "Non renseigné",
     "policyConsentRequired": "Vous devez accepter les politiques du magasin pour creer un compte",
-    "wishlist": "Liste d’envies"
+    "wishlist": "Liste d’envies",
+    "company": "Entreprise"
   },
   "register": {
     "createAccount": "Creer un compte",
@@ -711,6 +712,132 @@
     "success": "Mot de passe reinitialise avec succes",
     "successDescription": "Votre mot de passe a ete mis a jour. Vous pouvez maintenant vous connecter avec votre nouveau mot de passe.",
     "signIn": "Se connecter"
+  },
+  "company": {
+    "title": "Entreprise",
+    "description": "Membres, adresses et commandes de l'entreprise pour laquelle vous achetez",
+    "overview": "Aperçu",
+    "switchCompany": "Changer d'entreprise",
+    "sectionsLabel": "Rubriques de l'entreprise",
+    "partOf": "Fait partie de {company}",
+    "sections": {
+      "members": "Membres",
+      "addresses": "Adresses",
+      "orders": "Commandes"
+    },
+    "yourRole": "Votre rôle",
+    "inheritedAccess": "Accès par une entreprise de niveau supérieur",
+    "membersDescription": "Personnes pouvant agir pour {company}",
+    "addressesDescription": "Les adresses de livraison et de facturation de {company}",
+    "ordersDescription": "Commandes passées pour {company} et les entreprises qui en dépendent",
+    "ownOrdersDescription": "Uniquement les commandes que vous avez passées pour {company}. Votre rôle ne donne pas accès à celles des autres.",
+    "leave": "Quitter l'entreprise",
+    "leaving": "Départ en cours…",
+    "leaveTitle": "Quitter {company} ?",
+    "leaveDescription": "Vous ne pourrez plus agir pour cette entreprise. Pour revenir, vous devrez être invité à nouveau par une personne qui gère ses membres.",
+    "left": "Vous avez quitté {company}",
+    "email": "E-mail",
+    "role": "Rôle",
+    "you": "Vous",
+    "roleOf": "Rôle de {email}",
+    "saveRole": "Enregistrer le rôle",
+    "savingRole": "Enregistrement…",
+    "saveRoleOf": "Enregistrer le rôle de {email}",
+    "roleChanged": "{email} a un nouveau rôle",
+    "unknownMember": "Membre inconnu",
+    "remove": "Retirer",
+    "removeMemberNamed": "Retirer {email}",
+    "removeTitle": "Retirer {email} ?",
+    "removeDescription": "Cette personne ne pourra plus agir pour cette entreprise. Son propre compte est conservé.",
+    "removed": "{email} a été retiré",
+    "inviteTitle": "Inviter quelqu'un",
+    "inviteDescription": "Nous lui envoyons un lien par e-mail. La personne rejoint l'entreprise avec ce rôle dès qu'elle l'accepte.",
+    "invite": "Envoyer l'invitation",
+    "inviting": "Envoi…",
+    "invited": "Invitation envoyée à {email}",
+    "rolesUnavailable": "Impossible de charger les rôles que vous pouvez attribuer. Vous ne pouvez donc inviter personne pour le moment. Rechargez la page.",
+    "pendingInvitations": "Invitations en attente",
+    "pendingInvitationsDescription": "Envoyées, mais pas encore acceptées",
+    "noInvitations": "Aucune invitation en attente.",
+    "invitationsUnavailable": "Impossible de charger les invitations. Rechargez la page.",
+    "invitedAsUntil": "{role} · Expire le {date}",
+    "revoke": "Révoquer",
+    "revokeNamed": "Révoquer l'invitation envoyée à {email}",
+    "revokeTitle": "Révoquer l'invitation envoyée à {email} ?",
+    "revokeDescription": "Le lien reçu par e-mail ne fonctionnera plus. Vous pourrez inviter cette personne à nouveau plus tard.",
+    "revoked": "Invitation envoyée à {email} révoquée",
+    "addressBook": "Carnet d'adresses",
+    "addressBookDescription": "Adresses de {company} que ses membres peuvent choisir lors du paiement",
+    "addressBookReadOnly": "Adresses de {company} que vous pouvez choisir lors du paiement. Votre rôle ne permet pas de les modifier.",
+    "noAddresses": "Aucune adresse d'entreprise",
+    "noAddressesDescription": "Tous les membres pourront choisir lors du paiement les adresses ajoutées ici.",
+    "noAddressesReadOnly": "Personne n'a encore ajouté d'adresse pour cette entreprise.",
+    "inheritedAddress": "De {company}",
+    "companyOrders": "Commandes de l'entreprise",
+    "ownOrders": "Vos commandes pour cette entreprise",
+    "noOrders": "Aucune commande pour le moment",
+    "ordersPagination": "Pages de commandes",
+    "previousPage": "Page précédente",
+    "nextPage": "Page suivante",
+    "pageOf": "Page {page} sur {pages}",
+    "refusals": {
+      "signed_out": "Votre session est terminée. Veuillez vous reconnecter.",
+      "forbidden": "Votre rôle ne permet pas cette action. Il a peut-être changé depuis l'ouverture de la page.",
+      "not_found": "Cet élément n'existe plus. Quelqu'un l'a peut-être déjà modifié.",
+      "invalid": "Enregistrement impossible. Vérifiez les informations saisies.",
+      "error": "Une erreur est survenue. Veuillez réessayer."
+    },
+    "problems": {
+      "forbidden": {
+        "title": "Votre rôle ne permet pas cette action",
+        "description": "Si vous avez besoin d'un accès, adressez-vous à une personne qui gère les membres de cette entreprise."
+      },
+      "not_found": {
+        "title": "Entreprise introuvable",
+        "description": "Elle n'existe pas ou vous n'en êtes plus membre."
+      },
+      "error": {
+        "title": "Impossible de charger cette entreprise",
+        "description": "Une erreur est survenue de notre côté. Rechargez la page dans un instant."
+      }
+    }
+  },
+  "companyInvitation": {
+    "loading": "Vérification de votre invitation…",
+    "title": "Rejoindre {company}",
+    "identifyDescription": "Vous êtes invité à rejoindre {company} avec le rôle {role}. Créez votre compte pour accepter.",
+    "joinDescription": "Vous êtes invité à rejoindre {company} avec le rôle {role}. Vous êtes connecté en tant que {email}.",
+    "noAccount": "Première visite ?",
+    "accept": "Accepter l'invitation",
+    "joining": "Inscription à l'entreprise…",
+    "joined": "Vous avez rejoint {company}",
+    "joinedDescription": "Vous pouvez désormais agir pour cette entreprise dans cette boutique.",
+    "openCompany": "Ouvrir l'entreprise",
+    "wrongAccount": "Cette invitation est destinée à quelqu'un d'autre",
+    "wrongAccountDescription": "Elle a été envoyée à {invited} et vous êtes connecté en tant que {current}. Déconnectez-vous pour continuer en tant que {invited}.",
+    "switchAccount": "Se déconnecter et continuer",
+    "signingOut": "Déconnexion…",
+    "accepted": {
+      "title": "Cette invitation a déjà été acceptée",
+      "description": "Si vous l'avez acceptée, vous trouverez l'entreprise dans votre compte."
+    },
+    "expired": {
+      "title": "Cette invitation a expiré",
+      "description": "Demandez-en une nouvelle à la personne qui vous a invité."
+    },
+    "revoked": {
+      "title": "Cette invitation a été retirée",
+      "description": "Contactez la personne qui vous a invité si vous avez toujours besoin d'un accès."
+    },
+    "invalid": {
+      "title": "Nous ne reconnaissons pas cette invitation",
+      "description": "Vérifiez que vous avez ouvert le lien complet de l'e-mail, ou demandez-en un nouveau à la personne qui vous a invité."
+    },
+    "goToAccount": "Aller à mon compte",
+    "loadError": "Impossible de vérifier votre invitation",
+    "loadErrorDescription": "Une erreur est survenue de notre côté. Veuillez réessayer dans un instant.",
+    "retry": "Réessayer",
+    "backToStore": "Retour à la boutique"
   },
   "dataRequestConfirmation": {
     "loading": "Vérification de votre lien…",

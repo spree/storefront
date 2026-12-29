@@ -1,0 +1,255 @@
+import { SpreeError } from "@spree/sdk";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({
+  refresh: vi.fn(),
+  renewSession: vi.fn(),
+  accessToken: "jwt" as string | undefined,
+  client: {
+    account: { companies: vi.fn() },
+    companies: {
+      list: vi.fn(),
+      members: {
+        list: vi.fn(),
+        create: vi.fn(),
+        update: vi.fn(),
+        delete: vi.fn(),
+      },
+      addresses: { delete: vi.fn() },
+      orders: { get: vi.fn() },
+    },
+    companyInvitations: { lookup: vi.fn(), accept: vi.fn() },
+  },
+}));
+const { client, refresh, renewSession } = mocks;
+const AUTH = { token: "jwt" };
+// Changes also send the shopper's language, for the refusals Spree words.
+const AUTH_IN_LANGUAGE = { ...AUTH, locale: "de" };
+
+vi.mock("@/lib/spree", () => ({
+  getClient: () => mocks.client,
+  getAccessToken: () => Promise.resolve(mocks.accessToken),
+  getBuyerIpOptions: () => Promise.resolve({}),
+  renewSession: mocks.renewSession,
+  getLocaleOptions: () => Promise.resolve({ locale: "de", country: "DE" }),
+  withAuthRefresh: (fn: (options: unknown) => unknown) => fn({ token: "jwt" }),
+}));
+vi.mock("next/cache", () => ({ refresh: mocks.refresh }));
+
+import {
+  acceptCompanyInvitation,
+  belongsToCompany,
+  changeCompanyMemberRole,
+  deleteCompanyAddress,
+  getCompanyInvitation,
+  getCompanyMembers,
+  getCompanyOrder,
+  getCompanyStanding,
+  inviteCompanyMember,
+  leaveCompany,
+} from "../companies";
+
+const refused = (status: number, message = "Refused", code = "x") =>
+  new SpreeError({ error: { code, message } }, status);
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  mocks.accessToken = "jwt";
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+});
+
+describe("belongsToCompany", () => {
+  it("is true for a customer with a membership", async () => {
+    client.account.companies.mockResolvedValue({ data: [{ id: "cmem_1" }] });
+    expect(await belongsToCompany()).toBe(true);
+  });
+
+  it("is false without one, or when Spree can't be asked", async () => {
+    client.account.companies.mockResolvedValueOnce({ data: [] });
+    expect(await belongsToCompany()).toBe(false);
+    client.account.companies.mockRejectedValueOnce(new Error("down"));
+    expect(await belongsToCompany()).toBe(false);
+  });
+
+  it("does not ask about a guest", async () => {
+    mocks.accessToken = undefined;
+    expect(await belongsToCompany()).toBe(false);
+    expect(client.account.companies).not.toHaveBeenCalled();
+  });
+});
+
+describe("reading a company", () => {
+  it("reads every page of a list", async () => {
+    client.companies.members.list.mockImplementation(
+      async (_id: string, { page }: { page: number }) => ({
+        data: [{ id: `cmem_${page}` }],
+        meta: { pages: 3 },
+      }),
+    );
+
+    expect(await getCompanyMembers("comp_1")).toEqual({
+      success: true,
+      data: [{ id: "cmem_1" }, { id: "cmem_2" }, { id: "cmem_3" }],
+    });
+  });
+
+  it("says why Spree refused", async () => {
+    client.companies.members.list.mockRejectedValue(refused(403));
+    expect(await getCompanyMembers("comp_1")).toEqual({
+      success: false,
+      reason: "forbidden",
+    });
+  });
+
+  it("returns the companies with the customer's own memberships", async () => {
+    client.companies.list.mockResolvedValue({
+      data: [{ id: "comp_1" }, { id: "comp_2" }],
+      meta: { pages: 1 },
+    });
+    client.account.companies.mockResolvedValue({ data: [{ id: "cmem_1" }] });
+
+    expect(await getCompanyStanding()).toEqual({
+      success: true,
+      data: {
+        companies: [{ id: "comp_1" }, { id: "comp_2" }],
+        memberships: [{ id: "cmem_1" }],
+      },
+    });
+  });
+
+  it("opens an order whoever placed it", async () => {
+    client.companies.orders.get.mockResolvedValue({ id: "or_1" });
+
+    expect(await getCompanyOrder("comp_1", "or_1")).toEqual({
+      success: true,
+      data: { id: "or_1" },
+    });
+    expect(client.companies.orders.get).toHaveBeenCalledWith(
+      "comp_1",
+      "or_1",
+      expect.anything(),
+      AUTH,
+    );
+  });
+
+  it("tells a missing order from a company they can't act for", async () => {
+    client.companies.orders.get.mockRejectedValueOnce(
+      refused(404, "Gone", "order_not_found"),
+    );
+    expect(await getCompanyOrder("comp_1", "or_1")).toEqual({
+      success: true,
+      data: null,
+    });
+    client.companies.orders.get.mockRejectedValueOnce(
+      refused(404, "Gone", "record_not_found"),
+    );
+    expect(await getCompanyOrder("comp_1", "or_1")).toEqual({
+      success: false,
+      reason: "not_found",
+    });
+  });
+});
+
+describe("changing a company", () => {
+  it("invites with the chosen role and reads the page again", async () => {
+    client.companies.members.create.mockResolvedValue({ id: "cinv_1" });
+
+    const result = await inviteCompanyMember("comp_1", {
+      email: "ada@example.com",
+      roleId: "crole_1",
+    });
+
+    expect(result).toEqual({ success: true, data: { id: "cinv_1" } });
+    expect(client.companies.members.create).toHaveBeenCalledWith(
+      "comp_1",
+      { customer_email: "ada@example.com", role_id: "crole_1" },
+      AUTH_IN_LANGUAGE,
+    );
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+
+  it("passes on the rule that refused a change", async () => {
+    client.companies.members.update.mockRejectedValue(
+      refused(422, "Someone has to manage members"),
+    );
+
+    expect(
+      await changeCompanyMemberRole("comp_1", "cmem_1", "crole_1"),
+    ).toEqual({
+      success: false,
+      reason: "invalid",
+      error: "Someone has to manage members",
+    });
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  // The page offered what the role no longer allows, so it is out of date.
+  it.each([
+    [403, "forbidden"],
+    [404, "not_found"],
+  ])("reads the page again after a %i", async (status, reason) => {
+    client.companies.addresses.delete.mockRejectedValue(refused(status));
+
+    expect(await deleteCompanyAddress("comp_1", "addr_1")).toMatchObject({
+      success: false,
+      reason,
+    });
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+
+  it("renews the session after leaving, so company prices go", async () => {
+    client.companies.members.delete.mockResolvedValue(undefined);
+
+    expect(await leaveCompany("comp_1", "cmem_1")).toMatchObject({
+      success: true,
+    });
+    expect(renewSession).toHaveBeenCalledOnce();
+  });
+});
+
+describe("company invitations", () => {
+  it("looks a token up without letting it change the address asked", async () => {
+    client.companyInvitations.lookup.mockResolvedValue({ id: "cinv_1" });
+
+    expect(await getCompanyInvitation("a/../b?c")).toEqual({
+      found: true,
+      invitation: { id: "cinv_1" },
+    });
+    expect(client.companyInvitations.lookup).toHaveBeenCalledWith(
+      "a%2F..%2Fb%3Fc",
+      { expand: ["company"] },
+      {},
+    );
+  });
+
+  it.each([
+    [404, "company_invitation_accepted", "accepted"],
+    [404, "company_invitation_expired", "expired"],
+    [404, "company_invitation_revoked", "revoked"],
+    [404, "record_not_found", "invalid"],
+    [503, "unavailable", "error"],
+  ])("reads %i %s as %s", async (status, code, reason) => {
+    client.companyInvitations.lookup.mockRejectedValue(
+      refused(status, "No", code),
+    );
+    expect(await getCompanyInvitation("t")).toEqual({ found: false, reason });
+  });
+
+  it("accepts as the signed-in customer", async () => {
+    client.companyInvitations.accept.mockResolvedValue({
+      company_id: "comp_1",
+    });
+
+    expect(await acceptCompanyInvitation("t")).toEqual({
+      success: true,
+      data: { company_id: "comp_1" },
+    });
+    expect(client.companyInvitations.accept).toHaveBeenCalledWith(
+      "t",
+      undefined,
+      AUTH_IN_LANGUAGE,
+    );
+    // Catalogs and prices of the company follow at once.
+    expect(renewSession).toHaveBeenCalledOnce();
+  });
+});

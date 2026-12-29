@@ -126,12 +126,25 @@ describe("Spree locale middleware", () => {
     "/us/en/account/forgot-password",
     "/us/en/account/reset-password?token=reset-token",
     "/us/en/account/data-requests/confirm?token=confirmation-token",
+    "/us/en/account/company-invitation?token=invitation-token",
   ])("keeps the public account route accessible: %s", (pathname) => {
     const response = middleware(
       new NextRequest(`https://store.example${pathname}`),
     );
 
     expect(response.headers.get("location")).toBeNull();
+  });
+
+  it("keeps an emailed invitation's token when it adds the country and language", () => {
+    const response = middleware(
+      new NextRequest(
+        "https://store.example/account/company-invitation?token=invitation-token",
+      ),
+    );
+
+    expect(response.headers.get("location")).toBe(
+      "https://store.example/us/en/account/company-invitation?token=invitation-token",
+    );
   });
 
   it.each(["_spree_jwt", "_spree_refresh_token"])(

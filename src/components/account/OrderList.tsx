@@ -21,9 +21,24 @@ interface OrderListProps {
   orders: Array<Order | OrderGroup>;
   basePath: string;
   locale: LocaleCode;
+  /** The list's heading; the customer's own order history when left out. */
+  title?: string;
+  description?: string;
+  /** An order's page; the customer's own order page when left out. */
+  orderHref?: (order: Order | OrderGroup) => string;
+  /** A line under the date, such as who placed the order. */
+  orderNote?: (order: Order | OrderGroup) => string | null;
 }
 
-export async function OrderList({ orders, basePath, locale }: OrderListProps) {
+export async function OrderList({
+  orders,
+  basePath,
+  locale,
+  title,
+  description,
+  orderHref = (order) => `${basePath}/account/orders/${order.id}`,
+  orderNote,
+}: OrderListProps) {
   const t = await getTranslations({
     locale: locale as Locale,
     namespace: "orders",
@@ -37,12 +52,13 @@ export async function OrderList({ orders, basePath, locale }: OrderListProps) {
     <AccountSurface>
       <AccountSectionHeader
         as="h1"
-        title={t("orderHistory")}
-        description={ta("orderHistoryDescription")}
+        title={title ?? t("orderHistory")}
+        description={description ?? ta("orderHistoryDescription")}
       />
       <ul className="mt-6">
         {orders.map((order) => {
-          const href = `${basePath}/account/orders/${order.id}`;
+          const href = orderHref(order);
+          const note = orderNote?.(order);
           const failedPayment = toPurchase(order).failedPayment;
 
           return (
@@ -66,6 +82,11 @@ export async function OrderList({ orders, basePath, locale }: OrderListProps) {
                   <p className="mt-2 text-body font-light text-muted-foreground">
                     {formatDate(order.completed_at, "-", locale)}
                   </p>
+                  {note && (
+                    <p className="text-body font-light break-words text-muted-foreground">
+                      {note}
+                    </p>
+                  )}
                   <div className="mt-4 flex flex-wrap gap-2">
                     {failedPayment ? (
                       <AccountPill className="border-destructive/35 text-destructive">

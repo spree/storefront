@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ChevronRight, LogOut } from "@/components/ui/icons";
 import { useAuth } from "@/contexts/AuthContext";
 import { cn } from "@/lib/utils";
 import { extractBasePath } from "@/lib/utils/path";
 import { AccountPageHeader, accountShellClassName } from "./AccountUi";
+import { WhenCompanyMember } from "./WhenCompanyMember";
 
 function getNavItems(t: ReturnType<typeof useTranslations<"account">>): {
   href: string;
@@ -26,7 +27,13 @@ function getNavItems(t: ReturnType<typeof useTranslations<"account">>): {
   ];
 }
 
-export function AccountShell({ children }: { children: React.ReactNode }) {
+interface AccountShellProps {
+  children: React.ReactNode;
+  /** Whether the customer belongs to a company, still being asked. */
+  companyMember: Promise<boolean>;
+}
+
+export function AccountShell({ children, companyMember }: AccountShellProps) {
   const t = useTranslations("account");
   const pathname = usePathname();
   const router = useRouter();
@@ -71,34 +78,42 @@ export function AccountShell({ children }: { children: React.ReactNode }) {
       <div className="grid gap-10 lg:grid-cols-4 lg:gap-14">
         <aside className="h-fit">
           <nav aria-label={t("myAccount")} className="border-t border-border">
-            {navItems.map((item) => {
-              const href = `${basePath}${item.href}`;
-              const isActive =
-                pathname === href ||
-                (item.href !== "/account" && pathname.startsWith(href));
-
-              return (
-                <Link
-                  key={item.href}
-                  href={href}
-                  aria-current={isActive ? "page" : undefined}
-                  className={cn(
-                    "flex items-center justify-between border-b border-border py-4 text-body font-light transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
-                    isActive
-                      ? "text-foreground"
-                      : "text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  {item.label}
-                  <ChevronRight aria-hidden="true" className="size-4" />
-                </Link>
-              );
-            })}
+            {navItems.map((item) => (
+              <NavLink key={item.href} {...item} />
+            ))}
+            <Suspense fallback={null}>
+              <WhenCompanyMember companyMember={companyMember}>
+                <NavLink href="/account/company" label={t("company")} />
+              </WhenCompanyMember>
+            </Suspense>
           </nav>
         </aside>
 
         <div className="min-w-0 lg:col-span-3">{children}</div>
       </div>
     </section>
+  );
+}
+
+function NavLink({ href: path, label }: { href: string; label: string }) {
+  const pathname = usePathname();
+  const href = `${extractBasePath(pathname)}${path}`;
+  const isActive =
+    pathname === href || (path !== "/account" && pathname.startsWith(href));
+
+  return (
+    <Link
+      href={href}
+      aria-current={isActive ? "page" : undefined}
+      className={cn(
+        "flex items-center justify-between border-b border-border py-4 text-body font-light transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+        isActive
+          ? "text-foreground"
+          : "text-muted-foreground hover:text-foreground",
+      )}
+    >
+      {label}
+      <ChevronRight aria-hidden="true" className="size-4" />
+    </Link>
   );
 }

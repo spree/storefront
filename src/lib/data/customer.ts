@@ -1,6 +1,12 @@
 "use server";
 
-import { type Customer, SpreeError } from "@spree/sdk";
+import {
+  type AcceptCompanyInvitationParams,
+  type AuthTokens,
+  type Customer,
+  type RequestOptions,
+  SpreeError,
+} from "@spree/sdk";
 import { updateTag } from "next/cache";
 import { unstable_rethrow } from "next/navigation";
 import type { CustomFieldEntry, ShopperFields } from "@/lib/custom-fields";
@@ -157,27 +163,57 @@ export async function login(
   }
 }
 
+/** Registers the person a company invitation names, as a member. */
+async function registerInvitee(
+  invitationToken: string,
+  {
+    email: _email,
+    ...params
+  }: { email: string } & AcceptCompanyInvitationParams,
+  options: RequestOptions,
+): Promise<AuthTokens> {
+  const { token, refresh_token, user } =
+    await getClient().companyInvitations.accept(
+      encodeURIComponent(invitationToken),
+      params,
+      options,
+    );
+  // Spree sends a session with every registration; without one there is no
+  // customer to sign in.
+  if (!token || !refresh_token || !user) {
+    throw new Error("The invitation was accepted without a session");
+  }
+  return { token, refresh_token, user };
+}
+
 /**
  * Register a new customer account.
  * Automatically associates any guest cart with the new account.
+ *
+ * With the token of a company invitation the customer also joins the company,
+ * and Spree does both or neither. The account gets the email the invitation
+ * names, whatever `email` says.
  */
-export async function register(params: {
-  email: string;
-  password: string;
-  password_confirmation: string;
-  first_name?: string;
-  last_name?: string;
-  phone?: string;
-  /** Arbitrary key-value data stored on the customer (e.g. wholesale company). */
-  metadata?: Record<string, unknown>;
-  /**
-   * True when the customer ticked the Terms of Service box. Spree records it
-   * as a terms_of_service consent (source: registration) on the new customer.
-   */
-  terms_of_service?: boolean;
-  /** The customer fields filled in, from `getRegistrationFields`. */
-  custom_fields?: CustomFieldEntry[];
-}): Promise<
+export async function register(
+  params: {
+    email: string;
+    password: string;
+    password_confirmation: string;
+    first_name?: string;
+    last_name?: string;
+    phone?: string;
+    /** Arbitrary key-value data stored on the customer (e.g. wholesale company). */
+    metadata?: Record<string, unknown>;
+    /**
+     * True when the customer ticked the Terms of Service box. Spree records it
+     * as a terms_of_service consent (source: registration) on the new customer.
+     */
+    terms_of_service?: boolean;
+    /** The customer fields filled in, from `getRegistrationFields`. */
+    custom_fields?: CustomFieldEntry[];
+  },
+  invitationToken?: string,
+): Promise<
   {
     success: boolean;
     user?: {
@@ -192,12 +228,12 @@ export async function register(params: {
   try {
     // The shopper's language, so what the store refuses comes back translated.
     const { locale } = await getLocaleOptions();
-    const result = await getClient().customers.create(params, {
-      ...(await getBuyerIpOptions()),
-      locale,
-    });
-    await finalizeAuth(result.token, result.refresh_token);
-    return { success: true, user: result.user };
+    const options = { ...(await getBuyerIpOptions()), locale };
+    const { token, refresh_token, user } = invitationToken
+      ? await registerInvitee(invitationToken, params, options)
+      : await getClient().customers.create(params, options);
+    await finalizeAuth(token, refresh_token);
+    return { success: true, user };
   } catch (error) {
     return {
       success: false,

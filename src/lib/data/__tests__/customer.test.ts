@@ -10,6 +10,9 @@ const mockClient = {
   customers: {
     create: vi.fn(),
   },
+  companyInvitations: {
+    accept: vi.fn(),
+  },
   customer: {
     get: vi.fn(),
     update: vi.fn(),
@@ -89,6 +92,7 @@ import {
   syncSession,
   updateCustomer,
 } from "@/lib/data/customer";
+import { setAccessToken, setRefreshToken } from "@/lib/spree";
 
 const mockUser = {
   id: "user-1",
@@ -349,6 +353,51 @@ describe("customer server actions", () => {
         expect.objectContaining({ terms_of_service: true }),
         { buyerIp: "203.0.113.7", locale: "en" },
       );
+    });
+  });
+
+  describe("register through a company invitation", () => {
+    const params = {
+      email: "test@example.com",
+      password: "pass",
+      password_confirmation: "pass",
+      terms_of_service: true,
+    };
+
+    it("creates the account and joins in one request, and signs in", async () => {
+      mockClient.companyInvitations.accept.mockResolvedValue({
+        id: "cmem_1",
+        token: "jwt",
+        refresh_token: "rt",
+        user: mockUser,
+      });
+
+      expect(await register(params, "a/b")).toEqual({
+        success: true,
+        user: mockUser,
+      });
+      // The account gets the email the invitation names.
+      const { email: _email, ...sent } = params;
+      expect(mockClient.companyInvitations.accept).toHaveBeenCalledWith(
+        "a%2Fb",
+        sent,
+        { buyerIp: "203.0.113.7", locale: "en" },
+      );
+      expect(mockClient.customers.create).not.toHaveBeenCalled();
+      expect(setAccessToken).toHaveBeenCalledWith("jwt");
+      expect(setRefreshToken).toHaveBeenCalledWith("rt");
+    });
+
+    it("signs nobody in when the invitation is refused", async () => {
+      mockClient.companyInvitations.accept.mockRejectedValue(
+        new Error("This invitation has expired"),
+      );
+
+      expect(await register(params, "t")).toMatchObject({
+        success: false,
+        error: "This invitation has expired",
+      });
+      expect(setAccessToken).not.toHaveBeenCalled();
     });
   });
 

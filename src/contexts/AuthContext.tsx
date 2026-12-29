@@ -40,7 +40,7 @@ interface AuthContextType {
     password: string,
   ) => Promise<{ success: boolean; error?: string }>;
   register: (
-    params: Parameters<typeof registerAction>[0],
+    ...args: Parameters<typeof registerAction>
   ) => ReturnType<typeof registerAction>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
@@ -138,8 +138,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Register
   const register = useCallback(
-    async (params: Parameters<typeof registerAction>[0]) => {
-      const result = await whileUsingCart(() => registerAction(params));
+    async (...args: Parameters<typeof registerAction>) => {
+      const result = await whileUsingCart(() => registerAction(...args));
       if (result.success && result.user) {
         setUser(toUser(result.user));
         track({ type: "customer_identified", email: result.user.email });

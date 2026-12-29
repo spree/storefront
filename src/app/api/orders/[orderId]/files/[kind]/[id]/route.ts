@@ -6,17 +6,20 @@ const PREFIXED_ID = /^[A-Za-z0-9_]+$/;
 
 /**
  * Streams an invoice or order document to the signed-in customer. The Store
- * API serves these files only to whoever owns the order, so the request is
+ * API serves these files only to whoever may read the order, so the request is
  * made here with the customer's session rather than linked from the browser.
+ * `?company=` reads an order a colleague placed for that company.
  */
 export async function GET(
-  _request: NextRequest,
+  request: NextRequest,
   {
     params,
   }: { params: Promise<{ orderId: string; kind: string; id: string }> },
 ) {
   const { orderId, kind, id } = await params;
-  if (!KINDS.has(kind) || !PREFIXED_ID.test(orderId) || !PREFIXED_ID.test(id)) {
+  const companyId = request.nextUrl.searchParams.get("company");
+  const ids = companyId === null ? [orderId, id] : [companyId, orderId, id];
+  if (!KINDS.has(kind) || !ids.every((value) => PREFIXED_ID.test(value))) {
     return new NextResponse(null, { status: 404 });
   }
 
@@ -25,7 +28,7 @@ export async function GET(
 
   const { baseUrl, publishableKey } = getConfig();
   // Appended rather than resolved, so an API mounted under a path keeps it.
-  const url = `${baseUrl.replace(/\/$/, "")}/api/v3/store/orders/${orderId}/${kind}/${id}/download`;
+  const url = `${baseUrl.replace(/\/$/, "")}/api/v3/store${companyId ? `/companies/${companyId}` : ""}/orders/${orderId}/${kind}/${id}/download`;
   let upstream: Response;
   try {
     upstream = await fetch(url, {

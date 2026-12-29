@@ -73,6 +73,14 @@
                   "./**/checkout/order-fields.*"
                 ],
                 "message": "Import from @/lib/checkout. Its files are private to src/lib/checkout; see AGENTS.md."
+              },
+              {
+                "group": [
+                  "@/lib/companies/**",
+                  "../**/lib/companies/**",
+                  "./**/lib/companies/**"
+                ],
+                "message": "Import from @/lib/companies. Its files are private to src/lib/companies; see AGENTS.md."
               }
             ]
           }
@@ -139,6 +147,14 @@
                       "./**/checkout/order-fields.*"
                     ],
                     "message": "Import from @/lib/checkout. Its files are private to src/lib/checkout; see AGENTS.md."
+                  },
+                  {
+                    "group": [
+                      "@/lib/companies/**",
+                      "../**/lib/companies/**",
+                      "./**/lib/companies/**"
+                    ],
+                    "message": "Import from @/lib/companies. Its files are private to src/lib/companies; see AGENTS.md."
                   }
                 ]
               }
@@ -220,6 +236,14 @@
                       "./**/checkout/order-fields.*"
                     ],
                     "message": "Import from @/lib/checkout. Its files are private to src/lib/checkout; see AGENTS.md."
+                  },
+                  {
+                    "group": [
+                      "@/lib/companies/**",
+                      "../**/lib/companies/**",
+                      "./**/lib/companies/**"
+                    ],
+                    "message": "Import from @/lib/companies. Its files are private to src/lib/companies; see AGENTS.md."
                   }
                 ]
               }
@@ -293,6 +317,14 @@
                       "./**/checkout/order-fields.*"
                     ],
                     "message": "Import from @/lib/checkout. Its files are private to src/lib/checkout; see AGENTS.md."
+                  },
+                  {
+                    "group": [
+                      "@/lib/companies/**",
+                      "../**/lib/companies/**",
+                      "./**/lib/companies/**"
+                    ],
+                    "message": "Import from @/lib/companies. Its files are private to src/lib/companies; see AGENTS.md."
                   }
                 ]
               }
@@ -366,6 +398,14 @@
                       "./**/checkout/order-fields.*"
                     ],
                     "message": "Import from @/lib/checkout. Its files are private to src/lib/checkout; see AGENTS.md."
+                  },
+                  {
+                    "group": [
+                      "@/lib/companies/**",
+                      "../**/lib/companies/**",
+                      "./**/lib/companies/**"
+                    ],
+                    "message": "Import from @/lib/companies. Its files are private to src/lib/companies; see AGENTS.md."
                   }
                 ]
               }
@@ -439,6 +479,14 @@
                       "./**/checkout/order-fields.*"
                     ],
                     "message": "Import from @/lib/checkout. Its files are private to src/lib/checkout; see AGENTS.md."
+                  },
+                  {
+                    "group": [
+                      "@/lib/companies/**",
+                      "../**/lib/companies/**",
+                      "./**/lib/companies/**"
+                    ],
+                    "message": "Import from @/lib/companies. Its files are private to src/lib/companies; see AGENTS.md."
                   }
                 ]
               }

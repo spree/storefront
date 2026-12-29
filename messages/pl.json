@@ -437,7 +437,8 @@
     "name": "Imię i nazwisko",
     "notProvided": "Nie podano",
     "policyConsentRequired": "Musisz zaakceptować regulamin sklepu, aby utworzyć konto",
-    "wishlist": "Lista życzeń"
+    "wishlist": "Lista życzeń",
+    "company": "Firma"
   },
   "register": {
     "createAccount": "Utwórz konto",
@@ -711,6 +712,132 @@
     "success": "Hasło zostało zresetowane",
     "successDescription": "Twoje hasło zostało zaktualizowane. Możesz się teraz zalogować nowym hasłem.",
     "signIn": "Zaloguj się"
+  },
+  "company": {
+    "title": "Firma",
+    "description": "Członkowie, adresy i zamówienia firmy, dla której kupujesz",
+    "overview": "Przegląd",
+    "switchCompany": "Zmień firmę",
+    "sectionsLabel": "Sekcje firmy",
+    "partOf": "Część firmy {company}",
+    "sections": {
+      "members": "Członkowie",
+      "addresses": "Adresy",
+      "orders": "Zamówienia"
+    },
+    "yourRole": "Twoja rola",
+    "inheritedAccess": "Dostęp przez firmę nadrzędną",
+    "membersDescription": "Osoby, które mogą działać w imieniu firmy {company}",
+    "addressesDescription": "Adresy dostawy i rozliczeniowe firmy {company}",
+    "ordersDescription": "Zamówienia złożone dla firmy {company} i firm jej podległych",
+    "ownOrdersDescription": "Tylko zamówienia złożone przez Ciebie dla firmy {company}. Twoja rola nie obejmuje zamówień innych osób.",
+    "leave": "Opuść firmę",
+    "leaving": "Opuszczanie…",
+    "leaveTitle": "Opuścić firmę {company}?",
+    "leaveDescription": "Nie będziesz już działać w imieniu tej firmy. Aby wrócić, musisz dostać nowe zaproszenie od osoby zarządzającej jej członkami.",
+    "left": "Nie należysz już do firmy {company}",
+    "email": "E-mail",
+    "role": "Rola",
+    "you": "Ty",
+    "roleOf": "Rola: {email}",
+    "saveRole": "Zapisz rolę",
+    "savingRole": "Zapisywanie…",
+    "saveRoleOf": "Zapisz rolę: {email}",
+    "roleChanged": "{email} ma nową rolę",
+    "unknownMember": "Nieznany członek",
+    "remove": "Usuń",
+    "removeMemberNamed": "Usuń: {email}",
+    "removeTitle": "Usunąć {email}?",
+    "removeDescription": "Ta osoba nie będzie już mogła działać w imieniu tej firmy. Jej własne konto pozostanie.",
+    "removed": "Usunięto: {email}",
+    "inviteTitle": "Zaproś osobę",
+    "inviteDescription": "Wyślemy link e-mailem. Osoba dołączy z tą rolą, gdy go zaakceptuje.",
+    "invite": "Wyślij zaproszenie",
+    "inviting": "Wysyłanie…",
+    "invited": "Zaproszenie wysłane na adres {email}",
+    "rolesUnavailable": "Nie udało się wczytać ról, które możesz nadać, więc teraz nie możesz nikogo zaprosić. Odśwież stronę.",
+    "pendingInvitations": "Oczekujące zaproszenia",
+    "pendingInvitationsDescription": "Wysłane, ale jeszcze niezaakceptowane",
+    "noInvitations": "Brak oczekujących zaproszeń.",
+    "invitationsUnavailable": "Nie udało się wczytać zaproszeń. Odśwież stronę.",
+    "invitedAsUntil": "{role} · Wygasa {date}",
+    "revoke": "Wycofaj",
+    "revokeNamed": "Wycofaj zaproszenie: {email}",
+    "revokeTitle": "Wycofać zaproszenie dla {email}?",
+    "revokeDescription": "Link z e-maila przestanie działać. Tę osobę możesz zaprosić ponownie później.",
+    "revoked": "Wycofano zaproszenie dla {email}",
+    "addressBook": "Książka adresowa",
+    "addressBookDescription": "Adresy firmy {company}, które jej członkowie mogą wybrać przy składaniu zamówienia",
+    "addressBookReadOnly": "Adresy firmy {company}, które możesz wybrać przy składaniu zamówienia. Twoja rola nie pozwala ich zmieniać.",
+    "noAddresses": "Brak adresów firmy",
+    "noAddressesDescription": "Adresy dodane tutaj każdy członek może wybrać przy składaniu zamówienia.",
+    "noAddressesReadOnly": "Nikt jeszcze nie dodał adresu tej firmy.",
+    "inheritedAddress": "Z firmy {company}",
+    "companyOrders": "Zamówienia firmy",
+    "ownOrders": "Twoje zamówienia dla tej firmy",
+    "noOrders": "Brak zamówień",
+    "ordersPagination": "Strony zamówień",
+    "previousPage": "Poprzednia strona",
+    "nextPage": "Następna strona",
+    "pageOf": "Strona {page} z {pages}",
+    "refusals": {
+      "signed_out": "Twoja sesja wygasła. Zaloguj się ponownie.",
+      "forbidden": "Twoja rola na to nie pozwala. Mogła się zmienić od otwarcia strony.",
+      "not_found": "To już nie istnieje. Ktoś mógł to już zmienić.",
+      "invalid": "Nie udało się tego zapisać. Sprawdź wprowadzone dane.",
+      "error": "Coś poszło nie tak. Spróbuj ponownie."
+    },
+    "problems": {
+      "forbidden": {
+        "title": "Twoja rola na to nie pozwala",
+        "description": "Jeśli potrzebujesz dostępu, zwróć się do osoby zarządzającej członkami tej firmy."
+      },
+      "not_found": {
+        "title": "Nie znaleziono firmy",
+        "description": "Nie istnieje albo już do niej nie należysz."
+      },
+      "error": {
+        "title": "Nie udało się wczytać tej firmy",
+        "description": "Coś poszło nie tak po naszej stronie. Odśwież stronę za chwilę."
+      }
+    }
+  },
+  "companyInvitation": {
+    "loading": "Sprawdzanie zaproszenia…",
+    "title": "Dołącz do firmy {company}",
+    "identifyDescription": "Masz zaproszenie do firmy {company} z rolą {role}. Utwórz konto, aby je zaakceptować.",
+    "joinDescription": "Masz zaproszenie do firmy {company} z rolą {role}. Zalogowano jako {email}.",
+    "noAccount": "Pierwszy raz tutaj?",
+    "accept": "Zaakceptuj zaproszenie",
+    "joining": "Dołączanie…",
+    "joined": "Należysz teraz do firmy {company}",
+    "joinedDescription": "Możesz już działać w imieniu tej firmy w tym sklepie.",
+    "openCompany": "Otwórz firmę",
+    "wrongAccount": "To zaproszenie jest dla kogoś innego",
+    "wrongAccountDescription": "Wysłano je na adres {invited}, a zalogowano Cię jako {current}. Wyloguj się, aby kontynuować jako {invited}.",
+    "switchAccount": "Wyloguj się i kontynuuj",
+    "signingOut": "Wylogowywanie…",
+    "accepted": {
+      "title": "To zaproszenie zostało już zaakceptowane",
+      "description": "Jeśli zostało przyjęte przez Ciebie, firmę znajdziesz na swoim koncie."
+    },
+    "expired": {
+      "title": "To zaproszenie wygasło",
+      "description": "Poproś o nowe osobę, która Cię zaprosiła."
+    },
+    "revoked": {
+      "title": "To zaproszenie zostało wycofane",
+      "description": "Jeśli nadal potrzebujesz dostępu, skontaktuj się z osobą, która Cię zaprosiła."
+    },
+    "invalid": {
+      "title": "Nie znamy tego zaproszenia",
+      "description": "Sprawdź, czy otwarto cały link z e-maila, lub poproś o nowe zaproszenie osobę, która Cię zaprosiła."
+    },
+    "goToAccount": "Przejdź do mojego konta",
+    "loadError": "Nie udało się sprawdzić zaproszenia",
+    "loadErrorDescription": "Coś poszło nie tak po naszej stronie. Spróbuj ponownie za chwilę.",
+    "retry": "Spróbuj ponownie",
+    "backToStore": "Wróć do sklepu"
   },
   "dataRequestConfirmation": {
     "loading": "Sprawdzamy Twój link…",
