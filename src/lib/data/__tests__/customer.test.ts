@@ -386,6 +386,7 @@ describe("customer server actions", () => {
         meta: { pages: 1 },
       });
       mockClient.request.mockResolvedValue({
+        id: "cus_1",
         custom_fields: [
           { key: "profile.nickname", value: "Jo" },
           { key: "profile.staff_note", value: "x" },
@@ -395,6 +396,7 @@ describe("customer server actions", () => {
       expect(await getProfileFields()).toEqual({
         definitions: [nickname],
         values: { "profile.nickname": "Jo" },
+        customerId: "cus_1",
         failed: false,
       });
       expect(mockClient.request).toHaveBeenCalledWith("GET", "/customers/me", {

@@ -28,6 +28,13 @@ interface ProfileContentProps {
   customFields: ShopperFields;
 }
 
+const UNREAD_FIELDS: ShopperFields = {
+  definitions: [],
+  values: {},
+  failed: true,
+  stale: true,
+};
+
 // Inner form component that resets when user changes (via key prop)
 function ProfileForm({
   user,
@@ -56,7 +63,16 @@ function ProfileForm({
   const [error, setError] = useState<string | null>(null);
   const [passwordError, setPasswordError] = useState<string | null>(null);
 
-  const customFieldsForm = useCustomFieldsForm(customFields, getProfileFields);
+  const customFieldsForm = useCustomFieldsForm(customFields, async () => {
+    const fields = await getProfileFields();
+    if (fields.customerId === undefined || fields.customerId === user.id) {
+      return fields;
+    }
+    // Another tab signed in as someone else. Reading the session again starts
+    // this form over for them, rather than mixing their values with these.
+    await refreshUser();
+    return UNREAD_FIELDS;
+  });
 
   const emailChanged = formData.email.trim() !== user.email;
 
@@ -81,7 +97,7 @@ function ProfileForm({
     if (result.success) {
       toast.success(t("profileUpdated"));
       setCurrentPassword("");
-      customFieldsForm.markSaved();
+      customFieldsForm.markSaved(customFieldEntries);
       await refreshUser();
     } else {
       customFieldsForm.refuse(result);
@@ -255,13 +271,6 @@ function ProfileFact({
     </div>
   );
 }
-
-const UNREAD_FIELDS: ShopperFields = {
-  definitions: [],
-  values: {},
-  failed: true,
-  stale: true,
-};
 
 // Uses key prop to reset form when user changes
 export function ProfileContent({ country, customFields }: ProfileContentProps) {

@@ -15,8 +15,29 @@ import {
 
 type Values = Record<string, CustomFieldValue>;
 
+/**
+ * What the shopper changed, less the choices the store has stopped offering
+ * since: those have no input any more, and a write that names one is refused.
+ */
+function offeredEdits(fields: ShopperFields, edits: Values): Values {
+  return Object.fromEntries(
+    fields.definitions.flatMap(
+      ({ full_key, field_type, validations }): [string, CustomFieldValue][] => {
+        const edit = edits[full_key];
+        if (edit === undefined) return [];
+        if (field_type !== "choice" || edit === "") return [[full_key, edit]];
+        const offered = (value: string) =>
+          validations.choices.some((choice) => choice.value === value);
+        if (Array.isArray(edit)) return [[full_key, edit.filter(offered)]];
+        return offered(String(edit)) ? [[full_key, edit]] : [];
+      },
+    ),
+  );
+}
+
 /** The answers that differ from what is saved, as the API takes them. */
-function changedEntries(fields: ShopperFields, edits: Values) {
+function changedEntries(fields: ShopperFields, typed: Values) {
+  const edits = { ...untickedBoxes(fields), ...offeredEdits(fields, typed) };
   return fields.definitions.flatMap((definition): CustomFieldEntry[] => {
     const key = definition.full_key;
     const edit = edits[key];
@@ -103,7 +124,7 @@ export function useCustomFieldsForm(
 
   return {
     fields,
-    values: { ...fields.values, ...edits },
+    values: { ...fields.values, ...offeredEdits(fields, edits) },
     errors,
     containerRef,
     clearErrors,
@@ -127,10 +148,7 @@ export function useCustomFieldsForm(
       const { definitions } = fields;
       const unusable = readUnusableDates(containerRef.current, definitions);
       if (unusable.length === 0)
-        return changedEntries(fields, {
-          ...untickedBoxes(fields),
-          ...editsRef.current,
-        });
+        return changedEntries(fields, editsRef.current);
 
       setErrors(
         Object.fromEntries(
@@ -176,9 +194,11 @@ export function useCustomFieldsForm(
       );
       if (first === input) input.focus();
     },
-    /** The form was saved, so what it shows is what the store holds. */
-    markSaved: (): void => {
-      const saved = editsRef.current;
+    /** The form was saved with these entries, so the store holds them. */
+    markSaved: (entries: CustomFieldEntry[]): void => {
+      const saved = Object.fromEntries(
+        entries.map(({ key, value }) => [key, value]),
+      );
       setFields((current) => ({
         ...current,
         values: { ...current.values, ...saved },

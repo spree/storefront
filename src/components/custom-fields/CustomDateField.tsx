@@ -90,6 +90,13 @@ function DateTimeField(props: CustomDateFieldProps): ReactNode {
   const t = useTranslations("customFields");
   const pickerProps = useDatePickerProps(props);
   const [parts, setParts] = useState(() => toParts(props.value));
+  // A value read again replaces what shows. One only partly typed changes no
+  // value, so it stays.
+  const [shownValue, setShownValue] = useState(props.value);
+  if (shownValue !== props.value) {
+    setShownValue(props.value);
+    setParts(toParts(props.value));
+  }
 
   const update = (
     next: typeof parts,

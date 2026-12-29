@@ -239,4 +239,122 @@ describe("ProfileContent", () => {
       expect(password).toHaveAccessibleDescription(/Aktuelles Passwort/),
     );
   });
+
+  const terms: CustomFieldDefinition = {
+    ...nickname,
+    id: "cfdef_terms",
+    full_key: "profile.member",
+    label: "Member",
+    field_type: "boolean",
+    validations: { ...nickname.validations, required: true },
+  };
+
+  it("saves an untouched required checkbox as no, once", async () => {
+    render(
+      <ProfileContent
+        country="us"
+        customFields={{ definitions: [terms], values: {}, failed: false }}
+      />,
+    );
+    expect(save()).toBeEnabled();
+    fireEvent.click(save());
+
+    await waitFor(() =>
+      expect(mocks.updateCustomer).toHaveBeenCalledWith(
+        expect.objectContaining({
+          custom_fields: [{ key: "profile.member", value: false }],
+        }),
+      ),
+    );
+    await waitFor(() => expect(mocks.refreshUser).toHaveBeenCalled());
+    await waitFor(() => expect(save()).toBeDisabled());
+  });
+
+  it("does not send a picked choice the store has since removed", async () => {
+    const colors = (...values: string[]): ShopperFields => ({
+      definitions: [
+        {
+          ...nickname,
+          id: "cfdef_colors",
+          full_key: "profile.colors",
+          label: "Colors",
+          field_type: "choice",
+          validations: {
+            ...nickname.validations,
+            multiple: true,
+            choices: values.map((value) => ({ value, label: value })),
+          },
+        },
+      ],
+      values: {},
+      failed: false,
+    });
+    const { rerender } = render(
+      <ProfileContent country="us" customFields={colors("red", "blue")} />,
+    );
+    fireEvent.click(screen.getByLabelText("red"));
+    fireEvent.click(screen.getByLabelText("blue"));
+    rerender(<ProfileContent country="us" customFields={colors("red")} />);
+    fireEvent.click(save());
+
+    await waitFor(() =>
+      expect(mocks.updateCustomer).toHaveBeenCalledWith(
+        expect.objectContaining({
+          custom_fields: [{ key: "profile.colors", value: ["red"] }],
+        }),
+      ),
+    );
+  });
+
+  it("starts over instead of taking another customer's fields", async () => {
+    mocks.updateCustomer.mockResolvedValue({
+      success: false,
+      error: "Unknown field",
+      fieldErrors: {},
+      fieldsChanged: true,
+    });
+    mocks.getProfileFields.mockResolvedValue({
+      ...fields,
+      values: { "profile.team": "Green" },
+      customerId: "cus_2",
+    });
+    render(<ProfileContent country="us" customFields={fields} />);
+    fireEvent.change(input("Nickname"), { target: { value: "Joe" } });
+    fireEvent.click(save());
+
+    await waitFor(() => expect(mocks.refreshUser).toHaveBeenCalledOnce());
+    expect(input("Team")).toHaveValue("Red");
+  });
+
+  it("shows a date and time that was read again", async () => {
+    const callAt = (value: string): ShopperFields => ({
+      definitions: [
+        {
+          ...nickname,
+          id: "cfdef_call",
+          full_key: "profile.call_at",
+          label: "Call me at",
+          field_type: "date_time",
+        },
+      ],
+      values: { "profile.call_at": value },
+      failed: false,
+    });
+    const { rerender } = render(
+      <ProfileContent
+        country="us"
+        customFields={callAt("2030-06-15T12:00:00Z")}
+      />,
+    );
+    const date = await screen.findByRole("textbox", { name: /Call me at/ });
+    expect(date).toHaveValue("06/15/2030");
+
+    rerender(
+      <ProfileContent
+        country="us"
+        customFields={callAt("2030-06-18T12:00:00Z")}
+      />,
+    );
+    expect(date).toHaveValue("06/18/2030");
+  });
 });
