@@ -1,4 +1,5 @@
 import type { CompanyRole } from "@spree/sdk";
+import { effectiveKeys } from "./permissions";
 
 /** A role's name as people read it. Spree's own come in lower case. */
 export function roleLabel(role: Pick<CompanyRole, "name">): string {
@@ -13,6 +14,7 @@ export function leastPrivilegedRole(
   roles: CompanyRole[],
 ): CompanyRole | undefined {
   return roles.toSorted(
-    (a, b) => a.permissions.length - b.permissions.length,
+    (a, b) =>
+      effectiveKeys(a.permissions).size - effectiveKeys(b.permissions).size,
   )[0];
 }

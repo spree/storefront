@@ -11,16 +11,23 @@ function ForgetCheckoutLink() {
   return null;
 }
 
-/** Whether the page's address carries a token that stands in for a sign-in. */
-function hasTokenInAddress(pathname: string): boolean {
-  return (
-    isCheckoutLinkPage(pathname) ||
-    getPathWithoutPrefix(pathname) === COMPANY_INVITATION_PATH
-  );
+// Whether this document has shown an invitation. Only an effect sets it, so it
+// stays false on the server.
+let invitationShown = false;
+
+function RememberInvitation() {
+  useEffect(() => {
+    invitationShown = true;
+  }, []);
+  return null;
 }
 
 function OffTokenPages({ children }: { children: ReactNode }) {
-  if (hasTokenInAddress(usePathname())) return null;
+  const pathname = usePathname();
+  if (getPathWithoutPrefix(pathname) === COMPANY_INVITATION_PATH) {
+    return <RememberInvitation />;
+  }
+  if (invitationShown || isCheckoutLinkPage(pathname)) return null;
 
   return (
     <>
@@ -34,8 +41,12 @@ function OffTokenPages({ children }: { children: ReactNode }) {
 /**
  * Analytics and marketing scripts, on every page except those an agent's
  * checkout link and a company invitation open: their address carries a token,
- * which any script on the page could read. They load once the shopper moves
- * on, for example to checkout, after the token this tab kept is dropped.
+ * which any script on the page could read.
+ *
+ * After a checkout link they load once the shopper moves on, for example to
+ * checkout, after the token this tab kept is dropped. An invitation's token
+ * stays in the address, and Back would show it to scripts already running, so
+ * after one they wait for the next page that opens as a new document.
  */
 export function ThirdPartyScripts({ children }: { children: ReactNode }) {
   // A page prerendered without its route params does not know its path yet.

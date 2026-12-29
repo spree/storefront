@@ -198,6 +198,13 @@ describe("roles", () => {
     );
     expect(leastPrivilegedRole([])).toBeUndefined();
   });
+
+  it("counts what a role may read by writing", () => {
+    const editor = role("editor", ["write_company_addresses"]);
+    const reader = role("reader", ["read_company_addresses"]);
+    expect(leastPrivilegedRole([editor, reader])).toBe(reader);
+    expect(leastPrivilegedRole([reader, editor])).toBe(reader);
+  });
 });
 
 describe("invitationStep", () => {

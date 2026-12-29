@@ -43,3 +43,25 @@ it("invites with the role it shows after the picked one is taken away", async ()
     }),
   );
 });
+
+it.each([
+  ["email", "grace@example.com"],
+  ["role", admin.id],
+])("drops the refusal once the %s changes", async (field, value) => {
+  invite.mockResolvedValue({
+    success: false,
+    reason: "invalid",
+    error: "Already a member",
+  });
+  render(<InviteMember companyId="comp_1" roles={[admin, buyer]} />);
+  fireEvent.change(screen.getByLabelText("email"), {
+    target: { value: "ada@example.com" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "invite" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Already a member",
+  );
+
+  fireEvent.change(screen.getByLabelText(field), { target: { value } });
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+});

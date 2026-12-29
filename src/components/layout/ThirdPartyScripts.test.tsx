@@ -1,8 +1,7 @@
 import { render, screen } from "@testing-library/react";
-import { useEffect } from "react";
+import { cloneElement, type ReactElement, useEffect } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { keepLink, keptLink } from "@/lib/agent-checkout-link";
-import { ThirdPartyScripts } from "./ThirdPartyScripts";
 
 const address = vi.hoisted(() => ({ pathname: "" }));
 
@@ -20,14 +19,18 @@ function Tag() {
   return <span>tag</span>;
 }
 
-const scripts = (
-  <ThirdPartyScripts>
-    <Tag />
-  </ThirdPartyScripts>
-);
+let scripts: ReactElement;
 
 describe("ThirdPartyScripts", () => {
-  beforeEach(() => {
+  beforeEach(async () => {
+    // Each test is a new document, which has not shown an invitation.
+    vi.resetModules();
+    const { ThirdPartyScripts } = await import("./ThirdPartyScripts");
+    scripts = (
+      <ThirdPartyScripts>
+        <Tag />
+      </ThirdPartyScripts>
+    );
     seen.mockClear();
     window.sessionStorage.clear();
   });
@@ -61,12 +64,18 @@ describe("ThirdPartyScripts", () => {
     const { rerender } = render(scripts);
 
     address.pathname = "/us/en/checkout/cart_abc123";
-    rerender(
-      <ThirdPartyScripts>
-        <Tag />
-      </ThirdPartyScripts>,
-    );
+    rerender(cloneElement(scripts));
 
     expect(seen).toHaveBeenCalledExactlyOnceWith(null);
+  });
+
+  it("stays off after an invitation, whose address Back would show", () => {
+    address.pathname = "/us/en/account/company-invitation";
+    const { rerender } = render(scripts);
+
+    address.pathname = "/us/en";
+    rerender(cloneElement(scripts));
+
+    expect(seen).not.toHaveBeenCalled();
   });
 });

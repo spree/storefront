@@ -12,10 +12,20 @@ export type CompanyPermission =
   | "read_company_members"
   | "write_company_members";
 
+/**
+ * Everything a list of keys allows. A role lists its keys as staff ticked
+ * them, and writing implies reading.
+ */
+export function effectiveKeys(keys: readonly string[]): Set<string> {
+  return new Set(
+    keys.flatMap((key) =>
+      key.startsWith("write_") ? [key, `read_${key.slice(6)}`] : [key],
+    ),
+  );
+}
+
 function grants(keys: readonly string[], key: string): boolean {
-  if (keys.includes(key)) return true;
-  // A role lists its keys as staff ticked them, and writing implies reading.
-  return key.startsWith("read_") && keys.includes(`write_${key.slice(5)}`);
+  return effectiveKeys(keys).has(key);
 }
 
 /**

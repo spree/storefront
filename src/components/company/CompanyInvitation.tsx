@@ -1,7 +1,6 @@
 "use client";
 
 import type { CompanyInvitation as Invitation } from "@spree/sdk";
-import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { type FormEvent, useState, useTransition } from "react";
@@ -42,6 +41,9 @@ interface CompanyInvitationProps {
  * The page an invitation email opens. Nobody joins by opening it: some mail
  * scanners open links and run the page's scripts, so joining takes a press of
  * a button. A new person registers here first, and joins in the same step.
+ *
+ * Its links are plain ones, which open a new document: analytics stays off in
+ * one that has shown an invitation (`ThirdPartyScripts`).
  */
 export function CompanyInvitation({
   token,
@@ -75,9 +77,9 @@ export function CompanyInvitation({
   };
 
   const backToStore = (
-    <Link href={basePath || "/"} className={accountInlineLinkClassName}>
+    <a href={basePath || "/"} className={accountInlineLinkClassName}>
       {t("backToStore")}
-    </Link>
+    </a>
   );
 
   if (joined) {
@@ -87,9 +89,7 @@ export function CompanyInvitation({
         description={t("joinedDescription")}
       >
         <Button asChild className="w-full">
-          <Link href={companyPath(basePath, joined.id)}>
-            {t("openCompany")}
-          </Link>
+          <a href={companyPath(basePath, joined.id)}>{t("openCompany")}</a>
         </Button>
       </AuthShell>
     );
@@ -105,12 +105,12 @@ export function CompanyInvitation({
         title={t(`${lookup.reason}.title`)}
         description={t(`${lookup.reason}.description`)}
         footer={
-          <Link
+          <a
             href={`${basePath}/account`}
             className={accountInlineLinkClassName}
           >
             {t("goToAccount")}
-          </Link>
+          </a>
         }
       />
     ) : (
@@ -303,12 +303,12 @@ function InviteeSignIn({
           label={t("password")}
         />
         <div className="flex justify-end">
-          <Link
+          <a
             href={`${basePath}/account/forgot-password`}
             className={accountInlineLinkClassName}
           >
             {t("forgotPassword")}
-          </Link>
+          </a>
         </div>
       </div>
       <AuthSubmitButton disabled={submitting}>

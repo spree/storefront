@@ -69,10 +69,13 @@ export function InviteMember({ companyId, roles }: InviteMemberProps) {
           spellCheck={false}
           required
           value={email}
-          onChange={(event) => setEmail(event.target.value)}
+          onChange={(event) => {
+            setEmail(event.target.value);
+            setError(null);
+          }}
           disabled={pending}
           label={t("email")}
-          error={error && <span role="alert">{error}</span>}
+          error={error}
           leadingIcon={<Mail aria-hidden="true" className="h-4 w-4" />}
         />
         <div>
@@ -86,7 +89,10 @@ export function InviteMember({ companyId, roles }: InviteMemberProps) {
             id="invite-role"
             className="w-full"
             value={roleId}
-            onChange={(event) => setPickedRoleId(event.target.value)}
+            onChange={(event) => {
+              setPickedRoleId(event.target.value);
+              setError(null);
+            }}
             disabled={pending}
           >
             {roles.map((role) => (
