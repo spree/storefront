@@ -124,7 +124,8 @@ test("a partly used gift card is listed as active", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "Active Gift Cards (1)" }),
   ).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByText("$30.00")).toBeVisible();
+  // While the page streams in, a hidden copy of it can sit outside `main`.
+  await expect(page.getByRole("main").getByText("$30.00")).toBeVisible();
   await expect(
     page.getByRole("heading", { name: /Expired \/ Redeemed/ }),
   ).toBeHidden();

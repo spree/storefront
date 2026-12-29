@@ -327,14 +327,6 @@
     "orderDetails": "Détails de la commande",
     "orderDetailsLoadFailed": "Impossible de charger les détails de la commande.",
     "tryAgain": "Réessayer",
-    "optionalField": "{label} (facultatif)",
-    "selectOption": "Sélectionnez…",
-    "chooseDate": "{label} : choisir une date",
-    "previousMonth": "Mois précédent",
-    "nextMonth": "Mois suivant",
-    "timeFor": "{label} : heure",
-    "invalidDate": "Saisissez une date valide.",
-    "invalidDateTime": "Saisissez une date et une heure valides.",
     "failedToProceed": "Echec du passage a l'etape suivante",
     "generalError": "Une erreur est survenue. Veuillez reessayer.",
     "failedToSelectRate": "Echec de la selection du tarif de livraison",
@@ -364,6 +356,18 @@
     "policySeparatorComma": ", ",
     "policySeparatorAnd": " et ",
     "deliveryDescription": "Saisissez vos informations de livraison pour voir les modes disponibles."
+  },
+  "customFields": {
+    "optionalField": "{label} (facultatif)",
+    "selectOption": "Sélectionnez…",
+    "chooseDate": "{label} : choisir une date",
+    "previousMonth": "Mois précédent",
+    "nextMonth": "Mois suivant",
+    "timeFor": "{label} : heure",
+    "invalidDate": "Saisissez une date valide.",
+    "invalidDateTime": "Saisissez une date et une heure valides.",
+    "loadFailed": "Impossible de charger certains champs de ce formulaire.",
+    "tryAgain": "Réessayer"
   },
   "address": {
     "firstName": "Prenom",

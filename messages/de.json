@@ -327,14 +327,6 @@
     "orderDetails": "Bestelldetails",
     "orderDetailsLoadFailed": "Die Bestelldetails konnten nicht geladen werden.",
     "tryAgain": "Erneut versuchen",
-    "optionalField": "{label} (optional)",
-    "selectOption": "Bitte auswählen…",
-    "chooseDate": "{label}: Datum auswählen",
-    "previousMonth": "Vorheriger Monat",
-    "nextMonth": "Nächster Monat",
-    "timeFor": "{label}: Uhrzeit",
-    "invalidDate": "Geben Sie ein gültiges Datum ein.",
-    "invalidDateTime": "Geben Sie ein gültiges Datum und eine gültige Uhrzeit ein.",
     "failedToProceed": "Weiter zum nächsten Schritt fehlgeschlagen",
     "generalError": "Ein Fehler ist aufgetreten. Bitte versuchen Sie es erneut.",
     "failedToSelectRate": "Versandrate konnte nicht ausgewählt werden",
@@ -364,6 +356,18 @@
     "policySeparatorComma": ", ",
     "policySeparatorAnd": " und ",
     "deliveryDescription": "Geben Sie Ihre Lieferdaten ein, um die verfügbaren Versandarten zu sehen."
+  },
+  "customFields": {
+    "optionalField": "{label} (optional)",
+    "selectOption": "Bitte auswählen…",
+    "chooseDate": "{label}: Datum auswählen",
+    "previousMonth": "Vorheriger Monat",
+    "nextMonth": "Nächster Monat",
+    "timeFor": "{label}: Uhrzeit",
+    "invalidDate": "Geben Sie ein gültiges Datum ein.",
+    "invalidDateTime": "Geben Sie ein gültiges Datum und eine gültige Uhrzeit ein.",
+    "loadFailed": "Einige Felder dieses Formulars konnten nicht geladen werden.",
+    "tryAgain": "Erneut versuchen"
   },
   "address": {
     "firstName": "Vorname",

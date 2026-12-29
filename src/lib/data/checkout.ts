@@ -4,7 +4,6 @@ import type {
   Cart,
   CartAddressParams,
   CurrencyCode,
-  CustomFieldDefinition,
   LocaleCode,
   Order,
   OrderGroup,
@@ -12,12 +11,8 @@ import type {
 import { SpreeError } from "@spree/sdk";
 import { updateTag } from "next/cache";
 import { unstable_rethrow } from "next/navigation";
-import {
-  type CheckoutOrderFields,
-  type CustomFieldEntry,
-  isFillableField,
-  toFieldValue,
-} from "@/lib/checkout";
+import type { CheckoutOrderFields } from "@/lib/checkout";
+import type { CustomFieldEntry } from "@/lib/custom-fields";
 import {
   cacheTagSuffix,
   getCartId,
@@ -32,6 +27,11 @@ import { PURCHASE_EXPAND } from "@/lib/utils/purchase";
 import { getCart } from "./cart";
 import { requestCartCompletion } from "./complete-cart";
 import { getOrder } from "./orders";
+import {
+  customFieldErrors,
+  listFillableFields,
+  savedFieldValues,
+} from "./shopper-fields";
 import { actionResult, withFallback } from "./utils";
 import { getWholesaleChannel } from "./wholesale";
 
@@ -220,20 +220,11 @@ export async function getCheckoutOrderFields(
   try {
     const surface = await resolveSurfaceForCart(cartId);
     const client = getClientForSurface(surface);
-    const localeOptions = await getLocaleOptions();
-
-    const all: CustomFieldDefinition[] = [];
-    // Every page, so a required field past the first is still asked for.
-    for (let page = 1; ; page++) {
-      const response = await client.customFieldDefinitions.list(
-        { resource_type_eq: "order", limit: 100, page },
-        localeOptions,
-      );
-      all.push(...response.data);
-      if (response.data.length === 0 || page >= (response.meta?.pages ?? 1))
-        break;
-    }
-    const definitions = all.filter(isFillableField);
+    const definitions = await listFillableFields(
+      client,
+      "order",
+      await getLocaleOptions(),
+    );
 
     if (definitions.length === 0) {
       return { definitions, values: {}, failed: false };
@@ -249,16 +240,11 @@ export async function getCheckoutOrderFields(
       `/carts/${id}`,
       { ...options, params: { expand: "custom_fields" } },
     );
-    const saved = cart.custom_fields ?? [];
-
-    const values: CheckoutOrderFields["values"] = {};
-    for (const definition of definitions) {
-      const field = saved.find((entry) => entry.key === definition.full_key);
-      if (field)
-        values[definition.full_key] = toFieldValue(definition, field.value);
-    }
-
-    return { definitions, values, failed: false };
+    return {
+      definitions,
+      values: savedFieldValues(definitions, cart.custom_fields),
+      failed: false,
+    };
   } catch (error) {
     unstable_rethrow(error);
     console.error(error);
@@ -305,42 +291,6 @@ export async function updateCartCustomFields(
       ...customFieldErrors(error, entries),
     };
   }
-}
-
-const CUSTOM_FIELD_ERROR_PREFIX = "custom_fields.";
-// A refusal the server can only place by the entry's position in the request,
-// such as a key that names no field shoppers can fill in.
-const CUSTOM_FIELD_INDEX_ERROR = /^custom_fields\[(\d+)\]\.(.+)$/;
-
-function customFieldErrors(
-  error: unknown,
-  entries: CustomFieldEntry[],
-): { fieldErrors: Record<string, string[]>; fieldsChanged: boolean } {
-  const fieldErrors: Record<string, string[]> = {};
-  let fieldsChanged = false;
-  if (!(error instanceof SpreeError) || !error.details) {
-    return { fieldErrors, fieldsChanged };
-  }
-
-  for (const [path, messages] of Object.entries(error.details)) {
-    let key: string | undefined;
-    if (path.startsWith(CUSTOM_FIELD_ERROR_PREFIX)) {
-      key = path.slice(CUSTOM_FIELD_ERROR_PREFIX.length);
-    } else {
-      const match = CUSTOM_FIELD_INDEX_ERROR.exec(path);
-      if (!match) continue;
-      key = entries[Number(match[1])]?.key;
-      if (match[2] === "key") fieldsChanged = true;
-    }
-    if (!key) continue;
-    fieldErrors[key] = [
-      ...(fieldErrors[key] ?? []),
-      ...messages.map((message) =>
-        typeof message === "string" ? message : message.message,
-      ),
-    ];
-  }
-  return { fieldErrors, fieldsChanged };
 }
 
 export async function updateCartMarket(

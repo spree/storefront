@@ -5,9 +5,9 @@ import { useLocale, useTranslations } from "next-intl";
 import { type FocusEvent, type ReactNode, useState } from "react";
 import { DatePicker } from "@/components/ui/date-picker";
 import { TimeInput } from "@/components/ui/time-input";
-import { fromDateTimeLocal, toDateTimeLocal } from "@/lib/checkout";
+import { fromDateTimeLocal, toDateTimeLocal } from "@/lib/custom-fields";
 
-export interface OrderDateFieldProps {
+export interface CustomDateFieldProps {
   id: string;
   definition: CustomFieldDefinition;
   /** An ISO date, or for a date-time field the stored instant. */
@@ -21,11 +21,11 @@ export interface OrderDateFieldProps {
   onChange: (value: string) => void;
   /** A change saved at once. */
   onCommit: (value: string) => void;
-  onBlur: () => void;
+  onBlur?: () => void;
 }
 
-/** A `date` or `date_time` order field. Renders in the browser only. */
-export function OrderDateField(props: OrderDateFieldProps): ReactNode {
+/** A `date` or `date_time` custom field. Renders in the browser only. */
+export function CustomDateField(props: CustomDateFieldProps): ReactNode {
   return props.definition.field_type === "date_time" ? (
     <DateTimeField {...props} />
   ) : (
@@ -41,8 +41,8 @@ function useDatePickerProps({
   onBlur: _onBlur,
   value: _value,
   ...props
-}: OrderDateFieldProps) {
-  const t = useTranslations("checkout");
+}: CustomDateFieldProps) {
+  const t = useTranslations("customFields");
   const locale = useLocale();
   return {
     ...props,
@@ -59,7 +59,7 @@ function useDatePickerProps({
   };
 }
 
-function DateField(props: OrderDateFieldProps): ReactNode {
+function DateField(props: CustomDateFieldProps): ReactNode {
   const { min, max } = props.definition.validations;
   return (
     <DatePicker
@@ -83,13 +83,20 @@ function toParts(instant: string): {
 
 /**
  * The value changes once both parts are filled in, or both are empty. With
- * only one, `data-incomplete` tells the section that what the shopper sees is
+ * only one, `data-incomplete` tells the form that what the shopper sees is
  * not what it holds.
  */
-function DateTimeField(props: OrderDateFieldProps): ReactNode {
-  const t = useTranslations("checkout");
+function DateTimeField(props: CustomDateFieldProps): ReactNode {
+  const t = useTranslations("customFields");
   const pickerProps = useDatePickerProps(props);
   const [parts, setParts] = useState(() => toParts(props.value));
+  // A value read again replaces what shows. One only partly typed changes no
+  // value, so it stays.
+  const [shownValue, setShownValue] = useState(props.value);
+  if (shownValue !== props.value) {
+    setShownValue(props.value);
+    setParts(toParts(props.value));
+  }
 
   const update = (
     next: typeof parts,
@@ -108,7 +115,7 @@ function DateTimeField(props: OrderDateFieldProps): ReactNode {
   };
 
   const handleBlur = (event: FocusEvent<HTMLDivElement>): void => {
-    if (!event.currentTarget.contains(event.relatedTarget)) props.onBlur();
+    if (!event.currentTarget.contains(event.relatedTarget)) props.onBlur?.();
   };
 
   return (

@@ -1,8 +1,9 @@
 "use server";
 
-import type { Customer } from "@spree/sdk";
+import { type Customer, SpreeError } from "@spree/sdk";
 import { updateTag } from "next/cache";
 import { unstable_rethrow } from "next/navigation";
+import type { CustomFieldEntry, ShopperFields } from "@/lib/custom-fields";
 import {
   cacheTagSuffix,
   clearAccessToken,
@@ -16,6 +17,7 @@ import {
   getCartId,
   getCartToken,
   getClient,
+  getLocaleOptions,
   getRefreshToken,
   isAuthError,
   SURFACES,
@@ -23,7 +25,12 @@ import {
   setRefreshToken,
   withAuthRefresh,
 } from "@/lib/spree";
-import { actionResult } from "./utils";
+import {
+  type CustomFieldErrors,
+  customFieldErrors,
+  listFillableFields,
+  savedFieldValues,
+} from "./shopper-fields";
 
 /**
  * Fetch the current customer with automatic token refresh. Throws on any
@@ -168,27 +175,34 @@ export async function register(params: {
    * as a terms_of_service consent (source: registration) on the new customer.
    */
   terms_of_service?: boolean;
-}): Promise<{
-  success: boolean;
-  user?: {
-    id: string;
-    email: string;
-    first_name?: string | null;
-    last_name?: string | null;
-  };
-  error?: string;
-}> {
+  /** The customer fields filled in, from `getRegistrationFields`. */
+  custom_fields?: CustomFieldEntry[];
+}): Promise<
+  {
+    success: boolean;
+    user?: {
+      id: string;
+      email: string;
+      first_name?: string | null;
+      last_name?: string | null;
+    };
+    error?: string;
+  } & Partial<CustomFieldErrors>
+> {
   try {
-    const result = await getClient().customers.create(
-      params,
-      await getBuyerIpOptions(),
-    );
+    // The shopper's language, so what the store refuses comes back translated.
+    const { locale } = await getLocaleOptions();
+    const result = await getClient().customers.create(params, {
+      ...(await getBuyerIpOptions()),
+      locale,
+    });
     await finalizeAuth(result.token, result.refresh_token);
     return { success: true, user: result.user };
   } catch (error) {
     return {
       success: false,
       error: error instanceof Error ? error.message : "Registration failed",
+      ...customFieldErrors(error, params.custom_fields ?? []),
     };
   }
 }
@@ -268,25 +282,91 @@ export async function resetPassword(
   }
 }
 
+/** The customer fields the store asks for at registration, none filled in. */
+export async function getRegistrationFields(): Promise<ShopperFields> {
+  try {
+    const definitions = await listFillableFields(
+      getClient(),
+      "customer",
+      await getLocaleOptions(),
+    );
+    return { definitions, values: {}, failed: false };
+  } catch (error) {
+    unstable_rethrow(error);
+    console.error(error);
+    return { definitions: [], values: {}, failed: true };
+  }
+}
+
+/** The customer fields the store asks for, with what the customer has saved. */
+export async function getProfileFields(): Promise<ShopperFields> {
+  const fields = await getRegistrationFields();
+  // The customer is read again only for a store that asks, since the values
+  // come only on request.
+  if (fields.definitions.length === 0) return fields;
+
+  try {
+    // `customer.get` takes no `expand` in SDK 6.1.1, so this read goes
+    // through `client.request`.
+    const customer = await withAuthRefresh((options) =>
+      getClient().request<Pick<Customer, "id" | "custom_fields">>(
+        "GET",
+        "/customers/me",
+        { ...options, params: { expand: "custom_fields" } },
+      ),
+    );
+    return {
+      ...fields,
+      values: savedFieldValues(fields.definitions, customer.custom_fields),
+      customerId: customer.id,
+    };
+  } catch (error) {
+    unstable_rethrow(error);
+    // A page can't renew an expired session, so the browser asks again.
+    if (isAuthError(error)) {
+      return { definitions: [], values: {}, failed: true, stale: true };
+    }
+    console.error(error);
+    return { definitions: [], values: {}, failed: true };
+  }
+}
+
 export async function updateCustomer(data: {
   first_name?: string;
   last_name?: string;
   email?: string;
   current_password?: string;
-}) {
-  return actionResult(async () => {
-    let customer;
-    try {
-      customer = await withAuthRefresh(async (options) => {
-        return getClient().customer.update(data, options);
-      });
-    } catch (error) {
-      if (isAuthError(error)) {
-        await clearAuthCookies();
-      }
-      throw error;
-    }
+  /** Only the customer fields to change; a blank value clears one. */
+  custom_fields?: CustomFieldEntry[];
+}): Promise<
+  | { success: true; customer: Customer }
+  | ({
+      success: false;
+      error: string;
+      /** The refusal is about `current_password`. */
+      passwordRefused: boolean;
+    } & CustomFieldErrors)
+> {
+  try {
+    // The shopper's language, so what the store refuses comes back translated.
+    const { locale } = await getLocaleOptions();
+    const customer = await withAuthRefresh((options) =>
+      getClient().customer.update(data, { ...options, locale }),
+    );
     updateTag("customer");
-    return { customer };
-  }, "Update failed");
+    return { success: true, customer };
+  } catch (error) {
+    if (isAuthError(error)) {
+      await clearAuthCookies();
+    }
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Update failed",
+      // By code: the message comes in the shopper's language.
+      passwordRefused:
+        error instanceof SpreeError &&
+        error.code === "current_password_invalid",
+      ...customFieldErrors(error, data.custom_fields ?? []),
+    };
+  }
 }

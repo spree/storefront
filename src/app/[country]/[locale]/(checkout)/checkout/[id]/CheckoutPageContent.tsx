@@ -51,7 +51,6 @@ import {
   asksForPurchaseOrder,
   billingFollowsShipping,
   type CheckoutOrderFields,
-  type CustomFieldEntry,
   canPlaceOrder,
   cartItemsFingerprint,
   deliveryChanged,
@@ -60,6 +59,7 @@ import {
   requirementMessages,
 } from "@/lib/checkout";
 import type { RouteCountry } from "@/lib/codes";
+import type { CustomFieldEntry } from "@/lib/custom-fields";
 import { updateAddress } from "@/lib/data/addresses";
 import {
   applyCode,
@@ -544,7 +544,8 @@ function CheckoutPageContentInner({
   }, []);
 
   const retryOrderFields = useCallback(async (): Promise<void> => {
-    await reloadOrderFields();
+    // A request that fails, such as offline, leaves the offer to try again.
+    await reloadOrderFields().catch(() => undefined);
   }, [reloadOrderFields]);
 
   // Handle the shopper-filled order fields. Written on blur (or at once for a

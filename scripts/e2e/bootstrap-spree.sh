@@ -286,6 +286,22 @@ store = Spree::Store.default
 end
 RUBY
 
+# Optional too, so every other spec can sign up without them.
+echo "==> Creating the customer fields registration and the profile ask for"
+docker compose exec -T web bin/rails runner - <<'RUBY'
+store = Spree::Store.default
+[
+  ['member_code', 'Member code', 'short_text', { regex: '[A-Z]{3}[0-9]{3}' }],
+  ['birthday', 'Birthday', 'date', {}]
+].each do |key, label, type, validations|
+  definition = Spree::CustomFieldDefinition.find_or_initialize_by(store: store, resource_type: Spree.customer_class.name, namespace: 'e2e', key: key)
+  definition.assign_attributes(label: label, storefront_visible: true, storefront_writable: true, validations: validations)
+  definition.field_type = type if definition.new_record?
+  definition.save!
+  puts "OK: #{definition.label}"
+end
+RUBY
+
 # Created via `bin/rails runner` rather than `spree api-key create`, because the
 # key must be bound to a channel and the CLI has no --channel flag. Sample data
 # seeds three channels ("Online Store", "Wholesale", "Point of Sale"), and a key
