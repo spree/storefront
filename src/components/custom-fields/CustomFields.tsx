@@ -23,39 +23,38 @@ export function CustomFields({
   const { fields, values, errors, containerRef } = form;
 
   if (fields.stale) return <StaleFields onShow={form.reload} />;
-  if (fields.failed) {
-    return (
-      <CustomFieldsUnavailable
-        message={t("loadFailed")}
-        onRetry={form.reload}
-      />
-    );
-  }
-  if (fields.definitions.length === 0) return null;
+  const unavailable = (fields.failed || form.rereadFailed) && (
+    <CustomFieldsUnavailable message={t("loadFailed")} onRetry={form.reload} />
+  );
+  if (fields.failed || fields.definitions.length === 0)
+    return unavailable || null;
 
   return (
-    <div
-      ref={containerRef}
-      className="space-y-5"
-      onInvalidCapture={form.onInvalid}
-    >
-      {fields.definitions.map((definition) => {
-        const key = definition.full_key;
-        return (
-          <CustomFieldInput
-            key={definition.id}
-            definition={definition}
-            value={values[key]}
-            errors={errors[key] ?? []}
-            country={country}
-            disabled={disabled}
-            onInput={() => clearErrorsOf(form, key)}
-            onChange={(value) => form.setValue(key, value)}
-            onCommit={(value) => form.setValue(key, value)}
-          />
-        );
-      })}
-    </div>
+    <>
+      {unavailable}
+      <div
+        ref={containerRef}
+        className="space-y-5"
+        onInvalidCapture={form.onInvalid}
+      >
+        {fields.definitions.map((definition) => {
+          const key = definition.full_key;
+          return (
+            <CustomFieldInput
+              key={definition.id}
+              definition={definition}
+              value={values[key]}
+              errors={errors[key] ?? []}
+              country={country}
+              disabled={disabled}
+              onInput={() => clearErrorsOf(form, key)}
+              onChange={(value) => form.setValue(key, value)}
+              onCommit={(value) => form.setValue(key, value)}
+            />
+          );
+        })}
+      </div>
+    </>
   );
 }
 

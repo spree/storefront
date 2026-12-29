@@ -1,5 +1,11 @@
 import type { CustomFieldDefinition } from "@spree/sdk";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ShopperFields } from "@/lib/custom-fields";
 
@@ -360,7 +366,7 @@ describe("ProfileContent", () => {
     const { rerender } = render(
       <ProfileContent
         country="us"
-        customFields={callAt("2030-06-15T12:00:00Z")}
+        customFields={callAt(new Date(2030, 5, 15, 12).toISOString())}
       />,
     );
     const date = await screen.findByRole("textbox", { name: /Call me at/ });
@@ -369,9 +375,67 @@ describe("ProfileContent", () => {
     rerender(
       <ProfileContent
         country="us"
-        customFields={callAt("2030-06-18T12:00:00Z")}
+        customFields={callAt(new Date(2030, 5, 18, 12).toISOString())}
       />,
     );
     expect(date).toHaveValue("06/18/2030");
+  });
+
+  const refusedForOtherFields = {
+    success: false,
+    error: "Unknown field",
+    fieldErrors: {},
+    fieldsChanged: true,
+  };
+
+  it("says when the fields could not be read again, and keeps them", async () => {
+    mocks.updateCustomer.mockResolvedValue(refusedForOtherFields);
+    mocks.getProfileFields.mockRejectedValueOnce(new Error("offline"));
+    render(<ProfileContent country="us" customFields={fields} />);
+    fireEvent.change(input("Nickname"), { target: { value: "Joe" } });
+    fireEvent.click(save());
+
+    expect(await screen.findByText("loadFailed")).toBeInTheDocument();
+    expect(input("Nickname")).toHaveValue("Joe");
+
+    mocks.getProfileFields.mockResolvedValue({
+      ...fields,
+      definitions: [nickname],
+    });
+    fireEvent.click(screen.getByRole("button", { name: "tryAgain" }));
+    await waitFor(() =>
+      expect(screen.queryByText("loadFailed")).not.toBeInTheDocument(),
+    );
+    expect(input("Nickname")).toHaveValue("Joe");
+    expect(
+      screen.queryByLabelText("optionalField:Team"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("does not let a read from before a save undo it", async () => {
+    let answerOldRead = (_fields: ShopperFields): void => {};
+    mocks.updateCustomer.mockResolvedValueOnce(refusedForOtherFields);
+    mocks.getProfileFields
+      .mockReturnValueOnce(
+        new Promise<ShopperFields>((resolve) => {
+          answerOldRead = resolve;
+        }),
+      )
+      .mockResolvedValueOnce({
+        ...fields,
+        values: { "profile.nickname": "Joe", "profile.team": "Blue" },
+      });
+    render(<ProfileContent country="us" customFields={fields} />);
+    fireEvent.change(input("Nickname"), { target: { value: "Joe" } });
+    fireEvent.click(save());
+    await waitFor(() => expect(mocks.getProfileFields).toHaveBeenCalledOnce());
+    await waitFor(() => expect(save()).toBeEnabled());
+
+    fireEvent.click(save());
+    // The save reads the fields again, and that answer is the one shown.
+    await waitFor(() => expect(input("Team")).toHaveValue("Blue"));
+    await act(async () => answerOldRead(fields));
+    expect(input("Nickname")).toHaveValue("Joe");
+    expect(input("Team")).toHaveValue("Blue");
   });
 });

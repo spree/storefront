@@ -80,9 +80,14 @@ export function useCustomFieldsForm(
   const t = useTranslations("customFields");
   const [source, setSource] = useState(initial);
   const [fields, setFields] = useState(initial);
+  // Reading the fields again failed while the earlier ones are still shown.
+  const [rereadFailed, setRereadFailed] = useState(false);
   if (source !== initial) {
     setSource(initial);
-    if (!initial.failed) setFields(initial);
+    if (!initial.failed) {
+      setFields(initial);
+      setRereadFailed(false);
+    }
   }
   // Only what the shopper changed. The ref is read when the form is sent,
   // right after a date still focused has reported its value.
@@ -99,18 +104,25 @@ export function useCustomFieldsForm(
   const clearErrors = (key: string): void =>
     setErrors(({ [key]: _cleared, ...rest }) => rest);
 
+  // The read under way. Only the latest one may change what is shown.
+  const readRef = useRef<symbol | null>(null);
+
   const reload = async (): Promise<void> => {
-    try {
-      const next = await read();
-      // Fields already on screen are worth more than none.
-      if (!next.failed) {
-        setFields(next);
-        return;
-      }
-    } catch {
-      // The request itself failed, such as offline. What is on screen stays,
-      // and so does the offer to try again.
+    const thisRead = Symbol("read");
+    readRef.current = thisRead;
+    // The request itself can fail too, such as offline.
+    const next = await read().catch(() => null);
+    if (readRef.current !== thisRead) return;
+    readRef.current = null;
+
+    if (next && !next.failed) {
+      setFields(next);
+      setRereadFailed(false);
+      return;
     }
+    // Fields already on screen are worth more than none, so they stay, with
+    // the offer to try again.
+    setRereadFailed(true);
     setFields((current) =>
       current.stale ? { ...current, stale: false } : current,
     );
@@ -126,6 +138,7 @@ export function useCustomFieldsForm(
     fields,
     values: { ...fields.values, ...offeredEdits(fields, edits) },
     errors,
+    rereadFailed,
     containerRef,
     clearErrors,
     reload,
@@ -205,6 +218,9 @@ export function useCustomFieldsForm(
       }));
       updateEdits({});
       setErrors({});
+      setRereadFailed(false);
+      // A read that began before the save may hold what was saved before it.
+      if (readRef.current) void reload();
     },
     /** Shows what the store refused beside each field. */
     refuse: ({
