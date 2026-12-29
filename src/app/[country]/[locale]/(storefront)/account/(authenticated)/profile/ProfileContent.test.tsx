@@ -324,6 +324,28 @@ describe("ProfileContent", () => {
 
     await waitFor(() => expect(mocks.refreshUser).toHaveBeenCalledOnce());
     expect(input("Team")).toHaveValue("Red");
+
+    // The session could not be read again, so the form is still here. It must
+    // not save what the last customer typed as the new one.
+    await waitFor(() => expect(save()).toBeEnabled());
+    fireEvent.click(save());
+    await waitFor(() => expect(mocks.refreshUser).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText("failedToUpdate")).toBeInTheDocument();
+    expect(mocks.updateCustomer).toHaveBeenCalledOnce();
+
+    // Back in the first customer's session, it saves again.
+    mocks.getProfileFields.mockResolvedValue({
+      ...fields,
+      customerId: mocks.user.id,
+    });
+    await waitFor(() => expect(save()).toBeEnabled());
+    fireEvent.click(save());
+    await waitFor(() =>
+      expect(mocks.getProfileFields).toHaveBeenCalledTimes(3),
+    );
+    await waitFor(() => expect(save()).toBeEnabled());
+    fireEvent.click(save());
+    await waitFor(() => expect(mocks.updateCustomer).toHaveBeenCalledTimes(2));
   });
 
   it("shows a date and time that was read again", async () => {

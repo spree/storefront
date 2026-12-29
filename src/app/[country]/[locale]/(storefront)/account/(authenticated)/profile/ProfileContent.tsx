@@ -63,11 +63,17 @@ function ProfileForm({
   const [error, setError] = useState<string | null>(null);
   const [passwordError, setPasswordError] = useState<string | null>(null);
 
+  // The session was last seen to be another customer's, so nothing typed here
+  // may be saved with it.
+  const [isOtherSession, setIsOtherSession] = useState(false);
   const customFieldsForm = useCustomFieldsForm(customFields, async () => {
     const fields = await getProfileFields();
     if (fields.customerId === undefined || fields.customerId === user.id) {
+      // A failed read says nothing of whose session it is.
+      if (!fields.failed) setIsOtherSession(false);
       return fields;
     }
+    setIsOtherSession(true);
     // Another tab signed in as someone else. Reading the session again starts
     // this form over for them, rather than mixing their values with these.
     await refreshUser();
@@ -85,6 +91,13 @@ function ProfileForm({
     if (!customFieldEntries) return;
 
     setSaving(true);
+
+    if (isOtherSession) {
+      await customFieldsForm.reload();
+      setError(t("failedToUpdate"));
+      setSaving(false);
+      return;
+    }
 
     const result = await updateCustomer({
       ...formData,
