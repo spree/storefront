@@ -19,7 +19,11 @@ import { CircleAlert, Hash, Mail, User } from "@/components/ui/icons";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCustomFieldsForm } from "@/hooks/useCustomFieldsForm";
 import type { ShopperFields } from "@/lib/custom-fields";
-import { getProfileFields, updateCustomer } from "@/lib/data/customer";
+import {
+  getCustomer,
+  getProfileFields,
+  updateCustomer,
+} from "@/lib/data/customer";
 
 interface ProfileContentProps {
   /** The country in the URL. */
@@ -64,13 +68,11 @@ function ProfileForm({
   const [passwordError, setPasswordError] = useState<string | null>(null);
 
   // The session was last seen to be another customer's, so nothing typed here
-  // may be saved with it.
+  // may be saved with it until the customer is seen to be this one again.
   const [isOtherSession, setIsOtherSession] = useState(false);
   const customFieldsForm = useCustomFieldsForm(customFields, async () => {
     const fields = await getProfileFields();
     if (fields.customerId === undefined || fields.customerId === user.id) {
-      // A failed read says nothing of whose session it is.
-      if (!fields.failed) setIsOtherSession(false);
       return fields;
     }
     setIsOtherSession(true);
@@ -93,10 +95,14 @@ function ProfileForm({
     setSaving(true);
 
     if (isOtherSession) {
-      await customFieldsForm.reload();
-      setError(t("failedToUpdate"));
-      setSaving(false);
-      return;
+      const current = await getCustomer().catch(() => null);
+      if (current?.id !== user.id) {
+        await refreshUser();
+        setError(t("failedToUpdate"));
+        setSaving(false);
+        return;
+      }
+      setIsOtherSession(false);
     }
 
     const result = await updateCustomer({

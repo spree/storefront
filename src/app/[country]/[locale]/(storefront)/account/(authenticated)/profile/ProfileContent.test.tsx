@@ -6,6 +6,7 @@ import type { ShopperFields } from "@/lib/custom-fields";
 const mocks = vi.hoisted(() => ({
   updateCustomer: vi.fn(),
   getProfileFields: vi.fn(),
+  getCustomer: vi.fn(),
   refreshUser: vi.fn(),
   user: {
     id: "cus_1",
@@ -26,6 +27,7 @@ vi.mock("@/contexts/AuthContext", () => ({
 vi.mock("@/lib/data/customer", () => ({
   updateCustomer: mocks.updateCustomer,
   getProfileFields: mocks.getProfileFields,
+  getCustomer: mocks.getCustomer,
 }));
 
 import { ProfileContent } from "./ProfileContent";
@@ -327,22 +329,15 @@ describe("ProfileContent", () => {
 
     // The session could not be read again, so the form is still here. It must
     // not save what the last customer typed as the new one.
+    mocks.getCustomer.mockResolvedValue({ id: "cus_2" });
     await waitFor(() => expect(save()).toBeEnabled());
     fireEvent.click(save());
-    await waitFor(() => expect(mocks.refreshUser).toHaveBeenCalledTimes(2));
     expect(await screen.findByText("failedToUpdate")).toBeInTheDocument();
+    expect(mocks.refreshUser).toHaveBeenCalledTimes(2);
     expect(mocks.updateCustomer).toHaveBeenCalledOnce();
 
     // Back in the first customer's session, it saves again.
-    mocks.getProfileFields.mockResolvedValue({
-      ...fields,
-      customerId: mocks.user.id,
-    });
-    await waitFor(() => expect(save()).toBeEnabled());
-    fireEvent.click(save());
-    await waitFor(() =>
-      expect(mocks.getProfileFields).toHaveBeenCalledTimes(3),
-    );
+    mocks.getCustomer.mockResolvedValue({ id: mocks.user.id });
     await waitFor(() => expect(save()).toBeEnabled());
     fireEvent.click(save());
     await waitFor(() => expect(mocks.updateCustomer).toHaveBeenCalledTimes(2));
