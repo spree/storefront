@@ -49,6 +49,7 @@ vi.mock("@/lib/spree", () => ({
   getCartId: vi.fn().mockResolvedValue(undefined),
   clearCartCookies: vi.fn(),
   clearAllCartCookies: vi.fn(),
+  renewSession: vi.fn(),
   cacheTagSuffix: (surface: string) =>
     surface === "wholesale" ? "-wholesale" : "",
   SURFACES: ["dtc", "wholesale"] as const,
@@ -80,6 +81,12 @@ vi.mock("@spree/sdk", () => ({
 vi.mock("next/cache", () => ({
   updateTag: vi.fn(),
 }));
+
+const companyAccess = vi.hoisted(() => ({
+  noteBlockedCompanies: vi.fn(),
+  renewAfterApproval: vi.fn(async () => false),
+}));
+vi.mock("@/lib/data/company-access", () => companyAccess);
 
 import { SpreeError } from "@spree/sdk";
 import {
@@ -209,6 +216,17 @@ describe("customer server actions", () => {
 
       expect(result).toEqual({ customer: null, refreshed: false });
       expect(mockClient.customer.get).not.toHaveBeenCalled();
+    });
+
+    // Catalog reads are cached for each JWT, so the page has to be read again.
+    it("flags a company approved meanwhile so the client can re-render", async () => {
+      mockClient.customer.get.mockResolvedValue(mockUser);
+      companyAccess.renewAfterApproval.mockResolvedValueOnce(true);
+
+      expect(await syncSession()).toMatchObject({
+        customer: mockUser,
+        refreshed: true,
+      });
     });
 
     it("marks the session stale on a transient fetch failure, preserving it", async () => {
@@ -551,11 +569,18 @@ describe("customer server actions", () => {
         { first_name: "Updated" },
         { token: "jwt-token", locale: "en" },
       );
-      expect(result).toEqual({ success: true, customer: mockUser });
+      expect(result).toEqual({
+        success: true,
+        customer: mockUser,
+        confirmEmail: false,
+      });
+      expect(companyAccess.noteBlockedCompanies).not.toHaveBeenCalled();
     });
 
     it("forwards current_password when changing email", async () => {
       mockClient.customer.update.mockResolvedValue(mockUser);
+      // They registered a company, which now waits for the new address.
+      companyAccess.noteBlockedCompanies.mockResolvedValue(true);
 
       const result = await updateCustomer({
         email: "new@example.com",
@@ -566,7 +591,11 @@ describe("customer server actions", () => {
         { email: "new@example.com", current_password: "secret" },
         { token: "jwt-token", locale: "en" },
       );
-      expect(result).toEqual({ success: true, customer: mockUser });
+      expect(result).toEqual({
+        success: true,
+        customer: mockUser,
+        confirmEmail: true,
+      });
     });
 
     it("returns error on failure", async () => {

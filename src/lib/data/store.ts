@@ -71,9 +71,21 @@ export const getStore = cache(async (locale?: LocaleCode): Promise<Store> => {
       customer_support_email: null,
       logo_url: null,
       storefront_url: null,
+      company_registration: false,
     };
   }
 });
+
+/**
+ * Whether customers can register a company right now, read past the cache
+ * `getStore` keeps for up to an hour. Throws when the store can't be asked,
+ * which is no answer. Offers on other pages read `company_registration` from
+ * `getStore`.
+ */
+export async function isCompanyRegistrationOpen(): Promise<boolean> {
+  const { company_registration } = await getStoreClient().store.get();
+  return company_registration;
+}
 
 /** The `<title>` for the store: its SEO title, else its name. */
 export function storeSeoTitle(store: Store): string {

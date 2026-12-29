@@ -283,7 +283,7 @@ Code outside `src/lib/payments/` imports only `@/lib/payments`, and only a gatew
 
 What checkout decides from the cart alone is a pure function in `src/lib/checkout/`: which requirements are unmet and in which section each message goes, whether the cart lacks only its payment, whether the delivery changed, and whether checkout is complete. Ask `@/lib/checkout` instead of reading `cart.requirements` or `cart.current_step` in a component, so every checkout page and browser agent gets the same answer. A new rule takes the cart, returns facts and comes with a unit test that needs no mocks.
 
-The rest stays in `CheckoutPageContent.tsx`, which developers may rewrite: the order of the steps in `placeOrder`, requests, translated text, scrolling and focus. So do the checks the cart can't answer: guest policy consent and input not saved yet. `canPlaceOrder(cart)` covers none of these, so it is not permission to charge. `canOfferExpressCheckout` stays in `src/lib/utils/`, because it asks the gateway list and `src/lib/checkout/` must not depend on `src/lib/payments/`.
+The rest stays in `CheckoutPageContent.tsx`, which developers may rewrite: the order of the steps in `placeOrder`, requests, translated text, scrolling and focus. So do the checks the cart can't answer: guest policy consent and input not saved yet. A missing company is not in `cart.requirements` either: Spree names it only when it refuses a payment or the order. Pass that refusal's `refusalCode` to `companyObstacle`. `canPlaceOrder(cart)` covers none of these, so it is not permission to charge. `canOfferExpressCheckout` stays in `src/lib/utils/`, because it asks the gateway list and `src/lib/checkout/` must not depend on `src/lib/payments/`.
 
 Files in `src/lib/checkout/` import no React, Next.js, components, contexts, Server Actions, analytics or gateways, and code outside imports only `@/lib/checkout`; a Biome rule enforces both.
 
@@ -294,6 +294,12 @@ A customer who belongs to a company gets a Company section in the account (`acco
 Reads and changes are Server Actions in `src/lib/data/companies.ts`. They return the reason for a refusal, because a role can change while a page is open; run changes with `useCompanyAction` (`src/components/company/`), which explains it. Don't use `isAuthError` for them: it takes a 403 for a lost session.
 
 `account/company-invitation` is where Spree's invitation email leads. A new person fills in the usual registration form, and `register` with the invitation's token creates the account and the membership at once; someone with an account signs in and then accepts. The company section needs Spree 6.2.
+
+`account/company/register` registers a company, where the store allows it: `company_registration` on the store, never a variable of the storefront. A company trades only while its `status` and that of every company above it is `active` (`tradingBlock`). Wherever Spree withholds a price it says why in `pricing_access`: read it with `hiddenPriceReason`, and never take a missing price for a hidden one.
+
+Whoever registers a company also confirms their email before it can trade. Spree's email leads to `account/confirm-email`, which confirms only on a press of its button, because mail scanners open links. Outside a store whose prices are for companies, Spree doesn't say that a company waits for this, so word it as a possibility (`mayAwaitEmailConfirmation`). Asking for the link again always succeeds, so never say that an email was sent.
+
+Catalog reads are cached for each JWT, and Spree doesn't tell the storefront when it approves a company. `src/lib/data/company-access.ts` remembers what holds the customer's companies back and renews the session once that changes. Anything that changes a customer's companies calls it: use `companyWrite` with `ownMembership`.
 
 ## Custom fields shoppers fill in
 

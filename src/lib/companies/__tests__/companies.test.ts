@@ -26,6 +26,20 @@ const role = (name: string, permissions: string[]): CompanyRole => ({
   permissions,
 });
 
+describe("companyRefusal for registration", () => {
+  it("tells a closed registration from a role that lacks permission", () => {
+    const refused = (status: number, code: string) =>
+      companyRefusal(
+        new SpreeError({ error: { code, message: "No" } }, status),
+      );
+    expect(refused(403, "company_registration_disabled")).toBe(
+      "registration_closed",
+    );
+    expect(refused(403, "access_denied")).toBe("forbidden");
+    expect(refused(429, "rate_limited")).toBe("too_many");
+  });
+});
+
 describe("can", () => {
   it("asks for the exact key", () => {
     expect(can({ permissions: BUYER }, "read_company_addresses")).toBe(true);

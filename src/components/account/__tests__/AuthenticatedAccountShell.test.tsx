@@ -37,7 +37,7 @@ describe("AuthenticatedAccountShell", () => {
     render(
       <AuthenticatedAccountShell
         loginHref="/us/en/account"
-        companyMember={Promise.resolve(false)}
+        companyEntry={Promise.resolve(null)}
       >
         Protected account content
       </AuthenticatedAccountShell>,
@@ -55,7 +55,7 @@ describe("AuthenticatedAccountShell", () => {
     render(
       <AuthenticatedAccountShell
         loginHref="/us/en/account?redirect=%2Fus%2Fen%2Faccount%2Forders"
-        companyMember={Promise.resolve(false)}
+        companyEntry={Promise.resolve(null)}
       >
         Protected account content
       </AuthenticatedAccountShell>,
@@ -76,7 +76,7 @@ describe("AuthenticatedAccountShell", () => {
     render(
       <AuthenticatedAccountShell
         loginHref="/us/en/account"
-        companyMember={Promise.resolve(false)}
+        companyEntry={Promise.resolve(null)}
       >
         Protected account content
       </AuthenticatedAccountShell>,

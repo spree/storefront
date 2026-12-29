@@ -24,7 +24,7 @@ export function effectiveKeys(keys: readonly string[]): Set<string> {
   );
 }
 
-function grants(keys: readonly string[], key: string): boolean {
+export function grants(keys: readonly string[], key: string): boolean {
   return effectiveKeys(keys).has(key);
 }
 

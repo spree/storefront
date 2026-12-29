@@ -249,12 +249,43 @@ export async function setRefreshToken(token: string): Promise<void> {
   });
 }
 
+/** Forgets the refresh token, and the companies noted for its customer. */
 export async function clearRefreshToken(): Promise<void> {
   const cookieStore = await cookies();
-  cookieStore.set(getRefreshTokenCookieName(), "", {
-    maxAge: -1,
-    path: "/",
-  });
+  const opts = { maxAge: -1, path: "/" };
+  cookieStore.set(getRefreshTokenCookieName(), "", opts);
+  cookieStore.set(BLOCKED_COMPANIES_COOKIE, "", opts);
+}
+
+// --- Companies that can't trade ---
+
+const BLOCKED_COMPANIES_COOKIE = "_spree_blocked_companies";
+const NO_BLOCKED_COMPANIES = "none";
+
+/**
+ * The customer's companies that could not trade when they were last looked at,
+ * by id, or undefined when they never were (`company-access.ts`).
+ */
+export async function getBlockedCompanies(): Promise<string[] | undefined> {
+  const cookieStore = await cookies();
+  const value = cookieStore.get(BLOCKED_COMPANIES_COOKIE)?.value;
+  if (!value) return undefined;
+  return value === NO_BLOCKED_COMPANIES ? [] : value.split(",");
+}
+
+export async function setBlockedCompanies(ids: string[]): Promise<void> {
+  const cookieStore = await cookies();
+  cookieStore.set(
+    BLOCKED_COMPANIES_COOKIE,
+    ids.join(",") || NO_BLOCKED_COMPANIES,
+    {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+      maxAge: REFRESH_TOKEN_MAX_AGE,
+    },
+  );
 }
 
 // --- Cart Options (combined cart + access tokens for cart/checkout/payment actions) ---

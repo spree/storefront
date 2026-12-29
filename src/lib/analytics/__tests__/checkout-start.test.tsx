@@ -20,6 +20,9 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 vi.mock("next/dynamic", () => ({ default: () => () => null }));
+vi.mock("@/contexts/StoreContext", () => ({
+  useStore: () => ({ companyRegistration: true, supportEmail: null }),
+}));
 vi.mock("@/contexts/AuthContext", () => ({
   useAuth: () => ({ user: null, loading: false }),
 }));

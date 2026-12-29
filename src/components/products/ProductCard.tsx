@@ -225,9 +225,9 @@ export const ProductCard = memo(function ProductCard({
           {displayPrice ? (
             <span>{displayPrice}</span>
           ) : (
-            // Null price: a deliberate hide inside a HiddenPricingProvider
-            // (renders a sign-in prompt), otherwise renders nothing.
-            <HiddenPricePrompt />
+            // Says why the store withholds the price; nothing when it is
+            // simply missing.
+            <HiddenPricePrompt access={offer.pricing_access} />
           )}
           {onSale && strikethroughPrice && (
             <span className="text-sm text-muted-foreground line-through">

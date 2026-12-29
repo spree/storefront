@@ -83,6 +83,9 @@ interface PaymentSectionProps {
   onPaymentComplete: (result: PaymentCompleteResult) => Promise<boolean>;
   /** Receives the cart re-priced by a payment change, e.g. with a method's fee. */
   onCartChange?: (cart: Cart) => void;
+  /** Receives the code of Spree's refusal to start a payment, or null once
+   * one started. */
+  onPaymentRefused?: (code: string | null) => void;
   processing: boolean;
   setProcessing: (processing: boolean) => void;
   onSessionMethodChange?: (isSessionBased: boolean) => void;
@@ -163,6 +166,7 @@ export function PaymentSection({
   onUpdateBillingAddress,
   onPaymentComplete,
   onCartChange,
+  onPaymentRefused,
   processing,
   setProcessing,
   onSessionMethodChange,
@@ -338,6 +342,8 @@ export function PaymentSection({
   // The form waits for its session and for its gateway's code.
   const formLoading = loading || gatewayLoading;
   const gatewayHandleRef = useRef<GatewayFormHandle | null>(null);
+  const onPaymentRefusedRef = useRef(onPaymentRefused);
+  onPaymentRefusedRef.current = onPaymentRefused;
   const initRef = useRef(false);
   // Request ID of a saved-card init still loading cards (pending only while
   // it matches sessionRequestIdRef; any newer session request supersedes it).
@@ -384,6 +390,9 @@ export function PaymentSection({
 
         if (requestId !== sessionRequestIdRef.current) return;
 
+        onPaymentRefusedRef.current?.(
+          result.success ? null : (result.code ?? null),
+        );
         if (result.success) adoptSessionCart(result.cart, cartAtRequest);
         if (result.success && result.session) {
           const extData = result.session.external_data;

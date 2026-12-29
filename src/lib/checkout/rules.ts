@@ -1,5 +1,9 @@
 import type { Cart, Fulfillment } from "@spree/sdk";
 import {
+  EMAIL_CONFIRMATION_REQUIRED,
+  hiddenPriceReason,
+} from "@/lib/companies";
+import {
   type CheckoutOrderFields,
   isCustomFieldRequirement,
   isPaymentRequirement,
@@ -140,6 +144,85 @@ function sectionOf(
   if (requirement.field === "po_number" && cart.po_number_required) return "po";
   if (requirement.step === "delivery") return "shipping";
   return requirement.step;
+}
+
+// ── The company the order is for ──────────────────────────────────────
+
+/**
+ * What a store that sells only to companies misses in the shopper.
+ *
+ * - `register`: no active company to buy for; customers can register one.
+ * - `company_only`: the same in a store that takes no registrations.
+ * - `confirm_email`: they registered one, and have to confirm their email.
+ * - `approval`: their company waits for the store's approval.
+ * - `selection`: they buy for several, and the cart names none.
+ */
+export type CompanyObstacle =
+  | "register"
+  | "company_only"
+  | "confirm_email"
+  | "approval"
+  | "selection";
+
+/** Whether Spree refused a payment or an order for want of a company. */
+export function isCompanyRefusal(code: string | null | undefined): boolean {
+  return (
+    code === "company_selection_required" ||
+    code === "company_activation_required" ||
+    code === EMAIL_CONFIRMATION_REQUIRED
+  );
+}
+
+/**
+ * The code of what Spree refused a payment or an order for. A payment is
+ * refused with the reason itself; an order with `cart_cannot_complete`, and
+ * the requirements it misses beside it. One about the company comes first,
+ * because the cart never lists it.
+ */
+export function refusalCode(error: unknown): string | null {
+  if (!error || typeof error !== "object" || !("code" in error)) return null;
+  const details = "details" in error ? error.details : null;
+  const missing: unknown =
+    details && typeof details === "object" && "errors" in details
+      ? details.errors
+      : null;
+  if (Array.isArray(missing)) {
+    const codes: string[] = missing.map((entry) => String(entry?.code));
+    const company = codes.find(isCompanyRefusal);
+    if (company) return company;
+  }
+  return String(error.code);
+}
+
+/**
+ * Why the shopper can't order yet for want of a company, or null.
+ *
+ * Spree checks this only when a payment starts or the order is placed, so it
+ * never lists it in the cart's `requirements`. A cart whose shopper has no
+ * active company also hides its prices, and that says so from the start. For
+ * the rest pass `refusal`, the code Spree last refused a payment or the order
+ * with.
+ */
+export function companyObstacle(
+  cart: Pick<Cart, "pricing_access">,
+  {
+    companyRegistration,
+    refusal,
+  }: { companyRegistration: boolean; refusal?: string | null },
+): CompanyObstacle | null {
+  if (refusal === "company_selection_required") return "selection";
+  if (refusal === EMAIL_CONFIRMATION_REQUIRED) return "confirm_email";
+  const reason = hiddenPriceReason(
+    cart.pricing_access ??
+      (refusal === "company_activation_required" ? "company_required" : null),
+    { companyRegistration },
+  );
+  return reason === "register" ||
+    reason === "company_only" ||
+    reason === "confirm_email" ||
+    reason === "approval"
+    ? reason
+    : null;
 }
 
 // ── The state of the cart ─────────────────────────────────────────────

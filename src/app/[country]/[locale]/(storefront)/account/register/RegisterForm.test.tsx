@@ -1,5 +1,11 @@
 import type { CustomFieldDefinition } from "@spree/sdk";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ShopperFields } from "@/lib/custom-fields";
 
@@ -54,8 +60,17 @@ function field(
   };
 }
 
-function renderForm(customFields: ShopperFields = NO_FIELDS) {
-  render(<RegisterForm country="us" customFields={customFields} />);
+function renderForm(
+  customFields: ShopperFields = NO_FIELDS,
+  companyRegistration = false,
+) {
+  render(
+    <RegisterForm
+      country="us"
+      customFields={customFields}
+      companyRegistration={companyRegistration}
+    />,
+  );
 }
 
 function fillForm() {
@@ -79,6 +94,23 @@ function fillForm() {
 function submit() {
   fireEvent.click(screen.getByRole("button", { name: "createAccount" }));
 }
+
+describe("RegisterForm for a business", () => {
+  it("leads to registering a company only where the store takes it", () => {
+    renderForm();
+    expect(
+      screen.queryByRole("link", { name: "companyPromptLink" }),
+    ).toBeNull();
+    cleanup();
+
+    renderForm(NO_FIELDS, true);
+    expect(
+      screen
+        .getByRole("link", { name: "companyPromptLink" })
+        .getAttribute("href"),
+    ).toContain(encodeURIComponent("/account/company/register"));
+  });
+});
 
 describe("RegisterForm", () => {
   const originalScrollIntoView = Element.prototype.scrollIntoView;

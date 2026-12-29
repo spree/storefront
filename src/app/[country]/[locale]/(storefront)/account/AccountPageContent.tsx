@@ -20,7 +20,7 @@ import {
   AuthSubmitButton,
 } from "@/components/account/AuthShell";
 import { PasswordField } from "@/components/account/PasswordField";
-import { WhenCompanyMember } from "@/components/account/WhenCompanyMember";
+import { WhenCompanyEntry } from "@/components/account/WhenCompanyEntry";
 import {
   Building2,
   ChevronRight,
@@ -31,15 +31,17 @@ import {
   User,
 } from "@/components/ui/icons";
 import { useAuth } from "@/contexts/AuthContext";
+import { COMPANY_REGISTRATION_PATH } from "@/lib/companies";
+import type { CompanyEntry } from "@/lib/data/companies";
 import { resolveAccountRedirect } from "@/lib/utils/account-redirect";
 import { extractBasePath } from "@/lib/utils/path";
 
 interface AccountPageContentProps {
-  /** Whether the customer belongs to a company, still being asked. */
-  companyMember: Promise<boolean>;
+  /** What to show about companies, still being asked. */
+  companyEntry: Promise<CompanyEntry>;
 }
 
-export function AccountPageContent({ companyMember }: AccountPageContentProps) {
+export function AccountPageContent({ companyEntry }: AccountPageContentProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -183,7 +185,7 @@ export function AccountPageContent({ companyMember }: AccountPageContentProps) {
 
   // Show account dashboard if authenticated
   return (
-    <AccountShell companyMember={companyMember}>
+    <AccountShell companyEntry={companyEntry}>
       <div className="space-y-6">
         <AccountSurface>
           <AccountSectionHeader as="h1" title={t("accountOverview")} />
@@ -198,14 +200,22 @@ export function AccountPageContent({ companyMember }: AccountPageContentProps) {
             />
           ))}
           <Suspense fallback={null}>
-            <WhenCompanyMember companyMember={companyMember}>
+            <WhenCompanyEntry companyEntry={companyEntry} is="member">
               <SectionCard
                 href={`${basePath}/account/company`}
                 title={tco("title")}
                 description={tco("description")}
                 icon={Building2}
               />
-            </WhenCompanyMember>
+            </WhenCompanyEntry>
+            <WhenCompanyEntry companyEntry={companyEntry} is="register">
+              <SectionCard
+                href={`${basePath}${COMPANY_REGISTRATION_PATH}`}
+                title={tco("register.promptTitle")}
+                description={tco("register.promptDescription")}
+                icon={Building2}
+              />
+            </WhenCompanyEntry>
           </Suspense>
         </div>
       </div>

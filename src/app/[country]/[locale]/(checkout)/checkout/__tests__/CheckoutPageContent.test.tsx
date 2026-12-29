@@ -23,6 +23,9 @@ vi.mock("next/navigation", () => ({
 
 vi.mock("next/dynamic", () => ({ default: () => () => null }));
 
+vi.mock("@/contexts/StoreContext", () => ({
+  useStore: () => ({ companyRegistration: true, supportEmail: null }),
+}));
 vi.mock("@/contexts/AuthContext", () => ({
   useAuth: () => ({ user: { email: "shopper@example.com" }, loading: false }),
 }));

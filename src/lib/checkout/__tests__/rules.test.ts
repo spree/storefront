@@ -5,11 +5,13 @@ import {
   billingFollowsShipping,
   canPlaceOrder,
   cartItemsFingerprint,
+  companyObstacle,
   deliveryChanged,
   hasPayableTotal,
   isCheckoutComplete,
   isDigitalOnly,
   missingRequirements,
+  refusalCode,
   requirementMessages,
   requirementsForStep,
   walletCanMeetRequirements,
@@ -473,5 +475,69 @@ describe("deliveryChanged", () => {
     expect(
       requirementMessages(fresh, { definitions: [], failed: true }).bySection,
     ).toEqual({ "order-fields": ["Gift message is required"] });
+  });
+});
+
+describe("companyObstacle", () => {
+  const open = { companyRegistration: true };
+
+  it("reads a missing company from the prices the cart hides", () => {
+    const obstacle = (pricing_access: Cart["pricing_access"]) =>
+      companyObstacle({ pricing_access }, open);
+    expect(obstacle("company_required")).toBe("register");
+    expect(obstacle("approval_pending")).toBe("approval");
+    expect(obstacle("email_confirmation_required")).toBe("confirm_email");
+    expect(obstacle(null)).toBeNull();
+    // Signing in is another matter, and so is a plugin's own reason.
+    expect(obstacle("login_required")).toBeNull();
+    expect(obstacle("credit_check")).toBeNull();
+  });
+
+  it("offers no registration where the store takes none", () => {
+    expect(
+      companyObstacle(
+        { pricing_access: "company_required" },
+        { companyRegistration: false },
+      ),
+    ).toBe("company_only");
+  });
+
+  it("reads the rest from what Spree refused", () => {
+    const refusedWith = (refusal: string) =>
+      companyObstacle({ pricing_access: null }, { ...open, refusal });
+    expect(refusedWith("company_selection_required")).toBe("selection");
+    expect(refusedWith("company_activation_required")).toBe("register");
+    expect(refusedWith("email_confirmation_required")).toBe("confirm_email");
+    expect(refusedWith("out_of_stock")).toBeNull();
+  });
+});
+
+describe("refusalCode", () => {
+  it("finds the company among what a refused order misses", () => {
+    const refused = (...codes: string[]) => ({
+      code: "cart_cannot_complete",
+      details: {
+        code: "validation_failed",
+        errors: codes.map((code) => ({ code, step: "address" })),
+      },
+    });
+    expect(refusalCode(refused("company_selection_required"))).toBe(
+      "company_selection_required",
+    );
+    expect(
+      refusalCode(refused("email_required", "email_confirmation_required")),
+    ).toBe("email_confirmation_required");
+    expect(refusalCode(refused("email_required"))).toBe("cart_cannot_complete");
+  });
+
+  it("takes a refused payment's own code", () => {
+    expect(refusalCode({ code: "company_activation_required" })).toBe(
+      "company_activation_required",
+    );
+    // A broken rule lists its fields, not a list of requirements.
+    expect(
+      refusalCode({ code: "validation_error", details: { email: ["taken"] } }),
+    ).toBe("validation_error");
+    expect(refusalCode(new Error("offline"))).toBeNull();
   });
 });

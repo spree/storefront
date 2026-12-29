@@ -31,6 +31,7 @@ export {
   clearCartCookies,
   clearRefreshToken,
   getAccessToken,
+  getBlockedCompanies,
   getCartId,
   getCartOptions,
   getCartToken,
@@ -41,6 +42,7 @@ export {
   keepReplacedCart,
   requireCartId,
   setAccessToken,
+  setBlockedCompanies,
   setCartCookies,
   setRefreshToken,
 } from "./cookies";

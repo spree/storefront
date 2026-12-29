@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useTransition } from "react";
 import { toast } from "sonner";
+import type { CompanyRefusal } from "@/lib/companies";
 import type { CompanyWrite } from "@/lib/data/companies";
 
 type Refused = Extract<CompanyWrite, { success: false }>;
@@ -21,7 +22,7 @@ export function useCompanyRefusalMessage(): (refused: Refused) => string {
 interface Outcome<T> {
   onSuccess?: (data: T) => void;
   /** Shows a refusal; a toast when left out. */
-  onRefused?: (message: string) => void;
+  onRefused?: (message: string, reason: CompanyRefusal) => void;
 }
 
 /** Runs a company Server Action from a button or form and reports a refusal. */
@@ -39,7 +40,7 @@ export function useCompanyAction() {
         (): Refused => ({ success: false, reason: "error", error: "" }),
       );
       if (result.success) onSuccess?.(result.data);
-      else onRefused(refusalMessage(result));
+      else onRefused(refusalMessage(result), result.reason);
     });
   };
 

@@ -17,6 +17,9 @@ export function companySections(
   return sections;
 }
 
+/** Where a customer registers their company, without the prefix. */
+export const COMPANY_REGISTRATION_PATH = "/account/company/register";
+
 /** The address of a company's page in the account, or of one of its sections. */
 export function companyPath(
   basePath: string,

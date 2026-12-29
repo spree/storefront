@@ -26,6 +26,7 @@ const baseStore: Store = {
   customer_support_email: null,
   logo_url: null,
   storefront_url: null,
+  company_registration: false,
 };
 
 describe("generateStoreMetadata", () => {

@@ -2,6 +2,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { routeParams } from "@/i18n/route-params";
 import { getRegistrationFields } from "@/lib/data/customer";
+import { getStore } from "@/lib/data/store";
 import { RegisterForm } from "./RegisterForm";
 
 interface RegisterPageProps {
@@ -19,12 +20,17 @@ export default function RegisterPage(props: RegisterPageProps) {
 
 async function RegisterPageContent({ params }: RegisterPageProps) {
   await connection();
-  const { country } = routeParams(await params);
+  const { country, locale } = routeParams(await params);
+  const [customFields, store] = await Promise.all([
+    getRegistrationFields(),
+    getStore(locale),
+  ]);
 
   return (
     <RegisterForm
       country={country}
-      customFields={await getRegistrationFields()}
+      customFields={customFields}
+      companyRegistration={store.company_registration}
     />
   );
 }

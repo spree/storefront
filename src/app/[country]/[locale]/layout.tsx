@@ -216,6 +216,8 @@ export function CountryLocaleProviders({
         initialMarkets={markets.map(withRoutableLocales)}
         storeName={store.name}
         storeLogoUrl={store.logo_url}
+        companyRegistration={store.company_registration}
+        supportEmail={store.customer_support_email}
       >
         <AuthProvider>
           <CartProvider>

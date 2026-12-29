@@ -13,6 +13,7 @@ import {
   accountAuthLabelClassName,
 } from "@/components/account/AccountUi";
 import { PasswordField } from "@/components/account/PasswordField";
+import { ResendConfirmation } from "@/components/company/ResendConfirmation";
 import { CustomFields } from "@/components/custom-fields/CustomFields";
 import { Button } from "@/components/ui/button";
 import { CircleAlert, Hash, Mail, User } from "@/components/ui/icons";
@@ -56,6 +57,7 @@ function ProfileForm({
 }) {
   const t = useTranslations("profile");
   const ta = useTranslations("account");
+  const tc = useTranslations("emailConfirmation");
   // Initialize form data from user props - no useEffect needed
   const [formData, setFormData] = useState({
     first_name: user.first_name || "",
@@ -65,6 +67,7 @@ function ProfileForm({
   const [currentPassword, setCurrentPassword] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [confirmEmail, setConfirmEmail] = useState(false);
   const [passwordError, setPasswordError] = useState<string | null>(null);
 
   // The session was last seen to be another customer's, so nothing typed here
@@ -115,6 +118,7 @@ function ProfileForm({
 
     if (result.success) {
       toast.success(t("profileUpdated"));
+      if (emailChanged) setConfirmEmail(result.confirmEmail);
       setCurrentPassword("");
       customFieldsForm.markSaved(customFieldEntries);
       await refreshUser();
@@ -225,6 +229,16 @@ function ProfileForm({
               description={passwordError ? undefined : t("currentPasswordHelp")}
               error={passwordError}
             />
+          )}
+
+          {confirmEmail && !emailChanged && (
+            <AccountMessage role="status">
+              <Mail aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
+              <div className="space-y-2">
+                <p>{tc("changed")}</p>
+                <ResendConfirmation first />
+              </div>
+            </AccountMessage>
           )}
 
           <CustomFields

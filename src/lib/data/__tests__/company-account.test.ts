@@ -4,11 +4,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   refresh: vi.fn(),
   renewSession: vi.fn(),
+  noteBlockedCompanies: vi.fn(),
+  store: { company_registration: false },
   accessToken: "jwt" as string | undefined,
   client: {
     account: { companies: vi.fn() },
     companies: {
       list: vi.fn(),
+      create: vi.fn(),
       members: {
         list: vi.fn(),
         create: vi.fn(),
@@ -34,19 +37,24 @@ vi.mock("@/lib/spree", () => ({
   getLocaleOptions: () => Promise.resolve({ locale: "de", country: "DE" }),
   withAuthRefresh: (fn: (options: unknown) => unknown) => fn({ token: "jwt" }),
 }));
+vi.mock("../company-access", () => ({
+  noteBlockedCompanies: mocks.noteBlockedCompanies,
+}));
+vi.mock("../store", () => ({ getStore: async () => mocks.store }));
 vi.mock("next/cache", () => ({ refresh: mocks.refresh }));
 
 import {
   acceptCompanyInvitation,
-  belongsToCompany,
   changeCompanyMemberRole,
   deleteCompanyAddress,
+  getCompanyEntry,
   getCompanyInvitation,
   getCompanyMembers,
   getCompanyOrder,
   getCompanyStanding,
   inviteCompanyMember,
   leaveCompany,
+  registerCompany,
 } from "../companies";
 
 const refused = (status: number, message = "Refused", code = "x") =>
@@ -55,26 +63,83 @@ const refused = (status: number, message = "Refused", code = "x") =>
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.accessToken = "jwt";
+  mocks.store.company_registration = false;
   vi.spyOn(console, "error").mockImplementation(() => undefined);
 });
 
-describe("belongsToCompany", () => {
-  it("is true for a customer with a membership", async () => {
+describe("getCompanyEntry", () => {
+  it("shows the section to a member, whatever the store allows", async () => {
     client.account.companies.mockResolvedValue({ data: [{ id: "cmem_1" }] });
-    expect(await belongsToCompany()).toBe(true);
+    expect(await getCompanyEntry()).toBe("member");
   });
 
-  it("is false without one, or when Spree can't be asked", async () => {
-    client.account.companies.mockResolvedValueOnce({ data: [] });
-    expect(await belongsToCompany()).toBe(false);
+  it("offers registration only where the store takes it", async () => {
+    client.account.companies.mockResolvedValue({ data: [] });
+    expect(await getCompanyEntry()).toBeNull();
+    mocks.store.company_registration = true;
+    expect(await getCompanyEntry()).toBe("register");
+  });
+
+  it("shows neither when Spree can't be asked", async () => {
+    mocks.store.company_registration = true;
     client.account.companies.mockRejectedValueOnce(new Error("down"));
-    expect(await belongsToCompany()).toBe(false);
+    expect(await getCompanyEntry()).toBeNull();
   });
 
   it("does not ask about a guest", async () => {
     mocks.accessToken = undefined;
-    expect(await belongsToCompany()).toBe(false);
+    expect(await getCompanyEntry()).toBeNull();
     expect(client.account.companies).not.toHaveBeenCalled();
+  });
+});
+
+describe("registerCompany", () => {
+  const fields = [{ key: "company.vat", value: "123" }];
+
+  it("registers with the store's fields and renews the session", async () => {
+    client.companies.create.mockResolvedValue({ id: "comp_1" });
+
+    expect(
+      await registerCompany({ name: "Acme", customFields: fields }),
+    ).toEqual({ success: true, data: { id: "comp_1" } });
+    expect(client.companies.create).toHaveBeenCalledWith(
+      { name: "Acme", custom_fields: fields },
+      AUTH_IN_LANGUAGE,
+    );
+    expect(renewSession).toHaveBeenCalledOnce();
+    expect(mocks.noteBlockedCompanies).toHaveBeenCalledOnce();
+  });
+
+  it("says when the store stopped taking registrations", async () => {
+    client.companies.create.mockRejectedValue(
+      refused(403, "Closed", "company_registration_disabled"),
+    );
+    expect(
+      await registerCompany({ name: "Acme", customFields: [] }),
+    ).toMatchObject({ success: false, reason: "registration_closed" });
+    expect(renewSession).not.toHaveBeenCalled();
+  });
+
+  it("returns what the store refused for each field", async () => {
+    client.companies.create.mockRejectedValue(
+      new SpreeError(
+        {
+          error: {
+            code: "validation_error",
+            message: "VAT is not valid",
+            details: { "custom_fields.company.vat": ["is not valid"] },
+          },
+        },
+        422,
+      ),
+    );
+    expect(
+      await registerCompany({ name: "Acme", customFields: fields }),
+    ).toMatchObject({
+      success: false,
+      reason: "invalid",
+      fieldErrors: { "company.vat": ["is not valid"] },
+    });
   });
 });
 

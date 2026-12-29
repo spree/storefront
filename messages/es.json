@@ -355,7 +355,29 @@
     "iAgreeToThe": "Acepto las",
     "policySeparatorComma": ", ",
     "policySeparatorAnd": " y ",
-    "deliveryDescription": "Introduce tus datos de envío para ver los métodos disponibles."
+    "deliveryDescription": "Introduce tus datos de envío para ver los métodos disponibles.",
+    "company": {
+      "register": {
+        "title": "Esta tienda vende a empresas",
+        "description": "Para hacer este pedido tienes que comprar para una empresa activa. Registra tu empresa o consulta su estado si ya tienes una. Tu carrito se conserva."
+      },
+      "company_only": {
+        "title": "Esta tienda vende a empresas",
+        "description": "Para hacer este pedido tienes que comprar para una empresa activa. Contacta con la tienda para obtener acceso."
+      },
+      "approval": {
+        "title": "Tu empresa está pendiente de aprobación",
+        "description": "Podrás hacer este pedido cuando la tienda apruebe tu empresa. Tu carrito se conserva."
+      },
+      "selection": {
+        "title": "Este pedido debe indicar una empresa",
+        "description": "Compras para más de una empresa y aquí todavía no puedes elegir entre ellas. Contacta con la tienda para hacer este pedido. Tu carrito se conserva."
+      },
+      "confirm_email": {
+        "title": "Confirma tu correo electrónico",
+        "description": "Tu empresa no puede hacer pedidos hasta que confirmes tu correo electrónico. Abre el enlace que te enviamos o pide uno nuevo. Tu carrito se queda como está."
+      }
+    }
   },
   "customFields": {
     "optionalField": "{label} (opcional)",
@@ -455,7 +477,10 @@
     "lastName": "Apellido",
     "firstNamePlaceholder": "Juan",
     "lastNamePlaceholder": "Garcia",
-    "emailPlaceholder": "tu@ejemplo.com"
+    "emailPlaceholder": "tu@ejemplo.com",
+    "companyPrompt": "¿Compras para una empresa?",
+    "companyPromptLink": "Registra también tu empresa",
+    "companyNext": "Primero crea tu propia cuenta. En el siguiente paso registrarás tu empresa."
   },
   "orders": {
     "orderHistory": "Historial de pedidos",
@@ -785,7 +810,10 @@
       "forbidden": "Tu rol no permite hacer esto. Puede que haya cambiado desde que abriste la página.",
       "not_found": "Esto ya no existe. Puede que alguien ya lo haya cambiado.",
       "invalid": "No se pudo guardar. Revisa los datos introducidos.",
-      "error": "Algo salió mal. Inténtalo de nuevo."
+      "error": "Algo salió mal. Inténtalo de nuevo.",
+      "registration_closed": "Esta tienda no admite registros de empresas en este momento.",
+      "too_many": "Demasiados intentos. Espera un minuto e inténtalo de nuevo.",
+      "email_unconfirmed": "Primero confirma tu correo electrónico. Después podrás invitar a tus compañeros."
     },
     "problems": {
       "forbidden": {
@@ -799,6 +827,56 @@
       "error": {
         "title": "No pudimos cargar esta empresa",
         "description": "Algo salió mal por nuestra parte. Vuelve a cargar la página en un momento."
+      }
+    },
+    "cannotBuy": "Tu rol no incluye comprar para esta empresa.",
+    "register": {
+      "promptTitle": "¿Compras para una empresa?",
+      "promptDescription": "Registra tu empresa para comprar en su nombre e invitar a tus compañeros.",
+      "title": "Registra tu empresa",
+      "description": "Serás su administrador, así que podrás invitar a compañeros y gestionar sus direcciones.",
+      "name": "Nombre de la empresa",
+      "submit": "Registrar empresa",
+      "submitting": "Registrando…",
+      "closedTitle": "El registro de empresas no está abierto",
+      "closedDescription": "Esta tienda no permite que los clientes registren una empresa. Si compras para una, ponte en contacto con la tienda.",
+      "backToAccount": "Volver a tu cuenta"
+    },
+    "status": {
+      "contactStore": "Contactar con la tienda",
+      "labels": {
+        "pending": "Pendiente de aprobación",
+        "suspended": "Suspendida",
+        "denied": "No aprobada",
+        "closed": "Cerrada"
+      },
+      "pending": {
+        "title": "{company} está pendiente de aprobación",
+        "description": "La tienda revisa cada empresa nueva antes de que pueda comprar. Hasta entonces no puedes comprar para {company}.",
+        "nextTitle": "Qué pasa ahora",
+        "next": "Cuando la tienda apruebe la empresa, la persona que la registró recibirá un correo. Puedes consultar el estado en esta página cuando quieras.",
+        "meanwhileTitle": "Qué puedes hacer ya",
+        "addAddresses": "Añadir las direcciones de la empresa",
+        "inviteColleagues": "Invitar a tus compañeros"
+      },
+      "suspended": {
+        "title": "{company} está suspendida",
+        "description": "Por ahora nadie puede comprar para ella. Sus pedidos, direcciones y miembros siguen aquí. Contacta con la tienda para saber el motivo."
+      },
+      "denied": {
+        "title": "{company} no fue aprobada",
+        "description": "La tienda decidió no aprobar esta empresa, así que nadie puede comprar para ella. Si crees que es un error, contacta con la tienda."
+      },
+      "closed": {
+        "title": "{company} está cerrada",
+        "description": "La tienda cerró la cuenta de esta empresa, así que nadie puede comprar para ella. Sus pedidos anteriores siguen aquí. Contacta con la tienda si vuelves a necesitarla."
+      },
+      "parent": {
+        "title": "Ahora no puedes comprar para {company}",
+        "pending": "Forma parte de {parent}, que está pendiente de la aprobación de la tienda.",
+        "suspended": "Forma parte de {parent}, que está suspendida. Contacta con la tienda para saber el motivo.",
+        "denied": "Forma parte de {parent}, que la tienda no aprobó. Si crees que es un error, contacta con la tienda.",
+        "closed": "Forma parte de {parent}, cuya cuenta cerró la tienda. Contacta con la tienda si vuelves a necesitarla."
       }
     }
   },
@@ -1054,5 +1132,61 @@
     "retry": "Reintentar",
     "genericError": "Algo salió mal. Inténtalo de nuevo.",
     "backToStore": "Volver a la tienda"
+  },
+  "hiddenPrices": {
+    "sign_in": {
+      "label": "Inicia sesión para ver precios",
+      "description": "Esta tienda muestra los precios a los clientes que han iniciado sesión.",
+      "action": "Iniciar sesión"
+    },
+    "register": {
+      "label": "Precios para empresas registradas",
+      "description": "Esta tienda muestra los precios a quienes compran para una empresa activa. Registra tu empresa o consulta su estado si ya tienes una.",
+      "action": "Ir a tu empresa"
+    },
+    "company_only": {
+      "label": "Precios para clientes profesionales",
+      "description": "Esta tienda muestra los precios a quienes compran para una empresa activa. Contacta con la tienda para obtener acceso."
+    },
+    "approval": {
+      "label": "Precios tras la aprobación",
+      "description": "Tu empresa está pendiente de la aprobación de la tienda. Cuando se apruebe, verás los precios y podrás hacer pedidos.",
+      "action": "Ver el estado de tu empresa"
+    },
+    "other": {
+      "label": "Precio no visible",
+      "description": "La tienda no te muestra este precio. Contacta con la tienda para saber más."
+    },
+    "confirm_email": {
+      "label": "Confirma tu correo",
+      "description": "Abre el enlace que te enviamos para confirmar tu dirección o pide uno nuevo. Verás los precios cuando lo hayas hecho y tu empresa esté aprobada."
+    }
+  },
+  "emailConfirmation": {
+    "loading": "Cargando…",
+    "title": "Confirma tu correo electrónico",
+    "description": "Pulsa el botón para confirmar que esta dirección es tuya. Si no has registrado una empresa en esta tienda, cierra esta página y no pasará nada.",
+    "confirm": "Confirmar correo",
+    "confirming": "Confirmando…",
+    "confirmedTitle": "Tu correo está confirmado",
+    "confirmedDescription": "En la página de tu empresa verás si ya puede comprar o si aún espera la aprobación de la tienda.",
+    "confirmedSignedOutDescription": "Inicia sesión para ver si tu empresa ya puede comprar o si aún espera la aprobación de la tienda.",
+    "openCompany": "Ir a tu empresa",
+    "signIn": "Iniciar sesión",
+    "invalidTitle": "Este enlace ya no funciona",
+    "invalidDescription": "Puede que ya se haya usado, que tenga más de 24 horas o que sea de una dirección que has cambiado. Puedes pedir uno nuevo.",
+    "requestTitle": "Confirma tu correo electrónico",
+    "requestDescription": "Abre el enlace del correo que te enviamos al registrar tu empresa. Si no lo encuentras, puedes pedir uno nuevo.",
+    "email": "Correo electrónico",
+    "send": "Enviarme un enlace",
+    "resend": "Volver a enviar el enlace",
+    "sending": "Enviando…",
+    "requested": "Si {email} aún necesita confirmación, un nuevo enlace está en camino. Será válido durante 24 horas.",
+    "tooMany": "Demasiados intentos. Inténtalo de nuevo en {minutes, plural, one {# minuto} other {# minutos}}.",
+    "failed": "Algo salió mal. Inténtalo de nuevo.",
+    "goToAccount": "Ir a mi cuenta",
+    "inboxTitle": "Revisa tu correo",
+    "inboxDescription": "Si enviamos un enlace a {email}, ábrelo para confirmar tu dirección. Hasta entonces tu empresa no puede comprar y no puedes invitar a compañeros.",
+    "changed": "Es posible que tu empresa no pueda comprar hasta que confirmes tu nueva dirección. Pide un enlace para confirmarla."
   }
 }

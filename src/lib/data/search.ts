@@ -63,7 +63,14 @@ export async function quickSearch(
       cachedListProducts(
         {
           search,
-          fields: ["id", "name", "slug", "price", "thumbnail_url"],
+          fields: [
+            "id",
+            "name",
+            "slug",
+            "price",
+            "pricing_access",
+            "thumbnail_url",
+          ],
           limit: PRODUCT_LIMIT,
         },
         options,

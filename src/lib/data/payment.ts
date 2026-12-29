@@ -2,7 +2,7 @@
 
 import type { Order, OrderGroup } from "@spree/sdk";
 import { updateTag } from "next/cache";
-import { isCheckoutComplete } from "@/lib/checkout";
+import { isCheckoutComplete, refusalCode } from "@/lib/checkout";
 import {
   CART_MISMATCH_MESSAGE,
   cacheTagSuffix,
@@ -200,6 +200,7 @@ async function completeCart(
               error instanceof Error
                 ? error.message
                 : "Failed to complete order",
+            code: refusalCode(error),
           };
         }
         // A 403 can also refuse the token of another cart this browser holds,

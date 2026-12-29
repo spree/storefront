@@ -70,12 +70,15 @@ describe("ThirdPartyScripts", () => {
     expect(keptLink()).toEqual(link);
   });
 
-  it("loads nothing where a company invitation opens", () => {
-    address.pathname = "/us/en/account/company-invitation";
-    render(scripts);
+  it.each(["company-invitation", "confirm-email"])(
+    "loads nothing where an emailed %s link opens",
+    (page) => {
+      address.pathname = `/us/en/account/${page}`;
+      render(scripts);
 
-    expect(seen).not.toHaveBeenCalled();
-  });
+      expect(seen).not.toHaveBeenCalled();
+    },
+  );
 
   it("drops the kept link before the scripts load on the next page", () => {
     address.pathname = "/us/en/cart/resume";

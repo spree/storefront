@@ -127,6 +127,7 @@ describe("Spree locale middleware", () => {
     "/us/en/account/reset-password?token=reset-token",
     "/us/en/account/data-requests/confirm?token=confirmation-token",
     "/us/en/account/company-invitation?token=invitation-token",
+    "/us/en/account/confirm-email?token=confirmation-token",
   ])("keeps the public account route accessible: %s", (pathname) => {
     const response = middleware(
       new NextRequest(`https://store.example${pathname}`),
@@ -135,17 +136,18 @@ describe("Spree locale middleware", () => {
     expect(response.headers.get("location")).toBeNull();
   });
 
-  it("keeps an emailed invitation's token when it adds the country and language", () => {
-    const response = middleware(
-      new NextRequest(
-        "https://store.example/account/company-invitation?token=invitation-token",
-      ),
-    );
+  it.each(["company-invitation", "confirm-email"])(
+    "keeps the token of an emailed %s link when it adds the country and language",
+    (page) => {
+      const response = middleware(
+        new NextRequest(`https://store.example/account/${page}?token=secret`),
+      );
 
-    expect(response.headers.get("location")).toBe(
-      "https://store.example/us/en/account/company-invitation?token=invitation-token",
-    );
-  });
+      expect(response.headers.get("location")).toBe(
+        `https://store.example/us/en/account/${page}?token=secret`,
+      );
+    },
+  );
 
   it.each(["_spree_jwt", "_spree_refresh_token"])(
     "allows a protected account request with a %s session cookie",

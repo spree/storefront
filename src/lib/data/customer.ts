@@ -26,11 +26,13 @@ import {
   getLocaleOptions,
   getRefreshToken,
   isAuthError,
+  renewSession,
   SURFACES,
   setAccessToken,
   setRefreshToken,
   withAuthRefresh,
 } from "@/lib/spree";
+import { noteBlockedCompanies, renewAfterApproval } from "./company-access";
 import {
   type CustomFieldErrors,
   customFieldErrors,
@@ -47,12 +49,14 @@ async function fetchCustomer(): Promise<Customer> {
 }
 
 /**
- * Post-auth bootstrap: store tokens, associate guest cart, invalidate caches.
+ * Post-auth bootstrap: store tokens, note the companies that can't trade,
+ * associate the guest cart, invalidate caches.
  * Shared by login, register, and resetPassword.
  */
 async function finalizeAuth(token: string, refreshToken: string) {
   await setAccessToken(token);
   await setRefreshToken(refreshToken);
+  await noteBlockedCompanies({ ...(await getBuyerIpOptions()), token });
 
   // Associate guest cart if one exists
   const cartToken = await getCartToken();
@@ -96,8 +100,9 @@ export async function getCustomer(): Promise<Customer | null> {
 /**
  * Reconcile the customer session on the client: refresh an expired JWT when
  * possible, then return the current customer. `refreshed` is true when a
- * transparent token refresh occurred, signalling the client to re-render
- * server components so their data reflects the renewed session. `stale` is true
+ * transparent token refresh occurred, or the store approved a company of the
+ * customer's meanwhile, signalling the client to re-render server components so
+ * their data reflects the renewed session. `stale` is true
  * when the customer fetch failed transiently — the caller should keep its
  * current session rather than treat it as logged out.
  */
@@ -116,9 +121,12 @@ export async function syncSession(): Promise<{
     return { customer: null, refreshed: false, stale: true };
   }
 
+  const approved = await renewAfterApproval();
+  const refreshed = state === "refreshed" || approved;
+
   try {
     const customer = await fetchCustomer();
-    return { customer, refreshed: state === "refreshed" };
+    return { customer, refreshed };
   } catch (error) {
     if (isAuthError(error)) {
       await clearAuthCookies();
@@ -126,7 +134,7 @@ export async function syncSession(): Promise<{
     }
     // Transient failure — preserve the session. Still surface a rotation that
     // did occur so the client re-renders server components under the new token.
-    return { customer: null, refreshed: state === "refreshed", stale: true };
+    return { customer: null, refreshed, stale: true };
   }
 }
 
@@ -375,7 +383,12 @@ export async function updateCustomer(data: {
   /** Only the customer fields to change; a blank value clears one. */
   custom_fields?: CustomFieldEntry[];
 }): Promise<
-  | { success: true; customer: Customer }
+  | {
+      success: true;
+      customer: Customer;
+      /** The new address may have to be confirmed before a company can trade. */
+      confirmEmail: boolean;
+    }
   | ({
       success: false;
       error: string;
@@ -390,7 +403,14 @@ export async function updateCustomer(data: {
       getClient().customer.update(data, { ...options, locale }),
     );
     updateTag("customer");
-    return { success: true, customer };
+    // Another address is not confirmed yet, which can stop a company they
+    // registered. Spree takes one only with the password.
+    let confirmEmail = false;
+    if (data.current_password && !customer.email_confirmed) {
+      await renewSession();
+      confirmEmail = await noteBlockedCompanies();
+    }
+    return { success: true, customer, confirmEmail };
   } catch (error) {
     if (isAuthError(error)) {
       await clearAuthCookies();

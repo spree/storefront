@@ -18,7 +18,7 @@ vi.mock("@/lib/spree", () => ({
   getRefreshToken: () => Promise.resolve(mocks.refreshToken),
 }));
 vi.mock("@/lib/data/companies", () => ({
-  belongsToCompany: () => Promise.resolve(false),
+  getCompanyEntry: () => Promise.resolve(null),
 }));
 vi.mock("@/components/account/AuthenticatedAccountShell", () => ({
   AuthenticatedAccountShell: ({

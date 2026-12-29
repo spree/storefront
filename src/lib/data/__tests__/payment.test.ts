@@ -363,6 +363,7 @@ describe("payment server actions", () => {
       expect(result).toEqual({
         success: false,
         error: "Regional Mug cannot be delivered to the selected address",
+        code: null,
       });
     });
 
