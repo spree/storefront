@@ -261,7 +261,7 @@ Pages and components report what a shopper did with one typed event, `track({ ty
 
 Nothing loads and no event is sent before the shopper allows it in the cookie banner (`src/components/consent/`). Consent is handled once, in `src/lib/analytics/`:
 
-- `consent.ts` keeps a yes or no per category (`analytics`, `marketing`) in the `_spree_consent` cookie. The browser reads it on every `track()`; events the shopper hasn't allowed are dropped, not queued. Server code can read it with `parseConsent`, but never in a layout: those are prerendered and shared by shoppers.
+- `consent.ts` keeps a yes or no per category (`analytics`, `marketing`) in the `_spree_consent` cookie. The browser reads it on every `track()`; events the shopper hasn't allowed are dropped, not queued. Only the signed-in shopper is caught up on: `AuthContext` sends `customer_identified` when they allow marketing. Server code can read it with `parseConsent`, but never in a layout: those are prerendered and shared by shoppers.
 - `ConsentGate.tsx` renders a provider's script once its category is allowed, so the server's HTML names no vendor. Never render a vendor's script, preload or preconnect outside it.
 - `enforce.ts` applies a withdrawal in every open tab: it tells the provider, lets it remove its cookies, and reloads the page if its script had loaded.
 

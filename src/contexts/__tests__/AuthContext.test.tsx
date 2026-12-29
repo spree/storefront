@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // useRouter must return a stable reference (as it does in Next), otherwise
 // refreshUser's [router] dependency changes every render and the sync effects
@@ -28,6 +28,7 @@ vi.mock("@/lib/analytics", () => ({
   forgetCustomer: vi.fn(),
   reloadOnSignOutElsewhere: vi.fn(() => () => {}),
   track: vi.fn(),
+  useConsent: vi.fn(),
 }));
 
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
@@ -35,6 +36,7 @@ import {
   forgetCustomer,
   reloadOnSignOutElsewhere,
   track,
+  useConsent,
 } from "@/lib/analytics";
 import {
   login,
@@ -261,5 +263,143 @@ describe("AuthContext analytics identity", () => {
     renderHook(() => useAuth(), { wrapper });
 
     expect(reloadOnSignOutElsewhere).toHaveBeenCalled();
+  });
+});
+
+describe("AuthContext identity once marketing is allowed", () => {
+  const identified = (email: string) => ({
+    type: "customer_identified",
+    email,
+  });
+  const session = (customer: unknown) =>
+    ({ customer, refreshed: false }) as never;
+
+  /** Renders with a choice, and returns a way to change it. */
+  async function open(consent: ReturnType<typeof useConsent>) {
+    vi.mocked(useConsent).mockReturnValue(consent);
+    const view = renderHook(() => useAuth(), { wrapper });
+    const choose = (next: ReturnType<typeof useConsent>) =>
+      act(async () => {
+        vi.mocked(useConsent).mockReturnValue(next);
+        view.rerender();
+      });
+    return { ...view, choose };
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockSyncSession.mockResolvedValue(session(mockCustomer));
+  });
+
+  afterEach(() => {
+    vi.mocked(useConsent).mockReset();
+    vi.restoreAllMocks();
+  });
+
+  it.each([
+    ["the first choice", null],
+    ["an earlier refusal", { analytics: true, marketing: false }],
+  ])("identifies a signed-in shopper once, after %s", async (_, before) => {
+    const { result, choose } = await open(before);
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(track).not.toHaveBeenCalled();
+
+    await choose({ analytics: true, marketing: true });
+    await choose({ analytics: false, marketing: true });
+
+    expect(track).toHaveBeenCalledExactlyOnceWith(
+      identified("test@example.com"),
+    );
+  });
+
+  it("waits for a session that is still loading", async () => {
+    let answer: (value: never) => void = () => {};
+    mockSyncSession.mockReturnValueOnce(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+    const { choose } = await open(null);
+    await choose({ marketing: true });
+    expect(track).not.toHaveBeenCalled();
+
+    await act(async () => answer(session(mockCustomer)));
+
+    expect(track).toHaveBeenCalledExactlyOnceWith(
+      identified("test@example.com"),
+    );
+  });
+
+  it("identifies no one when marketing was already allowed on arrival", async () => {
+    const { result, choose } = await open(undefined);
+    await choose({ marketing: true });
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    expect(track).not.toHaveBeenCalled();
+    expect(mockSyncSession).toHaveBeenCalledTimes(1);
+  });
+
+  it("identifies no one when only analytics is allowed", async () => {
+    const { result, choose } = await open(null);
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    await choose({ analytics: true, marketing: false });
+
+    expect(track).not.toHaveBeenCalled();
+  });
+
+  it("identifies a guest once, when they sign in later", async () => {
+    mockSyncSession.mockResolvedValue(session(null));
+    vi.mocked(login).mockResolvedValue({
+      success: true,
+      user: mockCustomer,
+    } as never);
+    const { result, choose } = await open(null);
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    await choose({ marketing: true });
+    expect(track).not.toHaveBeenCalled();
+
+    await act(async () => {
+      await result.current.login("test@example.com", "secret");
+    });
+
+    expect(track).toHaveBeenCalledOnce();
+  });
+
+  it("does not identify someone who signed out in another tab", async () => {
+    const { result, choose } = await open(null);
+    await waitFor(() => expect(result.current.isAuthenticated).toBe(true));
+    mockSyncSession.mockResolvedValue(session(null));
+
+    await choose({ marketing: true });
+
+    expect(track).not.toHaveBeenCalled();
+    expect(result.current.isAuthenticated).toBe(false);
+  });
+
+  it("identifies the shopper who signed in instead in another tab", async () => {
+    const { result, choose } = await open(null);
+    await waitFor(() => expect(result.current.isAuthenticated).toBe(true));
+    mockSyncSession.mockResolvedValue(
+      session({ id: "user-2", email: "other@example.com" }),
+    );
+
+    await choose({ marketing: true });
+
+    await waitFor(() =>
+      expect(track).toHaveBeenCalledExactlyOnceWith(
+        identified("other@example.com"),
+      ),
+    );
+  });
+
+  it("leaves it to the visible tab", async () => {
+    const { result, choose } = await open(null);
+    await waitFor(() => expect(result.current.isAuthenticated).toBe(true));
+    vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+
+    await choose({ marketing: true });
+
+    expect(track).not.toHaveBeenCalled();
+    expect(mockSyncSession).toHaveBeenCalledTimes(1);
   });
 });

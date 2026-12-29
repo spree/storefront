@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { BASE_PATH, waitForHydration } from "./support";
+import { BASE_PATH, signUp, waitForHydration } from "./support";
 
 /** The other specs start with a refusal; these shoppers have not chosen yet. */
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -86,4 +86,29 @@ test("loads the allowed vendor at once, and drops it after a withdrawal", async 
   expect(requests).toHaveLength(2);
   const names = (await context.cookies()).map(({ name }) => name);
   expect(names).not.toContain("_ga");
+});
+
+test("identifies a signed-in shopper once they allow marketing", async ({
+  page,
+}) => {
+  const requests = await interceptVendors(page);
+  await openHome(page);
+  await choose(page, "Reject all");
+  const { email } = await signUp(page);
+  expect(requests).toEqual([]);
+
+  await settings(page).click();
+  await choose(page, "Accept all");
+
+  // Klaviyo's script is stubbed, so the calls stay in the queue it would run.
+  const identified = () =>
+    page.evaluate(() => {
+      const { _klOnsite: calls = [] } = window as unknown as {
+        _klOnsite?: [string, { email?: string }][];
+      };
+      return calls
+        .filter(([method]) => method === "identify")
+        .map(([, properties]) => properties.email);
+    });
+  await expect.poll(identified).toEqual([email]);
 });

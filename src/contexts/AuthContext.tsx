@@ -15,6 +15,7 @@ import {
   forgetCustomer,
   reloadOnSignOutElsewhere,
   track,
+  useConsent,
 } from "@/lib/analytics";
 import {
   login as loginAction,
@@ -68,8 +69,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // A transparent refresh persists a new token via a Server Action (cookie
   // writes aren't allowed during a Server Component render), so re-render the
   // server components afterwards to replace any data they fetched with the
-  // stale session.
-  const refreshUser = useCallback(async (): Promise<boolean> => {
+  // stale session. Resolves to the customer the server confirmed, if any.
+  const syncUser = useCallback(async (): Promise<User | null> => {
     try {
       // It can write the company the customer buys for, so it must not overlap
       // with choosing one in another tab.
@@ -84,14 +85,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       // A transient fetch failure returns `stale` — keep the current session
       // rather than flashing the user to logged-out on a blip.
-      if (stale) return false;
-      setUser(customer ? toUser(customer) : null);
-      return customer !== null;
+      if (stale) return null;
+      const confirmed = customer ? toUser(customer) : null;
+      setUser(confirmed);
+      return confirmed;
     } catch {
       // Unexpected failure — leave the existing session untouched.
-      return false;
+      return null;
     }
   }, [router]);
+
+  const refreshUser = useCallback(
+    async (): Promise<boolean> => (await syncUser()) !== null,
+    [syncUser],
+  );
 
   // Timestamp of the last session sync, used to throttle focus-driven re-syncs.
   const lastSyncRef = useRef(0);
@@ -127,6 +134,41 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [refreshUser]);
 
   useEffect(() => reloadOnSignOutElsewhere(), []);
+
+  // Signing in names the shopper to marketing providers, but that event is
+  // dropped when they haven't allowed marketing yet. Name them once they do.
+  const consent = useConsent();
+  const marketing = consent === undefined ? undefined : !!consent?.marketing;
+  const email = user?.email;
+  const awaitingMarketingRef = useRef(false);
+  useEffect(() => {
+    if (marketing === undefined) return;
+    if (!marketing) {
+      awaitingMarketingRef.current = true;
+      return;
+    }
+    if (!awaitingMarketingRef.current || loading) return;
+    // A guest is named when they sign in, and a background tab leaves it to
+    // the one the shopper chose in.
+    if (!email || document.visibilityState !== "visible") {
+      awaitingMarketingRef.current = false;
+      return;
+    }
+
+    let current = true;
+    const identify = async () => {
+      // This tab may still show someone who signed out in another one.
+      const confirmed = await syncUser();
+      // If someone else is signed in now, this runs again with their email.
+      if (!current || confirmed?.email !== email) return;
+      awaitingMarketingRef.current = false;
+      track({ type: "customer_identified", email });
+    };
+    void identify();
+    return () => {
+      current = false;
+    };
+  }, [marketing, loading, email, syncUser]);
 
   // Login
   const login = useCallback(
