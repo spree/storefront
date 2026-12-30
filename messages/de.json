@@ -150,6 +150,7 @@
     "giftCard": "Geschenkkarte",
     "storeCredit": "Guthaben",
     "amountDue": "Fälliger Betrag",
+    "belowOrderMinimum": "Legen Sie noch Artikel für {shortfall} in den Warenkorb, um den Mindestbestellwert von {minimum} zu erreichen.",
     "addedToCart": "Zum Warenkorb hinzugefügt",
     "failedToAddItem": "Dieser Artikel konnte nicht zum Warenkorb hinzugefügt werden. Bitte versuchen Sie es erneut.",
     "failedToUpdateItem": "Ihr Warenkorb konnte nicht aktualisiert werden. Bitte versuchen Sie es erneut.",
@@ -161,10 +162,10 @@
     "minimum": "Mindestbestellmenge: {minimum, number}",
     "multiple": "Nur in Vielfachen von {multiple, number} erhältlich",
     "minimumAndMultiple": "Mindestbestellmenge: {minimum, number}, danach in Schritten von {multiple, number}",
-    "inCart": "Dein Warenkorb enthält bereits {count, number}, die mitzählen.",
+    "inCart": "Ihr Warenkorb enthält bereits {count, number}, die mitzählen.",
     "corrected": "{typed, number} kann nicht bestellt werden. Wir haben die Menge auf {used, number} geändert.",
-    "chooseOne": "{quantity, number} kann nicht bestellt werden. Wähle {higher, number} oder entferne den Artikel.",
-    "chooseBetween": "{quantity, number} kann nicht bestellt werden. Wähle {lower, number} oder {higher, number}."
+    "chooseOne": "{quantity, number} kann nicht bestellt werden. Wählen Sie {higher, number} oder entfernen Sie den Artikel.",
+    "chooseBetween": "{quantity, number} kann nicht bestellt werden. Wählen Sie {lower, number} oder {higher, number}."
   },
   "buyingFor": {
     "title": "Einkauf für",

@@ -8,6 +8,7 @@ import { CartLineItemOptions } from "@/components/cart/CartLineItemOptions";
 import { CartLineProblems } from "@/components/cart/CartLineProblems";
 import { CartPrice } from "@/components/cart/CartPrice";
 import { CartQuantitySelector } from "@/components/cart/CartQuantitySelector";
+import { OrderMinimumNotice } from "@/components/cart/OrderMinimumNotice";
 import { ExpressCheckoutButton } from "@/components/checkout/ExpressCheckoutButton";
 import { LineItemGiftCardDetails } from "@/components/gift-cards/LineItemGiftCardDetails";
 import { IntentLink } from "@/components/navigation/IntentLink";
@@ -308,6 +309,13 @@ export function CartDrawerSheet() {
                       </div>
                     </div>
                   </>
+                )}
+
+                {!expressProcessing && (
+                  <OrderMinimumNotice
+                    cart={cart}
+                    className="mt-3 sm:mt-5 max-lg:landscape:mt-2 max-lg:landscape:py-2"
+                  />
                 )}
 
                 {/* Express Checkout — must stay mounted during processing */}

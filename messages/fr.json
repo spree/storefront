@@ -150,6 +150,7 @@
     "giftCard": "Carte cadeau",
     "storeCredit": "Credit boutique",
     "amountDue": "Montant du",
+    "belowOrderMinimum": "Ajoutez encore {shortfall} pour atteindre le montant minimum de commande de {minimum}.",
     "addedToCart": "Ajouté à votre panier",
     "failedToAddItem": "Impossible d'ajouter cet article a votre panier. Veuillez reessayer.",
     "failedToUpdateItem": "Impossible de mettre a jour votre panier. Veuillez reessayer.",

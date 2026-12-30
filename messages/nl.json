@@ -150,6 +150,7 @@
     "giftCard": "Cadeaukaart",
     "storeCredit": "Winkeltegoed",
     "amountDue": "Te betalen bedrag",
+    "belowOrderMinimum": "Voeg nog {shortfall} toe om het minimale bestelbedrag van {minimum} te bereiken.",
     "addedToCart": "Toegevoegd aan je winkelwagen",
     "failedToAddItem": "Dit artikel kon niet aan je winkelwagen worden toegevoegd. Probeer het opnieuw.",
     "failedToUpdateItem": "Je winkelwagen kon niet worden bijgewerkt. Probeer het opnieuw.",
