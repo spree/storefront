@@ -9,6 +9,8 @@ vi.mock("@/lib/data/cart", () => ({
   removeCartItem: vi.fn(),
 }));
 
+vi.mock("@/lib/data/buying-for", () => ({ setCartCompany: vi.fn() }));
+
 vi.mock("sonner", () => ({
   toast: { error: vi.fn(), success: vi.fn() },
 }));
@@ -19,6 +21,7 @@ vi.mock("next-intl", () => ({
 
 import { toast } from "sonner";
 import { CartProvider, useCart } from "@/contexts/CartContext";
+import { setCartCompany } from "@/lib/data/buying-for";
 import {
   addToCart,
   lookUpCart,
@@ -345,6 +348,45 @@ describe("CartContext", () => {
     );
     expect(result.current.quantityRules).toEqual({
       "variant-1": { minimum: 48, multiple: 24 },
+    });
+  });
+
+  describe("buyFor", () => {
+    const loaded = async () => {
+      const { result } = renderHook(() => useCart(), { wrapper });
+      await waitFor(() => expect(result.current.loading).toBe(false));
+      return result;
+    };
+
+    it("shows the cart as priced for the company", async () => {
+      vi.mocked(setCartCompany).mockResolvedValue({
+        success: true,
+        cart: updatedCart,
+      });
+      const result = await loaded();
+
+      await act(async () => {
+        expect(await result.current.buyFor("comp_1")).toBe(true);
+      });
+
+      expect(setCartCompany).toHaveBeenCalledWith("cart-1", "comp_1");
+      expect(result.current.cart).toBe(updatedCart);
+    });
+
+    it("keeps the cart and explains a company that is out of reach", async () => {
+      vi.mocked(setCartCompany).mockResolvedValue({
+        success: false,
+        unavailable: true,
+        error: "Company is invalid",
+      });
+      const result = await loaded();
+
+      await act(async () => {
+        expect(await result.current.buyFor("comp_1")).toBe(false);
+      });
+
+      expect(mockToastError).toHaveBeenCalledWith("unavailable");
+      expect(result.current.cart).toBe(mockCart);
     });
   });
 });

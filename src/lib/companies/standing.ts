@@ -1,5 +1,5 @@
-import type { Company, CompanyMembership, CompanyStatus } from "@spree/sdk";
-import { can, grants } from "./permissions";
+import type { Company, CompanyStatus } from "@spree/sdk";
+import { can } from "./permissions";
 
 /** Why a company can't trade, by Spree's own status. */
 export type InactiveStatus = Exclude<CompanyStatus, "active">;
@@ -77,17 +77,23 @@ export function buyableCompanies<
 
 /**
  * The company a purchase is for when the customer has nothing to choose
- * between: the only active one their role lets them buy for. Null with several,
- * because the wrong guess would invoice the wrong business.
+ * between: the only active one they are a member of and may buy for. Null with
+ * several, because the wrong guess would invoice the wrong business.
+ *
+ * Asks the company's own permissions, not the membership's role: what a role
+ * higher up allows counts in the companies below it too, as Spree counts it.
  */
 export function soleBuyingCompany<
-  T extends Pick<Company, "id" | "status" | "awaiting_email_confirmation">,
->(memberships: (Pick<CompanyMembership, "role"> & { company: T })[]): T | null {
+  T extends Pick<
+    Company,
+    "id" | "status" | "permissions" | "awaiting_email_confirmation"
+  >,
+>(memberships: { company: T }[]): T | null {
   const candidates = memberships.filter(
-    ({ company, role }) =>
+    ({ company }) =>
       company.status === "active" &&
       !company.awaiting_email_confirmation &&
-      grants(role.permissions, "write_company_carts"),
+      can(company, "write_company_carts"),
   );
   return candidates.length === 1 ? candidates[0].company : null;
 }

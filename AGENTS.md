@@ -301,6 +301,8 @@ A guest does it at `account/register/business`: one form for the person and the 
 
 A company can wait for its registrant to confirm their email: `awaiting_email_confirmation` is true for them alone, on an active company too, and never follows from another setting. Separately, a store can require a confirmed email from every new customer, which Spree tells only by its answers: `register` then returns `confirmEmail` and no session, and `login` refuses the right password with `confirmEmail`. Spree's email leads to `account/confirm-email`, which confirms only on a press of its button, because mail scanners open links, and signs nobody in. Asking for the link again always succeeds, so never answer that an email was sent.
 
+A cart is for a company (`company_id`) or for the customer themselves. `getBuyingChoices` reads who they may buy for, `cartBuyer` says who a cart is for, and `setCartCompany` changes it, in the cart and at checkout. A customer who belongs to one company always buys for it: Spree prices a cart that names no company for the only one there is. After a change show the cart Spree returned, and give checkout's sections that keep their own state a new `key`. Spree keeps the shipping address of the company before (`shipsToOtherCompany`). Product pages and listings can't follow the cart's company, because the Store API takes none there.
+
 Catalog reads are cached for each JWT, and Spree doesn't tell the storefront when it approves a company. `src/lib/data/company-access.ts` remembers what holds the customer's companies back and renews the session once that changes. Anything that changes a customer's companies calls it: use `companyWrite` with `ownMembership`.
 
 ## Custom fields shoppers fill in

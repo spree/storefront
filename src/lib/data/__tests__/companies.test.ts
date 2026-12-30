@@ -64,8 +64,12 @@ describe("getCartAddresses", () => {
   });
 });
 
-const COMPANY = { id: "comp_hq", name: "Acme Logistics", status: "active" };
-const BUYER = { permissions: ["write_company_carts"] };
+const COMPANY = {
+  id: "comp_hq",
+  name: "Acme Logistics",
+  status: "active",
+  permissions: ["write_company_carts"],
+};
 const CART = { id: "cart_1", company_id: null } as never;
 
 describe("adoptSoleStandingCompany", () => {
@@ -82,7 +86,7 @@ describe("adoptSoleStandingCompany", () => {
   // addresses at the address step.
   it("names the company when the buyer belongs to exactly one", async () => {
     mockClient.account.companies.mockResolvedValue({
-      data: [{ company: COMPANY, role: BUYER }],
+      data: [{ company: COMPANY }],
     });
 
     const cart = await adoptSoleStandingCompany(CART);
@@ -100,8 +104,8 @@ describe("adoptSoleStandingCompany", () => {
   it("leaves the cart alone when several companies could apply", async () => {
     mockClient.account.companies.mockResolvedValue({
       data: [
-        { company: COMPANY, role: BUYER },
-        { company: { ...COMPANY, id: "comp_other" }, role: BUYER },
+        { company: COMPANY },
+        { company: { ...COMPANY, id: "comp_other" } },
       ],
     });
 

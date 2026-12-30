@@ -67,6 +67,10 @@ vi.mock(
   () => ({ CheckoutSidebar: () => null }),
 );
 vi.mock("@/lib/data/addresses", () => ({ updateAddress: vi.fn() }));
+vi.mock("@/lib/data/buying-for", () => ({
+  getBuyingChoices: vi.fn(),
+  setCartCompany: vi.fn(),
+}));
 vi.mock("@/lib/data/companies", () => ({
   adoptSoleStandingCompany: vi.fn(),
   getCartAddresses: vi.fn(),
@@ -146,6 +150,7 @@ describe("starting checkout, as the vendors see it", () => {
                 countries: [],
                 isAuthenticated: false,
                 selectableAddresses: [],
+                buyingChoices: null,
                 orderFields,
               }
             : null

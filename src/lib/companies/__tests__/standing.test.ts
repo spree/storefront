@@ -1,4 +1,4 @@
-import type { CompanyRole, CompanyStatus } from "@spree/sdk";
+import type { CompanyStatus } from "@spree/sdk";
 import { describe, expect, it } from "vitest";
 import {
   blockedCompanyIds,
@@ -24,12 +24,6 @@ const company = (
     kind: "company" as const,
   })),
 });
-const role = (...permissions: string[]): CompanyRole => ({
-  id: "crole_1",
-  name: "Whatever",
-  permissions,
-});
-const buyer = role("write_company_carts");
 
 describe("tradingBlock", () => {
   it("is null while the company and those above it are active", () => {
@@ -105,19 +99,25 @@ describe("buyableCompanies", () => {
 });
 
 describe("soleBuyingCompany", () => {
+  const buyable = (id: string, status: CompanyStatus = "active") => ({
+    ...company(id, status),
+    permissions: ["write_company_carts"],
+    awaiting_email_confirmation: false,
+  });
+
   it("takes the only active company the customer may buy for", () => {
-    const acme: Parameters<typeof soleBuyingCompany>[0][number]["company"] =
-      company("acme");
-    const unconfirmed = {
-      ...company("mail"),
-      awaiting_email_confirmation: true,
-    };
+    const acme = buyable("acme");
     expect(
       soleBuyingCompany([
-        { company: acme, role: buyer },
-        { company: company("new", "pending"), role: buyer },
-        { company: company("books"), role: role("read_company_orders") },
-        { company: unconfirmed, role: buyer },
+        { company: acme },
+        { company: buyable("new", "pending") },
+        {
+          company: {
+            ...buyable("books"),
+            permissions: ["read_company_orders"],
+          },
+        },
+        { company: { ...buyable("mail"), awaiting_email_confirmation: true } },
       ]),
     ).toBe(acme);
   });
@@ -125,8 +125,8 @@ describe("soleBuyingCompany", () => {
   it("does not guess between several, nor invent one", () => {
     expect(
       soleBuyingCompany([
-        { company: company("acme"), role: buyer },
-        { company: company("other"), role: buyer },
+        { company: buyable("acme") },
+        { company: buyable("other") },
       ]),
     ).toBeNull();
     expect(soleBuyingCompany([])).toBeNull();

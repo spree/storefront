@@ -14,6 +14,7 @@ import {
   useState,
 } from "react";
 import { toast } from "sonner";
+import { setCartCompany } from "@/lib/data/buying-for";
 import {
   addToCart as addToCartAction,
   lookUpCart,
@@ -46,6 +47,11 @@ interface CartContextType {
   /** Resolves whether the line has the quantity now; a refusal has been shown. */
   updateItem: (lineItemId: string, quantity: number) => Promise<boolean>;
   removeItem: (lineItemId: string) => Promise<void>;
+  /**
+   * Makes the cart a purchase for a company, or with null for the customer
+   * themselves. Resolves whether it is; a failure has already shown its error.
+   */
+  buyFor: (companyId: string | null) => Promise<boolean>;
   /**
    * Resolves the cart this browser holds now, which another tab may have
    * changed. When it could not be read, the cart shown stays.
@@ -83,6 +89,7 @@ export function CartProvider({
   const router = useRouter();
   const pathname = usePathname();
   const t = useTranslations("cart");
+  const tb = useTranslations("buyingFor");
 
   const openCart = useCallback(() => setIsOpen(true), []);
   // The drawer is what confirms an added item, and its code may arrive late or
@@ -192,6 +199,20 @@ export function CartProvider({
     [mutateCart, t, surface],
   );
 
+  const cartId = cart?.id;
+  const buyFor = useCallback(
+    async (companyId: string | null) => {
+      if (!cartId) return false;
+      return mutateCart(async () => {
+        const result = await setCartCompany(cartId, companyId);
+        return !result.success && result.unavailable
+          ? { success: false, error: tb("unavailable") }
+          : result;
+      }, tb("failed"));
+    },
+    [mutateCart, cartId, tb],
+  );
+
   // Re-fetch cart on navigation (e.g., after checkout completes, the stale
   // cart token will be cleared by lookUpCart and the cart state will update).
   // On the order-placed page, skip refreshCart to avoid a race condition:
@@ -230,6 +251,7 @@ export function CartProvider({
       addItem,
       updateItem,
       removeItem,
+      buyFor,
       refreshCart,
     }),
     [
@@ -245,6 +267,7 @@ export function CartProvider({
       addItem,
       updateItem,
       removeItem,
+      buyFor,
       refreshCart,
     ],
   );

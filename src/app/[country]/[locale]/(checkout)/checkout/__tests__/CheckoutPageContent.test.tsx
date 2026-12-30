@@ -65,6 +65,10 @@ vi.mock("@/components/checkout/PaymentSection", () => ({
 
 vi.mock("@/lib/analytics", () => ({ track: vi.fn() }));
 vi.mock("@/lib/data/addresses", () => ({ updateAddress: vi.fn() }));
+vi.mock("@/lib/data/buying-for", () => ({
+  getBuyingChoices: vi.fn(),
+  setCartCompany: vi.fn(),
+}));
 vi.mock("@/lib/data/companies", () => ({
   adoptSoleStandingCompany: vi.fn(),
   getCartAddresses: vi.fn(),
@@ -171,6 +175,7 @@ function renderCheckout(
         countries: [],
         isAuthenticated: true,
         selectableAddresses: [],
+        buyingChoices: null,
         orderFields,
       }}
     />,

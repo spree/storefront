@@ -52,6 +52,7 @@ export function CompanyObstacleNotice({
             </Link>
           </Button>
         ) : (
+          obstacle === "company_only" &&
           supportEmail && (
             <Button asChild variant="link" className="h-auto p-0">
               <a href={`mailto:${supportEmail}`}>{ts("contactStore")}</a>

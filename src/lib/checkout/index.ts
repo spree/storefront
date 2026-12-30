@@ -19,5 +19,6 @@ export {
   requirementMessages,
   requirementsBeforePayment,
   requirementsForStep,
+  shipsToOtherCompany,
   walletCanMeetRequirements,
 } from "./rules";
