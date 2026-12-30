@@ -62,7 +62,10 @@ export function useRegistrationForm(
     policyConsent,
     setPolicyConsent: (checked: boolean): void => {
       setPolicyConsent(checked);
-      if (checked) setPolicyError(false);
+      if (!checked || !policyError) return;
+      // The message above the form is about the box as well.
+      setPolicyError(false);
+      setError(null);
     },
     policyError,
     customFieldsForm,
@@ -74,6 +77,7 @@ export function useRegistrationForm(
     /** What to register with, or null when something is wrong, which shows. */
     collect: (): RegistrationParams | null => {
       setError(null);
+      setPolicyError(false);
       setEmailRefused(false);
 
       if (password !== passwordConfirmation) {

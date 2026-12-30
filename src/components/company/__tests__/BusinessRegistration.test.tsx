@@ -1,5 +1,6 @@
 import type { CustomFieldDefinition } from "@spree/sdk";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { Activity } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 import type { ShopperFields } from "@/lib/custom-fields";
 
@@ -34,7 +35,16 @@ vi.mock("@/components/policy/PolicyConsent", () => ({
     onCheckedChange,
   }: {
     onCheckedChange: (checked: boolean) => void;
-  }) => <button onClick={() => onCheckedChange(true)}>agree</button>,
+  }) => (
+    <>
+      <button type="button" onClick={() => onCheckedChange(true)}>
+        agree
+      </button>
+      <button type="button" onClick={() => onCheckedChange(false)}>
+        disagree
+      </button>
+    </>
+  ),
 }));
 
 import { BusinessRegistration } from "../BusinessRegistration";
@@ -142,6 +152,31 @@ it("creates the account, then the company, and opens its page", async () => {
   expect(mocks.router.replace).not.toHaveBeenCalled();
 });
 
+// Next.js hides the page a buyer has left, and shows it again as it was.
+it("starts over once the buyer has left for their company", async () => {
+  const shown = (mode: "visible" | "hidden") => (
+    <Activity mode={mode}>{page({ hasSession: true })}</Activity>
+  );
+  const { rerender } = render(shown("visible"));
+  fillIn();
+  press(SUBMIT);
+  await waitFor(() => expect(mocks.router.push).toHaveBeenCalledOnce());
+
+  rerender(shown("hidden"));
+  rerender(shown("visible"));
+  await waitFor(() =>
+    expect(mocks.router.replace).toHaveBeenCalledWith(
+      "/us/en/account/company/register",
+    ),
+  );
+
+  // Whoever uses the browser after they sign out gets an empty form.
+  mocks.auth.isAuthenticated = false;
+  rerender(shown("visible"));
+  expect(screen.getByLabelText("account.password")).toHaveValue("");
+  expect(screen.getByRole("button", { name: SUBMIT })).toBeEnabled();
+});
+
 it("creates no account while an answer about the company is missing", async () => {
   render(page({ companyFields: companyField() }));
   fillIn();
@@ -168,6 +203,26 @@ it("creates no account while the company fields are unknown", async () => {
     expect(screen.getAllByText("customFields.loadFailed")).toHaveLength(2),
   );
   expect(mocks.register).not.toHaveBeenCalled();
+
+  // Pressing again shows the message again, though it is the same one.
+  vi.mocked(Element.prototype.scrollIntoView).mockClear();
+  press(SUBMIT);
+  expect(Element.prototype.scrollIntoView).toHaveBeenCalledOnce();
+});
+
+it("stays where the buyer is when they tick the policy box they missed", () => {
+  render(page());
+  fillIn();
+  fireEvent.click(screen.getByRole("button", { name: "disagree" }));
+  press(SUBMIT);
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    "account.policyConsentRequired",
+  );
+
+  vi.mocked(Element.prototype.scrollIntoView).mockClear();
+  press("agree");
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
 });
 
 it("retries only the company once the account exists, with what was typed", async () => {
@@ -243,7 +298,7 @@ it.each([
       confirmEmail: true,
       companyKept,
     });
-    render(page());
+    const { rerender } = render(page());
     fillIn();
     press(SUBMIT);
 
@@ -257,6 +312,13 @@ it.each([
       screen.getByRole("link", { name: "emailConfirmation.signIn" }),
     ).toHaveAttribute("href", LOGIN);
     expect(mocks.registerCompany).not.toHaveBeenCalled();
+
+    // They signed in and came back.
+    mocks.auth.isAuthenticated = true;
+    rerender(page({ hasSession: true }));
+    expect(mocks.router.replace).toHaveBeenCalledWith(
+      "/us/en/account/company/register",
+    );
   },
 );
 

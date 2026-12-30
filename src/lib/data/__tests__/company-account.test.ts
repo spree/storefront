@@ -130,6 +130,36 @@ describe("registerCompany", () => {
     expect(renewSession).not.toHaveBeenCalled();
   });
 
+  it("gives the company an earlier press registered unheard", async () => {
+    const error = new SpreeError(
+      {
+        error: {
+          code: "validation_error",
+          message: "You have already registered a company on this store",
+          details: { base: ["You have already registered a company"] },
+        },
+      },
+      422,
+    );
+    client.companies.create.mockRejectedValue(error);
+    client.account.companies.mockResolvedValueOnce({
+      data: [
+        { company: { id: "comp_div", parent_id: "comp_0" } },
+        { company: { id: "comp_1", parent_id: null } },
+      ],
+    });
+    expect(
+      await registerCompany({ name: "Acme", customFields: [] }),
+    ).toMatchObject({ success: true, data: { id: "comp_1" } });
+    expect(renewSession).toHaveBeenCalledOnce();
+
+    // Refused about the company as a whole, but not for having one.
+    client.account.companies.mockResolvedValueOnce({ data: [] });
+    expect(
+      await registerCompany({ name: "Acme", customFields: [] }),
+    ).toMatchObject({ success: false, reason: "invalid" });
+  });
+
   it("returns what the store refused for each field", async () => {
     client.companies.create.mockRejectedValue(
       new SpreeError(
@@ -175,6 +205,19 @@ describe("getEnteredCompany", () => {
       values: { "company.size": "small" },
     });
     expect(mocks.getCompanyDraft).toHaveBeenCalledWith("cus_1");
+  });
+
+  it("keeps the answers while the fields can't be read", async () => {
+    mocks.getCustomer.mockResolvedValue({ id: "cus_1" });
+    mocks.getCompanyDraft.mockResolvedValue({
+      customerId: "cus_1",
+      name: "Acme",
+      customFields: [{ key: "company.size", value: "small" }],
+    });
+
+    expect(
+      await getEnteredCompany({ definitions: [], values: {}, failed: true }),
+    ).toEqual({ name: "Acme", values: { "company.size": "small" } });
   });
 
   it("gives nothing without a customer or a draft of theirs", async () => {

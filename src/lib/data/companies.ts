@@ -19,6 +19,7 @@ import { unstable_rethrow } from "next/navigation";
 import {
   type CompanyDetails,
   type CompanyRefusal,
+  canRegisterCompany,
   companyRefusal,
   type InvitationProblem,
   invitationProblem,
@@ -236,8 +237,29 @@ export async function getCompanyFields(): Promise<ShopperFields> {
 }
 
 /**
+ * The company Spree refuses to register another one beside, or null when it
+ * refused for another reason. The browser may never have heard that an earlier
+ * press registered it, such as when the connection dropped.
+ */
+async function companyRegisteredBefore(
+  error: unknown,
+  options: RequestOptions,
+): Promise<Company | null> {
+  // Spree has no code for this, only an error about no field in particular.
+  if (!(error instanceof SpreeError) || !error.details?.base) return null;
+  const memberships = await getClient()
+    .account.companies(options)
+    .catch(() => null);
+  return (
+    memberships?.data.find((membership) => !canRegisterCompany([membership]))
+      ?.company ?? null
+  );
+}
+
+/**
  * Registers a company with the signed-in customer as its Admin. It waits for
- * the store's approval, unless the store approves every company at once.
+ * the store's approval, unless the store approves every company at once. For a
+ * customer who has registered one already, it gives that one.
  */
 export async function registerCompany(
   params: CompanyDetails,
@@ -253,6 +275,8 @@ export async function registerCompany(
         );
       } catch (error) {
         fieldErrors = customFieldErrors(error, params.customFields);
+        const registered = await companyRegisteredBefore(error, options);
+        if (registered) return registered;
         throw error;
       }
     },
@@ -268,13 +292,20 @@ export async function registerCompany(
  */
 export async function getEnteredCompany({
   definitions,
+  failed,
 }: ShopperFields): Promise<EnteredCompany | null> {
   const customer = await getCustomer();
   const draft = customer && (await getCompanyDraft(customer.id));
   return (
     draft && {
       name: draft.name,
-      values: savedFieldValues(definitions, draft.customFields),
+      // Without the fields, as they were sent: the form asks for the fields
+      // again, and then shows the answers of those it finds.
+      values: failed
+        ? Object.fromEntries(
+            draft.customFields.map(({ key, value }) => [key, value]),
+          )
+        : savedFieldValues(definitions, draft.customFields),
     }
   );
 }

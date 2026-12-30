@@ -7,6 +7,7 @@ import {
   type FormEvent,
   type ReactNode,
   useEffect,
+  useReducer,
   useRef,
   useState,
 } from "react";
@@ -66,14 +67,27 @@ type Step =
   | { name: "inbox"; email: string; company: string; kept: boolean };
 
 /** Registers a buyer and their company with one form. */
-export function BusinessRegistration({
+export function BusinessRegistration(props: BusinessRegistrationProps) {
+  // Next.js keeps this page, hidden, after the buyer has moved on to their
+  // company. The form starts over then: it is done, and holds their password.
+  const [visit, startOver] = useReducer((current: number) => current + 1, 0);
+  return (
+    <BusinessRegistrationForm key={visit} {...props} onFinished={startOver} />
+  );
+}
+
+function BusinessRegistrationForm({
   basePath,
   country,
   customerFields,
   companyFields,
   hasSession,
   unavailable,
-}: BusinessRegistrationProps) {
+  onFinished,
+}: BusinessRegistrationProps & {
+  /** The buyer has left the page with their company registered. */
+  onFinished: () => void;
+}) {
   const t = useTranslations("businessRegistration");
   const tr = useTranslations("register");
   const tc = useTranslations("company.register");
@@ -88,10 +102,15 @@ export function BusinessRegistration({
   const [underWay, setUnderWay] = useState(false);
   const [registered, setRegistered] = useState(false);
 
-  const customer = !underWay && isAuthenticated;
+  // Someone sent to their inbox had no session, so one means they signed in.
+  const customer = isAuthenticated && (!underWay || step.name === "inbox");
   useEffect(() => {
     if (customer) router.replace(`${basePath}${COMPANY_REGISTRATION_PATH}`);
   }, [customer, router, basePath]);
+
+  useEffect(() => {
+    if (registered) return onFinished;
+  }, [registered, onFinished]);
 
   // What replaces the form is much shorter, and the form was scrolled to its
   // end by then.
@@ -108,19 +127,19 @@ export function BusinessRegistration({
   // The message stands above a form longer than most screens, whose button is
   // at the end. The policy box brings itself into view.
   const errorRef = useRef<HTMLDivElement>(null);
+  // Counted, because the same message can come of the next press too.
+  const [presses, setPresses] = useState(0);
   const { policyError } = person;
   useEffect(() => {
-    if (error && !policyError) {
+    if (presses > 0 && error && !policyError) {
       errorRef.current?.scrollIntoView({ block: "center" });
     }
-  }, [error, policyError]);
+  }, [presses, error, policyError]);
 
-  if (!underWay) {
-    if (customer || (hasSession && loading)) {
-      return <div className="min-h-screen" />;
-    }
-    if (unavailable) return unavailable;
+  if (customer || (!underWay && hasSession && loading)) {
+    return <div className="min-h-screen" />;
   }
+  if (!underWay && unavailable) return unavailable;
 
   const loginHref = buildAccountLoginHref(
     basePath,
@@ -141,6 +160,7 @@ export function BusinessRegistration({
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
+    setPresses((current) => current + 1);
     // Both halves are checked before anything is created, so that what is
     // missing about the company doesn't leave an account without one.
     if (step.name === "company") {
