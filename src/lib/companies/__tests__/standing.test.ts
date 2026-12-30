@@ -1,7 +1,8 @@
-import type { CompanyRole, CompanyStatus } from "@spree/sdk";
+import type { CompanyStatus } from "@spree/sdk";
 import { describe, expect, it } from "vitest";
 import {
   blockedCompanyIds,
+  buyableCompanies,
   canRegisterCompany,
   hiddenPriceReason,
   soleBuyingCompany,
@@ -23,12 +24,6 @@ const company = (
     kind: "company" as const,
   })),
 });
-const role = (...permissions: string[]): CompanyRole => ({
-  id: "crole_1",
-  name: "Whatever",
-  permissions,
-});
-const buyer = role("write_company_carts");
 
 describe("tradingBlock", () => {
   it("is null while the company and those above it are active", () => {
@@ -76,29 +71,77 @@ describe("canRegisterCompany", () => {
   });
 });
 
+describe("buyableCompanies", () => {
+  const buys = { permissions: ["write_company_carts"] };
+
+  it("keeps the active companies the customer's role lets them buy for", () => {
+    const acme = { ...company("acme"), ...buys };
+    const north = { ...company("north", "active", ["acme"]), ...buys };
+    expect(
+      buyableCompanies([
+        acme,
+        north,
+        { ...company("new", "pending"), ...buys },
+        { ...company("books"), permissions: ["read_company_carts"] },
+        { ...company("mail"), ...buys, awaiting_email_confirmation: true },
+      ]),
+    ).toEqual([acme, north]);
+  });
+
+  it("leaves out a division of a company that can't trade", () => {
+    expect(
+      buyableCompanies([
+        { ...company("acme", "suspended"), ...buys },
+        { ...company("north", "active", ["acme"]), ...buys },
+      ]),
+    ).toEqual([]);
+  });
+});
+
 describe("soleBuyingCompany", () => {
+  const buyable = (id: string, status: CompanyStatus = "active") => ({
+    ...company(id, status),
+    permissions: ["write_company_carts"],
+    awaiting_email_confirmation: false,
+  });
+
   it("takes the only active company the customer may buy for", () => {
-    const acme: Parameters<typeof soleBuyingCompany>[0][number]["company"] =
-      company("acme");
-    const unconfirmed = {
-      ...company("mail"),
-      awaiting_email_confirmation: true,
+    const acme = buyable("acme");
+    expect(
+      soleBuyingCompany([
+        { company: acme },
+        { company: buyable("new", "pending") },
+        {
+          company: {
+            ...buyable("books"),
+            permissions: ["read_company_orders"],
+          },
+        },
+        { company: { ...buyable("mail"), awaiting_email_confirmation: true } },
+      ]),
+    ).toBe(acme);
+  });
+
+  it("does not count a division of a company that can't trade", () => {
+    const bakery = buyable("bakery");
+    const north = {
+      ...company("north", "active", ["acme"]),
+      permissions: ["write_company_carts"],
     };
     expect(
       soleBuyingCompany([
-        { company: acme, role: buyer },
-        { company: company("new", "pending"), role: buyer },
-        { company: company("books"), role: role("read_company_orders") },
-        { company: unconfirmed, role: buyer },
+        { company: bakery },
+        { company: buyable("acme", "suspended") },
+        { company: north },
       ]),
-    ).toBe(acme);
+    ).toBe(bakery);
   });
 
   it("does not guess between several, nor invent one", () => {
     expect(
       soleBuyingCompany([
-        { company: company("acme"), role: buyer },
-        { company: company("other"), role: buyer },
+        { company: buyable("acme") },
+        { company: buyable("other") },
       ]),
     ).toBeNull();
     expect(soleBuyingCompany([])).toBeNull();

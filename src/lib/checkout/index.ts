@@ -14,10 +14,13 @@ export {
   isCheckoutComplete,
   isCompanyRefusal,
   isDigitalOnly,
+  lineItemProblems,
   missingRequirements,
   refusalCode,
+  removedItemMessages,
   requirementMessages,
   requirementsBeforePayment,
   requirementsForStep,
+  shipsToOtherCompany,
   walletCanMeetRequirements,
 } from "./rules";

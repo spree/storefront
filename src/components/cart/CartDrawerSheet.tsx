@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { CartLineItemOptions } from "@/components/cart/CartLineItemOptions";
+import { CartLineProblems } from "@/components/cart/CartLineProblems";
 import { CartPrice } from "@/components/cart/CartPrice";
 import { CartQuantitySelector } from "@/components/cart/CartQuantitySelector";
 import { ExpressCheckoutButton } from "@/components/checkout/ExpressCheckoutButton";
@@ -252,6 +253,13 @@ export function CartDrawerSheet() {
                             >
                               {tc("remove")}
                             </button>
+                            {cart && (
+                              <CartLineProblems
+                                cart={cart}
+                                lineItemId={item.id}
+                                ruleShown={item.variant_id in quantityRules}
+                              />
+                            )}
                           </div>
                         </div>
                       </div>

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { list, getAccessToken } = vi.hoisted(() => ({
+const { list, getAccessToken, memberships } = vi.hoisted(() => ({
+  memberships: vi.fn(),
   list: vi.fn(),
   getAccessToken: vi.fn(),
 }));
@@ -13,6 +14,8 @@ vi.mock("@/lib/spree", () => ({
   getLocaleOptions: async () => ({ locale: "en", country: "US" }),
   isJwtExpired: (token: string) => token === "expired",
 }));
+
+vi.mock("../companies", () => ({ getCompanyMemberships: memberships }));
 
 import { getCartQuantityRules } from "@/lib/data/quantity-rules";
 
@@ -79,6 +82,34 @@ describe("getCartQuantityRules", () => {
     expect(list.mock.calls.map(([params]) => params.ids.length)).toEqual([
       100, 30,
     ]);
+  });
+
+  it("has a company's rules only while it is the customer's only one", async () => {
+    const own = (id: string) => ({
+      company: {
+        id,
+        name: id,
+        status: "active",
+        ancestors: [],
+        permissions: ["write_company_carts"],
+      },
+    });
+    list.mockResolvedValue({
+      data: [{ default_variant: variant("variant_a", 48, 24) }],
+    });
+    const cart = { ...(cartOf("variant_a") as object), company_id: "comp_1" };
+
+    memberships.mockResolvedValue({ success: true, data: [own("comp_1")] });
+    expect(await getCartQuantityRules(cart as never, "dtc")).toEqual({
+      variant_a: { minimum: 48, multiple: 24 },
+    });
+
+    // Spree then answers for no company, whose terms are not this one's.
+    memberships.mockResolvedValue({
+      success: true,
+      data: [own("comp_1"), own("comp_2")],
+    });
+    expect(await getCartQuantityRules(cart as never, "dtc")).toEqual({});
   });
 
   it("asks nothing for an empty cart", async () => {

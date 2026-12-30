@@ -463,6 +463,21 @@ company.invitations.destroy_all
   store.customers.find_by(email: email)&.destroy!
   company.invitations.create!(email: email, role: company.buyer_role, token: "e2e-company-invitation-#{attempt}")
 end
+
+# A buyer in two companies, who chooses which one a cart is for. Each company
+# has an address of its own, so a spec can tell whose are offered.
+chooser = person.call('e2e-company-chooser@example.com', 'Cleo', 'Chooser')
+bakery = node.call('E2E Bakery', 'company')
+cafe = node.call('E2E Cafe', 'company')
+[[bakery, '1 Oven Street'], [cafe, '2 Espresso Lane']].each do |bought_for, street|
+  bought_for.memberships.find_or_initialize_by(customer: chooser).update!(role: bought_for.buyer_role)
+  next if bought_for.addresses.exists?(address1: street)
+
+  bought_for.addresses.create!(
+    first_name: 'Goods', last_name: 'Entrance', address1: street, city: 'New York',
+    postal_code: '10001', phone: '555-555-0100', country_code: 'US', state_code: 'NY'
+  )
+end
 puts "OK: #{company.name} (#{company.memberships.count} members, #{company.invitations.count} invitations)"
 RUBY
 )

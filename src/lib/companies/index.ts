@@ -3,6 +3,13 @@
 // page, and a browser agent's tools, ask the same questions the same way.
 
 export {
+  type Buyer,
+  type BuyingChoices,
+  buyingChoices,
+  buyingForView,
+  cartBuyer,
+} from "./buying-for";
+export {
   type CompanyDetails,
   type CompanyDraft,
   decodeCompanyDraft,
@@ -44,6 +51,7 @@ export {
 } from "./sections";
 export {
   blockedCompanyIds,
+  buyableCompanies,
   canRegisterCompany,
   type InactiveStatus,
   soleBuyingCompany,

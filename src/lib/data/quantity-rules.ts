@@ -1,5 +1,6 @@
 import type { Cart, CountryCode, LocaleCode } from "@spree/sdk";
 import { cacheLife, cacheTag } from "next/cache";
+import { soleBuyingCompany } from "@/lib/companies";
 import {
   isRestricted,
   type QuantityRule,
@@ -13,6 +14,7 @@ import {
   isJwtExpired,
   type Surface,
 } from "@/lib/spree";
+import { getCompanyMemberships } from "./companies";
 import { withFallback } from "./utils";
 
 /** Rules by variant id. A variant that is not listed can be ordered freely. */
@@ -76,20 +78,31 @@ async function cachedQuantityRules(
 }
 
 /**
+ * Whether the lookup answers for the cart's buyer. It can't be told the cart's
+ * company: Spree takes the only one the customer has, and with several none.
+ */
+async function lookupKnowsBuyer(cart: Pick<Cart, "company_id">) {
+  if (!cart.company_id) return true;
+  const own = await getCompanyMemberships();
+  return own.success && soleBuyingCompany(own.data)?.id === cart.company_id;
+}
+
+/**
  * The rules of what a cart holds. Spree does not send them with a line, so they
  * are read from the products by id, which needs Spree 6.2. Without an answer in
  * time the cart still works: Spree checks every quantity itself and says which
- * ones it takes.
+ * ones it takes. The same goes for a cart for one of several companies: other
+ * terms would rule out quantities that company may order.
  */
 export async function getCartQuantityRules(
-  cart: Pick<Cart, "items"> | null,
+  cart: Pick<Cart, "items" | "company_id"> | null,
   surface: Surface,
 ): Promise<QuantityRules> {
   // Sorted, so the order of the lines does not make another cache entry.
   const variantIds = [
     ...new Set((cart?.items ?? []).map((item) => item.variant_id)),
   ].sort();
-  if (variantIds.length === 0) return {};
+  if (!cart || variantIds.length === 0) return {};
 
   return withFallback(async () => {
     const options = await getLocaleOptions();
@@ -102,6 +115,9 @@ export async function getCartQuantityRules(
       const ids = variantIds.slice(start, start + LOOKUP_LIMIT);
       lookups.push(cachedQuantityRules(ids, options, surface, userToken));
     }
-    return Object.assign({}, ...(await withinTimeout(Promise.all(lookups))));
+    const [known, rules] = await withinTimeout(
+      Promise.all([lookupKnowsBuyer(cart), Promise.all(lookups)]),
+    );
+    return known ? Object.assign({}, ...rules) : {};
   }, {});
 }

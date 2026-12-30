@@ -91,5 +91,6 @@ it("keeps the button after a failure that says nothing about the link", async ()
   render(<ConfirmEmail token="tok" />);
   press("confirm");
   expect(await screen.findByRole("alert")).toHaveTextContent("failed");
-  expect(screen.getByRole("button", { name: "confirm" })).toBeEnabled();
+  // The error can show just before the pending state ends.
+  expect(await screen.findByRole("button", { name: "confirm" })).toBeEnabled();
 });

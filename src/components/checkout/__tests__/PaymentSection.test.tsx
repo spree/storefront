@@ -1217,7 +1217,7 @@ describe("PaymentSection billing follows shipping", () => {
     payment_methods: [directMethod],
   } as unknown as Cart;
 
-  function renderReporting(currentCart: Cart) {
+  function renderReporting(currentCart: Cart, buyerChanged = false) {
     const onUseShippingForBillingChange = vi.fn();
     render(
       <PaymentSection
@@ -1230,6 +1230,7 @@ describe("PaymentSection billing follows shipping", () => {
         processing={false}
         setProcessing={vi.fn()}
         onUseShippingForBillingChange={onUseShippingForBillingChange}
+        buyerChanged={buyerChanged}
       />,
     );
     return onUseShippingForBillingChange;
@@ -1257,6 +1258,19 @@ describe("PaymentSection billing follows shipping", () => {
     } as unknown as Cart);
 
     expect(onChange).toHaveBeenLastCalledWith(false);
+  });
+
+  it("does not bill the next buyer at the last one's address", () => {
+    const onChange = renderReporting(
+      {
+        ...directCart,
+        billing_address: { id: "addr_bill" },
+        shipping_eq_billing_address: false,
+      } as unknown as Cart,
+      true,
+    );
+
+    expect(onChange).toHaveBeenLastCalledWith(true);
   });
 
   it("starts ticked for a cart with no billing address or one matching shipping", () => {
@@ -1577,6 +1591,43 @@ describe("PaymentSection billing for a digital-only cart", () => {
     expect(onUpdateBillingAddress).not.toHaveBeenCalledWith(
       expect.objectContaining({ use_shipping: true }),
     );
+  });
+
+  it("does not send the last buyer's address for the next one", async () => {
+    createDirectPayment.mockResolvedValue({ success: true });
+    const digitalCart = {
+      ...cart,
+      payment_methods: [directMethod],
+      billing_address: { address1: "1 Oven Street" },
+      shipping_address: { address1: "1 Oven Street" },
+    } as unknown as Cart;
+    const billedTo = async (buyerChanged: boolean) => {
+      const ref = createRef<PaymentSectionHandle>();
+      const onUpdateBillingAddress = vi.fn().mockResolvedValue(digitalCart);
+      const { unmount } = render(
+        <PaymentSection
+          ref={ref}
+          cart={digitalCart}
+          countries={[]}
+          isAuthenticated
+          fetchStates={vi.fn().mockResolvedValue([])}
+          onUpdateBillingAddress={onUpdateBillingAddress}
+          onPaymentComplete={vi.fn().mockResolvedValue(true)}
+          shippingRequired={false}
+          processing={false}
+          setProcessing={vi.fn()}
+          buyerChanged={buyerChanged}
+        />,
+      );
+      await act(async () => {
+        await ref.current?.submit();
+      });
+      unmount();
+      return onUpdateBillingAddress.mock.calls[0][0].billing_address.address1;
+    };
+
+    expect(await billedTo(false)).toBe("1 Oven Street");
+    expect(await billedTo(true)).not.toBe("1 Oven Street");
   });
 });
 

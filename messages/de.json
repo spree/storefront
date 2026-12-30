@@ -166,6 +166,17 @@
     "chooseOne": "{quantity, number} kann nicht bestellt werden. Wähle {higher, number} oder entferne den Artikel.",
     "chooseBetween": "{quantity, number} kann nicht bestellt werden. Wähle {lower, number} oder {higher, number}."
   },
+  "buyingFor": {
+    "title": "Einkauf für",
+    "description": "Bestimmt Preise, Adressen und Konditionen dieser Bestellung",
+    "myself": "Mich selbst",
+    "choose": "Unternehmen auswählen",
+    "undecided": "Dieser Shop verkauft an Unternehmen. Wählen Sie, für welches Ihrer Unternehmen dieser Einkauf ist.",
+    "lost": "Sie können nicht mehr für {company} einkaufen. Wählen Sie, für wen dieser Einkauf ist.",
+    "unavailable": "Sie können nicht mehr für dieses Unternehmen einkaufen. Wählen Sie eine andere Option.",
+    "failed": "Wir konnten nicht ändern, für wen dieser Einkauf ist. Bitte versuchen Sie es erneut.",
+    "changedElsewhere": "In einem anderen Tab wurde geändert, für wen diese Bestellung ist. Prüfen Sie Preise und Adresse, bevor Sie bestellen."
+  },
   "products": {
     "allProducts": "Alle Produkte",
     "browseCollection": "Entdecken Sie unsere gesamte Kollektion",
@@ -380,7 +391,7 @@
       },
       "selection": {
         "title": "Diese Bestellung muss ein Unternehmen nennen",
-        "description": "Sie kaufen für mehrere Unternehmen ein und können hier noch keines auswählen. Bitte wenden Sie sich an den Shop, um diese Bestellung aufzugeben. Ihr Warenkorb bleibt erhalten."
+        "description": "Sie kaufen für mehrere Unternehmen ein. Wählen Sie unter „Einkauf für“, für welches diese Bestellung ist. Ihr Warenkorb bleibt erhalten."
       },
       "confirm_email": {
         "title": "E-Mail bestätigen",

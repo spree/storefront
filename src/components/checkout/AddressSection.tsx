@@ -35,6 +35,7 @@ import { Loader2 } from "@/components/ui/icons";
 import { Input } from "@/components/ui/input";
 import type { User } from "@/contexts/AuthContext";
 import { useCountryStates } from "@/hooks/useCountryStates";
+import { shipsToOtherCompany } from "@/lib/checkout";
 import {
   type AddressFormData,
   addressToFormData,
@@ -148,11 +149,14 @@ export function AddressSection({
   ];
 
   // Determine initial saved address: use the first saved address when the
-  // cart doesn't have a shipping address yet (authenticated users). A company
+  // cart doesn't have a shipping address yet (authenticated users), or only
+  // one of a company the purchase is no longer for. A company
   // nominates where its deliveries go by default, so that site wins over
   // whichever entry happens to come back first.
   const initialSavedAddress =
-    (!cart.shipping_address || isWalletStandIn(cart.shipping_address)) &&
+    (!cart.shipping_address ||
+      isWalletStandIn(cart.shipping_address) ||
+      shipsToOtherCompany(cart, selectableAddresses)) &&
     isAuthenticated &&
     offeredAddresses.length > 0
       ? (offeredAddresses.find((address) => address.is_default_shipping) ??
@@ -182,7 +186,13 @@ export function AddressSection({
 
   // The form as the cart's own shipping address fills it.
   const cartShipFormData = (): AddressFormData => {
-    const formData = addressToFormData(cartRef.current.shipping_address);
+    // Another company's address is left out rather than offered as typed: the
+    // order would go to its door.
+    const formData = addressToFormData(
+      shipsToOtherCompany(cartRef.current, selectableAddresses)
+        ? null
+        : cartRef.current.shipping_address,
+    );
     // Pre-fill country from the market's first country when empty
     if (!formData.country_code && defaultCountryIso) {
       formData.country_code = defaultCountryIso;

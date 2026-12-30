@@ -166,6 +166,17 @@
     "chooseOne": "{quantity, number} can't be ordered. Choose {higher, number} or remove the item.",
     "chooseBetween": "{quantity, number} can't be ordered. Choose {lower, number} or {higher, number}."
   },
+  "buyingFor": {
+    "title": "Buying for",
+    "description": "Sets the prices, addresses and terms of this order",
+    "myself": "Myself",
+    "choose": "Choose a company",
+    "undecided": "This store sells to companies. Choose which of yours this purchase is for.",
+    "lost": "You can no longer buy for {company}. Choose who this purchase is for.",
+    "unavailable": "You can't buy for this company any more. Choose another option.",
+    "failed": "We couldn't change who this purchase is for. Please try again.",
+    "changedElsewhere": "Who this order is for was changed in another tab. Check the prices and the address, then place your order."
+  },
   "products": {
     "allProducts": "All Products",
     "browseCollection": "Browse our complete collection",
@@ -380,7 +391,7 @@
       },
       "selection": {
         "title": "This order has to name a company",
-        "description": "You buy for more than one company, and you can't choose between them here yet. Please contact the store to place this order. Your cart stays as it is."
+        "description": "You buy for more than one company. Choose which one this order is for under “Buying for”. Your cart stays as it is."
       },
       "confirm_email": {
         "title": "Confirm your email",
