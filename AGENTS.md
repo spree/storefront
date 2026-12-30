@@ -127,6 +127,7 @@ src/
 │   ├── markdown/                 # Markdown pages for agents: rewrites, builders, escaping
 │   ├── metadata/                 # generateMetadata builders per page type
 │   ├── payments/                 # Payment gateways: the contract, the list and one lazy folder each
+│   ├── quick-order/              # Reading pasted lists and matching SKUs, as pure functions
 │   ├── spree/                    # SDK client, cookies, auth refresh, surfaces
 │   ├── utils/                    # Small shared helpers (addresses, prices, filters, paths, …)
 │   └── webhooks/                 # Handlers for Spree webhook events
@@ -304,6 +305,14 @@ A company can wait for its registrant to confirm their email: `awaiting_email_co
 A cart is for a company (`company_id`) or for the customer themselves. `getBuyingChoices` reads who they may buy for, `cartBuyer` says who a cart is for, and `setCartCompany` changes it, in the cart and at checkout. A customer who belongs to one company always buys for it: Spree prices a cart that names no company for the only one there is. After a change show the cart Spree returned, and give checkout's sections that keep their own state a new `key`. Spree keeps the shipping address of the company before (`shipsToOtherCompany`). Product pages and listings can't follow the cart's company, because the Store API takes none there.
 
 Catalog reads are cached for each JWT, and Spree doesn't tell the storefront when it approves a company. `src/lib/data/company-access.ts` remembers what holds the customer's companies back and renews the session once that changes. Anything that changes a customer's companies calls it: use `companyWrite` with `ownMembership`.
+
+## Quick order
+
+`account/quick-order` lets a customer who can buy for an active company (`buyableCompanies`) order by SKU and quantity, typed or pasted. How a list is read and an SKU matched are pure functions in `src/lib/quick-order/`; the links to it follow `getCompanyEntry() === "buyer"`.
+
+Add several items to the cart with `addItems` from `CartContext`, never in a loop over `addItem`. It sends them in one request and returns each item that was refused with its reason, while the others stay added. The Store API has no lookup by SKU, so `lookUpSkus` makes one search for each distinct SKU, a few at a time. The search can't name the cart's company either: in a cart for one of several, the form leaves the quantity rules to Spree.
+
+The same call puts a past order back in the cart (`ReorderButton`, on every order page of the account). `planReorder` leaves out what can't be repeated as it was, such as gift cards. Send only variants and quantities: today's prices are Spree's to set.
 
 ## Custom fields shoppers fill in
 

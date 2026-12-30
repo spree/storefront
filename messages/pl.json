@@ -1056,7 +1056,6 @@
       "skuHeader": "SKU",
       "qtyHeader": "Ilość",
       "actionsHeader": "Akcje",
-      "skuPlaceholder": "Wprowadź SKU",
       "addRow": "Dodaj wiersz",
       "removeRow": "Usuń wiersz",
       "addAll": "Dodaj wszystko do koszyka",
@@ -1064,9 +1063,7 @@
       "added": "Dodano {name}",
       "skuNotFound": "Nie znaleziono produktu dla tego numeru SKU.",
       "notPurchasable": "Ten artykuł nie jest dostępny do zakupu.",
-      "addFailed": "Nie udało się dodać tego artykułu. Spróbuj ponownie.",
-      "searching": "Wyszukiwanie…",
-      "noResults": "Nie znaleziono produktów"
+      "addFailed": "Nie udało się dodać tego artykułu. Spróbuj ponownie."
     },
     "apply": {
       "title": "Złóż wniosek o dostęp hurtowy",
@@ -1236,5 +1233,58 @@
     "submit": "Załóż konto firmowe",
     "emailRefused": "Masz już konto? Możesz dodać do niego swoją firmę.",
     "inbox": "Twoje konto jest już założone, a firma {company} zarejestrowana. Otwórz link, który wysłaliśmy na adres {email}, aby potwierdzić adres, a potem się zaloguj."
+  },
+  "quickOrder": {
+    "title": "Szybkie zamówienie",
+    "description": "Zamów wiele produktów naraz, podając SKU i ilość",
+    "sku": "SKU",
+    "quantity": "Ilość",
+    "skuOfRow": "SKU, wiersz {row}",
+    "quantityOfRow": "Ilość, wiersz {row}",
+    "skuPlaceholder": "SKU lub nazwa produktu",
+    "searching": "Wyszukiwanie…",
+    "noResults": "Nie znaleziono produktów",
+    "outOfStock": "Niedostępny",
+    "addRow": "Dodaj wiersz",
+    "removeRow": "Usuń wiersz {row}",
+    "addAll": "Dodaj wszystko do koszyka",
+    "adding": "Dodawanie…",
+    "checking": "Sprawdzanie…",
+    "pasteLabel": "Wklej listę",
+    "pasteHint": "Skopiuj dwie kolumny z arkusza: SKU i ilość. Jeden produkt w wierszu, maksymalnie {max}.",
+    "addToList": "Sprawdź i dodaj do listy",
+    "rowsAdded": "Pozycje dodane do koszyka: {count}.",
+    "rowsLeft": "Pozycje, których nie dodano: {count}. Powód podano przy każdej z nich.",
+    "rowsDropped": "Pominięte pozycje: {count}. Jedno zamówienie mieści {max}. Najpierw dodaj te produkty do koszyka, a potem wklej resztę.",
+    "problems": {
+      "unknown": "Ten numer SKU nie istnieje lub nie ma go w Twoim katalogu.",
+      "ambiguous": "Do tego SKU pasuje kilka produktów. Wpisz go ponownie i wybierz jeden z listy.",
+      "failed": "Nie udało się sprawdzić tego SKU. Spróbuj ponownie.",
+      "unavailable": "Ten produkt jest obecnie niedostępny.",
+      "quantity": "Podaj ilość jako liczbę całkowitą.",
+      "orderAtLeast": "Zamów co najmniej {quantity}.{held, plural, =0 {} other { W koszyku masz już #.}}",
+      "orderEither": "Zamów {lower} lub {higher}.{held, plural, =0 {} other { W koszyku masz już #.}}",
+      "notOffered": "Ten produkt nie jest już sprzedawany lub nie możesz go zamówić dla firmy wybranej w koszyku.",
+      "notAdded": "Nie udało się potwierdzić dodania tego produktu. Sprawdź koszyk, zanim spróbujesz ponownie."
+    },
+    "companyOnly": {
+      "title": "Szybkie zamówienie jest dla kupujących dla firm",
+      "description": "Możesz z niego korzystać, gdy możesz kupować dla aktywnej firmy."
+    }
+  },
+  "reorder": {
+    "action": "Zamów ponownie wszystkie produkty",
+    "adding": "Dodawanie…",
+    "hint": "Dodaje te produkty do koszyka w dzisiejszych cenach.",
+    "added": "Pozycje dodane do koszyka: {count}.",
+    "notAdded": "Pozycje, których nie dodano: {count}.",
+    "problems": {
+      "gift_card": "Karta podarunkowa wymaga odbiorcy. Dodaj ją na stronie produktu.",
+      "personalized": "Ten produkt był spersonalizowany. Dodaj go na stronie produktu.",
+      "gone": "Ten produkt nie jest już sprzedawany.",
+      "not_offered": "Ten produkt nie jest już sprzedawany lub nie możesz go zamówić dla firmy wybranej w koszyku.",
+      "refused": "Nie można dodać tego produktu w tej ilości.",
+      "failed": "Nie udało się potwierdzić dodania tego produktu. Sprawdź koszyk, zanim spróbujesz ponownie."
+    }
   }
 }

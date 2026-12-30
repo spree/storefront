@@ -68,8 +68,55 @@ beforeEach(() => {
 });
 
 describe("getCompanyEntry", () => {
+  const company = {
+    id: "comp_1",
+    name: "Acme",
+    status: "active",
+    ancestors: [],
+    permissions: ["write_company_carts"],
+  };
+
+  const listed = (...data: object[]) => ({ data, meta: { pages: 1 } });
+
   it("shows the section to a member, whatever the store allows", async () => {
-    client.account.companies.mockResolvedValue({ data: [{ id: "cmem_1" }] });
+    const suspended = { ...company, status: "suspended" };
+    client.account.companies.mockResolvedValue({
+      data: [{ id: "cmem_1", company: suspended }],
+    });
+    client.companies.list.mockResolvedValue(listed(suspended));
+    expect(await getCompanyEntry()).toBe("member");
+  });
+
+  it("adds quick order for a member who can buy for an active company", async () => {
+    client.account.companies.mockResolvedValue({
+      data: [{ id: "cmem_1", company }],
+    });
+    client.companies.list.mockResolvedValue(listed(company));
+    expect(await getCompanyEntry()).toBe("buyer");
+  });
+
+  it("leaves quick order out when a company between is suspended", async () => {
+    const group = { ...company, id: "comp_group", permissions: [] };
+    const parent = {
+      ...company,
+      id: "comp_parent",
+      status: "suspended",
+      ancestors: [{ id: "comp_group", name: "Group" }],
+    };
+    const division = {
+      ...company,
+      ancestors: [
+        { id: "comp_group", name: "Group" },
+        { id: "comp_parent", name: "Parent" },
+      ],
+    };
+    client.account.companies.mockResolvedValue({
+      data: [
+        { id: "cmem_1", company: group },
+        { id: "cmem_2", company: division },
+      ],
+    });
+    client.companies.list.mockResolvedValue(listed(group, parent, division));
     expect(await getCompanyEntry()).toBe("member");
   });
 

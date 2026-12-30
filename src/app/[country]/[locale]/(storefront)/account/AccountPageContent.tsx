@@ -27,6 +27,7 @@ import {
   Building2,
   ChevronRight,
   CreditCard,
+  ListPlus,
   Mail,
   MapPin,
   ShoppingBag,
@@ -39,6 +40,7 @@ import {
   COMPANY_REGISTRATION_PATH,
 } from "@/lib/companies";
 import type { CompanyEntry } from "@/lib/data/companies";
+import { QUICK_ORDER_PATH } from "@/lib/quick-order";
 import { resolveAccountRedirect } from "@/lib/utils/account-redirect";
 import { extractBasePath } from "@/lib/utils/path";
 
@@ -56,6 +58,7 @@ export function AccountPageContent({ companyEntry }: AccountPageContentProps) {
   const tc = useTranslations("common");
   const tco = useTranslations("company");
   const { companyRegistration } = useStore();
+  const tq = useTranslations("quickOrder");
   const { login, isAuthenticated, loading: authLoading } = useAuth();
 
   // Get redirect URL from query params (e.g., from checkout)
@@ -226,6 +229,14 @@ export function AccountPageContent({ companyEntry }: AccountPageContentProps) {
                 title={tco("title")}
                 description={tco("description")}
                 icon={Building2}
+              />
+            </WhenCompanyEntry>
+            <WhenCompanyEntry companyEntry={companyEntry} is="buyer">
+              <SectionCard
+                href={`${basePath}${QUICK_ORDER_PATH}`}
+                title={tq("title")}
+                description={tq("description")}
+                icon={ListPlus}
               />
             </WhenCompanyEntry>
             <WhenCompanyEntry companyEntry={companyEntry} is="register">

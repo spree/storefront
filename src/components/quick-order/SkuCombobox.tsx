@@ -4,20 +4,24 @@ import { useTranslations } from "next-intl";
 import { useId, useRef, useState } from "react";
 import { Loader2 } from "@/components/ui/icons";
 import { Input } from "@/components/ui/input";
-import {
-  searchWholesaleVariants,
-  type WholesaleVariantSuggestion,
-} from "@/lib/data/wholesale";
+import type { VariantSuggestion } from "@/lib/quick-order";
 
 interface SkuComboboxProps {
+  /** Finds the variants to suggest, in the catalog the buyer orders from. */
+  search: (query: string) => Promise<VariantSuggestion[]>;
   value: string;
   /** Free-text edits (also clears any resolved selection upstream). */
   onValueChange: (value: string) => void;
   /** A variant was picked from the dropdown. */
-  onSelect: (suggestion: WholesaleVariantSuggestion) => void;
+  onSelect: (suggestion: VariantSuggestion) => void;
+  /** The buyer is done typing without picking: find what the text names. */
+  onResolve?: () => void;
   /** Caption under the field once a variant is resolved. */
   caption?: string;
   ariaLabel: string;
+  disabled?: boolean;
+  /** The id of the message that says what is wrong with the SKU. */
+  errorId?: string;
 }
 
 /**
@@ -29,20 +33,27 @@ interface SkuComboboxProps {
  * All state is instance-local, so rows never share a dropdown.
  */
 export function SkuCombobox({
+  search,
   value,
   onValueChange,
   onSelect,
+  onResolve,
   caption,
   ariaLabel,
+  disabled,
+  errorId,
 }: SkuComboboxProps) {
-  const t = useTranslations("wholesale");
+  const t = useTranslations("quickOrder");
   const listboxId = useId();
 
-  const [suggestions, setSuggestions] = useState<WholesaleVariantSuggestion[]>(
-    [],
-  );
+  const [suggestions, setSuggestions] = useState<VariantSuggestion[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  // Whether the text was searched for. A pasted or picked SKU was not, so
+  // having no suggestions says nothing about it.
+  const [searchState, setSearchState] = useState<"idle" | "pending" | "done">(
+    "idle",
+  );
   const [selectedIndex, setSelectedIndex] = useState(-1);
 
   const debounceRef = useRef<NodeJS.Timeout | null>(null);
@@ -55,14 +66,17 @@ export function SkuCombobox({
     const requestId = requestIdRef.current;
     setLoading(true);
     try {
-      const results = await searchWholesaleVariants(query);
+      const results = await search(query);
       if (requestIdRef.current !== requestId) return;
       setSuggestions(results);
     } catch {
       if (requestIdRef.current !== requestId) return;
       setSuggestions([]);
     } finally {
-      if (requestIdRef.current === requestId) setLoading(false);
+      if (requestIdRef.current === requestId) {
+        setLoading(false);
+        setSearchState("done");
+      }
     }
   };
 
@@ -76,23 +90,43 @@ export function SkuCombobox({
     if (debounceRef.current) clearTimeout(debounceRef.current);
 
     if (next.trim().length >= 2) {
+      setSearchState("pending");
       debounceRef.current = setTimeout(() => runSearch(next), 275);
     } else {
+      setSearchState("idle");
       setSuggestions([]);
       setLoading(false);
     }
   };
 
-  const handleSelect = (suggestion: WholesaleVariantSuggestion) => {
+  const handleSelect = (suggestion: VariantSuggestion) => {
+    // This may move the focus away, and there is nothing left to resolve.
     onSelect(suggestion);
+    if (blurTimeoutRef.current) clearTimeout(blurTimeoutRef.current);
     setIsOpen(false);
     setSuggestions([]);
+    setSearchState("idle");
     setSelectedIndex(-1);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
+    // Enter confirms the text of an input method first, such as a Japanese one.
+    if (e.nativeEvent.isComposing) return;
     if (e.key === "Escape") {
       setIsOpen(false);
+      return;
+    }
+    // While suggestions are on screen or on their way, Enter is about them. It
+    // must not submit a form that isn't filled in yet. The best match comes
+    // first; before it arrives, as after a scan, the text itself is looked up.
+    if (
+      e.key === "Enter" &&
+      (showDropdown || (isOpen && searchState === "pending"))
+    ) {
+      e.preventDefault();
+      const pick = suggestions[Math.max(0, selectedIndex)];
+      if (searchState === "done" && pick) handleSelect(pick);
+      else onResolve?.();
       return;
     }
     if (!isOpen || suggestions.length === 0) return;
@@ -108,22 +142,19 @@ export function SkuCombobox({
         e.preventDefault();
         setSelectedIndex((prev) => (prev > 0 ? prev - 1 : -1));
         break;
-      case "Enter":
-        if (selectedIndex >= 0) {
-          e.preventDefault();
-          handleSelect(suggestions[selectedIndex]);
-        }
-        break;
     }
   };
 
   // Delay close so a click on an option lands before blur tears it down.
   const handleBlur = () => {
-    blurTimeoutRef.current = setTimeout(() => setIsOpen(false), 200);
+    blurTimeoutRef.current = setTimeout(() => {
+      setIsOpen(false);
+      onResolve?.();
+    }, 200);
   };
 
   const showDropdown =
-    isOpen && (loading || suggestions.length > 0 || value.trim().length >= 2);
+    isOpen && (loading || suggestions.length > 0 || searchState === "done");
 
   return (
     <div className="relative">
@@ -133,8 +164,12 @@ export function SkuCombobox({
         onFocus={() => setIsOpen(true)}
         onBlur={handleBlur}
         onKeyDown={handleKeyDown}
-        placeholder={t("quickOrder.skuPlaceholder")}
+        placeholder={t("skuPlaceholder")}
         aria-label={ariaLabel}
+        aria-invalid={errorId ? true : undefined}
+        aria-describedby={errorId}
+        disabled={disabled}
+        autoComplete="off"
         role="combobox"
         aria-expanded={showDropdown}
         aria-controls={listboxId}
@@ -147,7 +182,7 @@ export function SkuCombobox({
       />
 
       {caption && (
-        <p className="mt-2 truncate text-sm font-light text-muted-foreground">
+        <p className="mt-2 text-sm font-light break-words text-muted-foreground">
           {caption}
         </p>
       )}
@@ -165,7 +200,7 @@ export function SkuCombobox({
                 aria-hidden="true"
                 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none"
               />
-              {t("quickOrder.searching")}
+              {t("searching")}
             </p>
           ) : suggestions.length > 0 ? (
             <ul
@@ -184,6 +219,7 @@ export function SkuCombobox({
                   <button
                     type="button"
                     tabIndex={-1}
+                    disabled={disabled}
                     onClick={() => handleSelect(suggestion)}
                     className={`flex w-full cursor-pointer items-start justify-between gap-3 px-3 py-2.5 text-left transition-colors hover:bg-muted ${
                       index === selectedIndex ? "bg-muted" : ""
@@ -198,6 +234,7 @@ export function SkuCombobox({
                       </span>
                       <span className="block truncate font-mono text-sm font-light text-muted-foreground">
                         {suggestion.sku}
+                        {!suggestion.purchasable && ` · ${t("outOfStock")}`}
                       </span>
                     </span>
                     {suggestion.displayPrice && (
@@ -211,7 +248,7 @@ export function SkuCombobox({
             </ul>
           ) : (
             <p className="p-3 text-sm font-light text-muted-foreground">
-              {t("quickOrder.noResults")}
+              {t("noResults")}
             </p>
           )}
         </div>

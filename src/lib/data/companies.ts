@@ -17,6 +17,7 @@ import {
 import { refresh } from "next/cache";
 import { unstable_rethrow } from "next/navigation";
 import {
+  buyableCompanies,
   type CompanyDetails,
   type CompanyRefusal,
   canRegisterCompany,
@@ -34,7 +35,7 @@ import {
   renewSession,
   withAuthRefresh,
 } from "@/lib/spree";
-import { PURCHASE_EXPAND } from "@/lib/utils/purchase";
+import { ORDER_DETAIL_EXPAND } from "@/lib/utils/purchase";
 import { noteBlockedCompanies } from "./company-access";
 import {
   type CustomFieldErrors,
@@ -195,19 +196,27 @@ async function everyPage<T>(
 }
 
 /**
- * What the account shows about companies: the section of a `member`, or to
+ * What the account shows about companies: the section of a `member`, quick
+ * order too for a `buyer`, a member who can buy for one of them now, or to
  * someone without a company the offer to `register` one, when the store takes
  * registrations. A guest is not asked about, and a failed request shows
  * neither rather than failing the account.
  */
-export type CompanyEntry = "member" | "register" | null;
+export type CompanyEntry = "buyer" | "member" | "register" | null;
 
 export async function getCompanyEntry(): Promise<CompanyEntry> {
   if (!(await getAccessToken())) return null;
   const memberships = await getCompanyMemberships();
   if (!memberships.success) return null;
-  if (memberships.data.length > 0) return "member";
-  return (await getStore()).company_registration ? "register" : null;
+  if (memberships.data.length === 0) {
+    return (await getStore()).company_registration ? "register" : null;
+  }
+  // From every company they may act for, as the quick order page decides it: a
+  // membership alone doesn't tell of a suspended parent, or of a division.
+  const companies = await getActableCompanies();
+  return companies.success && buyableCompanies(companies.data).length > 0
+    ? "buyer"
+    : "member";
 }
 
 /** The company fields the store asks for at registration, none filled in. */
@@ -471,7 +480,7 @@ export async function getCompanyOrder(
       return await getClient().companies.orders.get(
         companyId,
         orderId,
-        { expand: PURCHASE_EXPAND },
+        { expand: ORDER_DETAIL_EXPAND },
         options,
       );
     } catch (error) {

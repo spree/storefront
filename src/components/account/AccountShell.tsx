@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { ChevronRight, LogOut } from "@/components/ui/icons";
 import { useAuth } from "@/contexts/AuthContext";
 import type { CompanyEntry } from "@/lib/data/companies";
+import { QUICK_ORDER_PATH } from "@/lib/quick-order";
 import { cn } from "@/lib/utils";
 import { extractBasePath } from "@/lib/utils/path";
 import { AccountPageHeader, accountShellClassName } from "./AccountUi";
@@ -36,6 +37,7 @@ interface AccountShellProps {
 
 export function AccountShell({ children, companyEntry }: AccountShellProps) {
   const t = useTranslations("account");
+  const tq = useTranslations("quickOrder");
   const pathname = usePathname();
   const router = useRouter();
   const basePath = extractBasePath(pathname);
@@ -85,6 +87,9 @@ export function AccountShell({ children, companyEntry }: AccountShellProps) {
             <Suspense fallback={null}>
               <WhenCompanyEntry companyEntry={companyEntry} is="member">
                 <NavLink href="/account/company" label={t("company")} />
+              </WhenCompanyEntry>
+              <WhenCompanyEntry companyEntry={companyEntry} is="buyer">
+                <NavLink href={QUICK_ORDER_PATH} label={tq("title")} />
               </WhenCompanyEntry>
             </Suspense>
           </nav>

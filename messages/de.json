@@ -1056,7 +1056,6 @@
       "skuHeader": "SKU",
       "qtyHeader": "Menge",
       "actionsHeader": "Aktionen",
-      "skuPlaceholder": "SKU eingeben",
       "addRow": "Zeile hinzufügen",
       "removeRow": "Zeile entfernen",
       "addAll": "Alle zum Warenkorb hinzufügen",
@@ -1064,9 +1063,7 @@
       "added": "{name} hinzugefügt",
       "skuNotFound": "Kein Produkt für diese SKU gefunden.",
       "notPurchasable": "Dieser Artikel ist nicht käuflich verfügbar.",
-      "addFailed": "Dieser Artikel konnte nicht hinzugefügt werden. Bitte versuchen Sie es erneut.",
-      "searching": "Suche läuft…",
-      "noResults": "Keine Produkte gefunden"
+      "addFailed": "Dieser Artikel konnte nicht hinzugefügt werden. Bitte versuchen Sie es erneut."
     },
     "apply": {
       "title": "Großhandelszugang beantragen",
@@ -1236,5 +1233,58 @@
     "submit": "Geschäftskonto erstellen",
     "emailRefused": "Sie haben schon ein Konto? Dann können Sie Ihr Unternehmen dort hinzufügen.",
     "inbox": "Ihr Konto ist angelegt und {company} ist registriert. Öffnen Sie den Link, den wir an {email} geschickt haben, um Ihre Adresse zu bestätigen, und melden Sie sich dann an."
+  },
+  "quickOrder": {
+    "title": "Schnellbestellung",
+    "description": "Viele Artikel auf einmal per SKU und Menge bestellen",
+    "sku": "SKU",
+    "quantity": "Menge",
+    "skuOfRow": "SKU, Zeile {row}",
+    "quantityOfRow": "Menge, Zeile {row}",
+    "skuPlaceholder": "SKU oder Produktname",
+    "searching": "Suche läuft…",
+    "noResults": "Keine Produkte gefunden",
+    "outOfStock": "Nicht auf Lager",
+    "addRow": "Zeile hinzufügen",
+    "removeRow": "Zeile {row} entfernen",
+    "addAll": "Alle in den Warenkorb",
+    "adding": "Wird hinzugefügt…",
+    "checking": "Wird geprüft…",
+    "pasteLabel": "Liste einfügen",
+    "pasteHint": "Kopieren Sie zwei Spalten aus einer Tabelle: die SKU und die Menge. Ein Artikel pro Zeile, höchstens {max} Artikel.",
+    "addToList": "Prüfen und zur Liste hinzufügen",
+    "rowsAdded": "{count, plural, one {# Artikel wurde in Ihren Warenkorb gelegt.} other {# Artikel wurden in Ihren Warenkorb gelegt.}}",
+    "rowsLeft": "{count, plural, one {# Artikel wurde nicht hinzugefügt. Der Grund steht daneben.} other {# Artikel wurden nicht hinzugefügt. Der Grund steht jeweils daneben.}}",
+    "rowsDropped": "{count, plural, one {# Artikel wurde ausgelassen.} other {# Artikel wurden ausgelassen.}} Eine Bestellung fasst {max}. Legen Sie zuerst diese in den Warenkorb und fügen Sie dann den Rest ein.",
+    "problems": {
+      "unknown": "Diese SKU gibt es nicht, oder sie ist nicht in Ihrem Katalog.",
+      "ambiguous": "Mehrere Produkte passen zu dieser SKU. Geben Sie sie erneut ein und wählen Sie eines aus der Liste.",
+      "failed": "Diese SKU konnte nicht geprüft werden. Bitte versuchen Sie es erneut.",
+      "unavailable": "Dieser Artikel ist derzeit nicht verfügbar.",
+      "quantity": "Geben Sie die Menge als ganze Zahl ein.",
+      "orderAtLeast": "Bestellen Sie mindestens {quantity}.{held, plural, =0 {} other { In Ihrem Warenkorb sind bereits #.}}",
+      "orderEither": "Bestellen Sie {lower} oder {higher}.{held, plural, =0 {} other { In Ihrem Warenkorb sind bereits #.}}",
+      "notOffered": "Dieser Artikel wird nicht mehr verkauft, oder Sie können ihn nicht für das Unternehmen in Ihrem Warenkorb bestellen.",
+      "notAdded": "Wir konnten nicht bestätigen, dass dieser Artikel hinzugefügt wurde. Prüfen Sie Ihren Warenkorb, bevor Sie es erneut versuchen."
+    },
+    "companyOnly": {
+      "title": "Die Schnellbestellung ist für Firmeneinkäufer",
+      "description": "Sie können sie nutzen, sobald Sie für ein aktives Unternehmen einkaufen können."
+    }
+  },
+  "reorder": {
+    "action": "Alle Artikel erneut bestellen",
+    "adding": "Wird hinzugefügt…",
+    "hint": "Legt diese Artikel zu den heutigen Preisen in Ihren Warenkorb.",
+    "added": "{count, plural, one {# Artikel wurde in Ihren Warenkorb gelegt.} other {# Artikel wurden in Ihren Warenkorb gelegt.}}",
+    "notAdded": "{count, plural, one {# Artikel wurde nicht hinzugefügt:} other {# Artikel wurden nicht hinzugefügt:}}",
+    "problems": {
+      "gift_card": "Geschenkkarten brauchen eine Empfängerin oder einen Empfänger. Fügen Sie sie auf der Produktseite hinzu.",
+      "personalized": "Dieser Artikel wurde personalisiert. Fügen Sie ihn auf der Produktseite hinzu.",
+      "gone": "Dieser Artikel wird nicht mehr verkauft.",
+      "not_offered": "Dieser Artikel wird nicht mehr verkauft, oder Sie können ihn nicht für das Unternehmen in Ihrem Warenkorb bestellen.",
+      "refused": "Dieser Artikel kann in dieser Menge nicht hinzugefügt werden.",
+      "failed": "Wir konnten nicht bestätigen, dass dieser Artikel hinzugefügt wurde. Prüfen Sie Ihren Warenkorb, bevor Sie es erneut versuchen."
+    }
   }
 }

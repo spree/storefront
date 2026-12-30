@@ -1056,7 +1056,6 @@
       "skuHeader": "SKU",
       "qtyHeader": "Cant.",
       "actionsHeader": "Acciones",
-      "skuPlaceholder": "Introduce un SKU",
       "addRow": "Añadir fila",
       "removeRow": "Eliminar fila",
       "addAll": "Añadir todo al carrito",
@@ -1064,9 +1063,7 @@
       "added": "{name} añadido",
       "skuNotFound": "No se encontró ningún producto para este SKU.",
       "notPurchasable": "Este artículo no está disponible para comprar.",
-      "addFailed": "No se pudo añadir este artículo. Inténtalo de nuevo.",
-      "searching": "Buscando…",
-      "noResults": "No se encontraron productos"
+      "addFailed": "No se pudo añadir este artículo. Inténtalo de nuevo."
     },
     "apply": {
       "title": "Solicitar acceso mayorista",
@@ -1236,5 +1233,58 @@
     "submit": "Crear cuenta de empresa",
     "emailRefused": "¿Ya tienes una cuenta? Puedes añadir tu empresa a ella.",
     "inbox": "Hemos creado tu cuenta y registrado {company}. Abre el enlace que enviamos a {email} para confirmar tu dirección y luego inicia sesión."
+  },
+  "quickOrder": {
+    "title": "Pedido rápido",
+    "description": "Pide muchos artículos a la vez por SKU y cantidad",
+    "sku": "SKU",
+    "quantity": "Cant.",
+    "skuOfRow": "SKU, fila {row}",
+    "quantityOfRow": "Cantidad, fila {row}",
+    "skuPlaceholder": "SKU o nombre del producto",
+    "searching": "Buscando…",
+    "noResults": "No se encontraron productos",
+    "outOfStock": "Agotado",
+    "addRow": "Añadir fila",
+    "removeRow": "Eliminar fila {row}",
+    "addAll": "Añadir todo al carrito",
+    "adding": "Añadiendo…",
+    "checking": "Comprobando…",
+    "pasteLabel": "Pegar una lista",
+    "pasteHint": "Copia dos columnas de una hoja de cálculo: el SKU y la cantidad. Un artículo por línea, hasta {max} artículos.",
+    "addToList": "Comprobar y añadir a la lista",
+    "rowsAdded": "{count, plural, one {Se añadió # artículo a tu carrito.} other {Se añadieron # artículos a tu carrito.}}",
+    "rowsLeft": "{count, plural, one {No se añadió # artículo. El motivo está junto a él.} other {No se añadieron # artículos. El motivo está junto a cada uno.}}",
+    "rowsDropped": "{count, plural, one {Se dejó fuera # artículo.} other {Se dejaron fuera # artículos.}} Un pedido admite {max}. Añade primero estos al carrito y luego pega el resto.",
+    "problems": {
+      "unknown": "Este SKU no existe o no está en tu catálogo.",
+      "ambiguous": "Varios productos coinciden con este SKU. Escríbelo de nuevo y elige uno de la lista.",
+      "failed": "No pudimos comprobar este SKU. Inténtalo de nuevo.",
+      "unavailable": "Este artículo no está disponible en este momento.",
+      "quantity": "Introduce la cantidad como un número entero.",
+      "orderAtLeast": "Pide al menos {quantity}.{held, plural, =0 {} other { Tu carrito ya tiene #.}}",
+      "orderEither": "Pide {lower} o {higher}.{held, plural, =0 {} other { Tu carrito ya tiene #.}}",
+      "notOffered": "Este artículo ya no se vende o no puedes pedirlo para la empresa de tu carrito.",
+      "notAdded": "No pudimos confirmar que este artículo se añadiera. Revisa tu carrito antes de volver a intentarlo."
+    },
+    "companyOnly": {
+      "title": "El pedido rápido es para compradores de empresas",
+      "description": "Podrás usarlo cuando puedas comprar para una empresa activa."
+    }
+  },
+  "reorder": {
+    "action": "Volver a pedir todos los artículos",
+    "adding": "Añadiendo…",
+    "hint": "Añade estos artículos a tu carrito a los precios de hoy.",
+    "added": "{count, plural, one {Se añadió # artículo a tu carrito.} other {Se añadieron # artículos a tu carrito.}}",
+    "notAdded": "{count, plural, one {No se añadió # artículo:} other {No se añadieron # artículos:}}",
+    "problems": {
+      "gift_card": "Las tarjetas regalo necesitan un destinatario. Añádela desde la página del producto.",
+      "personalized": "Este artículo estaba personalizado. Añádelo desde la página del producto.",
+      "gone": "Este artículo ya no se vende.",
+      "not_offered": "Este artículo ya no se vende o no puedes pedirlo para la empresa de tu carrito.",
+      "refused": "Este artículo no se puede añadir en esta cantidad.",
+      "failed": "No pudimos confirmar que este artículo se añadiera. Revisa tu carrito antes de volver a intentarlo."
+    }
   }
 }

@@ -8,6 +8,11 @@ import {
   type ProductListParams,
 } from "@spree/sdk";
 import {
+  suggestVariants,
+  type VariantSuggestion,
+  variantSuggestions,
+} from "@/lib/quick-order";
+import {
   getAccessToken,
   getLocaleOptions,
   getWholesaleClient,
@@ -71,17 +76,6 @@ export async function getWholesaleProduct(
   return getProductBySurface(slugOrId, params, "wholesale");
 }
 
-/** A selectable variant in the quick-order autocomplete. */
-export interface WholesaleVariantSuggestion {
-  variantId: string;
-  productName: string;
-  /** Variant option label ("Matte Black"), absent for single-variant products. */
-  optionsText?: string;
-  sku: string;
-  displayPrice?: string;
-  purchasable: boolean;
-}
-
 /**
  * Search the wholesale catalog for variants matching a free-text query (product
  * name or SKU), for the quick-order autocomplete. Flattens products to variants
@@ -91,7 +85,7 @@ export interface WholesaleVariantSuggestion {
 export async function searchWholesaleVariants(
   query: string,
   limit = 8,
-): Promise<WholesaleVariantSuggestion[]> {
+): Promise<VariantSuggestion[]> {
   const trimmed = query.trim();
   if (trimmed.length < 2) return [];
 
@@ -107,24 +101,11 @@ export async function searchWholesaleVariants(
       ),
     );
 
-    const suggestions: WholesaleVariantSuggestion[] = [];
-    for (const product of response.data) {
-      // Products always expose at least a default variant; list every variant
-      // so multi-variant products are individually selectable.
-      for (const variant of product.variants ?? []) {
-        if (!variant.sku) continue;
-        suggestions.push({
-          variantId: variant.id,
-          productName: product.name,
-          optionsText: variant.options_text || undefined,
-          sku: variant.sku,
-          displayPrice: formatVariantPrice(variant.price, locale),
-          purchasable: variant.purchasable ?? false,
-        });
-        if (suggestions.length >= limit) return suggestions;
-      }
-    }
-    return suggestions;
+    return suggestVariants(
+      trimmed,
+      variantSuggestions(response.data, locale),
+      limit,
+    );
   }, []);
 }
 

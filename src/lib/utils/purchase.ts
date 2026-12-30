@@ -33,6 +33,16 @@ export type CompletedPurchase = Order | OrderGroup;
 export const PURCHASE_EXPAND = ["custom_fields", "orders.custom_fields"];
 
 /**
+ * What the account's order page expands: also what the shopper wrote on each
+ * item, which ordering it again can't repeat.
+ */
+export const ORDER_DETAIL_EXPAND = [
+  ...PURCHASE_EXPAND,
+  "items.custom_fields",
+  "orders.items.custom_fields",
+];
+
+/**
  * One order inside the checkout — a single-seller checkout has exactly one,
  * a split checkout one per seller, each with its own items and delivery.
  */

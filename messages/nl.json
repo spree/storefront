@@ -1056,7 +1056,6 @@
       "skuHeader": "SKU",
       "qtyHeader": "Aantal",
       "actionsHeader": "Acties",
-      "skuPlaceholder": "Voer een SKU in",
       "addRow": "Rij toevoegen",
       "removeRow": "Rij verwijderen",
       "addAll": "Alles in winkelwagen",
@@ -1064,9 +1063,7 @@
       "added": "{name} toegevoegd",
       "skuNotFound": "Geen product gevonden voor deze SKU.",
       "notPurchasable": "Dit artikel kan niet worden gekocht.",
-      "addFailed": "Dit artikel kon niet worden toegevoegd. Probeer het opnieuw.",
-      "searching": "Zoeken…",
-      "noResults": "Geen producten gevonden"
+      "addFailed": "Dit artikel kon niet worden toegevoegd. Probeer het opnieuw."
     },
     "apply": {
       "title": "Groothandelstoegang aanvragen",
@@ -1236,5 +1233,58 @@
     "submit": "Zakelijk account aanmaken",
     "emailRefused": "Heb je al een account? Dan kun je je bedrijf daar toevoegen.",
     "inbox": "Je account is aangemaakt en {company} is geregistreerd. Open de link die we naar {email} hebben gestuurd om je adres te bevestigen en log daarna in."
+  },
+  "quickOrder": {
+    "title": "Snel bestellen",
+    "description": "Bestel veel artikelen tegelijk op SKU en aantal",
+    "sku": "SKU",
+    "quantity": "Aantal",
+    "skuOfRow": "SKU, rij {row}",
+    "quantityOfRow": "Aantal, rij {row}",
+    "skuPlaceholder": "SKU of productnaam",
+    "searching": "Zoeken…",
+    "noResults": "Geen producten gevonden",
+    "outOfStock": "Niet op voorraad",
+    "addRow": "Rij toevoegen",
+    "removeRow": "Rij {row} verwijderen",
+    "addAll": "Alles in winkelwagen",
+    "adding": "Toevoegen…",
+    "checking": "Controleren…",
+    "pasteLabel": "Een lijst plakken",
+    "pasteHint": "Kopieer twee kolommen uit een spreadsheet: de SKU en het aantal. Eén artikel per regel, maximaal {max} artikelen.",
+    "addToList": "Controleren en aan de lijst toevoegen",
+    "rowsAdded": "{count, plural, one {# artikel is aan je winkelwagen toegevoegd.} other {# artikelen zijn aan je winkelwagen toegevoegd.}}",
+    "rowsLeft": "{count, plural, one {# artikel is niet toegevoegd. De reden staat ernaast.} other {# artikelen zijn niet toegevoegd. De reden staat naast elk artikel.}}",
+    "rowsDropped": "{count, plural, one {# artikel is weggelaten.} other {# artikelen zijn weggelaten.}} Er passen er {max} in één bestelling. Voeg deze eerst toe aan je winkelwagen en plak daarna de rest.",
+    "problems": {
+      "unknown": "Deze SKU bestaat niet of staat niet in je catalogus.",
+      "ambiguous": "Meerdere producten passen bij deze SKU. Typ hem opnieuw en kies er een uit de lijst.",
+      "failed": "We konden deze SKU niet controleren. Probeer het opnieuw.",
+      "unavailable": "Dit artikel is op dit moment niet beschikbaar.",
+      "quantity": "Vul het aantal in als een heel getal.",
+      "orderAtLeast": "Bestel er minimaal {quantity}.{held, plural, =0 {} other { Er liggen er al # in je winkelwagen.}}",
+      "orderEither": "Bestel er {lower} of {higher}.{held, plural, =0 {} other { Er liggen er al # in je winkelwagen.}}",
+      "notOffered": "Dit artikel wordt niet meer verkocht, of je kunt het niet bestellen voor het bedrijf in je winkelwagen.",
+      "notAdded": "We konden niet bevestigen dat dit artikel is toegevoegd. Controleer je winkelwagen voordat je het opnieuw probeert."
+    },
+    "companyOnly": {
+      "title": "Snel bestellen is voor zakelijke inkopers",
+      "description": "Je kunt het gebruiken zodra je voor een actief bedrijf kunt inkopen."
+    }
+  },
+  "reorder": {
+    "action": "Alle artikelen opnieuw bestellen",
+    "adding": "Toevoegen…",
+    "hint": "Voegt deze artikelen toe aan je winkelwagen tegen de prijzen van vandaag.",
+    "added": "{count, plural, one {# artikel is aan je winkelwagen toegevoegd.} other {# artikelen zijn aan je winkelwagen toegevoegd.}}",
+    "notAdded": "{count, plural, one {# artikel is niet toegevoegd:} other {# artikelen zijn niet toegevoegd:}}",
+    "problems": {
+      "gift_card": "Een cadeaubon heeft een ontvanger nodig. Voeg hem toe vanaf de productpagina.",
+      "personalized": "Dit artikel was gepersonaliseerd. Voeg het toe vanaf de productpagina.",
+      "gone": "Dit artikel wordt niet meer verkocht.",
+      "not_offered": "Dit artikel wordt niet meer verkocht, of je kunt het niet bestellen voor het bedrijf in je winkelwagen.",
+      "refused": "Dit artikel kan niet in dit aantal worden toegevoegd.",
+      "failed": "We konden niet bevestigen dat dit artikel is toegevoegd. Controleer je winkelwagen voordat je het opnieuw probeert."
+    }
   }
 }
