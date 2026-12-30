@@ -148,16 +148,21 @@ export function CartProvider({
       variantId: string,
       quantity = 1,
       recipient?: GiftCardRecipientParams,
-    ) =>
-      mutateCart(
+    ) => {
+      const added = await mutateCart(
         () => addToCartAction(variantId, quantity, surface, recipient),
         t("failedToAddItem"),
         () => {
           hasUnshownItemRef.current = true;
           setIsOpen(true);
         },
-      ),
-    [mutateCart, t, surface],
+      );
+      // What can be added depends on what the cart holds, which another tab may
+      // have changed: without a fresh cart, the next try would be refused too.
+      if (!added) void refreshCart();
+      return added;
+    },
+    [mutateCart, refreshCart, t, surface],
   );
 
   const updateItem = useCallback(

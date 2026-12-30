@@ -21,6 +21,27 @@ export type QuantityRules = Record<string, QuantityRule>;
 const LOOKUP_LIMIT = 100;
 
 /**
+ * How long a cart waits for its rules. By then Spree has already made the
+ * change, and a stalled read is retried for over half a minute.
+ */
+const LOOKUP_TIMEOUT_MS = 3_000;
+
+async function withinTimeout<T>(lookup: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () => reject(new Error("Quantity rules took too long to load")),
+      LOOKUP_TIMEOUT_MS,
+    );
+  });
+  try {
+    return await Promise.race([lookup, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
  * Cached like a product list, and per customer for the same reason: the rules
  * come from the customer's catalogs. See `cachedListProducts`.
  */
@@ -55,7 +76,7 @@ async function cachedQuantityRules(
 
 /**
  * The rules of what a cart holds. Spree does not send them with a line, so they
- * are read from the products. Without an answer the cart still works: Spree
+ * are read from the products. Without an answer in time the cart still works: Spree
  * checks every quantity itself and says which ones it takes.
  */
 export async function getCartQuantityRules(
@@ -76,6 +97,6 @@ export async function getCartQuantityRules(
       const ids = variantIds.slice(start, start + LOOKUP_LIMIT);
       lookups.push(cachedQuantityRules(ids, options, surface, userToken));
     }
-    return Object.assign({}, ...(await Promise.all(lookups)));
+    return Object.assign({}, ...(await withinTimeout(Promise.all(lookups))));
   }, {});
 }

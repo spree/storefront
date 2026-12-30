@@ -166,6 +166,24 @@ describe("CartContext", () => {
       expect(mockToastError).toHaveBeenCalledWith("Out of stock");
     });
 
+    it("reads the cart again after a refused add", async () => {
+      const { result } = renderHook(() => useCart(), { wrapper });
+      await waitFor(() => expect(result.current.cart).toBe(mockCart));
+      const cartFromOtherTab = { id: "cart-1", items: [] } as never;
+      mockLookUpCart.mockResolvedValue({
+        success: true,
+        cart: cartFromOtherTab,
+        quantityRules: {},
+      });
+      mockAddToCart.mockResolvedValue({ success: false, error: "Try 74." });
+
+      await act(async () => {
+        expect(await result.current.addItem("variant-1", 50)).toBe(false);
+      });
+
+      expect(result.current.cart).toBe(cartFromOtherTab);
+    });
+
     it("shows fallback toast when server error message is empty", async () => {
       mockAddToCart.mockResolvedValue({
         success: false as const,

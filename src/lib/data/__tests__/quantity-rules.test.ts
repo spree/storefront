@@ -83,4 +83,17 @@ describe("getCartQuantityRules", () => {
     expect(await getCartQuantityRules(cartOf("variant_a"), "dtc")).toEqual({});
     log.mockRestore();
   });
+
+  it("does not hold the cart back when the lookup stalls", async () => {
+    vi.useFakeTimers();
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    list.mockReturnValue(new Promise(() => {}));
+
+    const rules = getCartQuantityRules(cartOf("variant_a"), "dtc");
+    await vi.advanceTimersByTimeAsync(3_000);
+
+    expect(await rules).toEqual({});
+    log.mockRestore();
+    vi.useRealTimers();
+  });
 });
