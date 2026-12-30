@@ -193,6 +193,19 @@ it("counts the variant's other rows in the quantity it fills in", async () => {
   ).toHaveValue("2");
 });
 
+it("leaves Enter to an input method that is still composing", async () => {
+  mocks.searchVariants.mockResolvedValue([found("A").variant]);
+  render(<QuickOrderForm impliedCompanyId="co_own" />);
+  const sku = screen.getAllByRole("combobox")[0];
+  fireEvent.focus(sku);
+  fireEvent.change(sku, { target: { value: "Product" } });
+  await screen.findByRole("button", { name: /Product A/ });
+  fireEvent.keyDown(sku, { key: "Enter", isComposing: true });
+  expect(sku).toHaveValue("Product");
+  fireEvent.keyDown(sku, { key: "Enter" });
+  expect(sku).toHaveValue("A");
+});
+
 it("takes no suggestion while a pasted list is checked", async () => {
   mocks.searchVariants.mockResolvedValue([found("A").variant]);
   lookUpSkus.mockReturnValue(new Promise(() => {}));

@@ -110,6 +110,8 @@ export function SkuCombobox({
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
+    // Enter confirms the text of an input method first, such as a Japanese one.
+    if (e.nativeEvent.isComposing) return;
     if (e.key === "Escape") {
       setIsOpen(false);
       return;
