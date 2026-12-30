@@ -841,7 +841,7 @@
       "promptTitle": "Vous achetez pour une entreprise ?",
       "promptDescription": "Inscrivez votre entreprise pour acheter en son nom et inviter vos collègues.",
       "title": "Inscrire votre entreprise",
-      "description": "Vous en serez l'administrateur : vous pourrez inviter des collègues et gérer ses adresses.",
+      "description": "Pour commencer, parlez-nous de votre entreprise.",
       "name": "Nom de l'entreprise",
       "submit": "Inscrire l'entreprise",
       "submitting": "Inscription…",
@@ -885,6 +885,25 @@
         "suspended": "Elle fait partie de {parent}, qui est suspendue. Contactez la boutique pour en connaître la raison.",
         "denied": "Elle fait partie de {parent}, que la boutique n'a pas approuvée. Si vous pensez qu'il s'agit d'une erreur, contactez la boutique.",
         "closed": "Elle fait partie de {parent}, dont la boutique a fermé le compte. Contactez la boutique si vous en avez de nouveau besoin."
+      }
+    },
+    "benefits": {
+      "title": "Une fois votre entreprise en place, vous profitez de :",
+      "pricing": {
+        "title": "Tarifs de gros",
+        "description": "Les prix de votre entreprise, dans toute la boutique."
+      },
+      "quickOrder": {
+        "title": "Commande rapide",
+        "description": "Ajoutez de nombreux articles d'un coup grâce à leur SKU."
+      },
+      "team": {
+        "title": "Un compte pour votre équipe",
+        "description": "Invitez vos collègues et décidez de ce que chacun peut faire."
+      },
+      "orders": {
+        "title": "Tout au même endroit",
+        "description": "Partagez les adresses de votre entreprise et retrouvez toutes ses commandes."
       }
     }
   },
@@ -1201,7 +1220,7 @@
   },
   "businessRegistration": {
     "metaDescription": "Vous achetez pour une entreprise ? Créez votre compte chez {store} et ajoutez votre entreprise en une seule fois.",
-    "description": "Créez votre compte et ajoutez votre entreprise en une seule fois. Vous pourrez inviter votre équipe plus tard.",
+    "description": "Créez votre compte et ajoutez votre entreprise en une seule fois.",
     "personTitle": "À propos de vous",
     "companyTitle": "À propos de votre entreprise",
     "submit": "Créer un compte professionnel",

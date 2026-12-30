@@ -72,6 +72,7 @@ export const ChevronDownIcon = /* @__PURE__ */ icon(
 export const ArrowRight = /* @__PURE__ */ icon(paths.ArrowRight, "ArrowRight");
 export const X = /* @__PURE__ */ icon(paths.X, "X");
 export const User = /* @__PURE__ */ icon(paths.User, "User");
+export const Users = /* @__PURE__ */ icon(paths.Users, "Users");
 export const ArrowLeft = /* @__PURE__ */ icon(paths.ArrowLeft, "ArrowLeft");
 export const Trash2 = /* @__PURE__ */ icon(paths.Trash, "Trash2");
 export const Plus = /* @__PURE__ */ icon(paths.Plus, "Plus");

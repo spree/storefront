@@ -841,7 +841,7 @@
       "promptTitle": "Koop je in voor een bedrijf?",
       "promptDescription": "Registreer je bedrijf om ervoor in te kopen en collega's uit te nodigen.",
       "title": "Je bedrijf registreren",
-      "description": "Je wordt beheerder, zodat je collega's kunt uitnodigen en adressen kunt beheren.",
+      "description": "Vertel ons over je bedrijf om te beginnen.",
       "name": "Bedrijfsnaam",
       "submit": "Bedrijf registreren",
       "submitting": "Registreren…",
@@ -885,6 +885,25 @@
         "suspended": "Het hoort bij {parent}, dat is opgeschort. Neem contact op met de winkel om te vragen waarom.",
         "denied": "Het hoort bij {parent}, dat de winkel niet heeft goedgekeurd. Denk je dat dit niet klopt, neem dan contact op met de winkel.",
         "closed": "Het hoort bij {parent}, waarvan de winkel het account heeft gesloten. Neem contact op met de winkel als je het weer nodig hebt."
+      }
+    },
+    "benefits": {
+      "title": "Zodra je bedrijf klaarstaat, krijg je:",
+      "pricing": {
+        "title": "Groothandelsprijzen",
+        "description": "De prijzen van je bedrijf, in de hele winkel."
+      },
+      "quickOrder": {
+        "title": "Snel bestellen",
+        "description": "Voeg veel artikelen tegelijk toe op SKU."
+      },
+      "team": {
+        "title": "Eén account voor je team",
+        "description": "Nodig collega's uit en bepaal wat ieder mag doen."
+      },
+      "orders": {
+        "title": "Alles op één plek",
+        "description": "Deel de adressen van je bedrijf en bekijk alle bestellingen bij elkaar."
       }
     }
   },
@@ -1201,7 +1220,7 @@
   },
   "businessRegistration": {
     "metaDescription": "Koop je in voor een bedrijf? Maak je account aan bij {store} en voeg meteen je bedrijf toe.",
-    "description": "Maak je account aan en voeg meteen je bedrijf toe. Je team uitnodigen kan later.",
+    "description": "Maak je account aan en voeg meteen je bedrijf toe.",
     "personTitle": "Over jou",
     "companyTitle": "Over je bedrijf",
     "submit": "Zakelijk account aanmaken",

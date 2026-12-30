@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { companyPath } from "@/lib/companies";
 import type { ShopperFields } from "@/lib/custom-fields";
 import type { EnteredCompany } from "@/lib/data/companies";
+import { CompanyBenefits } from "./CompanyBenefits";
 import { CompanyFields } from "./CompanyFields";
 import { useCompanyForm } from "./useCompanyForm";
 
@@ -53,7 +54,10 @@ export function RegisterCompany({
         title={t("title")}
         description={entered ? t("enteredDescription") : t("description")}
       />
-      <form onSubmit={handleSubmit} className="mt-6 max-w-xl space-y-5">
+      <div className="mt-6 max-w-xl">
+        <CompanyBenefits />
+      </div>
+      <form onSubmit={handleSubmit} className="mt-8 max-w-xl space-y-5">
         {error && (
           <AccountMessage role="alert" tone="error">
             {error}

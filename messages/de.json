@@ -841,7 +841,7 @@
       "promptTitle": "Kaufen Sie für ein Unternehmen ein?",
       "promptDescription": "Registrieren Sie Ihr Unternehmen, um dafür einzukaufen und Kolleginnen und Kollegen einzuladen.",
       "title": "Unternehmen registrieren",
-      "description": "Sie werden Administrator des Unternehmens und können Kolleginnen und Kollegen einladen und Adressen verwalten.",
+      "description": "Erzählen Sie uns zum Start etwas über Ihr Unternehmen.",
       "name": "Name des Unternehmens",
       "submit": "Unternehmen registrieren",
       "submitting": "Wird registriert…",
@@ -885,6 +885,25 @@
         "suspended": "Es gehört zu {parent}, das gesperrt ist. Bitte wenden Sie sich an den Shop, um den Grund zu erfahren.",
         "denied": "Es gehört zu {parent}, das der Shop nicht freigegeben hat. Wenn Sie das für einen Fehler halten, wenden Sie sich bitte an den Shop.",
         "closed": "Es gehört zu {parent}, dessen Konto der Shop geschlossen hat. Wenden Sie sich an den Shop, wenn Sie es wieder brauchen."
+      }
+    },
+    "benefits": {
+      "title": "Das bekommen Sie, sobald Ihr Unternehmen eingerichtet ist:",
+      "pricing": {
+        "title": "Großhandelspreise",
+        "description": "Die Preise Ihres Unternehmens gelten im ganzen Shop."
+      },
+      "quickOrder": {
+        "title": "Schnellbestellung",
+        "description": "Viele Artikel auf einmal per SKU hinzufügen."
+      },
+      "team": {
+        "title": "Ein Konto für Ihr Team",
+        "description": "Laden Sie Ihr Team ein und legen Sie fest, wer was darf."
+      },
+      "orders": {
+        "title": "Alles an einem Ort",
+        "description": "Nutzen Sie die Adressen Ihres Unternehmens gemeinsam und behalten Sie seine Bestellungen im Blick."
       }
     }
   },
@@ -1201,7 +1220,7 @@
   },
   "businessRegistration": {
     "metaDescription": "Sie kaufen für ein Unternehmen ein? Erstellen Sie Ihr Konto bei {store} und fügen Sie Ihr Unternehmen gleich hinzu.",
-    "description": "Erstellen Sie Ihr Konto und fügen Sie Ihr Unternehmen gleich hinzu. Ihr Team können Sie später einladen.",
+    "description": "Erstellen Sie Ihr Konto und fügen Sie Ihr Unternehmen gleich hinzu.",
     "personTitle": "Über Sie",
     "companyTitle": "Über Ihr Unternehmen",
     "submit": "Geschäftskonto erstellen",

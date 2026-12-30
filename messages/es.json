@@ -841,7 +841,7 @@
       "promptTitle": "¿Compras para una empresa?",
       "promptDescription": "Registra tu empresa para comprar en su nombre e invitar a tus compañeros.",
       "title": "Registra tu empresa",
-      "description": "Serás su administrador, así que podrás invitar a compañeros y gestionar sus direcciones.",
+      "description": "Cuéntanos sobre tu empresa para empezar.",
       "name": "Nombre de la empresa",
       "submit": "Registrar empresa",
       "submitting": "Registrando…",
@@ -885,6 +885,25 @@
         "suspended": "Forma parte de {parent}, que está suspendida. Contacta con la tienda para saber el motivo.",
         "denied": "Forma parte de {parent}, que la tienda no aprobó. Si crees que es un error, contacta con la tienda.",
         "closed": "Forma parte de {parent}, cuya cuenta cerró la tienda. Contacta con la tienda si vuelves a necesitarla."
+      }
+    },
+    "benefits": {
+      "title": "Cuando tu empresa esté lista, tendrás:",
+      "pricing": {
+        "title": "Precios mayoristas",
+        "description": "Los precios de tu empresa, en toda la tienda."
+      },
+      "quickOrder": {
+        "title": "Pedido rápido",
+        "description": "Añade muchos artículos a la vez por SKU."
+      },
+      "team": {
+        "title": "Una cuenta para tu equipo",
+        "description": "Invita a tus compañeros y decide qué puede hacer cada uno."
+      },
+      "orders": {
+        "title": "Todo en un solo lugar",
+        "description": "Comparte las direcciones de tu empresa y consulta sus pedidos juntos."
       }
     }
   },
@@ -1201,7 +1220,7 @@
   },
   "businessRegistration": {
     "metaDescription": "¿Compras para una empresa? Crea tu cuenta en {store} y añade tu empresa de una vez.",
-    "description": "Crea tu cuenta y añade tu empresa de una vez. Podrás invitar a tu equipo más adelante.",
+    "description": "Crea tu cuenta y añade tu empresa de una vez.",
     "personTitle": "Sobre ti",
     "companyTitle": "Sobre tu empresa",
     "submit": "Crear cuenta de empresa",

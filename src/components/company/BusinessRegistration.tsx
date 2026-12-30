@@ -34,6 +34,7 @@ import {
 } from "@/lib/companies";
 import type { ShopperFields } from "@/lib/custom-fields";
 import { buildAccountLoginHref } from "@/lib/utils/account-redirect";
+import { CompanyBenefits } from "./CompanyBenefits";
 import { CompanyFields } from "./CompanyFields";
 import { ResendConfirmation } from "./ResendConfirmation";
 import { useCompanyForm } from "./useCompanyForm";
@@ -273,6 +274,7 @@ function BusinessRegistrationForm({
             </AuthMessage>
           </div>
         )}
+        {!accountExists && <CompanyBenefits />}
         {!accountExists && (
           <FormSection title={t("personTitle")}>
             <RegistrationFields

@@ -841,7 +841,7 @@
       "promptTitle": "Kupujesz dla firmy?",
       "promptDescription": "Zarejestruj firmę, aby kupować dla niej i zapraszać współpracowników.",
       "title": "Zarejestruj firmę",
-      "description": "Zostaniesz administratorem firmy, więc możesz zapraszać współpracowników i zarządzać adresami.",
+      "description": "Na początek opowiedz nam o swojej firmie.",
       "name": "Nazwa firmy",
       "submit": "Zarejestruj firmę",
       "submitting": "Rejestrowanie…",
@@ -885,6 +885,25 @@
         "suspended": "Należy do firmy {parent}, która jest zawieszona. Skontaktuj się ze sklepem, aby poznać powód.",
         "denied": "Należy do firmy {parent}, której sklep nie zatwierdził. Jeśli uważasz, że to pomyłka, skontaktuj się ze sklepem.",
         "closed": "Należy do firmy {parent}, której konto sklep zamknął. Skontaktuj się ze sklepem, jeśli znów go potrzebujesz."
+      }
+    },
+    "benefits": {
+      "title": "Gdy Twoja firma będzie gotowa, zyskasz:",
+      "pricing": {
+        "title": "Ceny hurtowe",
+        "description": "Ceny Twojej firmy w całym sklepie."
+      },
+      "quickOrder": {
+        "title": "Szybkie zamówienie",
+        "description": "Dodawaj wiele produktów naraz po SKU."
+      },
+      "team": {
+        "title": "Jedno konto dla zespołu",
+        "description": "Zaproś współpracowników i zdecyduj, co każdy może robić."
+      },
+      "orders": {
+        "title": "Wszystko w jednym miejscu",
+        "description": "Wspólne adresy firmy i wszystkie jej zamówienia razem."
       }
     }
   },
@@ -1201,7 +1220,7 @@
   },
   "businessRegistration": {
     "metaDescription": "Kupujesz dla firmy? Załóż konto w {store} i od razu dodaj swoją firmę.",
-    "description": "Załóż konto i od razu dodaj swoją firmę. Zespół możesz zaprosić później.",
+    "description": "Załóż konto i od razu dodaj swoją firmę.",
     "personTitle": "O Tobie",
     "companyTitle": "O Twojej firmie",
     "submit": "Załóż konto firmowe",

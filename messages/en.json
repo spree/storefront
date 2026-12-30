@@ -841,7 +841,7 @@
       "promptTitle": "Buying for a business?",
       "promptDescription": "Register your company to buy for it and invite your colleagues.",
       "title": "Register your company",
-      "description": "You will be its admin, so you can invite colleagues and manage its addresses.",
+      "description": "Tell us about your company to get started.",
       "name": "Company name",
       "submit": "Register company",
       "submitting": "Registering…",
@@ -885,6 +885,25 @@
         "suspended": "It is part of {parent}, which is suspended. Please contact the store to find out why.",
         "denied": "It is part of {parent}, which the store didn't approve. If you think this is a mistake, please contact the store.",
         "closed": "It is part of {parent}, whose account the store closed. Please contact the store if you need it again."
+      }
+    },
+    "benefits": {
+      "title": "Once your company is set up, you get:",
+      "pricing": {
+        "title": "Wholesale pricing",
+        "description": "Your company's prices, applied across the store."
+      },
+      "quickOrder": {
+        "title": "Quick order",
+        "description": "Add lots of items at once by SKU."
+      },
+      "team": {
+        "title": "One account for your team",
+        "description": "Invite colleagues and decide what each of them can do."
+      },
+      "orders": {
+        "title": "Everything in one place",
+        "description": "Share your company's addresses and see its orders together."
       }
     }
   },
@@ -1201,7 +1220,7 @@
   },
   "businessRegistration": {
     "metaDescription": "Buying for a business? Create your account at {store} and add your company in one go.",
-    "description": "Create your account and add your company in one go. You can invite your team later.",
+    "description": "Create your account and add your company in one go.",
     "personTitle": "About you",
     "companyTitle": "About your company",
     "submit": "Create business account",

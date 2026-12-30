@@ -345,3 +345,17 @@ it("says so while the store takes no registrations", () => {
   expect(screen.getByText("closed")).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: SUBMIT })).toBeNull();
 });
+
+it("says what registering a company brings, until the account exists", async () => {
+  mocks.registerCompany.mockRejectedValueOnce(new Error("offline"));
+  render(page());
+  expect(
+    screen.getByRole("region", { name: "company.benefits.title" }),
+  ).toBeInTheDocument();
+  fillIn();
+  press(SUBMIT);
+  await screen.findByText("businessRegistration.accountReadyTitle");
+  expect(
+    screen.queryByRole("region", { name: "company.benefits.title" }),
+  ).toBeNull();
+});
