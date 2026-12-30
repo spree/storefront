@@ -25,6 +25,7 @@ import { useCart } from "@/contexts/CartContext";
 import { useFormatMoney } from "@/hooks/useFormatMoney";
 import { useOpenOnceMounted } from "@/hooks/useLazyOverlay";
 import { track } from "@/lib/analytics";
+import { quantityInCart } from "@/lib/quantity-rules";
 import { extractBasePath } from "@/lib/utils/path";
 
 const TOTAL_ROW_CLASS =
@@ -34,6 +35,7 @@ const TOTAL_ROW_CLASS =
 export function CartDrawerSheet() {
   const {
     cart,
+    quantityRules,
     loading,
     updating,
     isOpen,
@@ -223,6 +225,12 @@ export function CartDrawerSheet() {
                                 updateItem(item.id, quantity)
                               }
                               disabled={updating}
+                              rule={quantityRules[item.variant_id]}
+                              alreadyInCart={quantityInCart(
+                                lineItems,
+                                item.variant_id,
+                                item.id,
+                              )}
                             />
                             <button
                               type="button"

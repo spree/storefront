@@ -204,6 +204,25 @@ end
 product.variants.reject { |variant| variant.option_values.any? }.each(&:destroy!)
 store.channels.each { |channel| product.product_publications.find_or_create_by!(channel: channel) }
 puts "OK: #{product.slug} (#{product.variants.count} variants)"
+
+# Order minimums and multiples: S is sold from 48 in steps of 24, M freely.
+product = store.products.find_or_initialize_by(slug: 'e2e-case-pack-tee')
+product.assign_attributes(name: 'E2E Case-Pack Tee', status: 'active', description: 'A product with an order minimum and multiple.')
+product.save!
+product.option_types = [size]
+{ 'S' => [48, 24], 'M' => [nil, nil] }.each do |size_label, (minimum, multiple)|
+  variant = product.variants.find_or_initialize_by(sku: "E2E-CASE-PACK-#{size_label}")
+  variant.option_values = [sizes.fetch(size_label)]
+  variant.assign_attributes(minimum_order_quantity: minimum, order_multiple: multiple)
+  variant.set_price('USD', 20)
+  variant.save!
+  stock_item = variant.stock_items.find_or_create_by!(stock_location: location)
+  stock_item.update!(backorderable: false)
+  stock_item.set_count_on_hand(1000)
+end
+product.variants.reject { |variant| variant.option_values.any? }.each(&:destroy!)
+store.channels.each { |channel| product.product_publications.find_or_create_by!(channel: channel) }
+puts "OK: #{product.slug} (#{product.variants.count} variants)"
 RUBY
 
 # A basket holding goods from more than one seller completes into an order
@@ -477,6 +496,21 @@ if printf '%s\n' "$registration_output" | grep -q '^OK: company registration'; t
   company_registration=true
 fi
 
+# The cart looks up order minimums by variant id, which Spree does from 6.2. On
+# an older image the cart half of the spec skips itself.
+echo "==> Checking for products by id"
+quantity_rules_output=$(docker compose exec -T web bin/rails runner - <<'RUBY'
+controller = Spree::Api::V3::Store::ProductsController
+supported = controller.method_defined?(:requested_ids) || controller.private_method_defined?(:requested_ids)
+puts supported ? 'OK: products by id' : 'SKIPPED: this Spree does not look up products by id'
+RUBY
+)
+printf '%s\n' "$quantity_rules_output"
+cart_quantity_rules=false
+if printf '%s\n' "$quantity_rules_output" | grep -q '^OK: products by id'; then
+  cart_quantity_rules=true
+fi
+
 echo "==> Creating publishable API key bound to a public channel"
 api_key_output=$(docker compose exec -T web bin/rails runner - <<'RUBY'
 store = Spree::Store.default
@@ -508,6 +542,7 @@ STRIPE_PUBLISHABLE_KEY=${STRIPE_PUBLISHABLE_KEY:-}
 SPREE_MARKETPLACE_ENABLED=true
 E2E_COMPANY_ROLES=$company_roles
 E2E_COMPANY_REGISTRATION=$company_registration
+E2E_CART_QUANTITY_RULES=$cart_quantity_rules
 EOF
 
 echo

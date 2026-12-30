@@ -29,7 +29,12 @@ vi.mock("@/components/wishlist/WishlistButton", () => ({
   WishlistButton: () => null,
 }));
 
-const cart = vi.hoisted(() => ({ addItem: vi.fn() }));
+const cart = vi.hoisted(() => ({
+  addItem: vi.fn(),
+  cart: null as {
+    items: { id: string; variant_id: string; quantity: number }[];
+  } | null,
+}));
 
 vi.mock("@/contexts/CartContext", () => ({
   useCart: () => cart,
@@ -374,5 +379,109 @@ describe("ProductDetails", () => {
 
     expect(screen.getByRole("group", { name: /^Size/ })).toBeInTheDocument();
     expect(screen.queryByRole("group", { name: /^Color/ })).toBeNull();
+  });
+
+  describe("with order minimums and multiples", () => {
+    const sized = (id: string, minimum: number, multiple: number) => ({
+      ...productWithoutCustomVariants.default_variant,
+      id,
+      options_text: `Size: ${id}`,
+      minimum_order_quantity: minimum,
+      order_multiple: multiple,
+      option_values: [
+        {
+          id: `value-${id}`,
+          option_type_id: "size",
+          name: id,
+          label: id,
+          position: 1,
+        },
+      ],
+    });
+    const product = {
+      ...productWithoutCustomVariants,
+      default_variant: sized("S", 48, 24),
+      default_variant_id: "S",
+      variants: [sized("S", 48, 24), sized("M", 1, 1), sized("L", 50, 24)],
+      option_types: [{ id: "size", name: "size", label: "Size", position: 1 }],
+    } as unknown as Product;
+
+    const quantity = () => screen.getByRole("textbox", { name: "quantity" });
+    const press = (name: string) =>
+      fireEvent.click(screen.getByRole("button", { name }));
+
+    async function addToCart() {
+      cart.addItem.mockReset().mockResolvedValueOnce(true);
+      await act(async () => press("addToCart"));
+      return cart.addItem.mock.calls[0];
+    }
+
+    it("starts at the lowest quantity and steps by the multiple", async () => {
+      render(<ProductDetails product={product} basePath="/us/en" />);
+      expect(quantity()).toHaveValue("48");
+      expect(
+        screen.getByRole("button", { name: "decreaseQuantity" }),
+      ).toBeDisabled();
+
+      press("increaseQuantity");
+      expect(await addToCart()).toEqual(["S", 72, undefined]);
+    });
+
+    it("follows the selected variant", () => {
+      render(<ProductDetails product={product} basePath="/us/en" />);
+      expect(screen.getByText("minimumAndMultiple")).toBeInTheDocument();
+
+      press("M");
+      expect(quantity()).toHaveValue("1");
+      expect(screen.queryByText("minimumAndMultiple")).not.toBeInTheDocument();
+
+      press("L");
+      expect(quantity()).toHaveValue("50");
+    });
+
+    it("only offers what the cart's units can be joined by", async () => {
+      cart.cart = { items: [{ id: "li", variant_id: "L", quantity: 50 }] };
+      try {
+        render(
+          <ProductDetails
+            product={product}
+            basePath="/us/en"
+            initialVariantId="L"
+          />,
+        );
+        expect(screen.getByText("inCart")).toBeInTheDocument();
+        // The cart meets the minimum of 50 already, so 24 more makes 74.
+        expect(quantity()).toHaveValue("24");
+        expect(await addToCart()).toEqual(["L", 24, undefined]);
+      } finally {
+        cart.cart = null;
+      }
+    });
+
+    it("follows a product that comes back with other terms", () => {
+      const { rerender } = render(
+        <ProductDetails product={product} basePath="/us/en" />,
+      );
+      press("L");
+      const refreshed = {
+        ...product,
+        variants: [sized("S", 48, 24), sized("M", 1, 1), sized("L", 60, 10)],
+      } as unknown as Product;
+      rerender(<ProductDetails product={refreshed} basePath="/us/en" />);
+
+      expect(quantity()).toHaveValue("60");
+    });
+
+    it("tells the shopper about a typed quantity it changed", () => {
+      render(<ProductDetails product={product} basePath="/us/en" />);
+      fireEvent.change(quantity(), { target: { value: "50" } });
+      fireEvent.blur(quantity());
+
+      expect(quantity()).toHaveValue("72");
+      expect(screen.getByRole("status")).toHaveTextContent("corrected");
+      press("M");
+      press("S");
+      expect(screen.getByRole("status")).toBeEmptyDOMElement();
+    });
   });
 });

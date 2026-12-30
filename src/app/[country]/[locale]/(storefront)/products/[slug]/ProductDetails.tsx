@@ -3,8 +3,15 @@
 import type { Product, Seller, Variant } from "@spree/sdk";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { type ReactNode, useEffect, useEffectEvent, useState } from "react";
+import {
+  type ReactNode,
+  useEffect,
+  useEffectEvent,
+  useId,
+  useState,
+} from "react";
 import { QuantityPickerField } from "@/components/cart/QuantityPickerField";
+import { QuantityRuleNote } from "@/components/cart/QuantityRuleNote";
 import {
   EMPTY_RECIPIENT_DRAFT,
   GiftCardRecipientFields,
@@ -24,7 +31,14 @@ import { useCart } from "@/contexts/CartContext";
 import { useHiddenPricing } from "@/contexts/HiddenPricingContext";
 import { useStore } from "@/contexts/StoreContext";
 import { useFormatMoney } from "@/hooks/useFormatMoney";
+import type { QuantityCorrection } from "@/hooks/useQuantityInput";
 import { track } from "@/lib/analytics";
+import {
+  isRestricted,
+  quantityAtLeast,
+  quantityInCart,
+  quantityRule,
+} from "@/lib/quantity-rules";
 import { cn } from "@/lib/utils";
 import { initialVariant, strikethroughAmount } from "@/lib/utils/price";
 
@@ -58,7 +72,7 @@ export function ProductDetails({
   relatedProducts,
   showWishlist = true,
 }: ProductDetailsProps) {
-  const { addItem } = useCart();
+  const { addItem, cart } = useCart();
   const { currency } = useStore();
   const t = useTranslations("products");
   const ts = useTranslations("sellers");
@@ -84,11 +98,29 @@ export function ProductDetails({
     ),
   );
 
-  const [selectedVariant, setSelectedVariant] = useState<Variant | null>(() =>
-    initialVariant(product, initialVariantId),
+  const [selectedVariantId, setSelectedVariantId] = useState(
+    () => initialVariant(product, initialVariantId)?.id ?? null,
   );
+  // Read from the product at hand: a cart change or a sign-in brings it again,
+  // with other prices and quantity rules.
+  const selectedVariant: Variant | null =
+    selectedVariantId === null
+      ? null
+      : initialVariant(product, selectedVariantId);
 
-  const [quantity, setQuantity] = useState(1);
+  // Null until the shopper sets one: until then it is the lowest quantity of
+  // whichever variant is selected.
+  const [chosenQuantity, setChosenQuantity] = useState<number | null>(null);
+  const [correction, setCorrection] = useState<QuantityCorrection | null>(null);
+  const quantityNoteId = useId();
+  const rule = quantityRule(selectedVariant ?? product.default_variant);
+  const alreadyInCart = quantityInCart(
+    cart?.items,
+    selectedVariant?.id ?? product.default_variant_id,
+  );
+  // Another variant, or what the cart now holds, can rule out the quantity
+  // chosen before; the next one up takes its place.
+  const quantity = quantityAtLeast(rule, chosenQuantity ?? 1, alreadyInCart);
   const [loading, setLoading] = useState(false);
   const [recipientDraft, setRecipientDraft] = useState(EMPTY_RECIPIENT_DRAFT);
   const recipientReady =
@@ -278,7 +310,10 @@ export function ProductDetails({
                 variants={variants}
                 optionTypes={optionTypes}
                 selectedVariant={selectedVariant}
-                onVariantChange={setSelectedVariant}
+                onVariantChange={(variant) => {
+                  setSelectedVariantId(variant?.id ?? null);
+                  setCorrection(null);
+                }}
               />
             </div>
           )}
@@ -308,27 +343,43 @@ export function ProductDetails({
                 </Link>
               </Button>
             ) : (
-              <div className="flex gap-3">
-                <QuantityPickerField
-                  quantity={quantity}
-                  onQuantityChange={setQuantity}
-                  size="lg"
-                  className="h-14"
-                />
+              <>
+                <div className="flex gap-3">
+                  <QuantityPickerField
+                    quantity={quantity}
+                    onQuantityChange={setChosenQuantity}
+                    rule={rule}
+                    alreadyInCart={alreadyInCart}
+                    onCorrection={setCorrection}
+                    describedBy={
+                      isRestricted(rule) ? quantityNoteId : undefined
+                    }
+                    size="lg"
+                    className="h-14"
+                  />
 
-                <Button
-                  size="lg"
-                  className="h-14 min-w-0 flex-1"
-                  onClick={handleAddToCart}
-                  disabled={loading || !isPurchasable || !recipientReady}
-                >
-                  {loading
-                    ? t("adding")
-                    : isPurchasable
-                      ? t("addToCart")
-                      : t("outOfStock")}
-                </Button>
-              </div>
+                  <Button
+                    size="lg"
+                    className="h-14 min-w-0 flex-1"
+                    onClick={handleAddToCart}
+                    disabled={loading || !isPurchasable || !recipientReady}
+                  >
+                    {loading
+                      ? t("adding")
+                      : isPurchasable
+                        ? t("addToCart")
+                        : t("outOfStock")}
+                  </Button>
+                </div>
+                <QuantityRuleNote
+                  id={quantityNoteId}
+                  rule={rule}
+                  quantity={quantity}
+                  alreadyInCart={alreadyInCart}
+                  correction={correction}
+                  className="mt-3"
+                />
+              </>
             )}
           </div>
 

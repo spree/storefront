@@ -157,6 +157,15 @@
     "loadingCart": "Winkelwagen laden...",
     "secureCheckout": "Veilig afrekenen"
   },
+  "quantityRules": {
+    "minimum": "Minimale bestelling: {minimum, number}",
+    "multiple": "Verkocht in veelvouden van {multiple, number}",
+    "minimumAndMultiple": "Minimale bestelling: {minimum, number}, daarna in stappen van {multiple, number}",
+    "inCart": "Je winkelwagen bevat er al {count, number}, die ook meetellen.",
+    "corrected": "{typed, number} kan niet worden besteld. We hebben het aantal gewijzigd in {used, number}.",
+    "chooseOne": "{quantity, number} kan niet worden besteld. Kies {higher, number} of verwijder het artikel.",
+    "chooseBetween": "{quantity, number} kan niet worden besteld. Kies {lower, number} of {higher, number}."
+  },
   "products": {
     "allProducts": "Alle producten",
     "browseCollection": "Bekijk ons volledige assortiment",

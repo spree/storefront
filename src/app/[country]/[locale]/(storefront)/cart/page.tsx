@@ -10,11 +10,19 @@ import { IntentLink } from "@/components/navigation/IntentLink";
 import { Button } from "@/components/ui/button";
 import { useCart } from "@/contexts/CartContext";
 import { track } from "@/lib/analytics";
+import { quantityInCart } from "@/lib/quantity-rules";
 import { extractBasePath } from "@/lib/utils/path";
 
 export default function CartPage() {
-  const { cart, loading, updating, itemCount, updateItem, removeItem } =
-    useCart();
+  const {
+    cart,
+    quantityRules,
+    loading,
+    updating,
+    itemCount,
+    updateItem,
+    removeItem,
+  } = useCart();
   const pathname = usePathname();
   const basePath = extractBasePath(pathname);
   const viewCartFiredRef = useRef(false);
@@ -108,6 +116,12 @@ export default function CartPage() {
                   item={item}
                   basePath={basePath}
                   disabled={updating}
+                  quantityRule={quantityRules[item.variant_id]}
+                  alreadyInCart={quantityInCart(
+                    cart.items,
+                    item.variant_id,
+                    item.id,
+                  )}
                   onQuantityChange={(quantity) => updateItem(item.id, quantity)}
                   onRemove={() => handleRemove(item)}
                 />

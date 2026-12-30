@@ -305,6 +305,12 @@ Catalog reads are cached for each JWT, and Spree doesn't tell the storefront whe
 
 A store can ask shoppers for custom fields: order fields at checkout, customer fields at registration (the wholesale application included) and in the profile. How a value is read, compared and sent is in `src/lib/custom-fields.ts`, and each field's input is `CustomFieldInput` in `src/components/custom-fields/`. Checkout saves each field as the shopper leaves it (`OrderFieldsSection`). A form that is sent whole uses `useCustomFieldsForm` with `<CustomFields>`: `collect()` gives the `custom_fields` to send, and `refuse(result)` shows what the store refused beside each field. Every form that registers a customer must render them, because Spree refuses a registration that lacks a required one.
 
+## Order minimums and multiples
+
+Spree resolves `minimum_order_quantity` and `order_multiple` on each variant for the buyer's catalogs, and refuses any other quantity. What they allow is worked out in `src/lib/quantity-rules.ts`, as pure functions. Anything that adds to the cart or changes a quantity uses them, so it never offers one Spree refuses. Spree counts the variant's units on all lines of the cart together: pass the others as `alreadyInCart`.
+
+A cart line does not carry the rule. The actions in `src/lib/data/cart.ts` look it up with the cart (this needs Spree 6.2), and `useCart()` has it in `quantityRules`. A refused change of a line is not an error: the cart comes back unchanged, with the reason in `warnings`, which `CartContext` shows.
+
 ## State Management
 
 Use Context only for state many components share:

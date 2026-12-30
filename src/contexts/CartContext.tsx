@@ -20,11 +20,14 @@ import {
   removeCartItem as removeCartItemAction,
   updateCartItem as updateCartItemAction,
 } from "@/lib/data/cart";
+import type { QuantityRules } from "@/lib/data/quantity-rules";
 import type { Surface } from "@/lib/spree/surface";
 import { whileUsingCart } from "@/lib/utils/cart-lock";
 
 interface CartContextType {
   cart: Cart | null;
+  /** How many of each variant in the cart may be ordered, by variant id. */
+  quantityRules: QuantityRules;
   loading: boolean;
   updating: boolean;
   itemCount: number;
@@ -40,7 +43,8 @@ interface CartContextType {
     quantity?: number,
     recipient?: GiftCardRecipientParams,
   ) => Promise<boolean>;
-  updateItem: (lineItemId: string, quantity: number) => Promise<void>;
+  /** Resolves whether the line has the quantity now; a refusal has been shown. */
+  updateItem: (lineItemId: string, quantity: number) => Promise<boolean>;
   removeItem: (lineItemId: string) => Promise<void>;
   /**
    * Resolves the cart this browser holds now, which another tab may have
@@ -50,8 +54,16 @@ interface CartContextType {
 }
 
 type CartLookup =
-  | { success: true; cart: Cart | null }
+  | { success: true; cart: Cart | null; quantityRules: QuantityRules }
   | { success: false; error: string };
+
+/**
+ * Why Spree left a line as it was. A quantity it can't accept is no error: the
+ * cart comes back unchanged, with a warning about the item that was sent.
+ */
+function refusedChange(cart: Cart | null | undefined): string | undefined {
+  return cart?.warnings?.find((warning) => warning.item_index === 0)?.message;
+}
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
@@ -64,6 +76,7 @@ export function CartProvider({
   surface?: Surface;
 }) {
   const [cart, setCart] = useState<Cart | null>(null);
+  const [quantityRules, setQuantityRules] = useState<QuantityRules>({});
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
@@ -90,7 +103,10 @@ export function CartProvider({
     const lookup = await whileUsingCart(() => lookUpCart(surface)).catch(
       (): CartLookup => ({ success: false, error: "" }),
     );
-    if (lookup.success) setCart(lookup.cart);
+    if (lookup.success) {
+      setCart(lookup.cart);
+      setQuantityRules(lookup.quantityRules);
+    }
     setLoading(false);
     return lookup;
   }, [surface]);
@@ -100,17 +116,19 @@ export function CartProvider({
       action: () => Promise<{
         success: boolean;
         cart?: Cart | null;
+        quantityRules?: QuantityRules;
         error?: string;
       }>,
       fallbackMessage: string,
-      onSuccess?: () => void,
+      onSuccess?: (cart: Cart | null | undefined) => void,
     ) => {
       setUpdating(true);
       try {
         const result = await whileUsingCart(action);
         if (result.success) {
           setCart(result.cart ?? null);
-          onSuccess?.();
+          setQuantityRules(result.quantityRules ?? {});
+          onSuccess?.(result.cart);
           router.refresh();
           return true;
         }
@@ -131,24 +149,35 @@ export function CartProvider({
       variantId: string,
       quantity = 1,
       recipient?: GiftCardRecipientParams,
-    ) =>
-      mutateCart(
+    ) => {
+      const added = await mutateCart(
         () => addToCartAction(variantId, quantity, surface, recipient),
         t("failedToAddItem"),
         () => {
           hasUnshownItemRef.current = true;
           setIsOpen(true);
         },
-      ),
-    [mutateCart, t, surface],
+      );
+      // What can be added depends on what the cart holds, which another tab may
+      // have changed: without a fresh cart, the next try would be refused too.
+      if (!added) void refreshCart();
+      return added;
+    },
+    [mutateCart, refreshCart, t, surface],
   );
 
   const updateItem = useCallback(
     async (lineItemId: string, quantity: number) => {
-      await mutateCart(
+      let refusal: string | undefined;
+      const answered = await mutateCart(
         () => updateCartItemAction(lineItemId, quantity, surface),
         t("failedToUpdateItem"),
+        (updated) => {
+          refusal = refusedChange(updated);
+          if (refusal) toast.error(refusal);
+        },
       );
+      return answered && !refusal;
     },
     [mutateCart, t, surface],
   );
@@ -190,6 +219,7 @@ export function CartProvider({
   const value = useMemo<CartContextType>(
     () => ({
       cart,
+      quantityRules,
       loading,
       updating,
       itemCount,
@@ -204,6 +234,7 @@ export function CartProvider({
     }),
     [
       cart,
+      quantityRules,
       loading,
       updating,
       itemCount,

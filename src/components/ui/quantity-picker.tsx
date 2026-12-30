@@ -1,16 +1,21 @@
 "use client";
 
-import * as React from "react";
+import type * as React from "react";
 import { Minus, Plus } from "@/components/ui/icons";
+import {
+  type QuantityInputOptions,
+  useQuantityInput,
+} from "@/hooks/useQuantityInput";
+import { isRestricted } from "@/lib/quantity-rules";
 import { cn } from "@/lib/utils";
 import { Button } from "./button";
 
-export interface QuantityPickerProps {
-  quantity: number;
-  onQuantityChange: (quantity: number) => void;
+export interface QuantityPickerProps extends QuantityInputOptions {
   decrementLabel: string;
   incrementLabel: string;
   quantityLabel: string;
+  /** Id of the text that says which quantities can be ordered. */
+  describedBy?: string;
   disabled?: boolean;
   size?: "sm" | "lg";
   /** Owner overrides for the outer border box, such as a taller height. */
@@ -18,39 +23,28 @@ export interface QuantityPickerProps {
 }
 
 export function QuantityPicker({
-  quantity,
-  onQuantityChange,
   decrementLabel,
   incrementLabel,
   quantityLabel,
+  describedBy,
   disabled = false,
   size = "sm",
   className,
+  ...options
 }: QuantityPickerProps): React.JSX.Element {
-  // Holds the raw text while the user is typing; null means "not editing",
-  // so the displayed value tracks the quantity prop between edits without
-  // needing an effect to sync them.
-  const [draft, setDraft] = React.useState<string | null>(null);
-
-  const commitDraft = () => {
-    if (draft === null) return;
-    setDraft(null);
-    const parsed = Number.parseInt(draft, 10);
-    if (Number.isNaN(parsed)) return;
-    const next = Math.max(1, parsed);
-    if (next !== quantity) {
-      onQuantityChange(next);
-    }
-  };
+  const { canDecrease, decrease, increase, inputProps } =
+    useQuantityInput(options);
 
   const buttonClass = cn(
     "h-full rounded-none border-0 hover:bg-transparent hover:text-muted-foreground disabled:opacity-30",
     size === "lg" ? "w-12" : "w-8",
   );
-  const inputClass =
-    size === "lg"
-      ? "h-full w-8 bg-transparent text-center text-body font-light tabular-nums outline-none disabled:opacity-50"
-      : "h-full w-8 bg-transparent text-center text-sm font-light tabular-nums outline-none disabled:opacity-50";
+  const inputClass = cn(
+    "h-full bg-transparent text-center font-light tabular-nums outline-none disabled:opacity-50",
+    size === "lg" ? "text-body" : "text-sm",
+    // Minimums and multiples make for longer numbers.
+    options.rule && isRestricted(options.rule) ? "w-12" : "w-8",
+  );
 
   return (
     <div
@@ -67,38 +61,18 @@ export function QuantityPicker({
         variant="ghost"
         size={null}
         className={buttonClass}
-        disabled={disabled || quantity <= 1}
-        onClick={() => onQuantityChange(Math.max(1, quantity - 1))}
+        disabled={disabled || !canDecrease}
+        onClick={decrease}
         aria-label={decrementLabel}
       >
         <Minus className={size === "lg" ? "size-4" : "size-3.5"} />
       </Button>
       <input
-        type="text"
-        inputMode="numeric"
-        pattern="[0-9]*"
-        autoComplete="off"
-        value={draft ?? String(quantity)}
+        {...inputProps}
         disabled={disabled}
         aria-label={quantityLabel}
+        aria-describedby={describedBy}
         className={inputClass}
-        onChange={(e) => setDraft(e.target.value.replace(/\D/g, ""))}
-        onFocus={(e) => e.target.select()}
-        onBlur={commitDraft}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") {
-            e.preventDefault();
-            e.currentTarget.blur();
-          } else if (e.key === "Escape" && draft !== null) {
-            // While editing, Escape cancels the edit and nothing else — the
-            // picker can sit inside a dialog (the cart drawer) that would
-            // otherwise dismiss on the same keypress. ui-sdk leaves a popup
-            // open when an element inside it prevents the key's default.
-            e.preventDefault();
-            e.stopPropagation();
-            setDraft(null);
-          }
-        }}
       />
       <Button
         type="button"
@@ -106,7 +80,7 @@ export function QuantityPicker({
         size={null}
         className={buttonClass}
         disabled={disabled}
-        onClick={() => onQuantityChange(quantity + 1)}
+        onClick={increase}
         aria-label={incrementLabel}
       >
         <Plus className={size === "lg" ? "size-4" : "size-3.5"} />

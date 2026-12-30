@@ -25,6 +25,7 @@ import {
   setCartCookies,
 } from "@/lib/spree";
 import { isCartGone } from "@/lib/utils/cart-gone";
+import { getCartQuantityRules } from "./quantity-rules";
 import { actionResult } from "./utils";
 
 /** Cache tag for a surface's cart, so DTC and wholesale carts invalidate independently. */
@@ -78,12 +79,23 @@ export async function getCart(
  * The cart this browser holds, or null when it holds none; a failed read is no
  * success. Clears the cookies of a cart that is gone, so the browser calls it
  * inside `whileUsingCart`: a late answer must not clear a newer cart's.
+ *
+ * Like every action here that answers with the cart, it brings the quantity
+ * rules of the cart's items along, so the two never show out of step.
  */
 export async function lookUpCart(surface: Surface = DEFAULT_SURFACE) {
   return actionResult(
-    async () => ({ cart: await loadCart(undefined, surface, true) }),
+    async () =>
+      withQuantityRules(await loadCart(undefined, surface, true), surface),
     "Failed to load cart",
   );
+}
+
+async function withQuantityRules<T extends Cart | null>(
+  cart: T,
+  surface: Surface,
+) {
+  return { cart, quantityRules: await getCartQuantityRules(cart, surface) };
 }
 
 /**
@@ -218,17 +230,16 @@ export async function addToCart(
 ) {
   return actionResult(async () => {
     const cart = await getOrCreateCart(undefined, surface);
-    const spreeToken = await getCartToken(surface);
-    const token = await getAccessToken();
+    const options = await getCartOptions(surface);
 
     const updatedCart = await getClientForSurface(surface).carts.items.create(
       cart.id,
       { variant_id: variantId, quantity, recipient },
-      { spreeToken, token },
+      options,
     );
 
     updateTag(cartTag(surface));
-    return { cart: updatedCart };
+    return withQuantityRules(updatedCart, surface);
   }, "Failed to add item to cart");
 }
 
@@ -249,7 +260,7 @@ export async function updateCartItem(
     );
 
     updateTag(cartTag(surface));
-    return { cart };
+    return withQuantityRules(cart, surface);
   }, "Failed to update cart item");
 }
 
@@ -268,7 +279,7 @@ export async function removeCartItem(
     );
 
     updateTag(cartTag(surface));
-    return { cart };
+    return withQuantityRules(cart, surface);
   }, "Failed to remove cart item");
 }
 

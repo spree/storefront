@@ -8,12 +8,16 @@ import { CartQuantitySelector } from "@/components/cart/CartQuantitySelector";
 import { LineItemGiftCardDetails } from "@/components/gift-cards/LineItemGiftCardDetails";
 import { IntentLink } from "@/components/navigation/IntentLink";
 import { ProductImage } from "@/components/ui/product-image";
+import type { QuantityRule } from "@/lib/quantity-rules";
 
 type CartPageLineItemProps = {
   item: LineItem;
   basePath: string;
   disabled: boolean;
-  onQuantityChange: (quantity: number) => void;
+  quantityRule?: QuantityRule;
+  /** Units of the same variant on the cart's other lines. */
+  alreadyInCart: number;
+  onQuantityChange: (quantity: number) => Promise<boolean>;
   onRemove: () => void;
 };
 
@@ -27,6 +31,8 @@ export function CartPageLineItem({
   item,
   basePath,
   disabled,
+  quantityRule,
+  alreadyInCart,
   onQuantityChange,
   onRemove,
 }: CartPageLineItemProps) {
@@ -101,6 +107,8 @@ export function CartPageLineItem({
               quantity={item.quantity}
               onQuantityChange={onQuantityChange}
               disabled={disabled}
+              rule={quantityRule}
+              alreadyInCart={alreadyInCart}
             />
             <button
               type="button"

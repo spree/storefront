@@ -1,14 +1,16 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { CartQuantitySelector } from "@/components/cart/CartQuantitySelector";
 
 vi.mock("next-intl", () => ({
-  useTranslations: () => (key: string) =>
-    ({
-      decreaseQuantity: "Decrease quantity",
-      increaseQuantity: "Increase quantity",
-      quantity: "Quantity",
-    })[key] ?? key,
+  useTranslations: () => (key: string, values?: Record<string, number>) =>
+    values
+      ? `${key} ${JSON.stringify(values)}`
+      : ({
+          decreaseQuantity: "Decrease quantity",
+          increaseQuantity: "Increase quantity",
+          quantity: "Quantity",
+        }[key] ?? key),
 }));
 
 describe("CartQuantitySelector", () => {
@@ -77,5 +79,98 @@ describe("CartQuantitySelector", () => {
       expect(button).toBeDisabled();
     }
     expect(screen.getByRole("textbox", { name: "Quantity" })).toBeDisabled();
+  });
+
+  it("says nothing about quantities without a rule", () => {
+    render(<CartQuantitySelector quantity={1} onQuantityChange={vi.fn()} />);
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(screen.getByRole("textbox")).not.toHaveAttribute("aria-describedby");
+  });
+
+  describe("with a minimum of 48 in steps of 24", () => {
+    const rule = { minimum: 48, multiple: 24 };
+
+    function setup(quantity: number, alreadyInCart = 0) {
+      const onQuantityChange = vi.fn();
+      const props = { rule, alreadyInCart, onQuantityChange };
+      const { rerender } = render(
+        <CartQuantitySelector quantity={quantity} {...props} />,
+      );
+      return {
+        onQuantityChange,
+        input: screen.getByRole("textbox", { name: "Quantity" }),
+        showQuantity: (next: number) =>
+          rerender(<CartQuantitySelector quantity={next} {...props} />),
+      };
+    }
+
+    const press = (name: string) =>
+      fireEvent.click(screen.getByRole("button", { name }));
+
+    it("steps between the quantities that can be ordered", () => {
+      const { onQuantityChange, input } = setup(72);
+      press("Increase quantity");
+      press("Decrease quantity");
+
+      expect(onQuantityChange.mock.calls).toEqual([[96], [48]]);
+      expect(input).toHaveAccessibleDescription(
+        'minimumAndMultiple {"minimum":48,"multiple":24}',
+      );
+    });
+
+    it("moves a typed quantity up and says so once it is in place", () => {
+      const { onQuantityChange, input, showQuantity } = setup(48);
+      fireEvent.change(input, { target: { value: "50" } });
+      fireEvent.blur(input);
+
+      expect(onQuantityChange).toHaveBeenCalledExactlyOnceWith(72);
+      // Not while the store can still refuse it.
+      expect(screen.getByRole("status")).toBeEmptyDOMElement();
+      showQuantity(72);
+      expect(screen.getByRole("status")).toHaveTextContent(
+        'corrected {"typed":50,"used":72}',
+      );
+    });
+
+    it("explains a quantity the rules no longer allow", () => {
+      const { onQuantityChange } = setup(10);
+      expect(
+        screen.getByText('chooseOne {"quantity":10,"higher":48}'),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Decrease quantity" }),
+      ).toBeDisabled();
+
+      press("Increase quantity");
+      expect(onQuantityChange).toHaveBeenCalledWith(48);
+    });
+
+    it("counts the variant's other lines", () => {
+      const { onQuantityChange } = setup(24, 24);
+      expect(screen.queryByText(/choose/)).not.toBeInTheDocument();
+
+      press("Increase quantity");
+      expect(onQuantityChange).toHaveBeenCalledWith(48);
+    });
+  });
+
+  it("forgets a correction the store refused", async () => {
+    const onQuantityChange = vi.fn().mockResolvedValue(false);
+    const selector = (quantity: number) => (
+      <CartQuantitySelector
+        quantity={quantity}
+        onQuantityChange={onQuantityChange}
+        rule={{ minimum: 48, multiple: 24 }}
+      />
+    );
+    const { rerender } = render(selector(48));
+    const input = screen.getByRole("textbox", { name: "Quantity" });
+    fireEvent.change(input, { target: { value: "50" } });
+    await act(async () => fireEvent.blur(input));
+    expect(onQuantityChange).toHaveBeenCalledWith(72);
+
+    // The line gets that quantity later, from the drawer.
+    rerender(selector(72));
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
   });
 });
