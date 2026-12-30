@@ -14,7 +14,7 @@ import {
 } from "@/lib/spree";
 import { getCart } from "./cart";
 import { resolveSurfaceForCart } from "./checkout";
-import { getCompanyMemberships, getCompanyStanding } from "./companies";
+import { getActableCompanies, getCompanyMemberships } from "./companies";
 import { getCartQuantityRules, type QuantityRules } from "./quantity-rules";
 
 /**
@@ -39,14 +39,15 @@ export async function getBuyingChoices(
 
   const surface = cartId ? await resolveSurfaceForCart(cartId) : "dtc";
   try {
-    const [standing, channel] = await Promise.all([
-      getCompanyStanding(),
+    const [companies, channel] = await Promise.all([
+      getActableCompanies(),
       getClientForSurface(surface).channel.get(),
     ]);
-    if (!standing.success) return null;
-    return buyingChoices(standing.data, {
-      companyRequired: channel.storefront_access === "company_required",
-    });
+    if (!companies.success) return null;
+    return buyingChoices(
+      { companies: companies.data, memberships: own.data },
+      { companyRequired: channel.storefront_access === "company_required" },
+    );
   } catch (error) {
     unstable_rethrow(error);
     console.error(error);

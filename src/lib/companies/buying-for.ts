@@ -17,7 +17,8 @@ export interface BuyingChoices {
 }
 
 /**
- * Works out the choices from what `getCompanyStanding` returned.
+ * Works out the choices from the companies the customer may act for and their
+ * own memberships.
  *
  * `companyRequired` is a store that sells only to companies. Someone with no
  * company to buy for keeps the personal choice even there: a cart that names a

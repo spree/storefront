@@ -5,7 +5,7 @@ const mocks = vi.hoisted(() => ({
   update: vi.fn(),
   channel: vi.fn(),
   memberships: vi.fn(),
-  standing: vi.fn(),
+  companies: vi.fn(),
   getCart: vi.fn(),
   token: vi.fn(),
 }));
@@ -26,7 +26,7 @@ vi.mock("../cart", () => ({ getCart: mocks.getCart }));
 vi.mock("../checkout", () => ({ resolveSurfaceForCart: async () => "dtc" }));
 vi.mock("../companies", () => ({
   getCompanyMemberships: mocks.memberships,
-  getCompanyStanding: mocks.standing,
+  getActableCompanies: mocks.companies,
 }));
 
 vi.mock("../quantity-rules", () => ({
@@ -68,19 +68,16 @@ describe("getBuyingChoices", () => {
     mocks.token.mockResolvedValue("jwt");
     mocks.memberships.mockResolvedValue({ success: true, data: [] });
     expect(await getBuyingChoices()).toMatchObject({ companies: [] });
-    expect(mocks.standing).not.toHaveBeenCalled();
+    expect(mocks.companies).not.toHaveBeenCalled();
     expect(mocks.channel).not.toHaveBeenCalled();
   });
 
   it("offers a personal purchase unless the channel needs a company", async () => {
-    mocks.memberships.mockResolvedValue({ success: true, data: [{}, {}] });
-    mocks.standing.mockResolvedValue({
+    mocks.memberships.mockResolvedValue({
       success: true,
-      data: {
-        companies: [acme, cafe],
-        memberships: [{ company_id: "comp_1" }, { company_id: "comp_2" }],
-      },
+      data: [{ company_id: "comp_1" }, { company_id: "comp_2" }],
     });
+    mocks.companies.mockResolvedValue({ success: true, data: [acme, cafe] });
     mocks.channel.mockResolvedValue({ storefront_access: "public" });
     expect((await getBuyingChoices())?.personal).toBe(true);
     mocks.channel.mockResolvedValue({ storefront_access: "company_required" });
