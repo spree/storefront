@@ -150,6 +150,7 @@
     "giftCard": "Tarjeta regalo",
     "storeCredit": "Credito de la tienda",
     "amountDue": "Importe pendiente",
+    "belowOrderMinimum": "Añade {shortfall} más para alcanzar el pedido mínimo de {minimum}.",
     "addedToCart": "Agregado a tu carrito",
     "failedToAddItem": "No se pudo agregar este articulo a tu carrito. Por favor, intentalo de nuevo.",
     "failedToUpdateItem": "No se pudo actualizar tu carrito. Por favor, intentalo de nuevo.",

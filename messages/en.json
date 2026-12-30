@@ -150,6 +150,7 @@
     "giftCard": "Gift card",
     "storeCredit": "Store credit",
     "amountDue": "Amount due",
+    "belowOrderMinimum": "Add {shortfall} more to reach the {minimum} order minimum.",
     "addedToCart": "Added to your cart",
     "failedToAddItem": "Could not add this item to your cart. Please try again.",
     "failedToUpdateItem": "Could not update your cart. Please try again.",
