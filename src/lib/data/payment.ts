@@ -1,6 +1,6 @@
 "use server";
 
-import type { Order, OrderGroup } from "@spree/sdk";
+import type { Cart, Order, OrderGroup } from "@spree/sdk";
 import { updateTag } from "next/cache";
 import { isCheckoutComplete, refusalCode } from "@/lib/checkout";
 import {
@@ -10,6 +10,7 @@ import {
   holdsAnotherCart,
   requireCartId,
 } from "@/lib/spree";
+import { isCartGone } from "@/lib/utils/cart-gone";
 import { getCart } from "./cart";
 import { getCompletedOrder } from "./checkout";
 import { requestCartCompletion } from "./complete-cart";
@@ -216,7 +217,13 @@ export async function confirmPaymentAndCompleteCart(
   | { success: false; error: string }
 > {
   try {
-    const cart = await getCart(cartId);
+    let cart: Cart | null = null;
+    let unreadable = false;
+    try {
+      cart = await getClient().carts.get(cartId, await getCartOptions(cartId));
+    } catch (error) {
+      unreadable = !isCartGone(error);
+    }
     if (!cart) {
       // Cart not found — the order may already be completed (e.g. by webhook).
       // Try fetching it as a completed order before giving up.
@@ -225,6 +232,14 @@ export async function confirmPaymentAndCompleteCart(
       // no sign that the order was placed.
       if (!completedOrder && (await holdsAnotherCart(cartId))) {
         return { success: false, error: CART_MISMATCH_MESSAGE };
+      }
+      // Nor is a cart that could not be read, such as while Spree is down.
+      if (!completedOrder && unreadable) {
+        return {
+          success: false,
+          error:
+            "Couldn't confirm your order yet. Please try again in a moment.",
+        };
       }
       return { success: true, order: completedOrder };
     }
