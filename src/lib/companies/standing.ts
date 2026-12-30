@@ -1,5 +1,5 @@
-import type { Company, CompanyMembership, CompanyStatus } from "@spree/sdk";
-import { grants } from "./permissions";
+import type { Company, CompanyStatus } from "@spree/sdk";
+import { can } from "./permissions";
 
 /** Why a company can't trade, by Spree's own status. */
 export type InactiveStatus = Exclude<CompanyStatus, "active">;
@@ -51,20 +51,51 @@ export function canRegisterCompany(
 }
 
 /**
+ * The companies the customer can buy for now: each may trade, as may those
+ * above it, and their role lets them buy. Pass every company they may act for
+ * (`getCompanyStanding`), so that a parent which can't trade is found. Keeps
+ * the order.
+ */
+export function buyableCompanies<
+  T extends Pick<
+    Company,
+    | "id"
+    | "name"
+    | "status"
+    | "ancestors"
+    | "permissions"
+    | "awaiting_email_confirmation"
+  >,
+>(companies: T[]): T[] {
+  return companies.filter(
+    (company) =>
+      tradingBlock(company, companies) === null &&
+      !company.awaiting_email_confirmation &&
+      can(company, "write_company_carts"),
+  );
+}
+
+/**
  * The company a purchase is for when the customer has nothing to choose
- * between: the only active one their role lets them buy for. Null with several,
- * because the wrong guess would invoice the wrong business.
+ * between: the only one they are a member of and may buy for that can trade.
+ * Null with several, because the wrong guess would invoice the wrong business.
+ *
+ * Asks the company's own permissions, not the membership's role: what a role
+ * higher up allows counts in the companies below it too, as Spree counts it.
  */
 export function soleBuyingCompany<
-  T extends Pick<Company, "id" | "status" | "awaiting_email_confirmation">,
->(memberships: (Pick<CompanyMembership, "role"> & { company: T })[]): T | null {
-  const candidates = memberships.filter(
-    ({ company, role }) =>
-      company.status === "active" &&
-      !company.awaiting_email_confirmation &&
-      grants(role.permissions, "write_company_carts"),
-  );
-  return candidates.length === 1 ? candidates[0].company : null;
+  T extends Pick<
+    Company,
+    | "id"
+    | "name"
+    | "status"
+    | "ancestors"
+    | "permissions"
+    | "awaiting_email_confirmation"
+  >,
+>(memberships: { company: T }[]): T | null {
+  const candidates = buyableCompanies(memberships.map((own) => own.company));
+  return candidates.length === 1 ? candidates[0] : null;
 }
 
 /** The companies a customer belongs to that can't trade, by id. */

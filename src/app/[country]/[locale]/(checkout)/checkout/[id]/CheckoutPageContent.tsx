@@ -15,6 +15,7 @@ import {
   Suspense,
   useCallback,
   useEffect,
+  useEffectEvent,
   useLayoutEffect,
   useRef,
   useState,
@@ -23,6 +24,7 @@ import {
   AddressSection,
   type AddressSectionHandle,
 } from "@/components/checkout/AddressSection";
+import { BuyingForSection } from "@/components/checkout/BuyingForSection";
 import { CompanyObstacleNotice } from "@/components/checkout/CompanyObstacleNotice";
 import { DeliveryMethodSection } from "@/components/checkout/DeliveryMethodSection";
 import { ExpressCheckoutButton } from "@/components/checkout/ExpressCheckoutButton";
@@ -60,11 +62,14 @@ import {
   isCheckoutComplete,
   isCompanyRefusal,
   isDigitalOnly,
+  removedItemMessages,
   requirementMessages,
 } from "@/lib/checkout";
 import type { RouteCountry } from "@/lib/codes";
+import { type BuyingChoices, buyingForView, cartBuyer } from "@/lib/companies";
 import type { CustomFieldEntry } from "@/lib/custom-fields";
 import { updateAddress } from "@/lib/data/addresses";
+import { getBuyingChoices, setCartCompany } from "@/lib/data/buying-for";
 import {
   applyCode,
   getCheckoutOrder,
@@ -120,9 +125,10 @@ function CheckoutPageContentInner({
   const searchParams = useSearchParams();
   const basePath = extractBasePath(pathname);
   const { setSummaryContent, setSummaryTotal } = useCheckout();
-  const { cart: contextCart } = useCart();
+  const { cart: contextCart, refreshCart } = useCart();
   const t = useTranslations("checkout");
   const tc = useTranslations("common");
+  const tb = useTranslations("buyingFor");
   const { user, loading: authLoading } = useAuth();
 
   // Pick up payment errors from the confirm-payment redirect
@@ -137,6 +143,16 @@ function CheckoutPageContentInner({
   const [selectableAddresses, setSelectableAddresses] = useState<Address[]>(
     initialData?.selectableAddresses ?? [],
   );
+  const [buyingChoices, setBuyingChoices] = useState<BuyingChoices | null>(
+    initialData?.buyingChoices ?? null,
+  );
+  // Counts the changes of who the purchase is for. The sections that keep what
+  // they were opened with (addresses, purchase order, payment) start over.
+  const [buyerVersion, setBuyerVersion] = useState(0);
+  // The company those sections were opened for. `cart` can name another one
+  // before they start over: any save answers with the cart as another tab left
+  // it.
+  const shownCompanyRef = useRef(initialData?.cart?.company_id);
   const [isAuthenticated, setIsAuthenticated] = useState(
     initialData?.isAuthenticated ?? false,
   );
@@ -169,8 +185,10 @@ function CheckoutPageContentInner({
   // The code of the last payment or order Spree refused.
   const [refusal, setRefusal] = useState<string | null>(null);
   const { companyRegistration } = useStore();
+  const buyer = cart && buyingChoices ? cartBuyer(cart, buyingChoices) : null;
+  const undecided = buyer?.kind === "undecided";
   const obstacle = cart
-    ? companyObstacle(cart, { companyRegistration, refusal })
+    ? companyObstacle(cart, { companyRegistration, refusal, undecided })
     : null;
   const obstacleRef = useRef<HTMLDivElement>(null);
   // It sits above the form, out of sight of Place Order, which can be what
@@ -341,8 +359,13 @@ function CheckoutPageContentInner({
       // which addresses may be offered. Guests keep no book and the call needs
       // a customer JWT, so skip it rather than spend a failing round-trip on
       // every refresh.
-      const addresses =
-        authStatus && cartData ? await getCartAddresses(cartData.id) : [];
+      const [addresses, choices] =
+        authStatus && cartData
+          ? await Promise.all([
+              getCartAddresses(cartData.id),
+              getBuyingChoices(cartData.id),
+            ])
+          : [[], null];
 
       const countriesData = market
         ? await getMarketCountries(market.id).catch(() => ({
@@ -365,9 +388,11 @@ function CheckoutPageContentInner({
       const fields = await getCheckoutOrderFields(cartData.id);
 
       setCart(cartData);
+      shownCompanyRef.current = cartData.company_id;
       setOrderFields(fields);
       setCountries(countriesData.data);
       setSelectableAddresses(addresses);
+      setBuyingChoices(choices);
       setIsAuthenticated(authStatus);
 
       return cartData;
@@ -415,27 +440,47 @@ function CheckoutPageContentInner({
   // does see.
   //
   // Only `cart` is touched — addresses / countries / auth state are left
-  // alone, so the address form keeps typed input.
+  // alone, so the address form keeps typed input. A cart that is now for
+  // another company starts those sections over instead.
   //
   // Synced once per context fingerprint: a refresh after a failed payment can
   // show line items another tab changed before CartContext sees them, and
   // refetching on every resulting `cart` change would never stop.
   const syncedContextFingerprintRef = useRef<string | null>(null);
+  // The company CartContext last named. Only a change of it is a sign that the
+  // cart page chose another: checkout names one before CartContext hears of it.
+  const contextCompanyRef = useRef<string | null | undefined>(undefined);
+  const showSyncedCart = useEffectEvent(async (fresh: Cart): Promise<void> => {
+    if (fresh.company_id !== shownCompanyRef.current) {
+      await showForNewBuyer(fresh);
+    } else {
+      setCart(fresh);
+    }
+  });
   useEffect(() => {
     if (!contextCart || contextCart.id !== cartId) return;
     const contextFingerprint = cartItemsFingerprint(contextCart);
-    if (contextFingerprint === cartItemsFingerprint(cart)) return;
-    if (syncedContextFingerprintRef.current === contextFingerprint) return;
+    const itemsChanged =
+      contextFingerprint !== cartItemsFingerprint(cart) &&
+      syncedContextFingerprintRef.current !== contextFingerprint;
+    const contextCompany = contextCart.company_id;
+    const companyChanged =
+      contextCompanyRef.current !== undefined &&
+      contextCompanyRef.current !== contextCompany &&
+      contextCompany !== shownCompanyRef.current;
+    if (!companyChanged) contextCompanyRef.current = contextCompany;
+    if (!itemsChanged && !companyChanged) return;
     let cancelled = false;
     getCheckoutOrder(cartId)
-      .then((fresh) => {
+      .then(async (fresh) => {
         if (cancelled || !fresh) return;
         syncedContextFingerprintRef.current = contextFingerprint;
+        contextCompanyRef.current = contextCompany;
         if (isCheckoutComplete(fresh)) {
           routerRef.current.push(`${basePath}/order-placed/${cartId}`);
           return;
         }
-        setCart(fresh);
+        await showSyncedCart(fresh);
       })
       .catch(() => {
         // Best-effort refresh — keep the current cart on failure rather
@@ -534,7 +579,17 @@ function CheckoutPageContentInner({
       setError(null);
 
       try {
-        const result = await updateCartPoNumber(currentOrder.id, poNumber);
+        let result = await updateCartPoNumber(currentOrder.id, poNumber);
+        // Another tab made it a purchase for someone else, and this number is
+        // the last buyer's: take it off again. Place Order shows the change.
+        if (
+          poNumber &&
+          result.success &&
+          result.cart &&
+          result.cart.company_id !== shownCompanyRef.current
+        ) {
+          result = await updateCartPoNumber(currentOrder.id, "");
+        }
         if (!result.success) {
           setError(result.error || tRef.current("failedToSavePoNumber"));
           return false;
@@ -825,8 +880,14 @@ function CheckoutPageContentInner({
 
     // Spree would refuse the payment, unless the obstacle went away since the
     // cart was read: the store approved the company, or the shopper confirmed
-    // their email in another tab.
-    if (companyObstacle(cart, { companyRegistration })) {
+    // their email in another tab. A choice Spree asks for can't be made while
+    // the companies could not be read, so they are read again as well.
+    const choiceUnavailable =
+      refusal === "company_selection_required" && !buyingChoices;
+    if (
+      choiceUnavailable ||
+      companyObstacle(cart, { companyRegistration, undecided })
+    ) {
       await recheckCompany(cart.id);
       return;
     }
@@ -932,6 +993,14 @@ function CheckoutPageContentInner({
       routerRef.current.push(`${basePath}/order-placed/${cart.id}`);
       return;
     }
+    // Another tab made it a purchase for someone else, at their prices and
+    // terms, so the shopper sees those before paying. Not compared with `cart`,
+    // which a save may have brought up to date without the shopper being told.
+    if (freshOrder.company_id !== shownCompanyRef.current) {
+      await showForNewBuyer(freshOrder);
+      setError(tb("changedElsewhere"));
+      return;
+    }
     setCart(freshOrder);
 
     // Fields that failed to load get one more try, so a passing blip doesn't
@@ -1006,6 +1075,56 @@ function CheckoutPageContentInner({
     scrollToNotice(obstacleRef.current);
   };
 
+  // Shows a cart that is now for someone else. Its addresses are read first,
+  // so the sections that start over open with them.
+  const showForNewBuyer = async (next: Cart): Promise<void> => {
+    // The cart has changed hands already, so a failed read must not hide it.
+    const addresses = isAuthenticated
+      ? await getCartAddresses(next.id).catch((): Address[] => [])
+      : [];
+    setCart(next);
+    shownCompanyRef.current = next.company_id;
+    setSelectableAddresses(addresses);
+    setBuyerVersion((version) => version + 1);
+    // Set here too: the address section saves before payment reports it.
+    billingFollowsShippingRef.current = true;
+    setRefusal(null);
+    // So that a later choice on the cart page reads as a change.
+    void refreshCart();
+  };
+
+  const handleBuyFor = async (companyId: string | null): Promise<void> => {
+    // Place Order is settling this cart; its payment must not change hands.
+    if (!cart || placingOrderRef.current) return;
+    setProcessing(true);
+    setError(null);
+    setSectionErrors({});
+    setOrderFieldErrors({});
+    try {
+      const result = await setCartCompany(cart.id, companyId);
+      if (result.success) {
+        await showForNewBuyer(result.cart);
+        const removed = removedItemMessages(result.cart);
+        if (removed.length > 0) setError(removed.join(" "));
+        return;
+      }
+      setSectionErrors({
+        company: [
+          result.unavailable ? tb("unavailable") : result.error || tb("failed"),
+        ],
+      });
+      // It offered what it no longer should.
+      if (result.unavailable) {
+        const choices = await getBuyingChoices(cart.id);
+        if (choices) setBuyingChoices(choices);
+      }
+    } catch {
+      setSectionErrors({ company: [tb("failed")] });
+    } finally {
+      setProcessing(false);
+    }
+  };
+
   // Reads the cart again for a shopper a missing company held back. It never
   // goes on to pay: the cart hid its prices until now, so they come first.
   const recheckCompany = async (id: string): Promise<void> => {
@@ -1023,11 +1142,30 @@ function CheckoutPageContentInner({
       // Only an active company can be named, so loading checkout could not.
       const fresh =
         (isAuthenticated ? await adoptSoleStandingCompany(read) : null) ?? read;
-      setCart(fresh);
-      // It answered the cart as it was: an email confirmed since can leave the
-      // company waiting for approval.
-      setRefusal(null);
-      if (companyObstacle(fresh, { companyRegistration })) {
+      // A failed read keeps the choices on screen: without them the shopper
+      // could not name the company the order waits for.
+      const choices =
+        (isAuthenticated ? await getBuyingChoices(id) : null) ?? buyingChoices;
+      setBuyingChoices(choices);
+      if (fresh.company_id !== shownCompanyRef.current) {
+        await showForNewBuyer(fresh);
+      } else {
+        setCart(fresh);
+        // The refusal answered the cart as it was: an email confirmed since can
+        // leave the company waiting for approval. One that asks for a choice
+        // stands until there is something to choose from.
+        if (choices || refusal !== "company_selection_required") {
+          setRefusal(null);
+        }
+      }
+      const stillUndecided =
+        choices !== null && cartBuyer(fresh, choices).kind === "undecided";
+      if (
+        companyObstacle(fresh, {
+          companyRegistration,
+          undecided: stillUndecided,
+        })
+      ) {
         scrollToNotice(obstacleRef.current);
       }
     } catch {
@@ -1163,9 +1301,24 @@ function CheckoutPageContentInner({
           processing && !shopperAction && "opacity-50",
         )}
       >
+        {/* Who the order is for — company buyers only. First, because it sets
+            the prices, the addresses and the terms of all that follows. */}
+        {buyer && buyingChoices && buyingForView(buyer, buyingChoices) && (
+          <div id="checkout-section-company" className="scroll-mt-8">
+            <BuyingForSection
+              cart={cart}
+              choices={buyingChoices}
+              onChoose={handleBuyFor}
+              processing={processing}
+              errors={sectionErrors.company}
+            />
+          </div>
+        )}
+
         {/* Contact + Delivery */}
         <div id="checkout-section-address" className="scroll-mt-8">
           <AddressSection
+            key={buyerVersion}
             ref={addressRef}
             cart={cart}
             countries={countries}
@@ -1194,6 +1347,7 @@ function CheckoutPageContentInner({
         {asksForPurchaseOrder(cart) && (
           <div id="checkout-section-po" className="scroll-mt-8">
             <PurchaseOrderSection
+              key={buyerVersion}
               ref={purchaseOrderRef}
               cart={cart}
               onSave={handleSavePoNumber}
@@ -1243,6 +1397,7 @@ function CheckoutPageContentInner({
         {/* Payment */}
         <div id="checkout-section-payment" className="scroll-mt-8">
           <PaymentSection
+            key={buyerVersion}
             ref={paymentRef}
             cart={cart}
             countries={countries}
@@ -1258,6 +1413,7 @@ function CheckoutPageContentInner({
             onShopperActionChange={setShopperAction}
             onUseShippingForBillingChange={handleUseShippingForBillingChange}
             shippingRequired={!digitalOnly}
+            buyerChanged={buyerVersion > 0}
             errors={sectionErrors.payment}
           />
         </div>

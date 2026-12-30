@@ -22,6 +22,10 @@ vi.mock("@/lib/data/checkout", () => ({
     .mockResolvedValue({ definitions: [], values: {}, failed: false }),
 }));
 
+vi.mock("@/lib/data/buying-for", () => ({
+  getBuyingChoices: vi.fn().mockResolvedValue(null),
+}));
+
 vi.mock("@/lib/data/companies", () => ({
   adoptSoleStandingCompany: vi.fn().mockResolvedValue(null),
   getCartAddresses: vi.fn().mockResolvedValue([]),

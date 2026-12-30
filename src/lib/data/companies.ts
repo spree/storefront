@@ -282,6 +282,13 @@ export interface CompanyStanding {
   memberships: CompanyMembership[];
 }
 
+/** Every company the customer may act for, those below their own included. */
+export async function getActableCompanies(): Promise<CompanyRead<Company[]>> {
+  return companyRead((options) =>
+    everyPage((page) => getClient().companies.list(page, options)),
+  );
+}
+
 /** The companies the customer may act for, and what they may do for each. */
 export async function getCompanyStanding(): Promise<
   CompanyRead<CompanyStanding>

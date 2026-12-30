@@ -166,6 +166,17 @@
     "chooseOne": "No se pueden pedir {quantity, number}. Elige {higher, number} o elimina el artículo.",
     "chooseBetween": "No se pueden pedir {quantity, number}. Elige {lower, number} o {higher, number}."
   },
+  "buyingFor": {
+    "title": "Compra para",
+    "description": "Determina los precios, las direcciones y las condiciones de este pedido",
+    "myself": "Para mí",
+    "choose": "Elige una empresa",
+    "undecided": "Esta tienda vende a empresas. Elige para cuál de las tuyas es esta compra.",
+    "lost": "Ya no puedes comprar para {company}. Elige para quién es esta compra.",
+    "unavailable": "Ya no puedes comprar para esta empresa. Elige otra opción.",
+    "failed": "No pudimos cambiar para quién es esta compra. Inténtalo de nuevo.",
+    "changedElsewhere": "En otra pestaña se cambió para quién es este pedido. Revisa los precios y la dirección antes de hacer el pedido."
+  },
   "products": {
     "allProducts": "Todos los productos",
     "browseCollection": "Explora nuestra coleccion completa",
@@ -380,7 +391,7 @@
       },
       "selection": {
         "title": "Este pedido debe indicar una empresa",
-        "description": "Compras para más de una empresa y aquí todavía no puedes elegir entre ellas. Contacta con la tienda para hacer este pedido. Tu carrito se conserva."
+        "description": "Compras para más de una empresa. Elige en «Compra para» para cuál es este pedido. Tu carrito se conserva."
       },
       "confirm_email": {
         "title": "Confirma tu correo electrónico",

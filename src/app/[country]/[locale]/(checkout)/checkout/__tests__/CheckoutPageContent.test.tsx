@@ -65,6 +65,10 @@ vi.mock("@/components/checkout/PaymentSection", () => ({
 
 vi.mock("@/lib/analytics", () => ({ track: vi.fn() }));
 vi.mock("@/lib/data/addresses", () => ({ updateAddress: vi.fn() }));
+vi.mock("@/lib/data/buying-for", () => ({
+  getBuyingChoices: vi.fn(),
+  setCartCompany: vi.fn(),
+}));
 vi.mock("@/lib/data/companies", () => ({
   adoptSoleStandingCompany: vi.fn(),
   getCartAddresses: vi.fn(),
@@ -171,6 +175,7 @@ function renderCheckout(
         countries: [],
         isAuthenticated: true,
         selectableAddresses: [],
+        buyingChoices: null,
         orderFields,
       }}
     />,
@@ -460,8 +465,8 @@ describe("CheckoutPageContent without a company", () => {
     vi.mocked(getCheckoutOrder).mockResolvedValue(cart);
     vi.mocked(completeCheckoutOrder).mockResolvedValue({
       success: false,
-      error: "Choose a company",
-      code: "company_selection_required",
+      error: "Register a company",
+      code: "company_activation_required",
     });
     submitPayment.mockImplementation((complete) =>
       complete({ type: "direct" }),
@@ -469,7 +474,7 @@ describe("CheckoutPageContent without a company", () => {
     renderCheckout(cart);
 
     await payNow();
-    const notice = (await screen.findByText("selection.title")).closest(
+    const notice = (await screen.findByText("register.title")).closest(
       "[role=alert]",
     );
     const scrolled = vi.mocked(Element.prototype.scrollIntoView);

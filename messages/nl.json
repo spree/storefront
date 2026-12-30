@@ -166,6 +166,17 @@
     "chooseOne": "{quantity, number} kan niet worden besteld. Kies {higher, number} of verwijder het artikel.",
     "chooseBetween": "{quantity, number} kan niet worden besteld. Kies {lower, number} of {higher, number}."
   },
+  "buyingFor": {
+    "title": "Inkoop voor",
+    "description": "Bepaalt de prijzen, adressen en voorwaarden van deze bestelling",
+    "myself": "Mezelf",
+    "choose": "Kies een bedrijf",
+    "undecided": "Deze winkel verkoopt aan bedrijven. Kies voor welk van je bedrijven deze aankoop is.",
+    "lost": "Je kunt niet meer voor {company} inkopen. Kies voor wie deze aankoop is.",
+    "unavailable": "Je kunt niet meer voor dit bedrijf inkopen. Kies een andere optie.",
+    "failed": "We konden niet wijzigen voor wie deze aankoop is. Probeer het opnieuw.",
+    "changedElsewhere": "In een ander tabblad is gewijzigd voor wie deze bestelling is. Controleer de prijzen en het adres voordat je bestelt."
+  },
   "products": {
     "allProducts": "Alle producten",
     "browseCollection": "Bekijk ons volledige assortiment",
@@ -380,7 +391,7 @@
       },
       "selection": {
         "title": "Deze bestelling moet een bedrijf noemen",
-        "description": "Je koopt in voor meer dan één bedrijf en kunt hier nog niet kiezen. Neem contact op met de winkel om deze bestelling te plaatsen. Je winkelwagen blijft bewaard."
+        "description": "Je koopt in voor meer dan één bedrijf. Kies onder ‘Inkoop voor’ voor welk bedrijf deze bestelling is. Je winkelwagen blijft bewaard."
       },
       "confirm_email": {
         "title": "Bevestig je e-mailadres",

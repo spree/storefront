@@ -4,6 +4,8 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { routeParams } from "@/i18n/route-params";
 import { type CheckoutOrderFields, isCheckoutComplete } from "@/lib/checkout";
+import type { BuyingChoices } from "@/lib/companies";
+import { getBuyingChoices } from "@/lib/data/buying-for";
 import { getCheckoutOrder, getCheckoutOrderFields } from "@/lib/data/checkout";
 import {
   adoptSoleStandingCompany,
@@ -21,6 +23,8 @@ export interface CheckoutInitialData {
   /** Everything the cart accepts — the buyer's own book plus the sites of the
    * company the purchase is for, each naming the book it came out of. */
   selectableAddresses: Address[];
+  /** Who the buyer may purchase for; null for a guest, or when unreadable. */
+  buyingChoices: BuyingChoices | null;
   /** The order fields shoppers fill in, and what the cart holds for them. */
   orderFields: CheckoutOrderFields;
 }
@@ -42,9 +46,10 @@ async function CheckoutDataLoader({ params }: CheckoutPageProps) {
   const authStatus = await checkAuth();
 
   // Fetch initial data in parallel during SSR
-  const [loadedCart, market] = await Promise.all([
+  const [loadedCart, market, buyingChoices] = await Promise.all([
     getCheckoutOrder(cartId),
     resolveMarket(urlCountry).catch(() => null),
+    authStatus ? getBuyingChoices(cartId) : null,
   ]);
 
   // Redirect to order-placed if already complete
@@ -91,6 +96,7 @@ async function CheckoutDataLoader({ params }: CheckoutPageProps) {
         countries: countriesData.data,
         isAuthenticated: authStatus,
         selectableAddresses,
+        buyingChoices,
         orderFields,
       }
     : null;

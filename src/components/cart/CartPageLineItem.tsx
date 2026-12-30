@@ -1,8 +1,9 @@
 "use client";
 
-import type { LineItem } from "@spree/sdk";
+import type { Cart, LineItem } from "@spree/sdk";
 import { useTranslations } from "next-intl";
 import { CartLineItemOptions } from "@/components/cart/CartLineItemOptions";
+import { CartLineProblems } from "@/components/cart/CartLineProblems";
 import { CartPrice } from "@/components/cart/CartPrice";
 import { CartQuantitySelector } from "@/components/cart/CartQuantitySelector";
 import { LineItemGiftCardDetails } from "@/components/gift-cards/LineItemGiftCardDetails";
@@ -11,6 +12,7 @@ import { ProductImage } from "@/components/ui/product-image";
 import type { QuantityRule } from "@/lib/quantity-rules";
 
 type CartPageLineItemProps = {
+  cart: Cart;
   item: LineItem;
   basePath: string;
   disabled: boolean;
@@ -28,6 +30,7 @@ function unitCompareAt(item: LineItem): string | null {
 }
 
 export function CartPageLineItem({
+  cart,
   item,
   basePath,
   disabled,
@@ -119,6 +122,11 @@ export function CartPageLineItem({
             >
               {tc("remove")}
             </button>
+            <CartLineProblems
+              cart={cart}
+              lineItemId={item.id}
+              ruleShown={quantityRule !== undefined}
+            />
           </div>
         </div>
       </div>
