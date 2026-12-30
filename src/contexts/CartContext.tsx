@@ -43,7 +43,8 @@ interface CartContextType {
     quantity?: number,
     recipient?: GiftCardRecipientParams,
   ) => Promise<boolean>;
-  updateItem: (lineItemId: string, quantity: number) => Promise<void>;
+  /** Resolves whether the line has the quantity now; a refusal has been shown. */
+  updateItem: (lineItemId: string, quantity: number) => Promise<boolean>;
   removeItem: (lineItemId: string) => Promise<void>;
   /**
    * Resolves the cart this browser holds now, which another tab may have
@@ -167,14 +168,16 @@ export function CartProvider({
 
   const updateItem = useCallback(
     async (lineItemId: string, quantity: number) => {
-      await mutateCart(
+      let refusal: string | undefined;
+      const answered = await mutateCart(
         () => updateCartItemAction(lineItemId, quantity, surface),
         t("failedToUpdateItem"),
         (updated) => {
-          const refusal = refusedChange(updated);
+          refusal = refusedChange(updated);
           if (refusal) toast.error(refusal);
         },
       );
+      return answered && !refusal;
     },
     [mutateCart, t, surface],
   );

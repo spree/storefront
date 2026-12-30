@@ -450,11 +450,26 @@ describe("ProductDetails", () => {
           />,
         );
         expect(screen.getByText("inCart")).toBeInTheDocument();
-        // 50 more would make 100; 72 more makes 122, which is 50 + 3 x 24.
-        expect(await addToCart()).toEqual(["L", 72, undefined]);
+        // The cart meets the minimum of 50 already, so 24 more makes 74.
+        expect(quantity()).toHaveValue("24");
+        expect(await addToCart()).toEqual(["L", 24, undefined]);
       } finally {
         cart.cart = null;
       }
+    });
+
+    it("follows a product that comes back with other terms", () => {
+      const { rerender } = render(
+        <ProductDetails product={product} basePath="/us/en" />,
+      );
+      press("L");
+      const refreshed = {
+        ...product,
+        variants: [sized("S", 48, 24), sized("M", 1, 1), sized("L", 60, 10)],
+      } as unknown as Product;
+      rerender(<ProductDetails product={refreshed} basePath="/us/en" />);
+
+      expect(quantity()).toHaveValue("60");
     });
 
     it("tells the shopper about a typed quantity it changed", () => {

@@ -1,16 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { list, getLiveAccessToken } = vi.hoisted(() => ({
+const { list, getAccessToken } = vi.hoisted(() => ({
   list: vi.fn(),
-  getLiveAccessToken: vi.fn(),
+  getAccessToken: vi.fn(),
 }));
 
 vi.mock("next/cache", () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
 vi.mock("@/lib/spree", () => ({
   cacheTagSuffix: () => "",
   getClientForSurface: () => ({ products: { list } }),
-  getLiveAccessToken,
+  getAccessToken,
   getLocaleOptions: async () => ({ locale: "en", country: "US" }),
+  isJwtExpired: (token: string) => token === "expired",
 }));
 
 import { getCartQuantityRules } from "@/lib/data/quantity-rules";
@@ -30,7 +31,7 @@ function cartOf(...variantIds: string[]) {
 describe("getCartQuantityRules", () => {
   beforeEach(() => {
     list.mockReset();
-    getLiveAccessToken.mockReset().mockResolvedValue("jwt");
+    getAccessToken.mockReset().mockResolvedValue("jwt");
   });
 
   it("asks once for all lines, as the customer", async () => {
@@ -58,6 +59,15 @@ describe("getCartQuantityRules", () => {
       expect.objectContaining({ ids: ["variant_a", "variant_b"] }),
       expect.objectContaining({ token: "jwt" }),
     );
+  });
+
+  it("asks as a guest once the session has expired", async () => {
+    getAccessToken.mockResolvedValue("expired");
+    list.mockResolvedValue({ data: [] });
+
+    await getCartQuantityRules(cartOf("variant_a"), "dtc");
+
+    expect(list.mock.calls[0][1]).not.toHaveProperty("token");
   });
 
   it("splits a cart larger than one lookup takes", async () => {

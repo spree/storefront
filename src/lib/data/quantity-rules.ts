@@ -7,9 +7,10 @@ import {
 } from "@/lib/quantity-rules";
 import {
   cacheTagSuffix,
+  getAccessToken,
   getClientForSurface,
-  getLiveAccessToken,
   getLocaleOptions,
+  isJwtExpired,
   type Surface,
 } from "@/lib/spree";
 import { withFallback } from "./utils";
@@ -76,8 +77,9 @@ async function cachedQuantityRules(
 
 /**
  * The rules of what a cart holds. Spree does not send them with a line, so they
- * are read from the products. Without an answer in time the cart still works: Spree
- * checks every quantity itself and says which ones it takes.
+ * are read from the products by id, which needs Spree 6.2. Without an answer in
+ * time the cart still works: Spree checks every quantity itself and says which
+ * ones it takes.
  */
 export async function getCartQuantityRules(
   cart: Pick<Cart, "items"> | null,
@@ -91,7 +93,10 @@ export async function getCartQuantityRules(
 
   return withFallback(async () => {
     const options = await getLocaleOptions();
-    const userToken = await getLiveAccessToken();
+    // The cart acts as the customer until the token's last second, so this does
+    // too: `getLiveAccessToken` would read as a guest for its last half minute.
+    const token = await getAccessToken();
+    const userToken = token && !isJwtExpired(token) ? token : undefined;
     const lookups: Promise<QuantityRules>[] = [];
     for (let start = 0; start < variantIds.length; start += LOOKUP_LIMIT) {
       const ids = variantIds.slice(start, start + LOOKUP_LIMIT);

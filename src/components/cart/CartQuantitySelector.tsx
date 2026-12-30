@@ -16,7 +16,8 @@ import { cn } from "@/lib/utils";
 
 type CartQuantitySelectorProps = {
   quantity: number;
-  onQuantityChange: (quantity: number) => void;
+  /** Resolves false when the line did not get the quantity. */
+  onQuantityChange: (quantity: number) => Promise<boolean>;
   disabled?: boolean;
   /** How many the shopper may order. Any quantity from 1 when left out. */
   rule?: QuantityRule;
@@ -46,7 +47,11 @@ export function CartQuantitySelector({
   const { editing, canDecrease, decrease, increase, inputProps } =
     useQuantityInput({
       quantity,
-      onQuantityChange,
+      onQuantityChange: async (next) => {
+        // A correction that never took effect must not show up later, when the
+        // line gets that quantity some other way.
+        if ((await onQuantityChange(next)) === false) setCorrection(null);
+      },
       rule,
       alreadyInCart,
       onCorrection: setCorrection,

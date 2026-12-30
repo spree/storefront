@@ -496,6 +496,21 @@ if printf '%s\n' "$registration_output" | grep -q '^OK: company registration'; t
   company_registration=true
 fi
 
+# The cart looks up order minimums by variant id, which Spree does from 6.2. On
+# an older image the cart half of the spec skips itself.
+echo "==> Checking for products by id"
+quantity_rules_output=$(docker compose exec -T web bin/rails runner - <<'RUBY'
+controller = Spree::Api::V3::Store::ProductsController
+supported = controller.method_defined?(:requested_ids) || controller.private_method_defined?(:requested_ids)
+puts supported ? 'OK: products by id' : 'SKIPPED: this Spree does not look up products by id'
+RUBY
+)
+printf '%s\n' "$quantity_rules_output"
+cart_quantity_rules=false
+if printf '%s\n' "$quantity_rules_output" | grep -q '^OK: products by id'; then
+  cart_quantity_rules=true
+fi
+
 echo "==> Creating publishable API key bound to a public channel"
 api_key_output=$(docker compose exec -T web bin/rails runner - <<'RUBY'
 store = Spree::Store.default
@@ -527,6 +542,7 @@ STRIPE_PUBLISHABLE_KEY=${STRIPE_PUBLISHABLE_KEY:-}
 SPREE_MARKETPLACE_ENABLED=true
 E2E_COMPANY_ROLES=$company_roles
 E2E_COMPANY_REGISTRATION=$company_registration
+E2E_CART_QUANTITY_RULES=$cart_quantity_rules
 EOF
 
 echo

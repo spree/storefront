@@ -309,7 +309,7 @@ A store can ask shoppers for custom fields: order fields at checkout, customer f
 
 Spree resolves `minimum_order_quantity` and `order_multiple` on each variant for the buyer's catalogs, and refuses any other quantity. What they allow is worked out in `src/lib/quantity-rules.ts`, as pure functions. Anything that adds to the cart or changes a quantity uses them, so it never offers one Spree refuses. Spree counts the variant's units on all lines of the cart together: pass the others as `alreadyInCart`.
 
-A cart line does not carry the rule. The actions in `src/lib/data/cart.ts` look it up with the cart, and `useCart()` has it in `quantityRules`. A refused change of a line is not an error: the cart comes back unchanged, with the reason in `warnings`, which `CartContext` shows.
+A cart line does not carry the rule. The actions in `src/lib/data/cart.ts` look it up with the cart (this needs Spree 6.2), and `useCart()` has it in `quantityRules`. A refused change of a line is not an error: the cart comes back unchanged, with the reason in `warnings`, which `CartContext` shows.
 
 ## State Management
 

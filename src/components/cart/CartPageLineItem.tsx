@@ -17,7 +17,7 @@ type CartPageLineItemProps = {
   quantityRule?: QuantityRule;
   /** Units of the same variant on the cart's other lines. */
   alreadyInCart: number;
-  onQuantityChange: (quantity: number) => void;
+  onQuantityChange: (quantity: number) => Promise<boolean>;
   onRemove: () => void;
 };
 

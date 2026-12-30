@@ -219,7 +219,7 @@ describe("CartContext", () => {
       });
 
       await act(async () => {
-        await result.current.updateItem("li-1", 5);
+        expect(await result.current.updateItem("li-1", 5)).toBe(true);
       });
 
       expect(mockUpdateCartItem).toHaveBeenCalledWith("li-1", 5, "dtc");
@@ -336,7 +336,9 @@ describe("CartContext", () => {
       quantityRules: { "variant-1": { minimum: 48, multiple: 24 } },
     });
 
-    await act(() => result.current.updateItem("li-1", 3));
+    await act(async () => {
+      expect(await result.current.updateItem("li-1", 3)).toBe(false);
+    });
 
     expect(mockToastError).toHaveBeenCalledExactlyOnceWith(
       "Shirt cannot be ordered in that quantity. Try 48.",

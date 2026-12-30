@@ -98,9 +98,15 @@ export function ProductDetails({
     ),
   );
 
-  const [selectedVariant, setSelectedVariant] = useState<Variant | null>(() =>
-    initialVariant(product, initialVariantId),
+  const [selectedVariantId, setSelectedVariantId] = useState(
+    () => initialVariant(product, initialVariantId)?.id ?? null,
   );
+  // Read from the product at hand: a cart change or a sign-in brings it again,
+  // with other prices and quantity rules.
+  const selectedVariant: Variant | null =
+    selectedVariantId === null
+      ? null
+      : initialVariant(product, selectedVariantId);
 
   // Null until the shopper sets one: until then it is the lowest quantity of
   // whichever variant is selected.
@@ -114,11 +120,7 @@ export function ProductDetails({
   );
   // Another variant, or what the cart now holds, can rule out the quantity
   // chosen before; the next one up takes its place.
-  const quantity = quantityAtLeast(
-    rule,
-    chosenQuantity ?? rule.minimum,
-    alreadyInCart,
-  );
+  const quantity = quantityAtLeast(rule, chosenQuantity ?? 1, alreadyInCart);
   const [loading, setLoading] = useState(false);
   const [recipientDraft, setRecipientDraft] = useState(EMPTY_RECIPIENT_DRAFT);
   const recipientReady =
@@ -309,7 +311,7 @@ export function ProductDetails({
                 optionTypes={optionTypes}
                 selectedVariant={selectedVariant}
                 onVariantChange={(variant) => {
-                  setSelectedVariant(variant);
+                  setSelectedVariantId(variant?.id ?? null);
                   setCorrection(null);
                 }}
               />

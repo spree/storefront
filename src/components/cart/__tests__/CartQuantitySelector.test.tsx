@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { CartQuantitySelector } from "@/components/cart/CartQuantitySelector";
 
@@ -152,5 +152,25 @@ describe("CartQuantitySelector", () => {
       press("Increase quantity");
       expect(onQuantityChange).toHaveBeenCalledWith(48);
     });
+  });
+
+  it("forgets a correction the store refused", async () => {
+    const onQuantityChange = vi.fn().mockResolvedValue(false);
+    const selector = (quantity: number) => (
+      <CartQuantitySelector
+        quantity={quantity}
+        onQuantityChange={onQuantityChange}
+        rule={{ minimum: 48, multiple: 24 }}
+      />
+    );
+    const { rerender } = render(selector(48));
+    const input = screen.getByRole("textbox", { name: "Quantity" });
+    fireEvent.change(input, { target: { value: "50" } });
+    await act(async () => fireEvent.blur(input));
+    expect(onQuantityChange).toHaveBeenCalledWith(72);
+
+    // The line gets that quantity later, from the drawer.
+    rerender(selector(72));
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
   });
 });
