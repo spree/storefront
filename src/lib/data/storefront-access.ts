@@ -4,6 +4,19 @@ import { cache } from "react";
 import { getClient, getLiveAccessToken } from "@/lib/spree";
 import { latestStorefrontAccess } from "@/lib/spree/storefront-access";
 
+/** The setting, and what Spree answers differently once it changes. */
+const ACCESS_TAGS = [
+  "channel",
+  "products",
+  "product-filters",
+  "categories",
+  "category",
+  "collections",
+  "sellers",
+  "policies",
+  "sitemap",
+];
+
 async function cachedStorefrontAccess(): Promise<string> {
   "use cache: remote";
   // As long as the store's settings, because every page's header asks.
@@ -49,8 +62,8 @@ export async function isCatalogClosedToVisitor(): Promise<boolean> {
 
 /**
  * Follows a merchant who changed who may browse the store or see its prices.
- * Clears the cached setting, and the products cached with or without prices,
- * so that pages follow within about a minute. The session check every page
+ * Clears the cached setting and everything guests were shown under it, so that
+ * pages follow within about a minute. The session check every page
  * makes calls it, because only a Server Action can clear a cache. True when it
  * did, and the page on screen is out of date.
  */
@@ -66,6 +79,6 @@ export async function applyStorefrontAccessChange(): Promise<boolean> {
   if (latest === null || latest === cached) return false;
   // The cached answer can be the newer one.
   if ((await latestStorefrontAccess({ fresh: true })) === cached) return false;
-  for (const tag of ["channel", "products", "product-filters"]) updateTag(tag);
+  for (const tag of ACCESS_TAGS) updateTag(tag);
   return true;
 }

@@ -95,8 +95,13 @@ describe("storefront access", () => {
     for (const answer of answers) latest.mockResolvedValueOnce(answer);
 
     await expect(applyStorefrontAccessChange()).resolves.toBe(cleared);
-    expect(updateTag.mock.calls.flat()).toEqual(
-      cleared ? ["channel", "products", "product-filters"] : [],
-    );
+    const tags = updateTag.mock.calls.flat();
+    if (cleared) {
+      expect(tags).toEqual(
+        expect.arrayContaining(["channel", "products", "categories"]),
+      );
+    } else {
+      expect(tags).toEqual([]);
+    }
   });
 });

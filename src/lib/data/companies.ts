@@ -38,6 +38,7 @@ import {
 import { ORDER_DETAIL_EXPAND } from "@/lib/utils/purchase";
 import { noteBlockedCompanies } from "./company-access";
 import {
+  areFieldsKeptFromGuest,
   type CustomFieldErrors,
   customFieldErrors,
   listFillableFields,
@@ -230,6 +231,11 @@ export async function getCompanyFields(): Promise<ShopperFields> {
     return { definitions, values: {}, failed: false };
   } catch (error) {
     unstable_rethrow(error);
+    // Someone signing up with their company: once they have the account, a
+    // refusal reads the fields again as them.
+    if (await areFieldsKeptFromGuest(error)) {
+      return { definitions: [], values: {}, failed: false };
+    }
     console.error(error);
     return { definitions: [], values: {}, failed: true };
   }

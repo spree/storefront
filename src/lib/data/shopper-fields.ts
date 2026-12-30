@@ -6,25 +6,47 @@ import {
   type ShopperFields,
   toFieldValue,
 } from "@/lib/custom-fields";
+import {
+  getSharedReadToken,
+  isSignInRequired,
+} from "@/lib/data/storefront-access";
+import { getAccessToken, isAuthError } from "@/lib/spree";
 
-/** The custom fields of a resource that shoppers fill in, in the store's order. */
+/**
+ * The custom fields of a resource that shoppers fill in, in the store's order.
+ * Read as the customer where the store requires sign-in, which refuses guests.
+ */
 export async function listFillableFields(
   client: Client,
   resourceType: "order" | "customer" | "company",
   options: RequestOptions,
 ): Promise<CustomFieldDefinition[]> {
+  const token = await getSharedReadToken();
   const all: CustomFieldDefinition[] = [];
   // Every page, so a required field past the first is still asked for.
   for (let page = 1; ; page++) {
     const response = await client.customFieldDefinitions.list(
       { resource_type_eq: resourceType, limit: 100, page },
-      options,
+      { ...options, ...(token ? { token } : undefined) },
     );
     all.push(...response.data);
     if (response.data.length === 0 || page >= (response.meta?.pages ?? 1))
       break;
   }
   return all.filter(isFillableField);
+}
+
+/**
+ * Whether the fields could not be read because the store requires sign-in and
+ * nobody is signed in. Trying again would not help; Spree names a required
+ * field when it refuses what was sent without it.
+ */
+export async function areFieldsKeptFromGuest(error: unknown): Promise<boolean> {
+  return (
+    isAuthError(error) &&
+    !(await getAccessToken()) &&
+    (await isSignInRequired())
+  );
 }
 
 /** What is saved for each field, by `full_key`, as its input holds it. */

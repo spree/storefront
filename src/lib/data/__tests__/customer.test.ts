@@ -88,6 +88,7 @@ vi.mock("@/lib/data/company-access", () => companyAccess);
 const storefrontAccess = vi.hoisted(() => ({
   applyStorefrontAccessChange: vi.fn(async () => false),
   isSignInRequired: vi.fn(async () => false),
+  getSharedReadToken: vi.fn(async (): Promise<string | undefined> => undefined),
 }));
 vi.mock("@/lib/data/storefront-access", () => storefrontAccess);
 
@@ -104,6 +105,7 @@ import {
 } from "@/lib/data/customer";
 import {
   ensureFreshSession,
+  getAccessToken,
   setAccessToken,
   setRefreshToken,
 } from "@/lib/spree";
@@ -177,6 +179,7 @@ describe("customer server actions", () => {
   });
 
   it("offers sign-up without the fields a closed store keeps from guests", async () => {
+    vi.mocked(getAccessToken).mockResolvedValueOnce(undefined);
     storefrontAccess.isSignInRequired.mockResolvedValueOnce(true);
     mockClient.customFieldDefinitions.list.mockRejectedValueOnce(
       new SpreeError(
@@ -190,6 +193,32 @@ describe("customer server actions", () => {
       values: {},
       failed: false,
     });
+  });
+
+  it("reads the fields as the customer in a store that requires sign-in", async () => {
+    storefrontAccess.getSharedReadToken.mockResolvedValueOnce("jwt-token");
+    mockClient.customFieldDefinitions.list.mockResolvedValueOnce({ data: [] });
+
+    await getProfileFields();
+
+    expect(mockClient.customFieldDefinitions.list).toHaveBeenCalledWith(
+      expect.anything(),
+      { locale: "en", country: "US", token: "jwt-token" },
+    );
+  });
+
+  it("reports fields it can't read for a session a closed store refuses", async () => {
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+    storefrontAccess.isSignInRequired.mockResolvedValueOnce(true);
+    mockClient.customFieldDefinitions.list.mockRejectedValueOnce(
+      new SpreeError(
+        { error: { code: "authentication_required", message: "Sign in" } },
+        401,
+      ),
+    );
+
+    await expect(getProfileFields()).resolves.toMatchObject({ failed: true });
+    storefrontAccess.isSignInRequired.mockReset().mockResolvedValue(false);
   });
 
   describe("syncSession", () => {

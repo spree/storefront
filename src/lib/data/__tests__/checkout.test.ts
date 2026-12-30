@@ -58,6 +58,11 @@ vi.mock("next/cache", () => ({
   updateTag: vi.fn(),
 }));
 
+vi.mock("@/lib/data/storefront-access", () => ({
+  getSharedReadToken: async () => undefined,
+  isSignInRequired: async () => false,
+}));
+
 import { SpreeError } from "@spree/sdk";
 import {
   applyCode,

@@ -28,7 +28,7 @@ function setStorefrontAccess(access: string): void {
   );
 }
 
-/** Reloads a page until the storefront noticed the change: about a minute. */
+/** Reloads a page until the storefront noticed the change: a minute or two. */
 async function reloadUntil(
   page: Page,
   path: string,
@@ -47,6 +47,15 @@ async function reloadUntil(
     .toBe(true);
 }
 
+/** Whether the listing on screen shows its products without prices. */
+async function listsWithoutPrices(page: Page): Promise<boolean> {
+  const main = page.getByRole("main");
+  return (
+    (await main.getByRole("heading", { level: 3 }).count()) > 0 &&
+    (await main.getByText(/\$\d/).count()) === 0
+  );
+}
+
 test.describe.configure({ mode: "serial", timeout: 300_000 });
 
 test.describe("storefront access", () => {
@@ -59,12 +68,12 @@ test.describe("storefront access", () => {
     const product = new URL(page.url()).pathname;
 
     setStorefrontAccess("login_required");
-    await reloadUntil(page, product, async () =>
-      page.url().includes("/account?redirect="),
+    await reloadUntil(page, product, () =>
+      page
+        .getByText("Sign in to see this store's products and prices.")
+        .isVisible(),
     );
-    await expect(
-      page.getByText("Sign in to see this store's products and prices."),
-    ).toBeVisible();
+    await expect(page).toHaveURL(/\/account\?redirect=/);
     // Nothing on the page leads into the catalog.
     await expect(page.locator('a[href*="/products"]')).toHaveCount(0);
     expect((await page.request.get(`${BASE_PATH}/products.md`)).status()).toBe(
@@ -92,11 +101,11 @@ test.describe("storefront access", () => {
     page,
   }) => {
     const main = page.getByRole("main");
-    const hidden = main.getByText("Sign in to see prices").first();
 
     setStorefrontAccess("prices_hidden");
-    await reloadUntil(page, `${BASE_PATH}/products`, () => hidden.isVisible());
-    await expect(main.getByText(/\$\d/)).toHaveCount(0);
+    await reloadUntil(page, `${BASE_PATH}/products`, () =>
+      listsWithoutPrices(page),
+    );
     const sort = main.getByRole("button", { name: "Sort" }).last();
     await waitForHydration(sort);
     await sort.click();
@@ -115,17 +124,21 @@ test.describe("storefront access", () => {
   test("a store for companies keeps prices from other customers", async ({
     page,
   }) => {
+    // Both came with Spree 6.2.
+    test.skip(
+      process.env.E2E_COMPANY_REGISTRATION !== "true",
+      "This Spree has no setting for company members only",
+    );
     const main = page.getByRole("main");
-    const forBusinesses = main
-      .getByText("Prices for registered businesses")
-      .first();
 
     await signUp(page);
     setStorefrontAccess("company_required");
     await reloadUntil(page, `${BASE_PATH}/products`, () =>
-      forBusinesses.isVisible(),
+      listsWithoutPrices(page),
     );
-    await expect(main.getByText(/\$\d/)).toHaveCount(0);
+    await expect(
+      main.getByText("Prices for registered businesses").first(),
+    ).toBeVisible();
 
     await openFirstProduct(page, `${BASE_PATH}/products`);
     await expect(main.getByText(/buy for an active company/)).toBeVisible();

@@ -37,15 +37,13 @@ import {
 } from "@/lib/spree";
 import { noteBlockedCompanies, renewAfterApproval } from "./company-access";
 import {
+  areFieldsKeptFromGuest,
   type CustomFieldErrors,
   customFieldErrors,
   listFillableFields,
   savedFieldValues,
 } from "./shopper-fields";
-import {
-  applyStorefrontAccessChange,
-  isSignInRequired,
-} from "./storefront-access";
+import { applyStorefrontAccessChange } from "./storefront-access";
 
 /**
  * Fetch the current customer with automatic token refresh. Throws on any
@@ -391,10 +389,7 @@ export async function getRegistrationFields(): Promise<ShopperFields> {
     return { definitions, values: {}, failed: false };
   } catch (error) {
     unstable_rethrow(error);
-    // Spree refuses the list to a guest of a store that requires sign-in, and
-    // trying again would not help. It names a required field when it refuses
-    // the registration.
-    if (isAuthError(error) && (await isSignInRequired())) {
+    if (await areFieldsKeptFromGuest(error)) {
       return { definitions: [], values: {}, failed: false };
     }
     console.error(error);

@@ -12,6 +12,7 @@ import { ProductCard } from "@/components/products/ProductCard";
 import { ProductCardSkeleton } from "@/components/products/ProductCardSkeleton";
 import { PRODUCT_GRID_CLASS_NAME } from "@/components/products/ProductGrid";
 import { Loader2 } from "@/components/ui/icons";
+import { syncSession } from "@/lib/data/customer";
 
 interface InfiniteProductListProps {
   initialProducts: Product[];
@@ -102,7 +103,13 @@ export function InfiniteProductList({
 
     startTransition(async () => {
       try {
-        const response = await fetchPage({ ...listParams, page: nextPage });
+        const params = { ...listParams, page: nextPage };
+        // A store that requires sign-in refuses a customer whose session
+        // expired while they browsed. Renew it and ask once more.
+        const response = await fetchPage(params).catch(async () => {
+          await syncSession();
+          return fetchPage(params);
+        });
         setProducts((prev) => {
           const existing = new Set(prev.map((p) => p.id));
           // Track IDs as they are appended, including duplicates within this page.

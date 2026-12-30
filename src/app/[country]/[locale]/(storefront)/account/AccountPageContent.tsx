@@ -64,7 +64,12 @@ export function AccountPageContent({
   const tco = useTranslations("company");
   const { companyRegistration } = useStore();
   const tq = useTranslations("quickOrder");
-  const { login, isAuthenticated, loading: authLoading } = useAuth();
+  const {
+    login,
+    refreshUser,
+    isAuthenticated,
+    loading: authLoading,
+  } = useAuth();
 
   // Get redirect URL from query params (e.g., from checkout)
   const redirectUrl = resolveAccountRedirect(
@@ -90,15 +95,35 @@ export function AccountPageContent({
   const [error, setError] = useState<string | null>(null);
   const [unconfirmed, setUnconfirmed] = useState<string | null>(null);
 
-  // Someone sent here with a session after all, such as one whose token had
-  // expired and was renewed just now, goes on to the page they wanted. Once:
-  // should that page send them back, they stay here.
+  // Someone sent here with a session after all, such as one whose token
+  // expired while they browsed, goes on to the page they wanted. The session is
+  // renewed first, or that page would send them back. Once: should it still
+  // do so, they stay here.
   const signedInHere = useRef(false);
   useEffect(() => {
     if (!isAuthenticated || !redirectUrl || signedInHere.current) return;
     signedInHere.current = true;
-    router.replace(redirectUrl);
-  }, [isAuthenticated, redirectUrl, router]);
+    let state: "renewing" | "sent" | "left" = "renewing";
+    void refreshUser().then(() => {
+      if (state === "left") return;
+      state = "sent";
+      router.replace(redirectUrl);
+    });
+    return () => {
+      if (state === "sent") return;
+      state = "left";
+      signedInHere.current = false;
+    };
+  }, [isAuthenticated, redirectUrl, refreshUser, router]);
+
+  // Next.js keeps this page's state while another page shows, and runs this
+  // cleanup when it hides it. The next visit starts over.
+  useEffect(
+    () => () => {
+      signedInHere.current = false;
+    },
+    [],
+  );
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

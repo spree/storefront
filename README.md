@@ -201,7 +201,7 @@ Spree decides who may browse a channel and who sees its prices, under the channe
 - **Login required:** guests get the sign-in page, whatever link they followed, and return to that link once they signed in. They can still create an account, register a company, accept a company invitation and reset their password. The sitemap, `/llms.txt`, search and Markdown pages list no products.
 - **Company members only:** everyone browses; prices and checkout need an active company.
 
-A change shows up within about a minute, without a webhook.
+A change shows up within a minute or two, without a webhook.
 
 ## AI Agents
 
