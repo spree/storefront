@@ -113,6 +113,16 @@ function BusinessRegistrationForm({
     if (registered) return onFinished;
   }, [registered, onFinished]);
 
+  // Effects stop while Next.js hides the page, so the one above misses a
+  // buyer who left before the answer came.
+  const shownRef = useRef(false);
+  useEffect(() => {
+    shownRef.current = true;
+    return () => {
+      shownRef.current = false;
+    };
+  }, []);
+
   // What replaces the form is much shorter, and the form was scrolled to its
   // end by then.
   const noticeRef = useRef<HTMLDivElement>(null);
@@ -150,7 +160,8 @@ function BusinessRegistrationForm({
   const sendCompany = (details: CompanyDetails, email: string) =>
     company.submit(details, {
       onRegistered: ({ id }) => {
-        setRegistered(true);
+        if (shownRef.current) setRegistered(true);
+        else onFinished();
         router.push(companyPath(basePath, id));
       },
       onRefused: () =>

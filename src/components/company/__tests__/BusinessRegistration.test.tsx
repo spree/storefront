@@ -359,3 +359,29 @@ it("says what registering a company brings, until the account exists", async () 
     screen.queryByRole("region", { name: "company.benefits.title" }),
   ).toBeNull();
 });
+
+it("starts over when the buyer leaves before the company is registered", async () => {
+  let answer = (_result: unknown) => {};
+  mocks.registerCompany.mockReturnValueOnce(
+    new Promise((resolve) => {
+      answer = resolve;
+    }),
+  );
+  const at = (mode: "visible" | "hidden") => (
+    <Activity mode={mode}>{page()}</Activity>
+  );
+  const { rerender } = render(at("visible"));
+  fillIn();
+  press(SUBMIT);
+  await waitFor(() => expect(mocks.registerCompany).toHaveBeenCalledOnce());
+
+  rerender(at("hidden"));
+  answer({ success: true, data: { id: "comp_1" } });
+  await waitFor(() => expect(mocks.router.push).toHaveBeenCalledOnce());
+
+  // They have signed out by the time they come back.
+  mocks.auth.isAuthenticated = false;
+  rerender(at("visible"));
+  expect(await screen.findByRole("button", { name: SUBMIT })).toBeEnabled();
+  expect(screen.getByLabelText("account.password")).toHaveValue("");
+});
