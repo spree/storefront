@@ -59,6 +59,8 @@ describe("lookUpSkus", () => {
   });
 
   it("asks for a choice when too many products match to read them all", async () => {
+    // Another seller's "T" may be on a page that was not read.
+    list.mockResolvedValueOnce(page(["T"], 50));
     list.mockResolvedValue(page(["TEE-10"], 50));
     expect(await lookUpSkus(["T"])).toEqual([
       { found: false, reason: "ambiguous" },

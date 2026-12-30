@@ -208,10 +208,16 @@ export async function getCompanyEntry(): Promise<CompanyEntry> {
   if (!(await getAccessToken())) return null;
   const memberships = await getCompanyMemberships();
   if (!memberships.success) return null;
-  const companies = memberships.data.map(({ company }) => company);
-  if (buyableCompanies(companies).length > 0) return "buyer";
-  if (companies.length > 0) return "member";
-  return (await getStore()).company_registration ? "register" : null;
+  if (memberships.data.length === 0) {
+    return (await getStore()).company_registration ? "register" : null;
+  }
+  // From every company they may act for, as the quick order page decides it: a
+  // membership alone doesn't tell of a suspended parent, or of a division.
+  const standing = await getCompanyStanding();
+  return standing.success &&
+    buyableCompanies(standing.data.companies).length > 0
+    ? "buyer"
+    : "member";
 }
 
 /** The company fields the store asks for at registration, none filled in. */

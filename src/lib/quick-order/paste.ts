@@ -47,9 +47,16 @@ function cells(line: string): string[] {
   return spaced ? [spaced[1], spaced[2]] : [unquote(line)];
 }
 
-/** "SKU, Quantity" in any language: two cells without a single digit. */
-function isHeader([sku, quantity]: string[]): boolean {
-  return !!sku && !!quantity && !/\d/.test(sku) && !/\d/.test(quantity);
+/** What a quantity column is called, in the languages of the storefront. */
+const QUANTITY_HEADERS =
+  /^(qty|quantity|menge|anzahl|stück|cant|cantidad|qté|quantité|aantal|hoeveelheid|ilość|liczba)\.?$/i;
+
+/**
+ * Whether a line names the columns. Only a known name counts: a row with a
+ * wrong quantity has to stay, so the buyer sees it.
+ */
+function isHeader([, quantity = ""]: string[]): boolean {
+  return QUANTITY_HEADERS.test(quantity.normalize("NFC"));
 }
 
 /**

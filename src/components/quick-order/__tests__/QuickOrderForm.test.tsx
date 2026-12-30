@@ -132,11 +132,11 @@ it("counts the variant's other rows and the cart towards its order rule", async 
     { target: { value: "3" } },
   );
   addAll();
-  expect(
-    await screen.findAllByText(
-      'problems.orderEither {"lower":6,"higher":12,"held":6}',
-    ),
-  ).toHaveLength(2);
+  // Either row can put it right alone: 3 and 3 or 9 and 3, 4 and 2 or 4 and 8.
+  await screen.findByText(
+    'problems.orderEither {"lower":3,"higher":9,"held":6}',
+  );
+  screen.getByText('problems.orderEither {"lower":2,"higher":8,"held":6}');
   expect(addItems).not.toHaveBeenCalled();
 });
 

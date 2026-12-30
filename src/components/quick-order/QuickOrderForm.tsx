@@ -144,8 +144,11 @@ export function QuickOrderForm() {
     const rule = quantityRule(row.variant);
     const held = quantityInCart(cart?.items, variantId);
     if (isQuantityAllowed(rule, asked, held)) return undefined;
-    const lower = quantityAtMost(rule, asked, held);
-    const higher = quantityAtLeast(rule, asked, held);
+    // What this row alone could ask for, with the other rows as they are.
+    const own = parseQuantity(row.quantity) ?? 0;
+    const besides = held + asked - own;
+    const lower = quantityAtMost(rule, own, besides);
+    const higher = quantityAtLeast(rule, own, besides);
     return lower === null
       ? t("problems.orderAtLeast", { quantity: higher, held })
       : t("problems.orderEither", { lower, higher, held });

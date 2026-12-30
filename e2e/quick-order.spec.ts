@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Locator, test } from "@playwright/test";
 import { BASE_PATH, PASSWORD, signIn, waitForHydration } from "./support";
 
 const BUYER = "e2e-company-buyer@example.com";
@@ -107,6 +107,28 @@ test.describe("quick order", () => {
     test.slow();
     await page.goto(`${BASE_PATH}/account`);
     await signIn(page, BUYER, PASSWORD);
+    await expect(page.getByRole("complementary")).toBeVisible({
+      timeout: 30_000,
+    });
+
+    // The buyer's cart outlives a run, so it may hold the mug already.
+    const mug = (scope: Locator) =>
+      scope
+        .getByRole("listitem")
+        .filter({ hasText: "E2E First-Party Mug" })
+        .getByRole("textbox", { name: "Quantity" });
+    await page.goto(`${BASE_PATH}/cart`);
+    const main = page.getByRole("main");
+    await expect(
+      main.getByRole("heading", {
+        name: /^(Shopping Cart|Your cart is empty)/i,
+      }),
+    ).toBeVisible({ timeout: 30_000 });
+    const held = (await mug(main).count())
+      ? Number(await mug(main).inputValue())
+      : 0;
+
+    await page.goto(`${BASE_PATH}/account`);
     const orders = page
       .getByRole("complementary")
       .getByRole("link", { name: "Orders" });
@@ -116,8 +138,9 @@ test.describe("quick order", () => {
     const again = page.getByRole("button", { name: "Order all items again" });
     await waitForHydration(again);
     await again.click();
-    await expect(
-      page.getByRole("dialog", { name: /^cart/i }).getByRole("listitem"),
-    ).not.toHaveCount(0, { timeout: 30_000 });
+    const drawer = page.getByRole("dialog", { name: /^cart/i });
+    await expect(mug(drawer)).toHaveValue(String(held + 1), {
+      timeout: 30_000,
+    });
   });
 });

@@ -24,7 +24,18 @@ describe("parsePastedList", () => {
   });
 
   it("leaves out a header, but never a row that only looks wrong", () => {
-    expect(parsePastedList("SKU\tMenge\nTEE-1\t3").rows).toHaveLength(1);
+    for (const quantity of [
+      "Qty",
+      "Menge",
+      "Cant.",
+      "Qté",
+      "Aantal",
+      "ILOŚĆ",
+    ]) {
+      const { rows } = parsePastedList(`SKU\t${quantity}\nTEE-1\t3`);
+      expect(rows).toEqual([{ sku: "TEE-1", quantity: "3" }]);
+    }
+    expect(parsePastedList("SHIRT\tmany\nTEE-2\t3").rows).toHaveLength(2);
     expect(parsePastedList("TEE-1\tmany\nTEE-2\t3").rows[0]).toEqual({
       sku: "TEE-1",
       quantity: "many",

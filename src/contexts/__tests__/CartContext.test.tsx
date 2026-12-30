@@ -210,6 +210,28 @@ describe("CartContext", () => {
   });
 
   describe("addItems", () => {
+    it("lets no other tab change the cart in between", async () => {
+      const request = vi.fn(
+        (_name: string, _options: object, run: () => unknown) => run(),
+      );
+      vi.stubGlobal("navigator", { locks: { request } });
+      try {
+        vi.mocked(addItemsToCart).mockResolvedValue({
+          success: false,
+          error: "Outage",
+        });
+        const { result } = renderHook(() => useCart(), { wrapper });
+        await waitFor(() => expect(result.current.loading).toBe(false));
+        request.mockClear();
+        await act(async () => {
+          await result.current.addItems([]);
+        });
+        expect(request.mock.calls[0][1]).toEqual({ mode: "exclusive" });
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    });
+
     it.each([
       [
         "an item got no answer",

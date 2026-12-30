@@ -18,7 +18,17 @@ export function whileReplacingCart<T>(request: () => Promise<T>): Promise<T> {
   return withLock("exclusive", request);
 }
 
-/** Runs a request that uses this browser's cart, which waits only for a replacement. */
+/**
+ * Runs a request that sets quantities worked out from what the cart holds, on
+ * its own across tabs: a change in between would be overwritten.
+ */
+export function whileSettingQuantities<T>(
+  request: () => Promise<T>,
+): Promise<T> {
+  return withLock("exclusive", request);
+}
+
+/** Runs a request that uses this browser's cart, which waits only for those above. */
 export function whileUsingCart<T>(request: () => Promise<T>): Promise<T> {
   return withLock("shared", request);
 }

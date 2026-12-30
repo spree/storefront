@@ -29,7 +29,7 @@ import {
 } from "@/lib/data/cart-items";
 import type { QuantityRules } from "@/lib/data/quantity-rules";
 import type { Surface } from "@/lib/spree/surface";
-import { whileUsingCart } from "@/lib/utils/cart-lock";
+import { whileSettingQuantities, whileUsingCart } from "@/lib/utils/cart-lock";
 
 interface CartContextType {
   cart: Cart | null;
@@ -141,10 +141,11 @@ export function CartProvider({
       }>,
       fallbackMessage: string,
       onSuccess?: (cart: Cart | null | undefined) => void,
+      inLock = whileUsingCart,
     ) => {
       setUpdating(true);
       try {
-        const result = await whileUsingCart(action);
+        const result = await inLock(action);
         if (result.success) {
           setCart(result.cart ?? null);
           setQuantityRules(result.quantityRules ?? {});
@@ -201,6 +202,7 @@ export function CartProvider({
           hasUnshownItemRef.current = true;
           setIsOpen(true);
         },
+        whileSettingQuantities,
       );
       // An item may have been added without an answer. The shopper is told to
       // check the cart, so it has to be the one Spree holds.

@@ -67,9 +67,8 @@ async function lookUpSku(
     candidates.push(...variantSuggestions(data, locale));
     if (page >= meta.pages) return matchSku(sku, candidates);
   }
-  // Not every match was read, so a missing SKU may still exist.
-  const match = matchSku(sku, candidates);
-  return match.found ? match : { found: false, reason: "ambiguous" };
+  // Not every match was read: the SKU may still exist, or exist twice.
+  return { found: false, reason: "ambiguous" };
 }
 
 /**
