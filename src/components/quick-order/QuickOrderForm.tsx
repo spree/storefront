@@ -116,6 +116,20 @@ export function QuickOrderForm() {
     });
   };
 
+  /** Shows what a typed SKU names once the buyer leaves its field. */
+  const resolveRow = async (row: Row) => {
+    if (isEmpty(row) || row.variant || row.problem) return;
+    const [resolved] = await resolve([row]);
+    // The buyer may have typed on, picked a product or sent the form since.
+    setRows((current) =>
+      current.map((now) =>
+        now.id === row.id && now.sku === row.sku && !now.variant
+          ? { ...now, variant: resolved.variant, problem: resolved.problem }
+          : now,
+      ),
+    );
+  };
+
   /** What keeps a row out of the cart, before Spree is asked to add it. */
   const rowProblem = (row: Row, list: Row[]): string | undefined => {
     if (!row.variant) return row.problem;
@@ -240,6 +254,7 @@ export function QuickOrderForm() {
                           problem: undefined,
                         })
                       }
+                      onResolve={() => resolveRow(row)}
                       onSelect={(variant) => {
                         // The new quantity has to be in the field before focus
                         // selects it, or typing would add digits to it.

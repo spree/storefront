@@ -1244,6 +1244,7 @@
     "skuPlaceholder": "SKU of productnaam",
     "searching": "Zoeken…",
     "noResults": "Geen producten gevonden",
+    "outOfStock": "Niet op voorraad",
     "addRow": "Rij toevoegen",
     "removeRow": "Rij {row} verwijderen",
     "addAll": "Alles in winkelwagen",

@@ -14,6 +14,8 @@ interface SkuComboboxProps {
   onValueChange: (value: string) => void;
   /** A variant was picked from the dropdown. */
   onSelect: (suggestion: VariantSuggestion) => void;
+  /** The buyer is done typing without picking: find what the text names. */
+  onResolve?: () => void;
   /** Caption under the field once a variant is resolved. */
   caption?: string;
   ariaLabel: string;
@@ -35,6 +37,7 @@ export function SkuCombobox({
   value,
   onValueChange,
   onSelect,
+  onResolve,
   caption,
   ariaLabel,
   disabled,
@@ -97,7 +100,9 @@ export function SkuCombobox({
   };
 
   const handleSelect = (suggestion: VariantSuggestion) => {
+    // This may move the focus away, and there is nothing left to resolve.
     onSelect(suggestion);
+    if (blurTimeoutRef.current) clearTimeout(blurTimeoutRef.current);
     setIsOpen(false);
     setSuggestions([]);
     setSearchState("idle");
@@ -110,12 +115,17 @@ export function SkuCombobox({
       return;
     }
     // While suggestions are on screen or on their way, Enter is about them. It
-    // must not submit a form that isn't filled in yet.
+    // must not submit a form that isn't filled in yet. The best match comes
+    // first; before it arrives, as after a scan, the text itself is looked up.
     if (
       e.key === "Enter" &&
       (showDropdown || (isOpen && searchState === "pending"))
     ) {
       e.preventDefault();
+      const pick = suggestions[Math.max(0, selectedIndex)];
+      if (searchState === "done" && pick) handleSelect(pick);
+      else onResolve?.();
+      return;
     }
     if (!isOpen || suggestions.length === 0) return;
 
@@ -130,15 +140,15 @@ export function SkuCombobox({
         e.preventDefault();
         setSelectedIndex((prev) => (prev > 0 ? prev - 1 : -1));
         break;
-      case "Enter":
-        if (selectedIndex >= 0) handleSelect(suggestions[selectedIndex]);
-        break;
     }
   };
 
   // Delay close so a click on an option lands before blur tears it down.
   const handleBlur = () => {
-    blurTimeoutRef.current = setTimeout(() => setIsOpen(false), 200);
+    blurTimeoutRef.current = setTimeout(() => {
+      setIsOpen(false);
+      onResolve?.();
+    }, 200);
   };
 
   const showDropdown =
@@ -221,6 +231,7 @@ export function SkuCombobox({
                       </span>
                       <span className="block truncate font-mono text-sm font-light text-muted-foreground">
                         {suggestion.sku}
+                        {!suggestion.purchasable && ` · ${t("outOfStock")}`}
                       </span>
                     </span>
                     {suggestion.displayPrice && (

@@ -1,6 +1,7 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import { expect, it, vi } from "vitest";
+import type { VariantSuggestion } from "@/lib/quick-order";
 import { SkuCombobox } from "../SkuCombobox";
 
 vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
@@ -38,4 +39,60 @@ it("keeps Enter from submitting the form while an SKU is searched for", () => {
 
   fireEvent.keyDown(input, { key: "Escape" });
   expect(fireEvent.keyDown(input, { key: "Enter" })).toBe(true);
+});
+
+const suggestion = (sku: string, purchasable = true) =>
+  ({
+    variantId: sku,
+    productName: `Product ${sku}`,
+    sku,
+    purchasable,
+  }) as VariantSuggestion;
+
+function setup(found: VariantSuggestion[]) {
+  const onSelect = vi.fn();
+  const onResolve = vi.fn();
+  render(
+    <SkuCombobox
+      search={async () => found}
+      value="product"
+      onValueChange={() => undefined}
+      onSelect={onSelect}
+      onResolve={onResolve}
+      ariaLabel="SKU"
+    />,
+  );
+  const input = screen.getByRole("combobox");
+  fireEvent.focus(input);
+  fireEvent.change(input, { target: { value: "product t" } });
+  return { input, onSelect, onResolve };
+}
+
+it("takes the best match on Enter, or the one highlighted", async () => {
+  const { input, onSelect } = setup([suggestion("A"), suggestion("B", false)]);
+  await screen.findByText("Product A");
+  expect(screen.getByText(/outOfStock/)).toHaveTextContent("B · outOfStock");
+
+  fireEvent.keyDown(input, { key: "Enter" });
+  expect(onSelect).toHaveBeenLastCalledWith(suggestion("A"));
+
+  fireEvent.change(input, { target: { value: "product to" } });
+  await screen.findByText("Product B");
+  fireEvent.keyDown(input, { key: "ArrowDown" });
+  fireEvent.keyDown(input, { key: "ArrowDown" });
+  fireEvent.keyDown(input, { key: "Enter" });
+  expect(onSelect).toHaveBeenLastCalledWith(suggestion("B", false));
+});
+
+it("has the text looked up when the buyer leaves without picking", async () => {
+  const { input, onSelect, onResolve } = setup([suggestion("A")]);
+  fireEvent.blur(input);
+  await waitFor(() => expect(onResolve).toHaveBeenCalledOnce());
+  expect(onSelect).not.toHaveBeenCalled();
+});
+
+it("has a scanned SKU looked up when Enter comes before the suggestions", () => {
+  const { input, onResolve } = setup([suggestion("A")]);
+  fireEvent.keyDown(input, { key: "Enter" });
+  expect(onResolve).toHaveBeenCalledOnce();
 });

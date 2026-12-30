@@ -149,3 +149,13 @@ it("keeps every row when the cart could not be reached", async () => {
   expect(await screen.findByText("problems.notAdded")).toBeVisible();
   expect(skus()).toEqual(["A"]);
 });
+
+it("shows what a typed SKU names once its field is left", async () => {
+  lookUpSkus.mockResolvedValue([found("A")]);
+  render(<QuickOrderForm />);
+  const [input] = screen.getAllByRole("combobox");
+  fireEvent.change(input, { target: { value: "A" } });
+  fireEvent.blur(input);
+  expect(await screen.findByText("Product A")).toBeVisible();
+  expect(lookUpSkus).toHaveBeenCalledExactlyOnceWith(["A"]);
+});

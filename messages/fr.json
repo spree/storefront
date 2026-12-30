@@ -1244,6 +1244,7 @@
     "skuPlaceholder": "SKU ou nom du produit",
     "searching": "Recherche…",
     "noResults": "Aucun produit trouvé",
+    "outOfStock": "En rupture de stock",
     "addRow": "Ajouter une ligne",
     "removeRow": "Supprimer la ligne {row}",
     "addAll": "Tout ajouter au panier",

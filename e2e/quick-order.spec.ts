@@ -56,6 +56,34 @@ test.describe("quick order", () => {
     }
   });
 
+  test("a buyer finds an item by its name, or types its SKU", async ({
+    page,
+  }) => {
+    await page.goto(`${BASE_PATH}/account`);
+    await signIn(page, BUYER, PASSWORD);
+    const link = page
+      .getByRole("complementary")
+      .getByRole("link", { name: "Quick order" });
+    await waitForHydration(link);
+    await link.click();
+
+    const first = page.getByRole("combobox", { name: "SKU, row 1" });
+    await waitForHydration(first);
+    await first.fill("two-option");
+    await page
+      .getByRole("option", { name: /E2E-TEE-RED-S/ })
+      .click({ timeout: 30_000 });
+    await expect(first).toHaveValue("E2E-TEE-RED-S");
+
+    const second = page.getByRole("combobox", { name: "SKU, row 2" });
+    await second.fill("e2e-tee-red-m");
+    await expect(
+      page.getByRole("option", { name: /E2E-TEE-RED-M/ }),
+    ).toBeVisible({ timeout: 30_000 });
+    await second.press("Enter");
+    await expect(second).toHaveValue("E2E-TEE-RED-M");
+  });
+
   test("a customer without a company is told who quick order is for", async ({
     page,
   }) => {
