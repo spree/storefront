@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Suspense, useId, useState } from "react";
+import { Suspense, useEffect, useId, useRef, useState } from "react";
 import { AccountShell } from "@/components/account/AccountShell";
 import { AuthShellSkeleton } from "@/components/account/AccountSkeletons";
 import {
@@ -47,9 +47,14 @@ import { extractBasePath } from "@/lib/utils/path";
 interface AccountPageContentProps {
   /** What to show about companies, still being asked. */
   companyEntry: Promise<CompanyEntry>;
+  /** The store shows its catalog to signed-in customers only. */
+  signInRequired?: boolean;
 }
 
-export function AccountPageContent({ companyEntry }: AccountPageContentProps) {
+export function AccountPageContent({
+  companyEntry,
+  signInRequired = false,
+}: AccountPageContentProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -59,7 +64,12 @@ export function AccountPageContent({ companyEntry }: AccountPageContentProps) {
   const tco = useTranslations("company");
   const { companyRegistration } = useStore();
   const tq = useTranslations("quickOrder");
-  const { login, isAuthenticated, loading: authLoading } = useAuth();
+  const {
+    login,
+    refreshUser,
+    isAuthenticated,
+    loading: authLoading,
+  } = useAuth();
 
   // Get redirect URL from query params (e.g., from checkout)
   const redirectUrl = resolveAccountRedirect(
@@ -85,8 +95,39 @@ export function AccountPageContent({ companyEntry }: AccountPageContentProps) {
   const [error, setError] = useState<string | null>(null);
   const [unconfirmed, setUnconfirmed] = useState<string | null>(null);
 
+  // Someone sent here with a session after all, such as one whose token
+  // expired while they browsed, goes on to the page they wanted. The session is
+  // renewed first, or that page would send them back; when it can't be, they
+  // stay here. Once: should that page still send them back, they stay too.
+  const signedInHere = useRef(false);
+  useEffect(() => {
+    if (!isAuthenticated || !redirectUrl || signedInHere.current) return;
+    signedInHere.current = true;
+    let state: "renewing" | "sent" | "left" = "renewing";
+    void refreshUser().then((isSignedIn) => {
+      if (state === "left" || !isSignedIn) return;
+      state = "sent";
+      router.replace(redirectUrl);
+    });
+    return () => {
+      if (state === "sent") return;
+      state = "left";
+      signedInHere.current = false;
+    };
+  }, [isAuthenticated, redirectUrl, refreshUser, router]);
+
+  // Next.js keeps this page's state while another page shows, and runs this
+  // cleanup when it hides it. The next visit starts over.
+  useEffect(
+    () => () => {
+      signedInHere.current = false;
+    },
+    [],
+  );
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    signedInHere.current = true;
     setError(null);
     setUnconfirmed(null);
     setLoading(true);
@@ -97,10 +138,13 @@ export function AccountPageContent({ companyEntry }: AccountPageContentProps) {
       if (redirectUrl) {
         router.push(redirectUrl);
       }
-    } else if (result.confirmEmail) {
-      setUnconfirmed(email);
     } else {
-      setError(result.error || t("invalidCredentials"));
+      signedInHere.current = false;
+      if (result.confirmEmail) {
+        setUnconfirmed(email);
+      } else {
+        setError(result.error || t("invalidCredentials"));
+      }
     }
     setLoading(false);
   };
@@ -115,6 +159,7 @@ export function AccountPageContent({ companyEntry }: AccountPageContentProps) {
     return (
       <AuthShell
         title={t("signIn")}
+        description={signInRequired ? t("signInRequired") : undefined}
         supportingContent={
           <div className="space-y-2">
             <p>

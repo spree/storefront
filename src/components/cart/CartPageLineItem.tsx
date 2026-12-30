@@ -91,18 +91,21 @@ export function CartPageLineItem({
               </div>
             </div>
 
-            <div className="shrink-0 self-start text-right">
-              <p className="text-sm font-light text-muted-foreground">
-                {tc("total")}
-              </p>
-              <div className="mt-2 flex justify-end">
-                <CartPrice
-                  amount={item.total}
-                  compareAtAmount={item.compare_at_amount}
-                  currency={item.currency}
-                />
+            {/* Spree sends no amounts to a buyer it hides prices from. */}
+            {item.total != null && (
+              <div className="shrink-0 self-start text-right">
+                <p className="text-sm font-light text-muted-foreground">
+                  {tc("total")}
+                </p>
+                <div className="mt-2 flex justify-end">
+                  <CartPrice
+                    amount={item.total}
+                    compareAtAmount={item.compare_at_amount}
+                    currency={item.currency}
+                  />
+                </div>
               </div>
-            </div>
+            )}
           </div>
 
           <div className="mt-auto flex flex-wrap items-end gap-x-5 gap-y-4 pt-6">

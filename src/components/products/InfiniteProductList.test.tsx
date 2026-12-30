@@ -5,6 +5,11 @@ import { InfiniteProductList } from "./InfiniteProductList";
 
 let intersect: (() => void) | undefined;
 
+const refreshUser = vi.hoisted(() => vi.fn(async () => true));
+vi.mock("@/contexts/AuthContext", () => ({
+  useAuth: () => ({ refreshUser }),
+}));
+
 vi.mock("next-intl", () => ({
   useTranslations: () => (key: string) => key,
 }));
@@ -72,6 +77,32 @@ describe("InfiniteProductList", () => {
     });
     expect(fetchPage).toHaveBeenCalledTimes(1);
     expect(fetchPage).toHaveBeenCalledWith({ limit: 12, page: 2 });
+  });
+
+  it("renews an expired session and asks once more", async () => {
+    const fetchPage = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("Authentication required"))
+      .mockResolvedValue({ data: [product("two")], meta: { pages: 2 } });
+
+    render(
+      <InfiniteProductList
+        initialProducts={[product("one")]}
+        initialPage={1}
+        totalPages={2}
+        listParams={{ limit: 12 }}
+        fetchPage={fetchPage}
+        basePath="/us/en"
+      />,
+    );
+    await act(async () => {
+      intersect?.();
+    });
+
+    await waitFor(() => {
+      expect(visibleIds()).toEqual(["one", "two"]);
+    });
+    expect(refreshUser).toHaveBeenCalledTimes(1);
   });
 
   it("does not request a page beyond the last one when the sentinel intersects again", async () => {

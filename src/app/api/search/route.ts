@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { resolveSupportedLocale } from "@/i18n/locales";
 import { toCountryCode } from "@/lib/codes";
 import { quickSearch } from "@/lib/data/search";
+import { isCatalogClosedToVisitor } from "@/lib/data/storefront-access";
 import { getLiveAccessToken } from "@/lib/spree";
 import {
   EMPTY_QUICK_SEARCH_RESULTS,
@@ -39,6 +40,13 @@ export async function GET(
 
   if (query.length > MAX_SEARCH_QUERY_LENGTH) {
     return NextResponse.json(EMPTY_QUICK_SEARCH_RESULTS);
+  }
+
+  // The proxy does not run here to send a guest to the sign-in page.
+  if (await isCatalogClosedToVisitor()) {
+    return NextResponse.json(EMPTY_QUICK_SEARCH_RESULTS, {
+      headers: { "Cache-Control": "private, no-store" },
+    });
   }
 
   const [results, customerToken] = await Promise.all([

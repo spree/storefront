@@ -435,6 +435,7 @@
   "account": {
     "myAccount": "My Account",
     "signInDescription": "Sign in to access your account and order history.",
+    "signInRequired": "Sign in to see this store's products and prices.",
     "email": "Email",
     "password": "Password",
     "signIn": "Sign In",

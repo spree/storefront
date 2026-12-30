@@ -58,6 +58,10 @@ vi.mock("next/cache", () => ({
   updateTag: vi.fn(),
 }));
 
+vi.mock("@/lib/data/storefront-access", () => ({
+  isSignInRequired: async () => false,
+}));
+
 import { SpreeError } from "@spree/sdk";
 import {
   applyCode,

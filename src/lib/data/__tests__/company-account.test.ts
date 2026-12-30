@@ -22,6 +22,7 @@ const mocks = vi.hoisted(() => ({
       orders: { get: vi.fn() },
     },
     companyInvitations: { lookup: vi.fn(), accept: vi.fn() },
+    customFieldDefinitions: { list: vi.fn() },
   },
 }));
 const { client, refresh, renewSession } = mocks;
@@ -36,6 +37,11 @@ vi.mock("@/lib/spree", () => ({
   renewSession: mocks.renewSession,
   getLocaleOptions: () => Promise.resolve({ locale: "de", country: "DE" }),
   withAuthRefresh: (fn: (options: unknown) => unknown) => fn({ token: "jwt" }),
+  isAuthError: (error: unknown) =>
+    error instanceof SpreeError && error.status === 401,
+}));
+vi.mock("@/lib/data/storefront-access", () => ({
+  isSignInRequired: async () => true,
 }));
 vi.mock("../company-access", () => ({
   noteBlockedCompanies: mocks.noteBlockedCompanies,
@@ -48,6 +54,7 @@ import {
   changeCompanyMemberRole,
   deleteCompanyAddress,
   getCompanyEntry,
+  getCompanyFields,
   getCompanyInvitation,
   getCompanyMembers,
   getCompanyOrder,
@@ -393,5 +400,37 @@ describe("company invitations", () => {
     );
     // Catalogs and prices of the company follow at once.
     expect(renewSession).toHaveBeenCalledOnce();
+  });
+});
+
+describe("getCompanyFields in a store that requires sign-in", () => {
+  const list = client.customFieldDefinitions.list;
+
+  it("reads them as the customer", async () => {
+    mocks.accessToken = "jwt";
+    list.mockResolvedValueOnce({ data: [] });
+
+    await expect(getCompanyFields()).resolves.toMatchObject({ failed: false });
+    expect(list).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining(AUTH),
+    );
+  });
+
+  it("lets a guest register without them", async () => {
+    mocks.accessToken = undefined;
+    list.mockRejectedValueOnce(
+      new SpreeError(
+        { error: { code: "authentication_required", message: "Sign in" } },
+        401,
+      ),
+    );
+
+    await expect(getCompanyFields()).resolves.toEqual({
+      definitions: [],
+      values: {},
+      failed: false,
+    });
+    mocks.accessToken = "jwt";
   });
 });

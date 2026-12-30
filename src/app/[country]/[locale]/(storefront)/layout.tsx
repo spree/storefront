@@ -20,6 +20,7 @@ import { type RouteCountry, storeApiOptions } from "@/lib/codes";
 import { getCategories } from "@/lib/data/categories";
 import { getCollections } from "@/lib/data/collections";
 import { getPolicyLinks } from "@/lib/data/policy-links";
+import { isCatalogClosedToVisitor } from "@/lib/data/storefront-access";
 import { withTimeout } from "@/lib/utils/with-timeout";
 
 interface StorefrontLayoutProps {
@@ -68,6 +69,7 @@ function FooterCategoryLinksFallback() {
 const getRootCategories = cache(
   async (country: RouteCountry, locale: LocaleCode) => {
     await connection();
+    if (await isCatalogClosedToVisitor()) return EMPTY_CATEGORIES;
 
     return getCategories(
       {
@@ -93,6 +95,7 @@ const getRootCategories = cache(
 const getNavCollections = cache(
   async (country: RouteCountry, locale: LocaleCode) => {
     await connection();
+    if (await isCatalogClosedToVisitor()) return EMPTY_COLLECTIONS;
 
     const collections = getCollections(
       {

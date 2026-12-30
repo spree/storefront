@@ -14,6 +14,7 @@ import {
 import { canonicalizeLocale } from "@/i18n/normalize";
 import type { RouteCountry } from "@/lib/codes";
 import { getStorefrontMarkets } from "@/lib/data/markets";
+import { isSignInRequired } from "@/lib/data/storefront-access";
 import { buildCanonicalUrl } from "@/lib/seo";
 import { getDefaultCountry, getDefaultLocale } from "@/lib/store";
 
@@ -186,8 +187,10 @@ export async function buildLocalizedAlternates({
   let cluster: StoreHreflangCluster | undefined;
 
   try {
+    // Search engines can't open the pages of a store that requires sign-in,
+    // and each translation would be another request.
     const { data: markets } = await getStorefrontMarkets();
-    if (currentLocale) {
+    if (currentLocale && !(await isSignInRequired())) {
       cluster = getStoreHreflangCluster(markets, country, currentLocale);
     }
   } catch (error) {

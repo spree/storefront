@@ -38,7 +38,7 @@ Checks run for you. Claude Code formats each file it edits with Biome and runs B
 
 - Unit tests are Vitest with jsdom (`vitest.config.ts`, setup in `src/__tests__/setup.tsx`). They live next to the code or in a `__tests__` folder beside it, named `*.test.ts` or `*.test.tsx` under `src/`. Use React Testing Library for components, and test Server Actions directly with the SDK client mocked, as `src/lib/data/__tests__/` does.
 - Before pushing, run `pnpm test:changed`; CI runs the whole suite.
-- E2E specs are Playwright, in `e2e/`. They need the Docker Spree backend: `pnpm e2e:up` starts it and writes `.env.e2e`, and Playwright then boots `next dev` on port 3001 with that file. Run one spec with `pnpm test:e2e e2e/cart.spec.ts`. Full E2E runs are mostly CI's job: push and watch `gh pr checks --watch`.
+- E2E specs are Playwright, in `e2e/`. They need the Docker Spree backend: `pnpm e2e:up` starts it and writes `.env.e2e`, and Playwright then boots `next dev` on port 3001 with that file. Run one spec with `pnpm test:e2e e2e/cart.spec.ts`. `e2e/storefront-access.spec.ts` changes the store for everyone, so it runs after the others in a project of its own; run it alone with `pnpm test:e2e --project=storefront-access --no-deps`. Full E2E runs are mostly CI's job: push and watch `gh pr checks --watch`.
 - A change a shopper can see ships with a Playwright spec, except changes to visual design. Don't add E2E specs for layout, sizes, positions, spacing or styling; check those in the browser.
 - UI strings live in `messages/<locale>.json`, read through next-intl. Add every new key to all locale files; `pnpm run check:locales` fails when their keys differ from `en.json`.
 
@@ -286,6 +286,25 @@ What checkout decides from the cart alone is a pure function in `src/lib/checkou
 The rest stays in `CheckoutPageContent.tsx`, which developers may rewrite: the order of the steps in `placeOrder`, requests, translated text, scrolling and focus. So do the checks the cart can't answer: guest policy consent and input not saved yet. A missing company is not in `cart.requirements` either: Spree names it only when it refuses a payment or the order. Pass that refusal's `refusalCode` to `companyObstacle`. `canPlaceOrder(cart)` covers none of these, so it is not permission to charge. `canOfferExpressCheckout` stays in `src/lib/utils/`, because it asks the gateway list and `src/lib/checkout/` must not depend on `src/lib/payments/`.
 
 Files in `src/lib/checkout/` import no React, Next.js, components, contexts, Server Actions, analytics or gateways, and code outside imports only `@/lib/checkout`; a Biome rule enforces both.
+
+## Storefront access
+
+A store decides per channel who may browse and who sees prices. The storefront supports each setting, reads it from Spree and has no variable for it:
+
+| `storefront_access` | What a visitor gets |
+| --- | --- |
+| `public` | Everything |
+| `prices_hidden` | The catalog without prices, until they sign in |
+| `login_required` | The sign-in page. The proxy sends guests there and back, and leaves only the account's public pages open (`isPublicAccountPath`) |
+| `company_required` | The catalog without prices, unless they buy for an active company |
+
+Spree itself withholds the prices and refuses the catalog, so for hidden prices follow `hiddenPriceReason` (see Companies), never this setting. `login_required` needs more, in `src/lib/data/storefront-access.ts` (Server Components and Server Actions) and `src/lib/spree/storefront-access.ts` (the proxy):
+
+- A cached read that is the same for everyone, such as categories or policies, passes `await getSharedReadToken()` to its `"use cache"` function. It is `undefined` unless the store requires sign-in, so an open store keeps one shared entry and prerendered pages.
+- Wrap links into the catalog that also show on the account's public pages in `<CatalogOnly>`.
+- Whatever is served to guests without a page, such as the sitemap, `/llms.txt`, search or Markdown, asks `isSignInRequired()` or `isCatalogClosedToVisitor()` first.
+
+Spree sends no webhook when the setting changes. The proxy asks once a minute, and `syncSession` clears the caches through `applyStorefrontAccessChange`.
 
 ## Companies
 

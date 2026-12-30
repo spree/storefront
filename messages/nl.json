@@ -435,6 +435,7 @@
   "account": {
     "myAccount": "Mijn account",
     "signInDescription": "Log in om je account en bestelgeschiedenis te bekijken.",
+    "signInRequired": "Log in om de producten en prijzen van deze winkel te zien.",
     "email": "E-mail",
     "password": "Wachtwoord",
     "signIn": "Inloggen",

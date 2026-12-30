@@ -435,6 +435,7 @@
   "account": {
     "myAccount": "Mein Konto",
     "signInDescription": "Melden Sie sich an, um auf Ihr Konto und Ihre Bestellhistorie zuzugreifen.",
+    "signInRequired": "Melden Sie sich an, um die Produkte und Preise dieses Shops zu sehen.",
     "email": "E-Mail",
     "password": "Passwort",
     "signIn": "Anmelden",

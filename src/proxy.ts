@@ -12,9 +12,14 @@ import {
 import { MARKDOWN_ROUTE_PREFIX } from "@/lib/markdown/rewrites";
 import { getAccessTokenCookieName } from "@/lib/spree/cookies";
 import { decodeJwtUserId, liveAccessToken } from "@/lib/spree/jwt";
-import { createSpreeMiddleware } from "@/lib/spree/middleware";
+import {
+  createSpreeMiddleware,
+  isPublicAccountPath,
+} from "@/lib/spree/middleware";
 import { isMissingStorefrontResource } from "@/lib/spree/missing-resource";
+import { storeRequiresSignIn } from "@/lib/spree/storefront-access";
 import { getDefaultCountry, getDefaultLocale } from "@/lib/store";
+import { buildAccountLoginHref } from "@/lib/utils/account-redirect";
 
 const spreeMiddleware = createSpreeMiddleware({
   defaultCountry: getDefaultCountry(),
@@ -27,6 +32,9 @@ const spreeMiddleware = createSpreeMiddleware({
  * real 404 status.
  */
 const NOT_FOUND_REWRITE_PATH = "/_storefront-not-found";
+
+/** Any page of a market, its home page included. */
+const MARKET_PATH = /^(\/[a-z]{2}\/[^/]+)(\/.*)?$/;
 
 const STOREFRONT_PATH = /^\/([^/]+)\/([^/]+)(\/.+)$/;
 
@@ -136,6 +144,51 @@ function negotiateMarkdown(request: NextRequest): NextResponse | null {
  */
 const MARKDOWN_URL = /\.md$/i;
 
+/**
+ * Sends a guest of a store that requires sign-in to the sign-in page, which
+ * brings them back afterwards. Null for a page they may open.
+ *
+ * Only reads are redirected. A Server Action posts to the page it was called
+ * from, and one of them renews an expired session. A customer whose token
+ * expired goes to the sign-in page too: it renews the session and sends them
+ * on.
+ */
+function signInRedirect(
+  request: NextRequest,
+  response: NextResponse,
+  token: string | undefined,
+): NextResponse | null {
+  if (token || (request.method !== "GET" && request.method !== "HEAD")) {
+    return null;
+  }
+  const { pathname, search } = request.nextUrl;
+  const match = pathname.match(MARKET_PATH);
+  if (!match || isPublicAccountPath(match[2] ?? "")) return null;
+
+  const signIn = NextResponse.redirect(
+    new URL(
+      buildAccountLoginHref(match[1], `${pathname}${search}`),
+      request.url,
+    ),
+  );
+  for (const cookie of response.cookies.getAll()) signIn.cookies.set(cookie);
+  return signIn;
+}
+
+/**
+ * The Markdown pages are read as a guest, so a store that requires sign-in
+ * has none.
+ */
+function markdownRequiresSignIn(): NextResponse {
+  return new NextResponse("This store requires sign-in.\n", {
+    status: 401,
+    headers: {
+      "Content-Type": "text/plain; charset=utf-8",
+      "Cache-Control": "private, no-store",
+    },
+  });
+}
+
 export async function proxy(request: NextRequest): Promise<NextResponse> {
   const { pathname } = request.nextUrl;
 
@@ -144,6 +197,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   // `.md` and negotiated requests reach these handlers by rewrite, which
   // does not run the proxy again.
   if (pathname.startsWith(`${MARKDOWN_ROUTE_PREFIX}/`)) {
+    if (await storeRequiresSignIn()) return markdownRequiresSignIn();
     const requestHeaders = new Headers(request.headers);
     requestHeaders.delete(MARKDOWN_VIA_HEADER);
     requestHeaders.delete(MARKDOWN_PATH_HEADER);
@@ -154,6 +208,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   // after the proxy, and skips country and locale routing: its handler
   // checks both.
   if (MARKDOWN_URL.test(pathname)) {
+    if (await storeRequiresSignIn()) return markdownRequiresSignIn();
     return NextResponse.next({
       request: { headers: markdownRequestHeaders(request, "md-url") },
     });
@@ -165,23 +220,36 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   // canonical /{country}/{locale}/... at this point.
   if (response.status !== 200) return response;
 
-  return negotiateMarkdown(request) ?? pageResponse(request, response);
+  // A signed-in customer can see products a guest can't (their catalogs), so
+  // the pages and the checks below ask as them.
+  const token = liveAccessToken(
+    request.cookies.get(getAccessTokenCookieName())?.value,
+  );
+  if (await storeRequiresSignIn()) {
+    return (
+      signInRedirect(request, response, token) ??
+      pageResponse(request, response, { token, signInRequired: true })
+    );
+  }
+
+  return (
+    negotiateMarkdown(request) ?? pageResponse(request, response, { token })
+  );
 }
 
 /** Country, language and missing-record routing for a storefront page. */
 async function pageResponse(
   request: NextRequest,
   response: NextResponse,
+  {
+    token,
+    signInRequired = false,
+  }: { token: string | undefined; signInRequired?: boolean },
 ): Promise<NextResponse> {
   const { pathname } = request.nextUrl;
   const match = pathname.match(STOREFRONT_PATH);
   if (!match) return response;
 
-  // A signed-in customer can see products a guest can't (their catalogs), so
-  // the check asks as them, the same way the page will.
-  const token = liveAccessToken(
-    request.cookies.get(getAccessTokenCookieName())?.value,
-  );
   const marker = request.cookies.get(MISSING_PAGE_COOKIE)?.value;
   const markedMissing = marker !== undefined;
   if (!isPageLoad(request)) {
@@ -200,6 +268,7 @@ async function pageResponse(
       country,
       locale,
       ...(token ? { token } : undefined),
+      ...(signInRequired ? { signInRequired } : undefined),
     })
   ) {
     const notFound = rewriteToNotFound(request);

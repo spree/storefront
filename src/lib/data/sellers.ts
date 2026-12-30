@@ -11,6 +11,7 @@ import {
   SpreeError,
 } from "@spree/sdk";
 import { cacheLife, cacheTag } from "next/cache";
+import { getSharedReadToken } from "@/lib/data/storefront-access";
 import { getClient, getLiveAccessToken, getLocaleOptions } from "@/lib/spree";
 
 type LocaleOptions = { locale?: LocaleCode; country?: CountryCode };
@@ -36,6 +37,7 @@ const SELLER_CARD_FIELDS = [
 export async function cachedListSellers(
   params: SellerListParams,
   options: LocaleOptions,
+  userToken?: string,
 ): Promise<PaginatedResponse<Seller>> {
   "use cache: remote";
   cacheLife("tenMinutes");
@@ -44,7 +46,7 @@ export async function cachedListSellers(
   const filters: SellerFilters = search ? { search } : {};
   return getClient().sellers.list(
     { ...rest, ...filters, fields: SELLER_CARD_FIELDS },
-    options,
+    { ...options, ...(userToken ? { token: userToken } : undefined) },
   );
 }
 
@@ -53,7 +55,11 @@ export async function getSellers(
   params: SellerListParams = {},
   options?: LocaleOptions,
 ): Promise<PaginatedResponse<Seller>> {
-  return cachedListSellers(params, options ?? (await getLocaleOptions()));
+  return cachedListSellers(
+    params,
+    options ?? (await getLocaleOptions()),
+    await getSharedReadToken(),
+  );
 }
 
 /**
@@ -65,12 +71,17 @@ export async function cachedGetSeller(
   slugOrId: string,
   expand: string[],
   options: LocaleOptions,
+  userToken?: string,
 ): Promise<Seller | null> {
   "use cache: remote";
   cacheLife("tenMinutes");
   cacheTag("sellers", `seller:${slugOrId}`);
   try {
-    return await getClient().sellers.get(slugOrId, { expand }, options);
+    return await getClient().sellers.get(
+      slugOrId,
+      { expand },
+      { ...options, ...(userToken ? { token: userToken } : undefined) },
+    );
   } catch (error) {
     if (error instanceof SpreeError && error.status === 404) return null;
     throw error;
@@ -87,6 +98,7 @@ export async function getSeller(
     slugOrId,
     params?.expand ?? [],
     options ?? (await getLocaleOptions()),
+    await getSharedReadToken(),
   );
 }
 

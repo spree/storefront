@@ -92,6 +92,12 @@ export function FilterBar({
       )
     : [];
 
+  // Without the price filter there are no prices to sort by. Spree still lists
+  // those sorts for a shopper it hides prices from, and then ignores them.
+  const sortOptions = priceFilter
+    ? filtersData.sort_options
+    : filtersData.sort_options.filter(({ id }) => !/^-?price$/.test(id));
+
   const toolbarFilters: ToolbarFilter[] = [];
   for (const filter of filtersData.filters) {
     if (filter.type === "option") {
@@ -177,7 +183,7 @@ export function FilterBar({
           </button>
           <SortMenu
             className="h-10 px-4"
-            sortOptions={filtersData.sort_options}
+            sortOptions={sortOptions}
             activeSortBy={activeSortBy}
             onSortChange={handleSortChange}
           />
@@ -207,7 +213,7 @@ export function FilterBar({
             </div>
             <div className="flex shrink-0 items-center">
               <SortMenu
-                sortOptions={filtersData.sort_options}
+                sortOptions={sortOptions}
                 activeSortBy={activeSortBy}
                 onSortChange={handleSortChange}
               />

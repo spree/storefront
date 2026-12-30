@@ -20,6 +20,8 @@ export interface LlmsTxtData {
    * resolves relative links against the file's own URL.
    */
   homeUrl: string;
+  /** The store shows its catalog to signed-in customers only. */
+  signInRequired?: boolean;
   /** Lists the marketplace's sellers page, as the sitemap does. */
   marketplace: boolean;
   categories: Array<Pick<Category, "name" | "permalink">>;
@@ -102,6 +104,30 @@ function rootUrl(homeUrl: string, path: string): string {
   return homeUrl.replace(/\/[^/]+\/[^/]+$/, path);
 }
 
+/** How to read the catalog, and where it starts. */
+function catalogLines({
+  homeUrl,
+  marketplace,
+}: Pick<LlmsTxtData, "homeUrl" | "marketplace">): string[] {
+  return [
+    "Product, category, collection and policy pages and the product listing are also available as Markdown: add `.md` to the page's URL.",
+    "",
+    `Markdown listings show one page of products or collections at a time. Add \`?${PAGE_PARAM}=2\`, \`?${PAGE_PARAM}=3\` and so on for the next ones; each page links to the pages before and after it.`,
+    "",
+    ...section("Shop", [
+      { name: "Home", url: homeUrl },
+      { name: "All products", url: markdownUrl(`${homeUrl}/products`) },
+      {
+        name: "Search",
+        url: `${markdownUrl(`${homeUrl}/products`)}?${LISTING_PARAM_KEYS.query}=`,
+        notes: `add the search terms to the \`${LISTING_PARAM_KEYS.query}\` parameter`,
+      },
+      { name: "Collections", url: markdownUrl(`${homeUrl}/collections`) },
+      ...(marketplace ? [{ name: "Sellers", url: `${homeUrl}/sellers` }] : []),
+    ]),
+  ];
+}
+
 /**
  * The store's `/llms.txt` (https://llmstxt.org): its name, its own SEO
  * description, and links to the pages an agent needs to answer questions
@@ -120,23 +146,15 @@ export function buildLlmsTxt(data: LlmsTxtData): string {
     `# ${store.name.replace(/\s+/g, " ").trim()}`,
     "",
     ...(summary ? [`> ${summary}`, ""] : []),
-    "Product, category, collection and policy pages and the product listing are also available as Markdown: add `.md` to the page's URL.",
-    "",
-    `Markdown listings show one page of products or collections at a time. Add \`?${PAGE_PARAM}=2\`, \`?${PAGE_PARAM}=3\` and so on for the next ones; each page links to the pages before and after it.`,
-    "",
-    ...section("Shop", [
-      { name: "Home", url: homeUrl },
-      { name: "All products", url: markdownUrl(`${homeUrl}/products`) },
-      {
-        name: "Search",
-        url: `${markdownUrl(`${homeUrl}/products`)}?${LISTING_PARAM_KEYS.query}=`,
-        notes: `add the search terms to the \`${LISTING_PARAM_KEYS.query}\` parameter`,
-      },
-      { name: "Collections", url: markdownUrl(`${homeUrl}/collections`) },
-      ...(data.marketplace
-        ? [{ name: "Sellers", url: `${homeUrl}/sellers` }]
-        : []),
-    ]),
+    ...(data.signInRequired
+      ? [
+          "This store shows its products and prices to signed-in customers only.",
+          "",
+          ...section("Account", [
+            { name: "Sign in", url: `${homeUrl}/account` },
+          ]),
+        ]
+      : catalogLines(data)),
     ...section("AI agents", [
       {
         name: "MCP server",

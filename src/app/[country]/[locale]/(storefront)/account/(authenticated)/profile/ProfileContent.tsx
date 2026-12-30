@@ -53,7 +53,7 @@ function ProfileForm({
     first_name?: string | null;
     last_name?: string | null;
   };
-  refreshUser: () => Promise<void>;
+  refreshUser: () => Promise<boolean>;
 }) {
   const t = useTranslations("profile");
   const ta = useTranslations("account");

@@ -85,6 +85,12 @@ const companyAccess = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/data/company-access", () => companyAccess);
 
+const storefrontAccess = vi.hoisted(() => ({
+  applyStorefrontAccessChange: vi.fn(async () => false),
+  isSignInRequired: vi.fn(async () => false),
+}));
+vi.mock("@/lib/data/storefront-access", () => storefrontAccess);
+
 import { SpreeError } from "@spree/sdk";
 import {
   getCustomer,
@@ -96,7 +102,12 @@ import {
   syncSession,
   updateCustomer,
 } from "@/lib/data/customer";
-import { setAccessToken, setRefreshToken } from "@/lib/spree";
+import {
+  ensureFreshSession,
+  getAccessToken,
+  setAccessToken,
+  setRefreshToken,
+} from "@/lib/spree";
 
 const mockUser = {
   id: "user-1",
@@ -166,7 +177,65 @@ describe("customer server actions", () => {
     });
   });
 
+  it("offers sign-up without the fields a closed store keeps from guests", async () => {
+    // Asked before the read, and again once it was refused.
+    vi.mocked(getAccessToken)
+      .mockResolvedValueOnce(undefined)
+      .mockResolvedValueOnce(undefined);
+    storefrontAccess.isSignInRequired
+      .mockResolvedValueOnce(true)
+      .mockResolvedValueOnce(true);
+    mockClient.customFieldDefinitions.list.mockRejectedValueOnce(
+      new SpreeError(
+        { error: { code: "authentication_required", message: "Sign in" } },
+        401,
+      ),
+    );
+
+    await expect(getRegistrationFields()).resolves.toEqual({
+      definitions: [],
+      values: {},
+      failed: false,
+    });
+  });
+
+  it("reads the fields as the customer in a store that requires sign-in", async () => {
+    storefrontAccess.isSignInRequired.mockResolvedValueOnce(true);
+    mockClient.customFieldDefinitions.list.mockResolvedValueOnce({ data: [] });
+
+    await getProfileFields();
+
+    expect(mockClient.customFieldDefinitions.list).toHaveBeenCalledWith(
+      expect.anything(),
+      { locale: "en", country: "US", token: "jwt-token" },
+    );
+  });
+
+  it("reports fields it can't read for a session a closed store refuses", async () => {
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+    storefrontAccess.isSignInRequired.mockResolvedValueOnce(true);
+    mockClient.customFieldDefinitions.list.mockRejectedValueOnce(
+      new SpreeError(
+        { error: { code: "authentication_required", message: "Sign in" } },
+        401,
+      ),
+    );
+
+    await expect(getProfileFields()).resolves.toMatchObject({ failed: true });
+    storefrontAccess.isSignInRequired.mockReset().mockResolvedValue(false);
+  });
+
   describe("syncSession", () => {
+    it("re-renders a guest's page once the store opened or closed", async () => {
+      vi.mocked(ensureFreshSession).mockResolvedValueOnce("anonymous");
+      storefrontAccess.applyStorefrontAccessChange.mockResolvedValueOnce(true);
+
+      await expect(syncSession()).resolves.toEqual({
+        customer: null,
+        refreshed: true,
+      });
+    });
+
     it("returns the customer without a refresh flag for a live session", async () => {
       const { ensureFreshSession } = await import("@/lib/spree");
       (ensureFreshSession as ReturnType<typeof vi.fn>).mockResolvedValueOnce(

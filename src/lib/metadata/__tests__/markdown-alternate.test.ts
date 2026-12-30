@@ -21,7 +21,8 @@ vi.mock("@/lib/data/cached", async (importOriginal) => ({
   }),
 }));
 vi.mock("@/lib/data/collections", () => ({
-  cachedGetCollection: async () => ({
+  cachedGetCollection: vi.fn(),
+  getCollection: async () => ({
     id: "coll_1",
     name: "Summer Sale",
     permalink: "summer-sale",
@@ -32,6 +33,9 @@ vi.mock("@/lib/data/collections", () => ({
     meta_keywords: null,
     image_url: null,
   }),
+}));
+vi.mock("@/lib/data/storefront-access", () => ({
+  isSignInRequired: async () => false,
 }));
 vi.mock("next-intl/server", () => ({
   getTranslations: async () => (key: string) => key,
