@@ -456,7 +456,11 @@ describe("PaymentSection", () => {
   });
 
   describe("a session sent without what its form needs", () => {
-    const paypalData = { client_id: "paypal_client", intent: "CAPTURE" };
+    const paypalData = {
+      client_id: "paypal_client",
+      intent: "CAPTURE",
+      environment: "sandbox",
+    };
 
     it("loads PayPal and Adyen with the session's own keys", async () => {
       getCreditCards.mockResolvedValue({ data: [] });
@@ -526,6 +530,9 @@ describe("PaymentSection", () => {
       ["a client id", { intent: "CAPTURE" }],
       ["an intent", { client_id: "paypal_client" }],
       ["a known intent", { ...paypalData, intent: "SALE" }],
+      // Loading the wrong PayPal has every payment refused, so a backend too
+      // old to say which one takes no payments rather than guessing.
+      ["an environment", { client_id: "paypal_client", intent: "CAPTURE" }],
     ])("shows a PayPal session without %s as unavailable", async (_, data) => {
       const { result, onPaymentComplete } = await payWith(paypalMethod, data);
 
@@ -802,7 +809,11 @@ describe("PaymentSection", () => {
         session: {
           id: "ps_paypal",
           external_id: "paypal_order",
-          external_data: { client_id: "paypal_client", intent: "CAPTURE" },
+          external_data: {
+            client_id: "paypal_client",
+            intent: "CAPTURE",
+            environment: "sandbox",
+          },
         },
       });
       const onPaymentComplete = vi.fn().mockResolvedValue(true);
@@ -941,7 +952,11 @@ describe("PaymentSection", () => {
           id: "ps_paypal",
           external_id: "paypal_order",
           amount: "10.00",
-          external_data: { client_id: "paypal_client", intent: "CAPTURE" },
+          external_data: {
+            client_id: "paypal_client",
+            intent: "CAPTURE",
+            environment: "sandbox",
+          },
         },
       });
       // The update to the new total has not reached the PayPal order yet.
@@ -978,7 +993,11 @@ describe("PaymentSection", () => {
           id: "ps_paypal",
           external_id: "paypal_order",
           amount: "10.00",
-          external_data: { client_id: "paypal_client", intent: "CAPTURE" },
+          external_data: {
+            client_id: "paypal_client",
+            intent: "CAPTURE",
+            environment: "sandbox",
+          },
         },
       });
       const amountUpdate = deferred<unknown>();
@@ -1017,7 +1036,11 @@ describe("PaymentSection", () => {
             id: "ps_paypal",
             external_id: "paypal_order",
             amount: "10.50",
-            external_data: { client_id: "paypal_client", intent: "CAPTURE" },
+            external_data: {
+              client_id: "paypal_client",
+              intent: "CAPTURE",
+              environment: "sandbox",
+            },
           },
         });
       });
@@ -1040,7 +1063,11 @@ describe("PaymentSection", () => {
           id: "ps_paypal",
           external_id: "paypal_order",
           amount,
-          external_data: { client_id: "paypal_client", intent: "CAPTURE" },
+          external_data: {
+            client_id: "paypal_client",
+            intent: "CAPTURE",
+            environment: "sandbox",
+          },
         },
       });
 
