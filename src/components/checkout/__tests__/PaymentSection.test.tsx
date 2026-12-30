@@ -1592,6 +1592,43 @@ describe("PaymentSection billing for a digital-only cart", () => {
       expect.objectContaining({ use_shipping: true }),
     );
   });
+
+  it("does not send the last buyer's address for the next one", async () => {
+    createDirectPayment.mockResolvedValue({ success: true });
+    const digitalCart = {
+      ...cart,
+      payment_methods: [directMethod],
+      billing_address: { address1: "1 Oven Street" },
+      shipping_address: { address1: "1 Oven Street" },
+    } as unknown as Cart;
+    const billedTo = async (buyerChanged: boolean) => {
+      const ref = createRef<PaymentSectionHandle>();
+      const onUpdateBillingAddress = vi.fn().mockResolvedValue(digitalCart);
+      const { unmount } = render(
+        <PaymentSection
+          ref={ref}
+          cart={digitalCart}
+          countries={[]}
+          isAuthenticated
+          fetchStates={vi.fn().mockResolvedValue([])}
+          onUpdateBillingAddress={onUpdateBillingAddress}
+          onPaymentComplete={vi.fn().mockResolvedValue(true)}
+          shippingRequired={false}
+          processing={false}
+          setProcessing={vi.fn()}
+          buyerChanged={buyerChanged}
+        />,
+      );
+      await act(async () => {
+        await ref.current?.submit();
+      });
+      unmount();
+      return onUpdateBillingAddress.mock.calls[0][0].billing_address.address1;
+    };
+
+    expect(await billedTo(false)).toBe("1 Oven Street");
+    expect(await billedTo(true)).not.toBe("1 Oven Street");
+  });
 });
 
 describe("PaymentSection when the cart turns digital-only after mount", () => {

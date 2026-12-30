@@ -97,7 +97,8 @@ interface PaymentSectionProps {
    * billing to follow: the billing address is then always entered here. */
   shippingRequired?: boolean;
   /** The purchase changed hands while checkout was open. The cart's billing
-   * address is the last buyer's, so billing starts out following shipping. */
+   * address is the last buyer's, so billing starts out following shipping, and
+   * the billing form blank. */
   buyerChanged?: boolean;
   errors?: string[];
 }
@@ -258,9 +259,15 @@ export function PaymentSection({
     [cart.billing_address],
   );
   const initialUseShipping = buyerChanged || billingFollowsShipping(cart);
+  // Both of the cart's addresses can be the last buyer's, so after a change the
+  // form starts blank.
+  const billingSeed = (follow: boolean): AddressFormData => {
+    if (buyerChanged) return addressToFormData(null);
+    return follow ? shipAddressData : billAddressData;
+  };
 
   const [billAddress, setBillAddress] = useState<AddressFormData>(
-    initialUseShipping ? shipAddressData : billAddressData,
+    billingSeed(initialUseShipping),
   );
   const [sameAsShippingChosen, setUseShippingForBilling] =
     useState(initialUseShipping);
@@ -276,11 +283,9 @@ export function PaymentSection({
     useState(shippingRequired);
   if (prevShippingRequired !== shippingRequired) {
     setPrevShippingRequired(shippingRequired);
-    const follow = billingFollowsShipping(cart);
+    const follow = buyerChanged || billingFollowsShipping(cart);
     setUseShippingForBilling(follow);
-    setBillAddress(
-      shippingRequired && follow ? shipAddressData : billAddressData,
-    );
+    setBillAddress(billingSeed(shippingRequired && follow));
   }
 
   // The shipping section saves billing along with each address it picks while
