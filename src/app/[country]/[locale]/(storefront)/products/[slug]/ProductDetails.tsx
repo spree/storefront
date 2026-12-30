@@ -22,6 +22,7 @@ import { IntentLink } from "@/components/navigation/IntentLink";
 import { HiddenPriceNotice } from "@/components/products/HiddenPriceNotice";
 import { HiddenPricePrompt } from "@/components/products/HiddenPricePrompt";
 import { MediaGallery } from "@/components/products/MediaGallery";
+import { PriceBreakTable } from "@/components/products/PriceBreakTable";
 import { ProductCustomFields } from "@/components/products/ProductCustomFields";
 import { VariantPicker } from "@/components/products/VariantPicker";
 import { Button } from "@/components/ui/button";
@@ -33,6 +34,7 @@ import { useStore } from "@/contexts/StoreContext";
 import { useFormatMoney } from "@/hooks/useFormatMoney";
 import type { QuantityCorrection } from "@/hooks/useQuantityInput";
 import { track } from "@/lib/analytics";
+import { orderableBreaks } from "@/lib/price-breaks";
 import {
   isRestricted,
   quantityAtLeast,
@@ -121,6 +123,21 @@ export function ProductDetails({
   // Another variant, or what the cart now holds, can rule out the quantity
   // chosen before; the next one up takes its place.
   const quantity = quantityAtLeast(rule, chosenQuantity ?? 1, alreadyInCart);
+  // Priced for the same buyer as the price and the rule: the only company the
+  // customer has, even when the cart is for another one.
+  const priceBreaks = orderableBreaks(
+    (selectedVariant ?? product.default_variant)?.price_breaks,
+    rule,
+  );
+  // A break counts one line. Adding joins the variant's line, except for a gift
+  // card, which gets a line for each recipient.
+  const alreadyOnLine = product.gift_card
+    ? 0
+    : (cart?.items.find(
+        (item) =>
+          item.variant_id ===
+          (selectedVariant?.id ?? product.default_variant_id),
+      )?.quantity ?? 0);
   const [loading, setLoading] = useState(false);
   const [recipientDraft, setRecipientDraft] = useState(EMPTY_RECIPIENT_DRAFT);
   const recipientReady =
@@ -287,6 +304,13 @@ export function ProductDetails({
               )}
             </p>
           </div>
+
+          <PriceBreakTable
+            breaks={priceBreaks}
+            quantity={quantity}
+            alreadyOnLine={alreadyOnLine}
+            className="mt-4"
+          />
 
           {seller && (
             <p className="mt-3 text-sm text-muted-foreground">

@@ -41,7 +41,10 @@ describe("lookUpSkus", () => {
 
     expect(list).toHaveBeenCalledTimes(2);
     expect(list).toHaveBeenCalledWith(
-      expect.objectContaining({ search: "tee-1", expand: ["variants"] }),
+      expect.objectContaining({
+        search: "tee-1",
+        expand: ["variants", "variants.price_breaks"],
+      }),
       { token: "jwt", locale: "en", country: "US" },
     );
     expect(found).toMatchObject([

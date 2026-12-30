@@ -167,6 +167,13 @@
     "chooseOne": "La quantité {quantity, number} ne peut pas être commandée. Choisissez {higher, number} ou supprimez l'article.",
     "chooseBetween": "La quantité {quantity, number} ne peut pas être commandée. Choisissez {lower, number} ou {higher, number}."
   },
+  "priceBreaks": {
+    "title": "Prix selon la quantité",
+    "from": "{quantity, number}+",
+    "each": "{price} l’unité",
+    "inline": "{quantity, number}+ {price}",
+    "inCart": "Tient compte des {count, number} déjà dans votre panier."
+  },
   "buyingFor": {
     "title": "Achat pour",
     "description": "Détermine les prix, les adresses et les conditions de cette commande",

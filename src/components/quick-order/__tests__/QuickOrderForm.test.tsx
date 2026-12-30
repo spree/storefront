@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   addItems: vi.fn(),
@@ -16,6 +16,7 @@ const { addItems, lookUpSkus } = mocks;
 vi.mock("next-intl", () => ({
   useTranslations: () => (key: string, values?: object) =>
     values ? `${key} ${JSON.stringify(values)}` : key,
+  useLocale: () => "en",
 }));
 vi.mock("@/contexts/CartContext", () => ({
   useCart: () => ({
@@ -239,4 +240,42 @@ it("shows what a typed SKU names once its field is left", async () => {
   fireEvent.blur(input);
   expect(await screen.findByText("Product A")).toBeVisible();
   expect(lookUpSkus).toHaveBeenCalledExactlyOnceWith(["A"]);
+});
+
+describe("price breaks", () => {
+  const price_breaks = [
+    { min_quantity: 24, amount: "18.00", currency: "USD" },
+    { min_quantity: 48, amount: "16.00", currency: "USD" },
+  ];
+  const inline = (quantity: number, price: string) =>
+    `inline ${JSON.stringify({ quantity, price })}`;
+  const showRow = async (terms: object) => {
+    lookUpSkus.mockResolvedValue([found("A", terms)]);
+    render(<QuickOrderForm impliedCompanyId="co_own" />);
+    await paste("A\t48");
+  };
+
+  it("lists them under the SKU they belong to", async () => {
+    await showRow({ price_breaks });
+    expect(
+      screen.getByText(`${inline(24, "$18.00")} · ${inline(48, "$16.00")}`),
+    ).toBeVisible();
+  });
+
+  it("starts at the variant's minimum", async () => {
+    await showRow({ price_breaks, minimum_order_quantity: 48 });
+    expect(screen.getByText(inline(48, "$16.00"))).toBeVisible();
+  });
+
+  it("shows none in a cart for another company", async () => {
+    mocks.cart.company_id = "co_b";
+    await showRow({ price_breaks });
+    expect(screen.getByText("Product A")).toBeVisible();
+    expect(screen.queryByText(/inline/)).toBeNull();
+  });
+
+  it.each([null, [], undefined])("shows none for %j", async (none) => {
+    await showRow({ price_breaks: none });
+    expect(screen.queryByText(/inline/)).toBeNull();
+  });
 });

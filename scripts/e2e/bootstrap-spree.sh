@@ -500,6 +500,57 @@ if printf '%s\n' "$company_output" | grep -q '^OK: E2E Acme'; then
   company_roles=true
 fi
 
+# Price breaks for the buyers of E2E Acme: a unit costs $20, $18 from 24 and $16
+# from 48. S is sold in any quantity, M from 36. Spree sends the breaks from
+# 6.2; on an older image their spec skips itself. The catalog lists no products,
+# so the company still sees the whole store.
+echo "==> Creating price breaks for a company"
+price_breaks_output=$(docker compose exec -T web bin/rails runner - <<'RUBY'
+unless defined?(Spree::PriceBreak)
+  puts 'SKIPPED: this Spree does not send price breaks'
+  exit
+end
+
+store = Spree::Store.default
+size = Spree::OptionType.for_store(store).find_by!(name: 'size')
+location = Spree::StockLocation.order_default.first
+
+product = store.products.find_or_initialize_by(slug: 'e2e-price-break-tee')
+product.assign_attributes(name: 'E2E Price-Break Tee', status: 'active', description: 'A product that costs a company less in larger quantities.')
+product.save!
+product.option_types = [size]
+{ 'S' => nil, 'M' => 36 }.each do |size_label, minimum|
+  variant = product.variants.find_or_initialize_by(sku: "E2E-PRICE-BREAK-#{size_label}")
+  variant.option_values = [size.option_values.find_by!(name: size_label.downcase)]
+  variant.minimum_order_quantity = minimum
+  variant.set_price('USD', 20)
+  variant.save!
+  stock_item = variant.stock_items.find_or_create_by!(stock_location: location)
+  stock_item.update!(backorderable: false)
+  stock_item.set_count_on_hand(1000)
+end
+product.variants.reject { |variant| variant.option_values.any? }.each(&:destroy!)
+store.channels.each { |channel| product.product_publications.find_or_create_by!(channel: channel) }
+
+company = Spree::Company.find_by!(store: store, name: 'E2E Acme')
+catalog = store.catalogs.find_or_create_by!(name: 'E2E Acme')
+catalog.update!(active: true)
+catalog.catalog_assignments.find_or_create_by!(assignable: company)
+price_list = Spree::PriceList.find_or_create_by!(store: store, catalog: catalog, name: 'E2E Acme') { |list| list.status = 'active' }
+product.variants.reload.each do |variant|
+  { 24 => 18, 48 => 16 }.each do |min_quantity, amount|
+    Spree::Price.find_or_initialize_by(variant: variant, currency: 'USD', price_list: price_list, min_quantity: min_quantity).update!(amount: amount)
+  end
+end
+puts "OK: price breaks for #{company.name} (#{product.slug})"
+RUBY
+)
+printf '%s\n' "$price_breaks_output"
+price_breaks=false
+if printf '%s\n' "$price_breaks_output" | grep -q '^OK: price breaks'; then
+  price_breaks=true
+fi
+
 # Customers register companies themselves only where the store lets them, a
 # setting Spree has from 6.2. An older image leaves it, and the spec skips itself.
 echo "==> Letting customers register companies"
@@ -571,6 +622,7 @@ SPREE_MARKETPLACE_ENABLED=true
 E2E_COMPANY_ROLES=$company_roles
 E2E_COMPANY_REGISTRATION=$company_registration
 E2E_CART_QUANTITY_RULES=$cart_quantity_rules
+E2E_PRICE_BREAKS=$price_breaks
 EOF
 
 echo

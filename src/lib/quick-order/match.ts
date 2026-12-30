@@ -1,6 +1,7 @@
 import {
   formatMoney,
   type LocaleCode,
+  type PriceBreak,
   type Product,
   type Variant,
 } from "@spree/sdk";
@@ -16,6 +17,8 @@ export interface VariantSuggestion {
   purchasable: boolean;
   minimum_order_quantity: number;
   order_multiple: number;
+  /** As Spree sent them; `orderableBreaks` says which to show. */
+  price_breaks?: PriceBreak[] | null;
 }
 
 /** The variant an SKU names, or why it names none. */
@@ -41,6 +44,7 @@ export function toVariantSuggestion(
     purchasable: variant.purchasable,
     minimum_order_quantity: variant.minimum_order_quantity,
     order_multiple: variant.order_multiple,
+    price_breaks: variant.price_breaks,
   };
 }
 

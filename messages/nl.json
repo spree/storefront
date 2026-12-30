@@ -167,6 +167,13 @@
     "chooseOne": "{quantity, number} kan niet worden besteld. Kies {higher, number} of verwijder het artikel.",
     "chooseBetween": "{quantity, number} kan niet worden besteld. Kies {lower, number} of {higher, number}."
   },
+  "priceBreaks": {
+    "title": "Prijs per aantal",
+    "from": "{quantity, number}+",
+    "each": "{price} per stuk",
+    "inline": "{quantity, number}+ {price}",
+    "inCart": "Inclusief de {count, number} die al in je winkelwagen liggen."
+  },
   "buyingFor": {
     "title": "Inkoop voor",
     "description": "Bepaalt de prijzen, adressen en voorwaarden van deze bestelling",

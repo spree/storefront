@@ -9,6 +9,7 @@ import { routeParams } from "@/i18n/route-params";
 import {
   getCachedProduct,
   MARKETPLACE_PRODUCT_PAGE_EXPAND,
+  PRICE_BREAKS_EXPAND,
   PRODUCT_PAGE_EXPAND,
 } from "@/lib/data/cached";
 import { generateProductMetadata } from "@/lib/metadata/product";
@@ -127,12 +128,12 @@ export default async function ProductPage({
 
   let product;
   try {
-    product = await getCachedProduct(
-      slug,
-      marketplaceEnabled
+    product = await getCachedProduct(slug, [
+      ...(marketplaceEnabled
         ? MARKETPLACE_PRODUCT_PAGE_EXPAND
-        : PRODUCT_PAGE_EXPAND,
-    );
+        : PRODUCT_PAGE_EXPAND),
+      ...PRICE_BREAKS_EXPAND,
+    ]);
   } catch (error) {
     unstable_rethrow(error);
     notFound();
