@@ -40,7 +40,11 @@ interface AuthContextType {
     ...args: Parameters<typeof registerAction>
   ) => ReturnType<typeof registerAction>;
   logout: () => Promise<void>;
-  refreshUser: () => Promise<void>;
+  /**
+   * Reads the session again, renewing it when it expired. True when the
+   * customer is signed in; false when nobody is, or the store could not say.
+   */
+  refreshUser: () => Promise<boolean>;
   isAuthenticated: boolean;
 }
 
@@ -65,7 +69,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // writes aren't allowed during a Server Component render), so re-render the
   // server components afterwards to replace any data they fetched with the
   // stale session.
-  const refreshUser = useCallback(async () => {
+  const refreshUser = useCallback(async (): Promise<boolean> => {
     try {
       const { customer, refreshed, stale } = await syncSession();
       // A transparent token rotation may have happened even when the follow-up
@@ -76,10 +80,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       // A transient fetch failure returns `stale` — keep the current session
       // rather than flashing the user to logged-out on a blip.
-      if (stale) return;
+      if (stale) return false;
       setUser(customer ? toUser(customer) : null);
+      return customer !== null;
     } catch {
       // Unexpected failure — leave the existing session untouched.
+      return false;
     }
   }, [router]);
 

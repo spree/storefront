@@ -59,7 +59,6 @@ vi.mock("next/cache", () => ({
 }));
 
 vi.mock("@/lib/data/storefront-access", () => ({
-  getSharedReadToken: async () => undefined,
   isSignInRequired: async () => false,
 }));
 

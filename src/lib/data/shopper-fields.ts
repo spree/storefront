@@ -6,28 +6,38 @@ import {
   type ShopperFields,
   toFieldValue,
 } from "@/lib/custom-fields";
-import {
-  getSharedReadToken,
-  isSignInRequired,
-} from "@/lib/data/storefront-access";
-import { getAccessToken, isAuthError } from "@/lib/spree";
+import { isSignInRequired } from "@/lib/data/storefront-access";
+import { getAccessToken, isAuthError, withAuthRefresh } from "@/lib/spree";
 
 /**
  * The custom fields of a resource that shoppers fill in, in the store's order.
- * Read as the customer where the store requires sign-in, which refuses guests.
+ * Read as the customer where the store requires sign-in, which refuses guests;
+ * a form open for longer than the session lasts renews it.
  */
 export async function listFillableFields(
   client: Client,
   resourceType: "order" | "customer" | "company",
   options: RequestOptions,
 ): Promise<CustomFieldDefinition[]> {
-  const token = await getSharedReadToken();
+  if ((await isSignInRequired()) && (await getAccessToken())) {
+    return withAuthRefresh((auth) =>
+      readFillableFields(client, resourceType, { ...options, ...auth }),
+    );
+  }
+  return readFillableFields(client, resourceType, options);
+}
+
+async function readFillableFields(
+  client: Client,
+  resourceType: "order" | "customer" | "company",
+  options: RequestOptions,
+): Promise<CustomFieldDefinition[]> {
   const all: CustomFieldDefinition[] = [];
   // Every page, so a required field past the first is still asked for.
   for (let page = 1; ; page++) {
     const response = await client.customFieldDefinitions.list(
       { resource_type_eq: resourceType, limit: 100, page },
-      { ...options, ...(token ? { token } : undefined) },
+      options,
     );
     all.push(...response.data);
     if (response.data.length === 0 || page >= (response.meta?.pages ?? 1))

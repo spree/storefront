@@ -1,4 +1,4 @@
-import { render, waitFor } from "@testing-library/react";
+import { act, render, waitFor } from "@testing-library/react";
 import { Activity } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -44,8 +44,8 @@ describe("AccountPageContent", () => {
   it("renews the session before it sends a customer back, once", async () => {
     let renewed = (): void => {};
     refreshUser.mockReturnValue(
-      new Promise<void>((resolve) => {
-        renewed = resolve;
+      new Promise<boolean>((resolve) => {
+        renewed = () => resolve(true);
       }),
     );
     const page = <AccountPageContent companyEntry={Promise.resolve(null)} />;
@@ -64,8 +64,8 @@ describe("AccountPageContent", () => {
 
   it("stays out of the way of a customer who left meanwhile", async () => {
     let renewed = (): void => {};
-    const renewal = new Promise<void>((resolve) => {
-      renewed = resolve;
+    const renewal = new Promise<boolean>((resolve) => {
+      renewed = () => resolve(true);
     });
     refreshUser.mockReturnValue(renewal);
     const { unmount } = render(
@@ -78,8 +78,17 @@ describe("AccountPageContent", () => {
     expect(replace).not.toHaveBeenCalled();
   });
 
+  it("keeps a customer here whose session could not be renewed", async () => {
+    refreshUser.mockResolvedValue(false);
+    render(<AccountPageContent companyEntry={Promise.resolve(null)} />);
+
+    await act(async () => {});
+    expect(refreshUser).toHaveBeenCalledTimes(1);
+    expect(replace).not.toHaveBeenCalled();
+  });
+
   it("sends a customer on again on a later visit, though Next.js kept the page", async () => {
-    refreshUser.mockResolvedValue(undefined);
+    refreshUser.mockResolvedValue(true);
     const visit = (mode: "visible" | "hidden") => (
       <Activity mode={mode}>
         <AccountPageContent companyEntry={Promise.resolve(null)} />

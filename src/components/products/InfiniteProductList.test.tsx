@@ -5,8 +5,10 @@ import { InfiniteProductList } from "./InfiniteProductList";
 
 let intersect: (() => void) | undefined;
 
-const syncSession = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/data/customer", () => ({ syncSession }));
+const refreshUser = vi.hoisted(() => vi.fn(async () => true));
+vi.mock("@/contexts/AuthContext", () => ({
+  useAuth: () => ({ refreshUser }),
+}));
 
 vi.mock("next-intl", () => ({
   useTranslations: () => (key: string) => key,
@@ -100,7 +102,7 @@ describe("InfiniteProductList", () => {
     await waitFor(() => {
       expect(visibleIds()).toEqual(["one", "two"]);
     });
-    expect(syncSession).toHaveBeenCalledTimes(1);
+    expect(refreshUser).toHaveBeenCalledTimes(1);
   });
 
   it("does not request a page beyond the last one when the sentinel intersects again", async () => {

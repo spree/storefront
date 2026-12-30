@@ -88,7 +88,6 @@ vi.mock("@/lib/data/company-access", () => companyAccess);
 const storefrontAccess = vi.hoisted(() => ({
   applyStorefrontAccessChange: vi.fn(async () => false),
   isSignInRequired: vi.fn(async () => false),
-  getSharedReadToken: vi.fn(async (): Promise<string | undefined> => undefined),
 }));
 vi.mock("@/lib/data/storefront-access", () => storefrontAccess);
 
@@ -179,8 +178,13 @@ describe("customer server actions", () => {
   });
 
   it("offers sign-up without the fields a closed store keeps from guests", async () => {
-    vi.mocked(getAccessToken).mockResolvedValueOnce(undefined);
-    storefrontAccess.isSignInRequired.mockResolvedValueOnce(true);
+    // Asked before the read, and again once it was refused.
+    vi.mocked(getAccessToken)
+      .mockResolvedValueOnce(undefined)
+      .mockResolvedValueOnce(undefined);
+    storefrontAccess.isSignInRequired
+      .mockResolvedValueOnce(true)
+      .mockResolvedValueOnce(true);
     mockClient.customFieldDefinitions.list.mockRejectedValueOnce(
       new SpreeError(
         { error: { code: "authentication_required", message: "Sign in" } },
@@ -196,7 +200,7 @@ describe("customer server actions", () => {
   });
 
   it("reads the fields as the customer in a store that requires sign-in", async () => {
-    storefrontAccess.getSharedReadToken.mockResolvedValueOnce("jwt-token");
+    storefrontAccess.isSignInRequired.mockResolvedValueOnce(true);
     mockClient.customFieldDefinitions.list.mockResolvedValueOnce({ data: [] });
 
     await getProfileFields();

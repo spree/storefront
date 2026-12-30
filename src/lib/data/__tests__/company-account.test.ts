@@ -42,7 +42,6 @@ vi.mock("@/lib/spree", () => ({
 }));
 vi.mock("@/lib/data/storefront-access", () => ({
   isSignInRequired: async () => true,
-  getSharedReadToken: async () => mocks.accessToken,
 }));
 vi.mock("../company-access", () => ({
   noteBlockedCompanies: mocks.noteBlockedCompanies,

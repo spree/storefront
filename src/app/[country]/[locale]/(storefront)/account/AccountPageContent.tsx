@@ -97,15 +97,15 @@ export function AccountPageContent({
 
   // Someone sent here with a session after all, such as one whose token
   // expired while they browsed, goes on to the page they wanted. The session is
-  // renewed first, or that page would send them back. Once: should it still
-  // do so, they stay here.
+  // renewed first, or that page would send them back; when it can't be, they
+  // stay here. Once: should that page still send them back, they stay too.
   const signedInHere = useRef(false);
   useEffect(() => {
     if (!isAuthenticated || !redirectUrl || signedInHere.current) return;
     signedInHere.current = true;
     let state: "renewing" | "sent" | "left" = "renewing";
-    void refreshUser().then(() => {
-      if (state === "left") return;
+    void refreshUser().then((isSignedIn) => {
+      if (state === "left" || !isSignedIn) return;
       state = "sent";
       router.replace(redirectUrl);
     });
