@@ -21,11 +21,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useCart } from "@/contexts/CartContext";
+import { useFormatMoney } from "@/hooks/useFormatMoney";
 import {
   lookUpSkus,
   type SkuLookup,
   searchVariants,
 } from "@/lib/data/quick-order";
+import { orderableBreaks } from "@/lib/price-breaks";
 import {
   isQuantityAllowed,
   quantityAtLeast,
@@ -73,7 +75,9 @@ export function QuickOrderForm({
   impliedCompanyId: string | null;
 }) {
   const t = useTranslations("quickOrder");
-  const { cart, loading, addItems } = useCart();
+  const tb = useTranslations("priceBreaks");
+  const formatMoney = useFormatMoney();
+  const { cart, cartKnown, loading, addItems } = useCart();
   const nextId = useRef(EMPTY_ROWS);
   const quantityInputs = useRef(new Map<number, HTMLInputElement>());
   const [rows, setRows] = useState<Row[]>(() =>
@@ -87,16 +91,33 @@ export function QuickOrderForm({
     failed: number;
   } | null>(null);
 
-  // Another company's cart has terms the search doesn't know, and other terms
-  // would rule out quantities it may order. Spree then judges them itself.
+  // Another company's cart has terms the search doesn't know. Other terms would
+  // rule out quantities it may order and promise prices it doesn't get, so none
+  // are shown and Spree judges the quantities itself.
   // Until the cart has loaded, only an implied company says whose it will be.
   const buyerId = cart?.company_id ?? null;
-  const knowsRules =
+  const knowsTerms =
     loading && !cart
       ? impliedCompanyId !== null
       : buyerId === null || buyerId === impliedCompanyId;
   const ruleOf = (variant: VariantSuggestion | undefined) =>
-    quantityRule(knowsRules ? variant : undefined);
+    quantityRule(knowsTerms ? variant : undefined);
+  /**
+   * The variant's price breaks on one line: "24+ $18.00 · 48+ $16.00". Spree
+   * corrects a wrong rule but not a promised price, so these wait for the cart.
+   */
+  const breaksOf = (variant: VariantSuggestion | undefined) =>
+    orderableBreaks(
+      knowsTerms && cartKnown ? variant?.price_breaks : undefined,
+      ruleOf(variant),
+    )
+      .map((step) =>
+        tb("inline", {
+          quantity: step.min_quantity,
+          price: formatMoney(step.amount, step.currency, { unitPrice: true }),
+        }),
+      )
+      .join(" · ");
 
   const updateRow = (id: number, patch: Partial<Row>) => {
     setOutcome(null);
@@ -263,6 +284,7 @@ export function QuickOrderForm({
                 : undefined;
               // Once the SKU names something on sale, what is left is how many.
               const isAboutQuantity = !!row.variant?.purchasable;
+              const breaks = breaksOf(row.variant);
               return (
                 <li key={row.id} className="px-5 py-3 sm:px-8">
                   <div className="grid grid-cols-[minmax(0,1fr)_6rem_1.5rem] items-start gap-3 sm:grid-cols-[minmax(0,1fr)_7rem_1.5rem]">
@@ -371,6 +393,11 @@ export function QuickOrderForm({
                     rule={ruleOf(row.variant)}
                     className="mt-1 text-sm font-light text-muted-foreground"
                   />
+                  {breaks && (
+                    <p className="mt-1 text-sm font-light text-muted-foreground">
+                      {breaks}
+                    </p>
+                  )}
                   {row.problem && (
                     <p
                       id={problemId}

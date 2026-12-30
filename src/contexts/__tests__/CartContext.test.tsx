@@ -108,6 +108,25 @@ describe("CartContext", () => {
     expect(result.current.itemCount).toBe(0);
   });
 
+  it("tells an absent cart from one that could not be read", async () => {
+    mockLookUpCart.mockResolvedValue({ success: false, error: "Outage" });
+    const { result } = renderHook(() => useCart(), { wrapper });
+    expect(result.current.cartKnown).toBe(false);
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.cartKnown).toBe(false);
+
+    mockLookUpCart.mockResolvedValue({
+      success: true,
+      cart: null,
+      quantityRules: {},
+    });
+    await act(async () => {
+      await result.current.refreshCart();
+    });
+    expect(result.current.cart).toBeNull();
+    expect(result.current.cartKnown).toBe(true);
+  });
+
   it("keeps the cart shown when a refresh cannot read it", async () => {
     const { result } = renderHook(() => useCart(), { wrapper });
     await waitFor(() => expect(result.current.cart).toBe(mockCart));

@@ -154,6 +154,13 @@
     "chooseOne": "{quantity, number} can't be ordered. Choose {higher, number} or remove the item.",
     "chooseBetween": "{quantity, number} can't be ordered. Choose {lower, number} or {higher, number}."
   },
+  "priceBreaks": {
+    "title": "Price by quantity",
+    "from": "{quantity, number}+",
+    "each": "{price} each",
+    "inline": "{quantity, number}+ {price}",
+    "inCart": "Includes the {count, number} already in your cart."
+  },
   "buyingFor": {
     "title": "Buying for",
     "description": "Sets the prices, addresses and terms of this order",

@@ -32,6 +32,11 @@ import { whileSettingQuantities, whileUsingCart } from "@/lib/utils/cart-lock";
 
 interface CartContextType {
   cart: Cart | null;
+  /**
+   * Whether `cart` is what Spree holds. While false, `cart` is null because it
+   * has not been read yet or the read failed, not because there is none.
+   */
+  cartKnown: boolean;
   /** How many of each variant in the cart may be ordered, by variant id. */
   quantityRules: QuantityRules;
   loading: boolean;
@@ -87,6 +92,7 @@ const CartContext = createContext<CartContextType | undefined>(undefined);
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const [cart, setCart] = useState<Cart | null>(null);
+  const [cartKnown, setCartKnown] = useState(false);
   const [quantityRules, setQuantityRules] = useState<QuantityRules>({});
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState(false);
@@ -117,6 +123,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     );
     if (lookup.success) {
       setCart(lookup.cart);
+      setCartKnown(true);
       setQuantityRules(lookup.quantityRules);
     }
     setLoading(false);
@@ -140,6 +147,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         const result = await inLock(action);
         if (result.success) {
           setCart(result.cart ?? null);
+          setCartKnown(true);
           setQuantityRules(result.quantityRules ?? {});
           onSuccess?.(result.cart);
           router.refresh();
@@ -262,6 +270,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (pathname.includes("/order-placed/")) {
       setCart(null);
+      setCartKnown(false);
       setLoading(false);
       return;
     }
@@ -280,6 +289,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const value = useMemo<CartContextType>(
     () => ({
       cart,
+      cartKnown,
       quantityRules,
       loading,
       updating,
@@ -297,6 +307,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }),
     [
       cart,
+      cartKnown,
       quantityRules,
       loading,
       updating,

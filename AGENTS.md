@@ -344,6 +344,12 @@ A cart line does not carry the rule. The actions in `src/lib/data/cart.ts` and `
 
 The order minimum is another rule: the least a whole order must come to, in money. It is on the cart itself (`below_order_minimum`, `order_minimum_shortfall`), and `OrderMinimumNotice` shows it on the cart page and in the drawer.
 
+## Price breaks
+
+What one unit costs at larger quantities is on a variant as `price_breaks` (Spree 6.2), when it is expanded. Spree decides who sees them, a buyer for one active company, and sends `null` to everyone else: don't add a company check. They cost Spree extra price lookups, so ask only where they are shown: the product page (`PRICE_BREAKS_EXPAND`) and quick order, never a listing. `src/lib/price-breaks.ts` says which to show, given the variant's quantity rule. A break counts the units on one cart line, never the variant's total over all lines as a minimum does.
+
+Like the price and the minimum, they are for the only company a customer has. When the cart is for another one, such as a division, the product page and quick order show no breaks, because that cart is charged other prices.
+
 ## State Management
 
 Use Context only for state many components share:

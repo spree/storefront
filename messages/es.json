@@ -154,6 +154,13 @@
     "chooseOne": "No se pueden pedir {quantity, number}. Elige {higher, number} o elimina el artículo.",
     "chooseBetween": "No se pueden pedir {quantity, number}. Elige {lower, number} o {higher, number}."
   },
+  "priceBreaks": {
+    "title": "Precio por cantidad",
+    "from": "{quantity, number}+",
+    "each": "{price} por unidad",
+    "inline": "{quantity, number}+ {price}",
+    "inCart": "Incluye las {count, number} unidades que ya hay en tu carrito."
+  },
   "buyingFor": {
     "title": "Compra para",
     "description": "Determina los precios, las direcciones y las condiciones de este pedido",

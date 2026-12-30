@@ -21,6 +21,8 @@ import { withFallback } from "./utils";
 /** An SKU's variant, or why there is none; `failed` when Spree didn't answer. */
 export type SkuLookup = SkuMatch | { found: false; reason: "failed" };
 
+/** The variants, with the price breaks shown under a row. */
+const EXPAND = ["variants", "variants.price_breaks"];
 const SEARCH_LIMIT = 25;
 /** Past this many products, an SKU is too short to search for. */
 const MAX_SEARCH_PAGES = 4;
@@ -41,7 +43,7 @@ export async function searchVariants(
     const localeOptions = await getLocaleOptions();
     const { data } = await withAuthRefresh((options) =>
       getClient().products.list(
-        { search, expand: ["variants"], limit },
+        { search, expand: EXPAND, limit },
         { ...options, ...localeOptions },
       ),
     );
@@ -61,7 +63,7 @@ async function lookUpSku(
   const candidates: VariantSuggestion[] = [];
   for (let page = 1; page <= MAX_SEARCH_PAGES; page++) {
     const { data, meta } = await getClient().products.list(
-      { search: sku, expand: ["variants"], limit: SEARCH_LIMIT, page },
+      { search: sku, expand: EXPAND, limit: SEARCH_LIMIT, page },
       options,
     );
     candidates.push(...variantSuggestions(data, locale));

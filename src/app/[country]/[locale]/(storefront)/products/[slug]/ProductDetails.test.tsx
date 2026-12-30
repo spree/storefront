@@ -6,13 +6,16 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { type CommerceEventType, track } from "@/lib/analytics";
 import { PRODUCT_PAGE_EXPAND } from "@/lib/data/cached";
 import { ProductDetails } from "./ProductDetails";
 
 vi.mock("next-intl", () => ({
-  useTranslations: () => (key: string) => key,
+  useTranslations: (namespace: string) => (key: string, values?: object) =>
+    namespace === "priceBreaks" && values
+      ? `${key} ${JSON.stringify(values)}`
+      : key,
   useLocale: () => "en",
 }));
 
@@ -31,7 +34,9 @@ vi.mock("@/components/wishlist/WishlistButton", () => ({
 
 const cart = vi.hoisted(() => ({
   addItem: vi.fn(),
+  cartKnown: true,
   cart: null as {
+    company_id?: string | null;
     items: { id: string; variant_id: string; quantity: number }[];
   } | null,
 }));
@@ -483,6 +488,106 @@ describe("ProductDetails", () => {
       press("M");
       press("S");
       expect(screen.getByRole("status")).toBeEmptyDOMElement();
+    });
+  });
+
+  describe("with price breaks", () => {
+    const priced = (terms: object = {}, extra: object = {}) =>
+      ({
+        ...productWithoutCustomVariants,
+        default_variant: {
+          ...productWithoutCustomVariants.default_variant,
+          price_breaks: [
+            { min_quantity: 24, amount: "18.00", currency: "USD" },
+            { min_quantity: 48, amount: "16.00", currency: "USD" },
+          ],
+          ...terms,
+        },
+        ...extra,
+      }) as unknown as Product;
+    const show = (product: Product) =>
+      render(<ProductDetails product={product} basePath="/us/en" />);
+    const choose = (quantity: string) => {
+      const input = screen.getByRole("textbox", { name: "quantity" });
+      fireEvent.change(input, { target: { value: quantity } });
+      fireEvent.blur(input);
+    };
+    const rows = () =>
+      screen.getAllByRole("row").map((row) => row.textContent?.trim());
+    const marked = () =>
+      screen
+        .getAllByRole("row")
+        .filter((row) => row.getAttribute("aria-current") === "true")
+        .map((row) => row.textContent?.trim());
+
+    afterEach(() => {
+      cart.cart = null;
+      cart.cartKnown = true;
+    });
+
+    it("lists them and marks the one the quantity reaches", () => {
+      show(priced());
+      expect(rows()).toEqual([
+        'from {"quantity":24}each {"price":"$18.00"}',
+        'from {"quantity":48}each {"price":"$16.00"}',
+      ]);
+      expect(marked()).toEqual([]);
+      choose("30");
+      expect(marked()).toEqual([rows()[0]]);
+      choose("48");
+      expect(marked()).toEqual([rows()[1]]);
+    });
+
+    it("starts at the variant's minimum", () => {
+      show(priced({ minimum_order_quantity: 48, order_multiple: 24 }));
+      expect(rows()).toEqual(['from {"quantity":48}each {"price":"$16.00"}']);
+      expect(marked()).toEqual(rows());
+    });
+
+    it("counts the cart line the quantity joins, and says so", () => {
+      cart.cart = {
+        items: [{ id: "li", variant_id: "variant-master", quantity: 20 }],
+      };
+      show(priced());
+      expect(marked()).toEqual([]);
+      choose("4");
+      expect(marked()).toEqual([rows()[0]]);
+      expect(screen.getByText('inCart {"count":20}')).toBeVisible();
+    });
+
+    it.each([
+      [null, 2],
+      ["co_own", 2],
+      ["co_division", 0],
+    ])("in a cart for company %s lists %i", (company_id, count) => {
+      cart.cart = { company_id, items: [] };
+      render(
+        <ProductDetails
+          product={priced()}
+          basePath="/us/en"
+          priceBreaksCompanyId="co_own"
+        />,
+      );
+      expect(screen.queryAllByRole("row")).toHaveLength(count);
+    });
+
+    it("shows none while the cart is not known, which may be another company's", () => {
+      cart.cartKnown = false;
+      show(priced());
+      expect(screen.queryByRole("table")).toBeNull();
+    });
+
+    it("leaves other gift cards out: each recipient has a line", () => {
+      cart.cart = {
+        items: [{ id: "li", variant_id: "variant-master", quantity: 24 }],
+      };
+      show(priced({}, { gift_card: true }));
+      expect(marked()).toEqual([]);
+    });
+
+    it.each([null, [], undefined])("shows no table for %j", (price_breaks) => {
+      show(priced({ price_breaks }));
+      expect(screen.queryByRole("table")).toBeNull();
     });
   });
 });

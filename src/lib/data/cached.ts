@@ -18,6 +18,16 @@ export const MARKETPLACE_PRODUCT_PAGE_EXPAND = [
   "seller",
 ];
 
+/**
+ * Price breaks for the storefront's product page. Kept apart because they cost
+ * Spree extra price lookups, and the other readers of the list above (the
+ * wholesale portal, the Markdown pages) don't show them.
+ */
+export const PRICE_BREAKS_EXPAND = [
+  "default_variant.price_breaks",
+  "variants.price_breaks",
+];
+
 /** Expand list used on the category page and its metadata. */
 export const CATEGORY_PAGE_EXPAND = ["ancestors", "children"];
 
