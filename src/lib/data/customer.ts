@@ -9,6 +9,7 @@ import {
 } from "@spree/sdk";
 import { updateTag } from "next/cache";
 import { unstable_rethrow } from "next/navigation";
+import { EMAIL_CONFIRMATION_REQUIRED } from "@/lib/companies";
 import type { CustomFieldEntry, ShopperFields } from "@/lib/custom-fields";
 import {
   cacheTagSuffix,
@@ -154,6 +155,8 @@ export async function login(
     last_name?: string | null;
   };
   error?: string;
+  /** The password was right, but the store wants the email confirmed first. */
+  confirmEmail?: boolean;
 }> {
   try {
     const result = await getClient().auth.login(
@@ -167,6 +170,8 @@ export async function login(
       success: false,
       error:
         error instanceof Error ? error.message : "Invalid email or password",
+      ...(error instanceof SpreeError &&
+        error.code === EMAIL_CONFIRMATION_REQUIRED && { confirmEmail: true }),
     };
   }
 }
@@ -201,6 +206,10 @@ async function registerInvitee(
  * With the token of a company invitation the customer also joins the company,
  * and Spree does both or neither. The account gets the email the invitation
  * names, whatever `email` says.
+ *
+ * A store can require a confirmed email. Spree then creates the account and
+ * emails a link, but gives no session: `confirmEmail` is true, there is no
+ * `user`, and nobody is signed in. The guest cart waits for them to sign in.
  */
 export async function register(
   params: {
@@ -231,6 +240,8 @@ export async function register(
       last_name?: string | null;
     };
     error?: string;
+    /** The account exists, but has to confirm its email before signing in. */
+    confirmEmail?: boolean;
   } & Partial<CustomFieldErrors>
 > {
   try {
@@ -240,6 +251,7 @@ export async function register(
     const { token, refresh_token, user } = invitationToken
       ? await registerInvitee(invitationToken, params, options)
       : await getClient().customers.create(params, options);
+    if (token === null) return { success: true, confirmEmail: true };
     await finalizeAuth(token, refresh_token);
     return { success: true, user };
   } catch (error) {
@@ -386,7 +398,7 @@ export async function updateCustomer(data: {
   | {
       success: true;
       customer: Customer;
-      /** The new address may have to be confirmed before a company can trade. */
+      /** The new address has to be confirmed before their company can trade. */
       confirmEmail: boolean;
     }
   | ({

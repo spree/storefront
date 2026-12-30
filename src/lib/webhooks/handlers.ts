@@ -342,9 +342,9 @@ export async function handlePasswordReset(
 }
 
 /**
- * Handle customer.email_confirmation_requested webhook — send a customer who
- * registered a company the link that confirms their email address. Until they
- * do, the company can't trade.
+ * Handle customer.email_confirmation_requested webhook — send the link that
+ * confirms a customer's address. Spree asks for it when a company they
+ * registered waits for that, or when the store wants it before they sign in.
  */
 export async function handleEmailConfirmation(
   event: WebhookEvent<"customer.email_confirmation_requested">,

@@ -19,7 +19,7 @@ interface EmailConfirmationEmailProps {
   storeUrl?: string;
 }
 
-/** Asks a customer who registered a company to confirm their address. */
+/** Asks a new customer, or one who registered a company, to confirm their address. */
 export function EmailConfirmationEmail({
   confirmUrl,
   storeName = FALLBACK_STORE_NAME,
@@ -33,8 +33,8 @@ export function EmailConfirmationEmail({
         <Container style={container}>
           <Heading style={heading}>Confirm your email address</Heading>
           <Text style={paragraph}>
-            You registered a company at our store. Confirm that this is your
-            email address so your company can place orders.
+            Confirm that this is your email address to finish setting up your
+            account.
           </Text>
 
           <Section style={buttonSection}>
@@ -53,8 +53,8 @@ export function EmailConfirmationEmail({
 
           <Text style={disclaimer}>
             This link stops working after a while, and once you have used it. If
-            you didn't register a company, ignore this email and don't press the
-            button.
+            you didn't sign up at our store, ignore this email and don't press
+            the button.
           </Text>
 
           <Text style={footer}>

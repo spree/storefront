@@ -1165,18 +1165,17 @@
   "emailConfirmation": {
     "loading": "Cargando…",
     "title": "Confirma tu correo electrónico",
-    "description": "Pulsa el botón para confirmar que esta dirección es tuya. Si no has registrado una empresa en esta tienda, cierra esta página y no pasará nada.",
+    "description": "Pulsa el botón para confirmar que esta dirección es tuya. Si no te has registrado en esta tienda, cierra esta página y no pasará nada.",
     "confirm": "Confirmar correo",
     "confirming": "Confirmando…",
     "confirmedTitle": "Tu correo está confirmado",
-    "confirmedDescription": "En la página de tu empresa verás si ya puede comprar o si aún espera la aprobación de la tienda.",
-    "confirmedSignedOutDescription": "Inicia sesión para ver si tu empresa ya puede comprar o si aún espera la aprobación de la tienda.",
-    "openCompany": "Ir a tu empresa",
+    "confirmedDescription": "Si has registrado una empresa, en su página verás si ya puede comprar o si aún espera la aprobación de la tienda.",
+    "confirmedSignedOutDescription": "Ya puedes iniciar sesión en tu cuenta.",
     "signIn": "Iniciar sesión",
     "invalidTitle": "Este enlace ya no funciona",
     "invalidDescription": "Puede que ya se haya usado, que tenga más de 24 horas o que sea de una dirección que has cambiado. Puedes pedir uno nuevo.",
     "requestTitle": "Confirma tu correo electrónico",
-    "requestDescription": "Abre el enlace del correo que te enviamos al registrar tu empresa. Si no lo encuentras, puedes pedir uno nuevo.",
+    "requestDescription": "Abre el enlace del correo que te enviamos. Si no lo encuentras, puedes pedir uno nuevo.",
     "email": "Correo electrónico",
     "send": "Enviarme un enlace",
     "resend": "Volver a enviar el enlace",
@@ -1186,7 +1185,9 @@
     "failed": "Algo salió mal. Inténtalo de nuevo.",
     "goToAccount": "Ir a mi cuenta",
     "inboxTitle": "Revisa tu correo",
-    "inboxDescription": "Si enviamos un enlace a {email}, ábrelo para confirmar tu dirección. Hasta entonces tu empresa no puede comprar y no puedes invitar a compañeros.",
-    "changed": "Es posible que tu empresa no pueda comprar hasta que confirmes tu nueva dirección. Pide un enlace para confirmarla."
+    "changed": "Tu empresa no puede comprar hasta que confirmes tu nueva dirección. Pide un enlace para confirmarla.",
+    "signedUpDescription": "Abre el enlace que enviamos a {email} para confirmar tu dirección. Después, inicia sesión.",
+    "signInRefused": "Confirma tu correo electrónico antes de iniciar sesión. Si has recibido un enlace nuestro en {email}, ábrelo. Si no, pide uno.",
+    "companyWaits": "Si has recibido un enlace nuestro en {email}, ábrelo. Si no, pide uno. Hasta que confirmes tu dirección, tu empresa no puede comprar y no puedes invitar a compañeros."
   }
 }

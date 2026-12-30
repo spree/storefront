@@ -1165,18 +1165,17 @@
   "emailConfirmation": {
     "loading": "Laden…",
     "title": "Bevestig je e-mailadres",
-    "description": "Druk op de knop om te bevestigen dat dit adres van jou is. Heb je in deze winkel geen bedrijf geregistreerd? Sluit dan deze pagina, er gebeurt niets.",
+    "description": "Druk op de knop om te bevestigen dat dit adres van jou is. Heb je je niet aangemeld bij deze winkel? Sluit dan deze pagina, er gebeurt niets.",
     "confirm": "E-mail bevestigen",
     "confirming": "Bevestigen…",
     "confirmedTitle": "Je e-mailadres is bevestigd",
-    "confirmedDescription": "Op de pagina van je bedrijf zie je of het nu kan inkopen of nog wacht op goedkeuring van de winkel.",
-    "confirmedSignedOutDescription": "Log in om te zien of je bedrijf nu kan inkopen of nog wacht op goedkeuring van de winkel.",
-    "openCompany": "Naar je bedrijf",
+    "confirmedDescription": "Heb je een bedrijf geregistreerd? Op de pagina daarvan zie je of het nu kan inkopen of nog wacht op goedkeuring van de winkel.",
+    "confirmedSignedOutDescription": "Je kunt nu inloggen op je account.",
     "signIn": "Inloggen",
     "invalidTitle": "Deze link werkt niet meer",
     "invalidDescription": "Misschien is hij al gebruikt, ouder dan 24 uur of hoort hij bij een adres dat je hebt gewijzigd. Je kunt een nieuwe aanvragen.",
     "requestTitle": "Bevestig je e-mailadres",
-    "requestDescription": "Open de link in de e-mail die we stuurden toen je je bedrijf registreerde. Kun je die niet vinden? Vraag dan een nieuwe aan.",
+    "requestDescription": "Open de link in de e-mail die we je stuurden. Kun je die niet vinden? Vraag dan een nieuwe aan.",
     "email": "E-mail",
     "send": "Stuur me een link",
     "resend": "Stuur de link opnieuw",
@@ -1186,7 +1185,9 @@
     "failed": "Er is iets misgegaan. Probeer het opnieuw.",
     "goToAccount": "Naar mijn account",
     "inboxTitle": "Kijk in je inbox",
-    "inboxDescription": "Als we een link naar {email} hebben gestuurd, open die dan om je adres te bevestigen. Tot die tijd kan je bedrijf niet inkopen en kun je geen collega's uitnodigen.",
-    "changed": "Je bedrijf kan misschien niet inkopen totdat je je nieuwe adres bevestigt. Vraag een link aan om dat te doen."
+    "changed": "Je bedrijf kan niet inkopen totdat je je nieuwe adres bevestigt. Vraag een link aan om dat te doen.",
+    "signedUpDescription": "Open de link die we naar {email} hebben gestuurd om je adres te bevestigen. Log daarna in.",
+    "signInRefused": "Bevestig je e-mailadres voordat je inlogt. Heb je op {email} een link van ons ontvangen? Open die dan. Zo niet, vraag er een aan.",
+    "companyWaits": "Heb je op {email} een link van ons ontvangen? Open die dan. Zo niet, vraag er een aan. Tot je je adres bevestigt, kan je bedrijf niet inkopen en kun je geen collega's uitnodigen."
   }
 }

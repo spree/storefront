@@ -48,7 +48,7 @@ it("confirms only when the button is pressed, then offers to sign in", async () 
   expect(mocks.confirmEmail).toHaveBeenCalledExactlyOnceWith("tok");
   expect(screen.getByRole("link", { name: "signIn" })).toHaveAttribute(
     "href",
-    "/us/en/account?redirect=%2Fus%2Fen%2Faccount%2Fcompany",
+    "/us/en/account",
   );
 });
 
@@ -56,7 +56,7 @@ it("reads the session again for a signed-in customer", async () => {
   mocks.user = { email: "ada@example.com" };
   render(<ConfirmEmail token="tok" />);
   press("confirm");
-  expect(await screen.findByRole("link", { name: "openCompany" })).toBeTruthy();
+  expect(await screen.findByRole("link", { name: "goToAccount" })).toBeTruthy();
   await waitFor(() => expect(mocks.refreshUser).toHaveBeenCalledOnce());
 });
 

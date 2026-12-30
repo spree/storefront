@@ -19,6 +19,7 @@ import {
   AuthShell,
   AuthSubmitButton,
 } from "@/components/account/AuthShell";
+import { ConfirmBeforeSignIn } from "@/components/account/ConfirmBeforeSignIn";
 import { PasswordField } from "@/components/account/PasswordField";
 import { WhenCompanyEntry } from "@/components/account/WhenCompanyEntry";
 import {
@@ -61,10 +62,12 @@ export function AccountPageContent({ companyEntry }: AccountPageContentProps) {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [unconfirmed, setUnconfirmed] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setUnconfirmed(null);
     setLoading(true);
 
     const result = await login(email, password);
@@ -73,6 +76,8 @@ export function AccountPageContent({ companyEntry }: AccountPageContentProps) {
       if (redirectUrl) {
         router.push(redirectUrl);
       }
+    } else if (result.confirmEmail) {
+      setUnconfirmed(email);
     } else {
       setError(result.error || t("invalidCredentials"));
     }
@@ -107,6 +112,7 @@ export function AccountPageContent({ companyEntry }: AccountPageContentProps) {
       >
         <form onSubmit={handleSubmit} className="space-y-5">
           {error && <AuthMessage tone="error">{error}</AuthMessage>}
+          {unconfirmed && <ConfirmBeforeSignIn email={unconfirmed} />}
 
           <AccountField
             type="email"

@@ -1,6 +1,6 @@
 import type { RequestOptions } from "@spree/sdk";
 import { unstable_rethrow } from "next/navigation";
-import { blockedCompanyIds, mayAwaitEmailConfirmation } from "@/lib/companies";
+import { blockedCompanyIds } from "@/lib/companies";
 import {
   getBlockedCompanies,
   getClient,
@@ -40,10 +40,9 @@ async function readBlockedCompanies(
     const blocked = blockedCompanyIds(data);
     if (data.length === 0) return blocked;
 
-    const customer = await getClient().customer.get(auth);
-    // An active company can wait for the email too, and nothing says so.
-    const unconfirmed = data.some((membership) =>
-      mayAwaitEmailConfirmation(customer, membership, { justRegistered: true }),
+    // An active company can wait for the email too.
+    const unconfirmed = data.some(
+      ({ company }) => company.awaiting_email_confirmation,
     );
     const mayBeBlockedAbove =
       blocked.length === 0 &&
@@ -69,7 +68,7 @@ async function readBlockedCompanies(
  * Server Action that gave them a new JWT, with its options when the session's
  * cookies are not written yet.
  *
- * @returns whether the customer's email may be what holds a company back.
+ * @returns whether the customer's email holds a company back.
  */
 export async function noteBlockedCompanies(
   options?: RequestOptions,

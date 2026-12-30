@@ -1165,18 +1165,17 @@
   "emailConfirmation": {
     "loading": "Chargement…",
     "title": "Confirmez votre adresse e-mail",
-    "description": "Appuyez sur le bouton pour confirmer que cette adresse est la vôtre. Si vous n'avez pas inscrit d'entreprise dans cette boutique, fermez cette page et rien ne se passera.",
+    "description": "Appuyez sur le bouton pour confirmer que cette adresse est la vôtre. Si vous ne vous êtes pas inscrit dans cette boutique, fermez cette page et rien ne se passera.",
     "confirm": "Confirmer l'e-mail",
     "confirming": "Confirmation…",
     "confirmedTitle": "Votre adresse e-mail est confirmée",
-    "confirmedDescription": "La page de votre entreprise indique si elle peut acheter dès maintenant ou si elle attend encore l'approbation de la boutique.",
-    "confirmedSignedOutDescription": "Connectez-vous pour voir si votre entreprise peut acheter dès maintenant ou si elle attend encore l'approbation de la boutique.",
-    "openCompany": "Aller à votre entreprise",
+    "confirmedDescription": "Si vous avez inscrit une entreprise, sa page indique si elle peut acheter dès maintenant ou si elle attend encore l'approbation de la boutique.",
+    "confirmedSignedOutDescription": "Vous pouvez maintenant vous connecter à votre compte.",
     "signIn": "Se connecter",
     "invalidTitle": "Ce lien ne fonctionne plus",
     "invalidDescription": "Il a peut-être déjà été utilisé, date de plus de 24 heures ou correspond à une adresse que vous avez changée depuis. Vous pouvez en demander un nouveau.",
     "requestTitle": "Confirmez votre adresse e-mail",
-    "requestDescription": "Ouvrez le lien de l'e-mail envoyé à l'inscription de votre entreprise. Si vous ne le trouvez pas, vous pouvez en demander un nouveau.",
+    "requestDescription": "Ouvrez le lien de l'e-mail que nous vous avons envoyé. Si vous ne le trouvez pas, vous pouvez en demander un nouveau.",
     "email": "E-mail",
     "send": "M'envoyer un lien",
     "resend": "Renvoyer le lien",
@@ -1186,7 +1185,9 @@
     "failed": "Une erreur est survenue. Veuillez réessayer.",
     "goToAccount": "Aller à mon compte",
     "inboxTitle": "Consultez votre boîte de réception",
-    "inboxDescription": "Si nous avons envoyé un lien à {email}, ouvrez-le pour confirmer votre adresse. D'ici là, votre entreprise ne peut pas acheter et vous ne pouvez pas inviter de collègues.",
-    "changed": "Votre entreprise ne pourra peut-être pas acheter tant que vous n'aurez pas confirmé votre nouvelle adresse. Demandez un lien pour la confirmer."
+    "changed": "Votre entreprise ne peut pas acheter tant que vous n'avez pas confirmé votre nouvelle adresse. Demandez un lien pour la confirmer.",
+    "signedUpDescription": "Ouvrez le lien envoyé à {email} pour confirmer votre adresse. Connectez-vous ensuite.",
+    "signInRefused": "Confirmez votre adresse e-mail avant de vous connecter. Si vous avez reçu un lien de notre part à {email}, ouvrez-le. Sinon, demandez-en un.",
+    "companyWaits": "Si vous avez reçu un lien de notre part à {email}, ouvrez-le. Sinon, demandez-en un. Tant que vous n'avez pas confirmé votre adresse, votre entreprise ne peut pas acheter et vous ne pouvez pas inviter de collègues."
   }
 }

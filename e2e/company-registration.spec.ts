@@ -57,15 +57,6 @@ test.describe("company registration", () => {
       page.getByRole("heading", { name: `${company} is waiting for approval` }),
     ).toBeVisible();
 
-    // Until they confirm their email, Spree refuses their invitations.
-    await expect(
-      page.getByRole("heading", { name: "Check your inbox" }),
-    ).toBeVisible();
-    const resend = page.getByRole("button", { name: "Send the link again" });
-    await waitForHydration(resend);
-    await resend.click();
-    await expect(page.getByText("a new link is on its way")).toBeVisible();
-
     // While they wait, the company is theirs to set up.
     await expect(
       page.getByRole("link", { name: "Add the company's addresses" }),

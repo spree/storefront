@@ -5,8 +5,8 @@ import { Mail } from "@/components/ui/icons";
 import { ResendConfirmation } from "./ResendConfirmation";
 
 /**
- * Points whoever registered a company to the email that may hold it back.
- * Spree doesn't say whether one was sent, so the words leave that open.
+ * Tells whoever registered a company that it waits for them to confirm their
+ * email (`awaiting_email_confirmation`).
  */
 export async function ConfirmEmailNotice({
   email,
@@ -27,9 +27,9 @@ export async function ConfirmEmailNotice({
       </span>
       <div className="min-w-0 max-w-2xl flex-1 space-y-3 text-body font-light text-muted-foreground">
         <h2 className="text-xl font-light tracking-tight text-foreground">
-          {t("inboxTitle")}
+          {t("title")}
         </h2>
-        <p className="break-words">{t("inboxDescription", { email })}</p>
+        <p className="break-words">{t("companyWaits", { email })}</p>
         <ResendConfirmation />
       </div>
     </AccountSurface>

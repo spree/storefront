@@ -55,9 +55,7 @@ export function RegisterCompany({
         return result;
       },
       {
-        onSuccess: (company) =>
-          // Tells the page to speak of the email Spree has just sent.
-          router.push(`${companyPath(basePath, company.id)}?registered=1`),
+        onSuccess: (company) => router.push(companyPath(basePath, company.id)),
         onRefused: setError,
       },
     );

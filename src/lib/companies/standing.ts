@@ -55,12 +55,13 @@ export function canRegisterCompany(
  * between: the only active one their role lets them buy for. Null with several,
  * because the wrong guess would invoice the wrong business.
  */
-export function soleBuyingCompany<T extends Pick<Company, "id" | "status">>(
-  memberships: (Pick<CompanyMembership, "role"> & { company: T })[],
-): T | null {
+export function soleBuyingCompany<
+  T extends Pick<Company, "id" | "status" | "awaiting_email_confirmation">,
+>(memberships: (Pick<CompanyMembership, "role"> & { company: T })[]): T | null {
   const candidates = memberships.filter(
     ({ company, role }) =>
       company.status === "active" &&
+      !company.awaiting_email_confirmation &&
       grants(role.permissions, "write_company_carts"),
   );
   return candidates.length === 1 ? candidates[0].company : null;

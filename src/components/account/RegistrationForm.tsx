@@ -27,8 +27,11 @@ interface RegistrationFormProps {
    * names, and joins the company as it is created.
    */
   invitation?: { token: string; email: string };
-  /** Called once the customer is registered and signed in. */
-  onRegistered: () => void;
+  /**
+   * Called once the customer is registered. They are signed in, unless the
+   * store wants the address in `unconfirmedEmail` confirmed first.
+   */
+  onRegistered: (unconfirmedEmail?: string) => void;
 }
 
 /**
@@ -106,7 +109,7 @@ export function RegistrationForm({
         invitation?.token,
       );
       if (result.success) {
-        onRegistered();
+        onRegistered(result.confirmEmail ? email : undefined);
       } else {
         setError(result.error || t("registrationFailed"));
         customFieldsForm.refuse(result);

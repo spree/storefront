@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   known: undefined as string[] | undefined,
   companies: vi.fn(),
-  customer: vi.fn(),
   products: vi.fn(),
   renewSession: vi.fn(),
   setBlockedCompanies: vi.fn(),
@@ -13,7 +12,6 @@ const { companies, renewSession, setBlockedCompanies } = mocks;
 vi.mock("@/lib/spree", () => ({
   getClient: () => ({
     account: { companies: mocks.companies },
-    customer: { get: mocks.customer },
     products: { list: mocks.products },
   }),
   getBlockedCompanies: async () => mocks.known,
@@ -24,16 +22,20 @@ vi.mock("@/lib/spree", () => ({
 
 import { noteBlockedCompanies, renewAfterApproval } from "../company-access";
 
-const answer = (status: string, emailConfirmed = true) => {
+const answer = (status: string, awaitingEmail = false) => {
   companies.mockResolvedValue({
     data: [
       {
-        company: { id: "comp_1", status, parent_id: null },
+        company: {
+          id: "comp_1",
+          status,
+          parent_id: null,
+          awaiting_email_confirmation: awaitingEmail,
+        },
         role: { permissions: ["write_company_members"] },
       },
     ],
   });
-  mocks.customer.mockResolvedValue({ email_confirmed: emailConfirmed });
 };
 
 beforeEach(() => {
@@ -63,7 +65,7 @@ describe("renewAfterApproval", () => {
 
   it("renews once the email of whoever registered an active company is confirmed", async () => {
     mocks.known = ["email"];
-    answer("active", false);
+    answer("active", true);
     expect(await renewAfterApproval()).toBe(false);
     expect(setBlockedCompanies).toHaveBeenCalledWith(["email"]);
 
@@ -89,7 +91,6 @@ describe("renewAfterApproval", () => {
         },
       ],
     });
-    mocks.customer.mockResolvedValue({ email_confirmed: true });
     mocks.products.mockResolvedValue({
       data: [{ pricing_access: "company_required" }],
     });

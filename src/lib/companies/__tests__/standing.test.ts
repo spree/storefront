@@ -78,12 +78,18 @@ describe("canRegisterCompany", () => {
 
 describe("soleBuyingCompany", () => {
   it("takes the only active company the customer may buy for", () => {
-    const acme = company("acme");
+    const acme: Parameters<typeof soleBuyingCompany>[0][number]["company"] =
+      company("acme");
+    const unconfirmed = {
+      ...company("mail"),
+      awaiting_email_confirmation: true,
+    };
     expect(
       soleBuyingCompany([
         { company: acme, role: buyer },
         { company: company("new", "pending"), role: buyer },
         { company: company("books"), role: role("read_company_orders") },
+        { company: unconfirmed, role: buyer },
       ]),
     ).toBe(acme);
   });

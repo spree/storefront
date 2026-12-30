@@ -22,7 +22,6 @@ import {
   type EmailConfirmationResult,
   requestEmailConfirmation,
 } from "@/lib/data/email-confirmation";
-import { buildAccountLoginHref } from "@/lib/utils/account-redirect";
 import { extractBasePath } from "@/lib/utils/path";
 import { ResendAnswer } from "./ResendConfirmation";
 
@@ -55,7 +54,6 @@ export function ConfirmEmail({ token }: { token: string }) {
   if (loading) return <AuthShell title={t("loading")} />;
 
   if (result?.success) {
-    const companyPath = `${basePath}/account/company`;
     return (
       <AuthShell
         title={t("confirmedTitle")}
@@ -64,12 +62,8 @@ export function ConfirmEmail({ token }: { token: string }) {
         }
       >
         <Button asChild className="w-full">
-          <a
-            href={
-              user ? companyPath : buildAccountLoginHref(basePath, companyPath)
-            }
-          >
-            {user ? t("openCompany") : t("signIn")}
+          <a href={`${basePath}/account`}>
+            {user ? t("goToAccount") : t("signIn")}
           </a>
         </Button>
       </AuthShell>

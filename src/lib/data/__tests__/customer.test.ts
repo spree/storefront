@@ -322,9 +322,50 @@ describe("customer server actions", () => {
       );
       expect(result).toEqual({ success: true, user: mockUser });
     });
+
+    it("tells an unconfirmed email from a wrong password", async () => {
+      const refusal = (code: string, status: number) =>
+        new SpreeError({ error: { code, message: code } }, status);
+      mockClient.auth.login.mockRejectedValue(
+        refusal("email_confirmation_required", 403),
+      );
+      expect(await login("test@example.com", "right")).toMatchObject({
+        success: false,
+        confirmEmail: true,
+      });
+
+      mockClient.auth.login.mockRejectedValue(
+        refusal("authentication_failed", 401),
+      );
+      expect(await login("test@example.com", "wrong")).toEqual({
+        success: false,
+        error: "authentication_failed",
+      });
+      expect(setAccessToken).not.toHaveBeenCalled();
+    });
   });
 
   describe("register", () => {
+    it("signs nobody in while the store waits for a confirmed email", async () => {
+      mockClient.customers.create.mockResolvedValue({
+        token: null,
+        refresh_token: null,
+        user: mockUser,
+      });
+
+      expect(
+        await register({
+          email: "test@example.com",
+          password: "pass",
+          password_confirmation: "pass",
+        }),
+      ).toEqual({ success: true, confirmEmail: true });
+      expect(setAccessToken).not.toHaveBeenCalled();
+      expect(setRefreshToken).not.toHaveBeenCalled();
+      // The guest keeps their cart until they sign in.
+      expect(mockClient.carts.associate).not.toHaveBeenCalled();
+    });
+
     it("creates account and returns user", async () => {
       mockClient.customers.create.mockResolvedValue({
         token: "jwt",

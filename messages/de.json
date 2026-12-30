@@ -1165,18 +1165,17 @@
   "emailConfirmation": {
     "loading": "Wird geladen…",
     "title": "E-Mail bestätigen",
-    "description": "Bestätigen Sie mit der Schaltfläche, dass diese Adresse Ihnen gehört. Wenn Sie in diesem Shop kein Unternehmen registriert haben, schließen Sie die Seite, und es passiert nichts.",
+    "description": "Bestätigen Sie mit der Schaltfläche, dass diese Adresse Ihnen gehört. Wenn Sie sich in diesem Shop nicht registriert haben, schließen Sie die Seite, und es passiert nichts.",
     "confirm": "E-Mail bestätigen",
     "confirming": "Wird bestätigt…",
     "confirmedTitle": "Ihre E-Mail-Adresse ist bestätigt",
-    "confirmedDescription": "Auf der Seite Ihres Unternehmens sehen Sie, ob es jetzt einkaufen kann oder noch auf die Freigabe durch den Shop wartet.",
-    "confirmedSignedOutDescription": "Melden Sie sich an, um zu sehen, ob Ihr Unternehmen jetzt einkaufen kann oder noch auf die Freigabe durch den Shop wartet.",
-    "openCompany": "Zu Ihrem Unternehmen",
+    "confirmedDescription": "Wenn Sie ein Unternehmen registriert haben, sehen Sie auf seiner Seite, ob es jetzt einkaufen kann oder noch auf die Freigabe durch den Shop wartet.",
+    "confirmedSignedOutDescription": "Sie können sich jetzt in Ihrem Konto anmelden.",
     "signIn": "Anmelden",
     "invalidTitle": "Dieser Link funktioniert nicht mehr",
     "invalidDescription": "Er wurde vielleicht schon verwendet, ist älter als 24 Stunden oder gehört zu einer Adresse, die Sie inzwischen geändert haben. Sie können einen neuen anfordern.",
     "requestTitle": "E-Mail bestätigen",
-    "requestDescription": "Öffnen Sie den Link in der E-Mail, die wir Ihnen bei der Registrierung Ihres Unternehmens geschickt haben. Wenn Sie sie nicht finden, können Sie einen neuen anfordern.",
+    "requestDescription": "Öffnen Sie den Link in der E-Mail, die wir Ihnen geschickt haben. Wenn Sie sie nicht finden, können Sie einen neuen anfordern.",
     "email": "E-Mail",
     "send": "Link anfordern",
     "resend": "Link erneut anfordern",
@@ -1186,7 +1185,9 @@
     "failed": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
     "goToAccount": "Zu meinem Konto",
     "inboxTitle": "Prüfen Sie Ihr Postfach",
-    "inboxDescription": "Wenn wir einen Link an {email} geschickt haben, öffnen Sie ihn, um Ihre Adresse zu bestätigen. Bis dahin kann Ihr Unternehmen nicht einkaufen, und Sie können niemanden einladen.",
-    "changed": "Ihr Unternehmen kann möglicherweise erst wieder einkaufen, wenn Sie Ihre neue Adresse bestätigt haben. Fordern Sie dafür einen Link an."
+    "changed": "Ihr Unternehmen kann erst wieder einkaufen, wenn Sie Ihre neue Adresse bestätigt haben. Fordern Sie dafür einen Link an.",
+    "signedUpDescription": "Öffnen Sie den Link, den wir an {email} geschickt haben, um Ihre Adresse zu bestätigen. Melden Sie sich danach an.",
+    "signInRefused": "Bestätigen Sie Ihre E-Mail-Adresse, bevor Sie sich anmelden. Wenn Sie unter {email} einen Link von uns erhalten haben, öffnen Sie ihn. Wenn nicht, fordern Sie einen an.",
+    "companyWaits": "Wenn Sie unter {email} einen Link von uns erhalten haben, öffnen Sie ihn. Wenn nicht, fordern Sie einen an. Bis Sie Ihre Adresse bestätigen, kann Ihr Unternehmen nicht einkaufen, und Sie können niemanden einladen."
   }
 }

@@ -1165,18 +1165,17 @@
   "emailConfirmation": {
     "loading": "Loading…",
     "title": "Confirm your email",
-    "description": "Press the button to confirm that this address is yours. If you didn't register a company in this store, close this page and nothing will happen.",
+    "description": "Press the button to confirm that this address is yours. If you didn't sign up in this store, close this page and nothing will happen.",
     "confirm": "Confirm email",
     "confirming": "Confirming…",
     "confirmedTitle": "Your email is confirmed",
-    "confirmedDescription": "Your company's page shows whether it can buy now or still waits for the store's approval.",
-    "confirmedSignedOutDescription": "Sign in to see whether your company can buy now or still waits for the store's approval.",
-    "openCompany": "Go to your company",
+    "confirmedDescription": "If you registered a company, its page shows whether it can buy now or still waits for the store's approval.",
+    "confirmedSignedOutDescription": "You can now sign in to your account.",
     "signIn": "Sign in",
     "invalidTitle": "This link no longer works",
     "invalidDescription": "It may have been used already, be older than 24 hours, or belong to an address you have since changed. You can ask for a new one.",
     "requestTitle": "Confirm your email",
-    "requestDescription": "Open the link in the email we sent when you registered your company. If you can't find it, you can ask for a new one.",
+    "requestDescription": "Open the link in the email we sent you. If you can't find it, you can ask for a new one.",
     "email": "Email",
     "send": "Send me a link",
     "resend": "Send the link again",
@@ -1186,7 +1185,9 @@
     "failed": "Something went wrong. Please try again.",
     "goToAccount": "Go to my account",
     "inboxTitle": "Check your inbox",
-    "inboxDescription": "If we emailed a link to {email}, open it to confirm your address. Until then your company can't buy and you can't invite colleagues.",
-    "changed": "Your company may not be able to buy until you confirm your new address. Ask for a link to confirm it."
+    "changed": "Your company can't buy until you confirm your new address. Ask for a link to confirm it.",
+    "signedUpDescription": "Open the link we sent to {email} to confirm your address. Then sign in.",
+    "signInRefused": "Confirm your email before you sign in. If you received a link from us at {email}, open it. If not, ask for one.",
+    "companyWaits": "If you received a link from us at {email}, open it. If not, ask for one. Until you confirm your address, your company can't buy and you can't invite colleagues."
   }
 }

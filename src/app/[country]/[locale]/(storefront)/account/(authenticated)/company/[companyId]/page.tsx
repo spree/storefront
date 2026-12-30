@@ -16,7 +16,6 @@ import {
   companyOrdersScope,
   companyPath,
   companySections,
-  mayAwaitEmailConfirmation,
   roleLabel,
   tradingBlock,
 } from "@/lib/companies";
@@ -25,17 +24,12 @@ import { getCustomer } from "@/lib/data/customer";
 
 interface CompanyPageProps {
   params: Promise<{ country: string; locale: string; companyId: string }>;
-  searchParams: Promise<{ registered?: string | string[] }>;
 }
 
-export default async function CompanyPage({
-  params,
-  searchParams,
-}: CompanyPageProps) {
+export default async function CompanyPage({ params }: CompanyPageProps) {
   await connection();
   const { country, locale, companyId } = routeParams(await params);
   const basePath = `/${country}/${locale}`;
-  const justRegistered = (await searchParams).registered !== undefined;
   const [t, standing, customer] = await Promise.all([
     getTranslations({ locale: locale as Locale, namespace: "company" }),
     getCompanyStanding(),
@@ -54,14 +48,7 @@ export default async function CompanyPage({
         const membership = memberships.find(
           ({ company_id }) => company_id === company.id,
         );
-        const mayConfirmEmail =
-          !!customer &&
-          !!membership &&
-          mayAwaitEmailConfirmation(
-            customer,
-            { company, role: membership.role },
-            { justRegistered },
-          );
+        const confirmEmail = company.awaiting_email_confirmation === true;
         const descriptions = {
           members: t("membersDescription", { company: company.name }),
           addresses: t("addressesDescription", { company: company.name }),
@@ -73,14 +60,14 @@ export default async function CompanyPage({
 
         return (
           <>
-            {mayConfirmEmail && (
+            {confirmEmail && customer && (
               <ConfirmEmailNotice email={customer.email} locale={locale} />
             )}
             {block && (
               <CompanyStatusNotice
                 company={company}
                 block={block}
-                mayInvite={!mayConfirmEmail}
+                mayInvite={!confirmEmail}
                 basePath={basePath}
                 locale={locale}
               />

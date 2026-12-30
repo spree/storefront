@@ -1165,18 +1165,17 @@
   "emailConfirmation": {
     "loading": "Ładowanie…",
     "title": "Potwierdź swój adres e-mail",
-    "description": "Naciśnij przycisk, aby potwierdzić, że to Twój adres. Jeśli nie rejestrujesz firmy w tym sklepie, zamknij tę stronę, a nic się nie stanie.",
+    "description": "Naciśnij przycisk, aby potwierdzić, że to Twój adres. Jeśli nie rejestrujesz się w tym sklepie, zamknij tę stronę, a nic się nie stanie.",
     "confirm": "Potwierdź e-mail",
     "confirming": "Potwierdzanie…",
     "confirmedTitle": "Twój adres e-mail jest potwierdzony",
-    "confirmedDescription": "Na stronie firmy zobaczysz, czy może już kupować, czy nadal czeka na zatwierdzenie przez sklep.",
-    "confirmedSignedOutDescription": "Zaloguj się, aby zobaczyć, czy firma może już kupować, czy nadal czeka na zatwierdzenie przez sklep.",
-    "openCompany": "Przejdź do firmy",
+    "confirmedDescription": "Jeśli rejestrujesz firmę, na jej stronie zobaczysz, czy może już kupować, czy nadal czeka na zatwierdzenie przez sklep.",
+    "confirmedSignedOutDescription": "Możesz teraz zalogować się na swoje konto.",
     "signIn": "Zaloguj się",
     "invalidTitle": "Ten link już nie działa",
     "invalidDescription": "Mógł zostać już użyty, mieć ponad 24 godziny albo dotyczyć adresu, który został zmieniony. Możesz poprosić o nowy.",
     "requestTitle": "Potwierdź swój adres e-mail",
-    "requestDescription": "Otwórz link z wiadomości wysłanej przy rejestracji firmy. Jeśli nie możesz jej znaleźć, poproś o nowy.",
+    "requestDescription": "Otwórz link z wiadomości, którą wysłaliśmy. Jeśli nie możesz jej znaleźć, poproś o nowy.",
     "email": "E-mail",
     "send": "Wyślij mi link",
     "resend": "Wyślij link ponownie",
@@ -1186,7 +1185,9 @@
     "failed": "Coś poszło nie tak. Spróbuj ponownie.",
     "goToAccount": "Przejdź do mojego konta",
     "inboxTitle": "Sprawdź swoją skrzynkę",
-    "inboxDescription": "Jeśli wysłaliśmy link na adres {email}, otwórz go, aby potwierdzić adres. Do tego czasu firma nie może kupować, a Ty nie możesz zapraszać współpracowników.",
-    "changed": "Firma może nie móc kupować, dopóki nie potwierdzisz nowego adresu. Poproś o link, aby go potwierdzić."
+    "changed": "Firma nie może kupować, dopóki nie potwierdzisz nowego adresu. Poproś o link, aby go potwierdzić.",
+    "signedUpDescription": "Otwórz link wysłany na adres {email}, aby potwierdzić adres. Potem się zaloguj.",
+    "signInRefused": "Potwierdź swój adres e-mail, zanim się zalogujesz. Jeśli na adres {email} dotarł link od nas, otwórz go. Jeśli nie, poproś o niego.",
+    "companyWaits": "Jeśli na adres {email} dotarł link od nas, otwórz go. Jeśli nie, poproś o niego. Dopóki nie potwierdzisz adresu, firma nie może kupować, a Ty nie możesz zapraszać współpracowników."
   }
 }

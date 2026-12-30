@@ -7,7 +7,6 @@ export {
   EMAIL_CONFIRMATION_REQUIRED,
   type EmailConfirmationProblem,
   emailConfirmationProblem,
-  mayAwaitEmailConfirmation,
 } from "./email-confirmation";
 export {
   COMPANY_INVITATION_PATH,

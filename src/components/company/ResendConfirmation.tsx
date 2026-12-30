@@ -10,12 +10,15 @@ import {
 } from "@/lib/data/email-confirmation";
 
 /**
- * Asks for the signed-in customer's confirmation email. Spree never says
- * whether it sent one, so neither does this.
+ * Asks for a confirmation email, for the signed-in customer unless told whose.
+ * Spree never says whether it sent one, so neither does this.
  */
 export function ResendConfirmation({
+  email: address,
   first = false,
 }: {
+  /** Someone who can't sign in until they confirm it. */
+  email?: string;
   /** No link has gone to this address yet, as after changing it. */
   first?: boolean;
 }) {
@@ -23,13 +26,14 @@ export function ResendConfirmation({
   const { user } = useAuth();
   const [pending, startTransition] = useTransition();
   const [result, setResult] = useState<EmailConfirmationResult | null>(null);
-  if (!user) return null;
+  const email = address ?? user?.email;
+  if (!email) return null;
 
   const send = () => {
     setResult(null);
     startTransition(async () => {
       setResult(
-        await requestEmailConfirmation(user.email).catch(
+        await requestEmailConfirmation(email).catch(
           () => ({ success: false, reason: "error" }) as const,
         ),
       );
@@ -48,7 +52,7 @@ export function ResendConfirmation({
       </Button>
       {/* Always there, so a screen reader hears the answer arrive. */}
       <div role="status" className="text-sm font-light text-foreground">
-        {result && <ResendAnswer result={result} email={user.email} />}
+        {result && <ResendAnswer result={result} email={email} />}
       </div>
     </div>
   );
