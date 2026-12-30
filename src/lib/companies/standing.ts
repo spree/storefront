@@ -1,5 +1,5 @@
 import type { Company, CompanyMembership, CompanyStatus } from "@spree/sdk";
-import { grants } from "./permissions";
+import { can, grants } from "./permissions";
 
 /** Why a company can't trade, by Spree's own status. */
 export type InactiveStatus = Exclude<CompanyStatus, "active">;
@@ -48,6 +48,31 @@ export function canRegisterCompany(
   memberships: { company: Pick<Company, "parent_id"> }[],
 ): boolean {
   return memberships.every(({ company }) => company.parent_id !== null);
+}
+
+/**
+ * The companies the customer can buy for now: each may trade, as may those
+ * above it, and their role lets them buy. Pass every company they may act for
+ * (`getCompanyStanding`), so that a parent which can't trade is found. Keeps
+ * the order.
+ */
+export function buyableCompanies<
+  T extends Pick<
+    Company,
+    | "id"
+    | "name"
+    | "status"
+    | "ancestors"
+    | "permissions"
+    | "awaiting_email_confirmation"
+  >,
+>(companies: T[]): T[] {
+  return companies.filter(
+    (company) =>
+      tradingBlock(company, companies) === null &&
+      !company.awaiting_email_confirmation &&
+      can(company, "write_company_carts"),
+  );
 }
 
 /**

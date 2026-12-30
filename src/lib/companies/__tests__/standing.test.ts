@@ -2,6 +2,7 @@ import type { CompanyRole, CompanyStatus } from "@spree/sdk";
 import { describe, expect, it } from "vitest";
 import {
   blockedCompanyIds,
+  buyableCompanies,
   canRegisterCompany,
   hiddenPriceReason,
   soleBuyingCompany,
@@ -73,6 +74,33 @@ describe("canRegisterCompany", () => {
     expect(
       canRegisterCompany([{ company: company("north", "active", ["acme"]) }]),
     ).toBe(true);
+  });
+});
+
+describe("buyableCompanies", () => {
+  const buys = { permissions: ["write_company_carts"] };
+
+  it("keeps the active companies the customer's role lets them buy for", () => {
+    const acme = { ...company("acme"), ...buys };
+    const north = { ...company("north", "active", ["acme"]), ...buys };
+    expect(
+      buyableCompanies([
+        acme,
+        north,
+        { ...company("new", "pending"), ...buys },
+        { ...company("books"), permissions: ["read_company_carts"] },
+        { ...company("mail"), ...buys, awaiting_email_confirmation: true },
+      ]),
+    ).toEqual([acme, north]);
+  });
+
+  it("leaves out a division of a company that can't trade", () => {
+    expect(
+      buyableCompanies([
+        { ...company("acme", "suspended"), ...buys },
+        { ...company("north", "active", ["acme"]), ...buys },
+      ]),
+    ).toEqual([]);
   });
 });
 

@@ -44,6 +44,7 @@ export {
 } from "./sections";
 export {
   blockedCompanyIds,
+  buyableCompanies,
   canRegisterCompany,
   type InactiveStatus,
   soleBuyingCompany,
