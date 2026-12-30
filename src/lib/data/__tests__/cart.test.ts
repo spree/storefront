@@ -108,7 +108,7 @@ describe("cart server actions", () => {
 
       const result = await lookUpCart("dtc");
 
-      expect(result).toEqual({ success: true, cart: null });
+      expect(result).toEqual({ success: true, cart: null, quantityRules: {} });
       expect(mockClient.carts.get).not.toHaveBeenCalled();
       expect(clearCartCookies).toHaveBeenCalledWith("dtc");
     });
@@ -133,7 +133,7 @@ describe("cart server actions", () => {
       // is a confirmed mismatch.
       const result = await lookUpCart("dtc");
 
-      expect(result).toEqual({ success: true, cart: null });
+      expect(result).toEqual({ success: true, cart: null, quantityRules: {} });
       expect(clearCartCookies).toHaveBeenCalledWith("dtc");
     });
 
@@ -141,7 +141,11 @@ describe("cart server actions", () => {
       const { clearCartCookies } = await import("@/lib/spree");
       mockClient.carts.get.mockRejectedValue(spreeError(404));
 
-      expect(await lookUpCart()).toEqual({ success: true, cart: null });
+      expect(await lookUpCart()).toEqual({
+        success: true,
+        cart: null,
+        quantityRules: {},
+      });
       expect(clearCartCookies).toHaveBeenCalledWith("dtc");
     });
 
@@ -172,7 +176,11 @@ describe("cart server actions", () => {
       mockClient.carts.create.mockResolvedValue(mockCart);
       mockClient.carts.items.create.mockResolvedValue(mockCart);
 
-      expect(await lookUpCart()).toEqual({ success: true, cart: null });
+      expect(await lookUpCart()).toEqual({
+        success: true,
+        cart: null,
+        quantityRules: {},
+      });
       expect(clearCartCookies).toHaveBeenCalledWith("dtc");
       expect(await addToCart("variant-1", 1)).toMatchObject({ success: true });
       expect(mockClient.carts.create).toHaveBeenCalledOnce();
@@ -246,7 +254,11 @@ describe("cart server actions", () => {
         { variant_id: "variant-1", quantity: 2 },
         { spreeToken: "order-token-123", token: undefined },
       );
-      expect(result).toEqual({ success: true, cart: mockCart });
+      expect(result).toEqual({
+        success: true,
+        cart: mockCart,
+        quantityRules: {},
+      });
     });
 
     it("returns error when addItem throws", async () => {
@@ -288,7 +300,11 @@ describe("cart server actions", () => {
         { quantity: 3 },
         { spreeToken: "order-token-123", token: undefined },
       );
-      expect(result).toEqual({ success: true, cart: mockCart });
+      expect(result).toEqual({
+        success: true,
+        cart: mockCart,
+        quantityRules: {},
+      });
     });
 
     it("returns error on failure", async () => {
@@ -319,7 +335,11 @@ describe("cart server actions", () => {
           token: undefined,
         },
       );
-      expect(result).toEqual({ success: true, cart: mockCart });
+      expect(result).toEqual({
+        success: true,
+        cart: mockCart,
+        quantityRules: {},
+      });
     });
 
     it("returns error on failure", async () => {

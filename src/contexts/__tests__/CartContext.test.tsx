@@ -56,7 +56,11 @@ function wrapper({ children }: { children: ReactNode }) {
 describe("CartContext", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockLookUpCart.mockResolvedValue({ success: true, cart: mockCart });
+    mockLookUpCart.mockResolvedValue({
+      success: true,
+      cart: mockCart,
+      quantityRules: {},
+    });
   });
 
   it("throws when used outside CartProvider", () => {
@@ -118,6 +122,7 @@ describe("CartContext", () => {
       mockAddToCart.mockResolvedValue({
         success: true as const,
         cart: updatedCart,
+        quantityRules: {},
       });
 
       const { result } = renderHook(() => useCart(), { wrapper });
@@ -186,6 +191,7 @@ describe("CartContext", () => {
       mockUpdateCartItem.mockResolvedValue({
         success: true as const,
         cart: updatedCart,
+        quantityRules: {},
       });
 
       const { result } = renderHook(() => useCart(), { wrapper });
@@ -214,6 +220,7 @@ describe("CartContext", () => {
       mockRemoveCartItem.mockResolvedValue({
         success: true as const,
         cart: cartAfterRemoval,
+        quantityRules: {},
       });
 
       const { result } = renderHook(() => useCart(), { wrapper });
@@ -254,7 +261,11 @@ describe("CartContext", () => {
     });
 
     it("confirms an added item when the drawer closes before showing it", async () => {
-      mockAddToCart.mockResolvedValue({ success: true, cart: updatedCart });
+      mockAddToCart.mockResolvedValue({
+        success: true,
+        cart: updatedCart,
+        quantityRules: {},
+      });
       const { result } = renderHook(() => useCart(), { wrapper });
       await waitFor(() => expect(result.current.loading).toBe(false));
       await act(async () => {
@@ -269,7 +280,11 @@ describe("CartContext", () => {
     });
 
     it("says nothing more once the drawer has shown the added item", async () => {
-      mockAddToCart.mockResolvedValue({ success: true, cart: updatedCart });
+      mockAddToCart.mockResolvedValue({
+        success: true,
+        cart: updatedCart,
+        quantityRules: {},
+      });
       const { result } = renderHook(() => useCart(), { wrapper });
       await waitFor(() => expect(result.current.loading).toBe(false));
       await act(async () => {
@@ -280,6 +295,36 @@ describe("CartContext", () => {
       act(() => result.current.closeCart());
 
       expect(toast.success).not.toHaveBeenCalled();
+    });
+  });
+
+  it("says why Spree left a quantity as it was", async () => {
+    const { result } = renderHook(() => useCart(), { wrapper });
+    await waitFor(() => expect(result.current.cart).toBe(mockCart));
+    mockUpdateCartItem.mockResolvedValue({
+      success: true,
+      cart: {
+        id: "cart-1",
+        items: [],
+        warnings: [
+          { code: "discount_code_removed", message: "Code removed" },
+          {
+            code: "quantity_rule_violated",
+            message: "Shirt cannot be ordered in that quantity. Try 48.",
+            item_index: 0,
+          },
+        ],
+      } as never,
+      quantityRules: { "variant-1": { minimum: 48, multiple: 24 } },
+    });
+
+    await act(() => result.current.updateItem("li-1", 3));
+
+    expect(mockToastError).toHaveBeenCalledExactlyOnceWith(
+      "Shirt cannot be ordered in that quantity. Try 48.",
+    );
+    expect(result.current.quantityRules).toEqual({
+      "variant-1": { minimum: 48, multiple: 24 },
     });
   });
 });

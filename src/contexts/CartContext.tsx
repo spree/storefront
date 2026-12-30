@@ -20,11 +20,14 @@ import {
   removeCartItem as removeCartItemAction,
   updateCartItem as updateCartItemAction,
 } from "@/lib/data/cart";
+import type { QuantityRules } from "@/lib/data/quantity-rules";
 import type { Surface } from "@/lib/spree/surface";
 import { whileUsingCart } from "@/lib/utils/cart-lock";
 
 interface CartContextType {
   cart: Cart | null;
+  /** How many of each variant in the cart may be ordered, by variant id. */
+  quantityRules: QuantityRules;
   loading: boolean;
   updating: boolean;
   itemCount: number;
@@ -50,8 +53,16 @@ interface CartContextType {
 }
 
 type CartLookup =
-  | { success: true; cart: Cart | null }
+  | { success: true; cart: Cart | null; quantityRules: QuantityRules }
   | { success: false; error: string };
+
+/**
+ * Why Spree left a line as it was. A quantity it can't accept is no error: the
+ * cart comes back unchanged, with a warning about the item that was sent.
+ */
+function refusedChange(cart: Cart | null | undefined): string | undefined {
+  return cart?.warnings?.find((warning) => warning.item_index === 0)?.message;
+}
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
@@ -64,6 +75,7 @@ export function CartProvider({
   surface?: Surface;
 }) {
   const [cart, setCart] = useState<Cart | null>(null);
+  const [quantityRules, setQuantityRules] = useState<QuantityRules>({});
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
@@ -90,7 +102,10 @@ export function CartProvider({
     const lookup = await whileUsingCart(() => lookUpCart(surface)).catch(
       (): CartLookup => ({ success: false, error: "" }),
     );
-    if (lookup.success) setCart(lookup.cart);
+    if (lookup.success) {
+      setCart(lookup.cart);
+      setQuantityRules(lookup.quantityRules);
+    }
     setLoading(false);
     return lookup;
   }, [surface]);
@@ -100,17 +115,19 @@ export function CartProvider({
       action: () => Promise<{
         success: boolean;
         cart?: Cart | null;
+        quantityRules?: QuantityRules;
         error?: string;
       }>,
       fallbackMessage: string,
-      onSuccess?: () => void,
+      onSuccess?: (cart: Cart | null | undefined) => void,
     ) => {
       setUpdating(true);
       try {
         const result = await whileUsingCart(action);
         if (result.success) {
           setCart(result.cart ?? null);
-          onSuccess?.();
+          setQuantityRules(result.quantityRules ?? {});
+          onSuccess?.(result.cart);
           router.refresh();
           return true;
         }
@@ -148,6 +165,10 @@ export function CartProvider({
       await mutateCart(
         () => updateCartItemAction(lineItemId, quantity, surface),
         t("failedToUpdateItem"),
+        (updated) => {
+          const refusal = refusedChange(updated);
+          if (refusal) toast.error(refusal);
+        },
       );
     },
     [mutateCart, t, surface],
@@ -190,6 +211,7 @@ export function CartProvider({
   const value = useMemo<CartContextType>(
     () => ({
       cart,
+      quantityRules,
       loading,
       updating,
       itemCount,
@@ -204,6 +226,7 @@ export function CartProvider({
     }),
     [
       cart,
+      quantityRules,
       loading,
       updating,
       itemCount,

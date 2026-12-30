@@ -157,6 +157,15 @@
     "loadingCart": "Loading cart...",
     "secureCheckout": "Secure checkout"
   },
+  "quantityRules": {
+    "minimum": "Minimum order: {minimum, number}",
+    "multiple": "Sold in multiples of {multiple, number}",
+    "minimumAndMultiple": "Minimum order: {minimum, number}, then in steps of {multiple, number}",
+    "inCart": "Your cart already holds {count, number}, which count too.",
+    "corrected": "{typed, number} can't be ordered, so we changed it to {used, number}.",
+    "chooseOne": "{quantity, number} can't be ordered. Choose {higher, number} or remove the item.",
+    "chooseBetween": "{quantity, number} can't be ordered. Choose {lower, number} or {higher, number}."
+  },
   "products": {
     "allProducts": "All Products",
     "browseCollection": "Browse our complete collection",

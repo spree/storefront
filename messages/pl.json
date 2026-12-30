@@ -157,6 +157,15 @@
     "loadingCart": "Ładowanie koszyka...",
     "secureCheckout": "Bezpieczna płatność"
   },
+  "quantityRules": {
+    "minimum": "Minimalne zamówienie: {minimum, number}",
+    "multiple": "Sprzedawane w wielokrotnościach {multiple, number}",
+    "minimumAndMultiple": "Minimalne zamówienie: {minimum, number}, potem co {multiple, number}",
+    "inCart": "Liczba sztuk już w koszyku: {count, number}. One też się liczą.",
+    "corrected": "Nie można zamówić ilości {typed, number}, więc zmieniliśmy ją na {used, number}.",
+    "chooseOne": "Nie można zamówić ilości {quantity, number}. Wybierz {higher, number} lub usuń produkt.",
+    "chooseBetween": "Nie można zamówić ilości {quantity, number}. Wybierz {lower, number} lub {higher, number}."
+  },
   "products": {
     "allProducts": "Wszystkie produkty",
     "browseCollection": "Przeglądaj naszą pełną kolekcję",
