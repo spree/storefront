@@ -1271,5 +1271,20 @@
       "title": "Szybkie zamówienie jest dla kupujących dla firm",
       "description": "Możesz z niego korzystać, gdy możesz kupować dla aktywnej firmy."
     }
+  },
+  "reorder": {
+    "action": "Zamów ponownie wszystkie produkty",
+    "adding": "Dodawanie…",
+    "hint": "Dodaje te produkty do koszyka w dzisiejszych cenach.",
+    "added": "Pozycje dodane do koszyka: {count}.",
+    "notAdded": "Pozycje, których nie dodano: {count}.",
+    "problems": {
+      "gift_card": "Karta podarunkowa wymaga odbiorcy. Dodaj ją na stronie produktu.",
+      "personalized": "Ten produkt był spersonalizowany. Dodaj go na stronie produktu.",
+      "gone": "Ten produkt nie jest już sprzedawany.",
+      "not_offered": "Ten produkt nie jest już sprzedawany lub nie możesz go zamówić dla firmy wybranej w koszyku.",
+      "refused": "Nie można dodać tego produktu w tej ilości.",
+      "failed": "Nie udało się potwierdzić dodania tego produktu. Sprawdź koszyk, zanim spróbujesz ponownie."
+    }
   }
 }

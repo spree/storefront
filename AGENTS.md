@@ -312,6 +312,8 @@ Catalog reads are cached for each JWT, and Spree doesn't tell the storefront whe
 
 Add several items to the cart with `addItems` from `CartContext`, never in a loop over `addItem`. It sends them in one request and returns each item that was refused with its reason, while the others stay added. The Store API has no lookup by SKU, so `lookUpSkus` makes one search for each distinct SKU, a few at a time.
 
+The same call puts a past order back in the cart (`ReorderButton`, on every order page of the account). `planReorder` leaves out what can't be repeated as it was, such as gift cards. Send only variants and quantities: today's prices are Spree's to set.
+
 ## Custom fields shoppers fill in
 
 A store can ask shoppers for custom fields: order fields at checkout, customer fields at registration (the wholesale application included) and in the profile. How a value is read, compared and sent is in `src/lib/custom-fields.ts`, and each field's input is `CustomFieldInput` in `src/components/custom-fields/`. Checkout saves each field as the shopper leaves it (`OrderFieldsSection`). A form that is sent whole uses `useCustomFieldsForm` with `<CustomFields>`: `collect()` gives the `custom_fields` to send, and `refuse(result)` shows what the store refused beside each field. Every form that registers a customer must render them, because Spree refuses a registration that lacks a required one.

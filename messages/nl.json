@@ -1271,5 +1271,20 @@
       "title": "Snel bestellen is voor zakelijke inkopers",
       "description": "Je kunt het gebruiken zodra je voor een actief bedrijf kunt inkopen."
     }
+  },
+  "reorder": {
+    "action": "Alle artikelen opnieuw bestellen",
+    "adding": "Toevoegen…",
+    "hint": "Voegt deze artikelen toe aan je winkelwagen tegen de prijzen van vandaag.",
+    "added": "{count, plural, one {# artikel is aan je winkelwagen toegevoegd.} other {# artikelen zijn aan je winkelwagen toegevoegd.}}",
+    "notAdded": "{count, plural, one {# artikel is niet toegevoegd:} other {# artikelen zijn niet toegevoegd:}}",
+    "problems": {
+      "gift_card": "Een cadeaubon heeft een ontvanger nodig. Voeg hem toe vanaf de productpagina.",
+      "personalized": "Dit artikel was gepersonaliseerd. Voeg het toe vanaf de productpagina.",
+      "gone": "Dit artikel wordt niet meer verkocht.",
+      "not_offered": "Dit artikel wordt niet meer verkocht, of je kunt het niet bestellen voor het bedrijf in je winkelwagen.",
+      "refused": "Dit artikel kan niet in dit aantal worden toegevoegd.",
+      "failed": "We konden niet bevestigen dat dit artikel is toegevoegd. Controleer je winkelwagen voordat je het opnieuw probeert."
+    }
   }
 }

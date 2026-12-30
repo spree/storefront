@@ -1271,5 +1271,20 @@
       "title": "El pedido rápido es para compradores de empresas",
       "description": "Podrás usarlo cuando puedas comprar para una empresa activa."
     }
+  },
+  "reorder": {
+    "action": "Volver a pedir todos los artículos",
+    "adding": "Añadiendo…",
+    "hint": "Añade estos artículos a tu carrito a los precios de hoy.",
+    "added": "{count, plural, one {Se añadió # artículo a tu carrito.} other {Se añadieron # artículos a tu carrito.}}",
+    "notAdded": "{count, plural, one {No se añadió # artículo:} other {No se añadieron # artículos:}}",
+    "problems": {
+      "gift_card": "Las tarjetas regalo necesitan un destinatario. Añádela desde la página del producto.",
+      "personalized": "Este artículo estaba personalizado. Añádelo desde la página del producto.",
+      "gone": "Este artículo ya no se vende.",
+      "not_offered": "Este artículo ya no se vende o no puedes pedirlo para la empresa de tu carrito.",
+      "refused": "Este artículo no se puede añadir en esta cantidad.",
+      "failed": "No pudimos confirmar que este artículo se añadiera. Revisa tu carrito antes de volver a intentarlo."
+    }
   }
 }

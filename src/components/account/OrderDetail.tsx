@@ -15,6 +15,7 @@ import { OrderPaperwork } from "@/components/order/OrderPaperwork";
 import { OrderTotals } from "@/components/order/OrderTotals";
 import { PaymentInfo } from "@/components/order/PaymentInfo";
 import { ChevronLeft, Truck } from "@/components/ui/icons";
+import { planReorder } from "@/lib/quick-order";
 import { formatDateTime, getStatusLabel } from "@/lib/utils/format";
 import { toPurchase } from "@/lib/utils/purchase";
 import {
@@ -26,6 +27,7 @@ import {
   accountEyebrowClassName,
   accountTextLinkClassName,
 } from "./AccountUi";
+import { ReorderButton } from "./ReorderButton";
 
 interface OrderDetailProps {
   /**
@@ -188,6 +190,7 @@ export async function OrderDetail({
 
       <AccountSurface>
         <AccountSectionHeader title={t("orderItems")} />
+        <ReorderButton {...planReorder(items)} />
         <ul className="mt-6 space-y-4">
           {items.map((item) => (
             <li key={item.id}>

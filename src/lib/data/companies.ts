@@ -35,7 +35,7 @@ import {
   renewSession,
   withAuthRefresh,
 } from "@/lib/spree";
-import { PURCHASE_EXPAND } from "@/lib/utils/purchase";
+import { ORDER_DETAIL_EXPAND } from "@/lib/utils/purchase";
 import { noteBlockedCompanies } from "./company-access";
 import {
   type CustomFieldErrors,
@@ -475,7 +475,7 @@ export async function getCompanyOrder(
       return await getClient().companies.orders.get(
         companyId,
         orderId,
-        { expand: PURCHASE_EXPAND },
+        { expand: ORDER_DETAIL_EXPAND },
         options,
       );
     } catch (error) {

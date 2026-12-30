@@ -1271,5 +1271,20 @@
       "title": "La commande rapide est réservée aux acheteurs d'entreprise",
       "description": "Vous pourrez l'utiliser dès que vous pourrez acheter pour une entreprise active."
     }
+  },
+  "reorder": {
+    "action": "Commander à nouveau tous les articles",
+    "adding": "Ajout…",
+    "hint": "Ajoute ces articles à votre panier aux prix du jour.",
+    "added": "{count, plural, one {# article a été ajouté à votre panier.} other {# articles ont été ajoutés à votre panier.}}",
+    "notAdded": "{count, plural, one {# article n'a pas été ajouté :} other {# articles n'ont pas été ajoutés :}}",
+    "problems": {
+      "gift_card": "Une carte cadeau a besoin d'un destinataire. Ajoutez-la depuis sa page produit.",
+      "personalized": "Cet article était personnalisé. Ajoutez-le depuis sa page produit.",
+      "gone": "Cet article n'est plus vendu.",
+      "not_offered": "Cet article n'est plus vendu, ou vous ne pouvez pas le commander pour l'entreprise de votre panier.",
+      "refused": "Cet article ne peut pas être ajouté dans cette quantité.",
+      "failed": "Nous n'avons pas pu confirmer l'ajout de cet article. Vérifiez votre panier avant de réessayer."
+    }
   }
 }

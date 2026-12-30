@@ -69,4 +69,22 @@ test.describe("quick order", () => {
       page.getByRole("heading", { name: "Quick order is for company buyers" }),
     ).toBeVisible({ timeout: 30_000 });
   });
+
+  test("a buyer puts a company order back in the cart", async ({ page }) => {
+    test.slow();
+    await page.goto(`${BASE_PATH}/account`);
+    await signIn(page, BUYER, PASSWORD);
+    const orders = page
+      .getByRole("complementary")
+      .getByRole("link", { name: "Orders" });
+    await waitForHydration(orders);
+    await orders.click();
+    await page.getByRole("link", { name: "View #R-E2E-COMPANY-2" }).click();
+    const again = page.getByRole("button", { name: "Order all items again" });
+    await waitForHydration(again);
+    await again.click();
+    await expect(
+      page.getByRole("dialog", { name: /^cart/i }).getByRole("listitem"),
+    ).not.toHaveCount(0, { timeout: 30_000 });
+  });
 });

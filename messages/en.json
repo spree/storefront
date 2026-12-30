@@ -1271,5 +1271,20 @@
       "title": "Quick order is for company buyers",
       "description": "You can use it once you can buy for an active company."
     }
+  },
+  "reorder": {
+    "action": "Order all items again",
+    "adding": "Adding…",
+    "hint": "Adds these items to your cart at today's prices.",
+    "added": "{count, plural, one {# item was added to your cart.} other {# items were added to your cart.}}",
+    "notAdded": "{count, plural, one {# item was not added:} other {# items were not added:}}",
+    "problems": {
+      "gift_card": "Gift cards need a recipient. Add it from its product page.",
+      "personalized": "This item was personalized. Add it from its product page.",
+      "gone": "This item is no longer sold.",
+      "not_offered": "This item is no longer sold, or you can't order it for the company in your cart.",
+      "refused": "This item can't be added in this quantity.",
+      "failed": "We couldn't confirm that this item was added. Check your cart before you try again."
+    }
   }
 }

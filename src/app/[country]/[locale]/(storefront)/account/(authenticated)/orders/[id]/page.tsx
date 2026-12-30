@@ -9,7 +9,7 @@ import { OrderDetail } from "@/components/account/OrderDetail";
 import { ChevronLeft, PackageSearch } from "@/components/ui/icons";
 import { routeParams } from "@/i18n/route-params";
 import { getOrder } from "@/lib/data/orders";
-import { PURCHASE_EXPAND } from "@/lib/utils/purchase";
+import { ORDER_DETAIL_EXPAND } from "@/lib/utils/purchase";
 
 interface OrderDetailPageProps {
   params: Promise<{
@@ -29,7 +29,7 @@ export default async function OrderDetailPage({
     namespace: "orders",
   });
   const basePath = `/${country}/${locale}`;
-  const order = await getOrder(id, { expand: PURCHASE_EXPAND });
+  const order = await getOrder(id, { expand: ORDER_DETAIL_EXPAND });
 
   // The history lists one row per checkout, so this id is a group's whenever
   // the basket reached several sellers — `/orders/:id` resolves either shape,

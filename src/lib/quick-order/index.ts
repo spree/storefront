@@ -18,3 +18,8 @@ export {
   parsePastedList,
   parseQuantity,
 } from "./paste";
+export {
+  planReorder,
+  type ReorderItem,
+  type SkippedReorderItem,
+} from "./reorder";
