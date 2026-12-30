@@ -20,6 +20,24 @@ export function companySections(
 /** Where a customer registers their company, without the prefix. */
 export const COMPANY_REGISTRATION_PATH = "/account/company/register";
 
+/**
+ * Where someone without an account registers as a customer and registers their
+ * company at once, without the prefix.
+ */
+export const BUSINESS_REGISTRATION_PATH = "/account/register/business";
+
+/**
+ * Where to send a shopper who needs an active company: a guest to register
+ * with one, and a customer to their company's page, which leads one who has
+ * none to registering it.
+ */
+export function companyEntryPath(
+  basePath: string,
+  { guest }: { guest: boolean },
+): string {
+  return `${basePath}${guest ? BUSINESS_REGISTRATION_PATH : "/account/company"}`;
+}
+
 /** The address of a company's page in the account, or of one of its sections. */
 export function companyPath(
   basePath: string,

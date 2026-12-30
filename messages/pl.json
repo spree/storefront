@@ -398,7 +398,8 @@
     "invalidDate": "Podaj prawidłową datę.",
     "invalidDateTime": "Podaj prawidłową datę i godzinę.",
     "loadFailed": "Nie udało się wczytać niektórych pól tego formularza.",
-    "tryAgain": "Spróbuj ponownie"
+    "tryAgain": "Spróbuj ponownie",
+    "required": "To pole jest wymagane."
   },
   "address": {
     "firstName": "Imię",
@@ -486,10 +487,7 @@
     "lastName": "Nazwisko",
     "firstNamePlaceholder": "Jan",
     "lastNamePlaceholder": "Kowalski",
-    "emailPlaceholder": "ty@przyklad.pl",
-    "companyPrompt": "Kupujesz dla firmy?",
-    "companyPromptLink": "Zarejestruj też firmę",
-    "companyNext": "Najpierw utwórz własne konto. Firmę zarejestrujesz w następnym kroku."
+    "emailPlaceholder": "ty@przyklad.pl"
   },
   "orders": {
     "orderHistory": "Historia zamówień",
@@ -849,7 +847,8 @@
       "submitting": "Rejestrowanie…",
       "closedTitle": "Rejestracja firm jest niedostępna",
       "closedDescription": "W tym sklepie klienci nie mogą zarejestrować firmy. Jeśli kupujesz dla firmy, skontaktuj się ze sklepem.",
-      "backToAccount": "Wróć do konta"
+      "backToAccount": "Wróć do konta",
+      "enteredDescription": "Zachowaliśmy dane podane przy tworzeniu konta. Sprawdź je i zarejestruj firmę. Zostaniesz jej administratorem."
     },
     "status": {
       "contactStore": "Skontaktuj się ze sklepem",
@@ -1197,6 +1196,20 @@
     "changed": "Firma nie może kupować, dopóki nie potwierdzisz nowego adresu. Poproś o link, aby go potwierdzić.",
     "signedUpDescription": "Otwórz link wysłany na adres {email}, aby potwierdzić adres. Potem się zaloguj.",
     "signInRefused": "Potwierdź swój adres e-mail, zanim się zalogujesz. Jeśli na adres {email} dotarł link od nas, otwórz go. Jeśli nie, poproś o niego.",
-    "companyWaits": "Jeśli na adres {email} dotarł link od nas, otwórz go. Jeśli nie, poproś o niego. Dopóki nie potwierdzisz adresu, firma nie może kupować, a Ty nie możesz zapraszać współpracowników."
+    "companyWaits": "Jeśli na adres {email} dotarł link od nas, otwórz go. Jeśli nie, poproś o niego. Dopóki nie potwierdzisz adresu, firma nie może kupować, a Ty nie możesz zapraszać współpracowników.",
+    "confirmedCompanyNext": "Teraz zaloguj się, aby dokończyć rejestrację firmy."
+  },
+  "businessRegistration": {
+    "metaDescription": "Zarejestruj firmę w {store}: utwórz konto i dodaj firmę w jednym formularzu.",
+    "description": "Jeden formularz tworzy Twoje własne konto i rejestruje firmę. Zostaniesz administratorem firmy, więc możesz zapraszać współpracowników i zarządzać adresami.",
+    "personTitle": "Twoje dane",
+    "companyTitle": "Twoja firma",
+    "submit": "Utwórz konto i zarejestruj firmę",
+    "emailRefused": "Jeśli masz już konto, zaloguj się i zarejestruj firmę z jego poziomu.",
+    "accountReadyTitle": "Twoje konto jest gotowe",
+    "accountReady": "Konto dla adresu {email} jest utworzone i trwa już Twoja sesja. Firma nie jest jeszcze zarejestrowana. Sprawdź wprowadzone dane i spróbuj ponownie.",
+    "inbox": "Twoje konto jest utworzone, ale firma {company} nie jest jeszcze zarejestrowana. Otwórz link wysłany na adres {email}, aby potwierdzić adres. Potem zaloguj się, aby zarejestrować firmę.",
+    "companyKept": "Ta przeglądarka przez dwa dni przechowuje dane firmy, więc nie trzeba będzie wpisywać ich ponownie.",
+    "companyNotKept": "Po zalogowaniu poprosimy ponownie o dane firmy."
   }
 }

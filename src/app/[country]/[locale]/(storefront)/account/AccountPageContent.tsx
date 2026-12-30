@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Suspense, useState } from "react";
+import { Suspense, useId, useState } from "react";
 import { AccountShell } from "@/components/account/AccountShell";
 import { AuthShellSkeleton } from "@/components/account/AccountSkeletons";
 import {
@@ -22,6 +22,7 @@ import {
 import { ConfirmBeforeSignIn } from "@/components/account/ConfirmBeforeSignIn";
 import { PasswordField } from "@/components/account/PasswordField";
 import { WhenCompanyEntry } from "@/components/account/WhenCompanyEntry";
+import { BusinessPrompt } from "@/components/company/BusinessPrompt";
 import {
   Building2,
   ChevronRight,
@@ -32,7 +33,11 @@ import {
   User,
 } from "@/components/ui/icons";
 import { useAuth } from "@/contexts/AuthContext";
-import { COMPANY_REGISTRATION_PATH } from "@/lib/companies";
+import { useStore } from "@/contexts/StoreContext";
+import {
+  BUSINESS_REGISTRATION_PATH,
+  COMPANY_REGISTRATION_PATH,
+} from "@/lib/companies";
 import type { CompanyEntry } from "@/lib/data/companies";
 import { resolveAccountRedirect } from "@/lib/utils/account-redirect";
 import { extractBasePath } from "@/lib/utils/path";
@@ -50,6 +55,7 @@ export function AccountPageContent({ companyEntry }: AccountPageContentProps) {
   const t = useTranslations("account");
   const tc = useTranslations("common");
   const tco = useTranslations("company");
+  const { companyRegistration } = useStore();
   const { login, isAuthenticated, loading: authLoading } = useAuth();
 
   // Get redirect URL from query params (e.g., from checkout)
@@ -57,6 +63,18 @@ export function AccountPageContent({ companyEntry }: AccountPageContentProps) {
     searchParams.get("redirect"),
     basePath,
   );
+
+  // The page a visitor came from stays in the document, hidden, and may hold a
+  // form with the same fields.
+  const id = useId();
+
+  // Someone sent here on their way to registering a company can do it together
+  // with the account.
+  const signUpHref =
+    companyRegistration &&
+    redirectUrl === `${basePath}${COMPANY_REGISTRATION_PATH}`
+      ? `${basePath}${BUSINESS_REGISTRATION_PATH}`
+      : `${basePath}/account/register${redirectUrl ? `?redirect=${encodeURIComponent(redirectUrl)}` : ""}`;
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -95,19 +113,15 @@ export function AccountPageContent({ companyEntry }: AccountPageContentProps) {
       <AuthShell
         title={t("signIn")}
         supportingContent={
-          <p>
-            {t("dontHaveAccount")}{" "}
-            <Link
-              href={
-                redirectUrl
-                  ? `${basePath}/account/register?redirect=${encodeURIComponent(redirectUrl)}`
-                  : `${basePath}/account/register`
-              }
-              className={accountInlineLinkClassName}
-            >
-              {t("signUp")}
-            </Link>
-          </p>
+          <div className="space-y-2">
+            <p>
+              {t("dontHaveAccount")}{" "}
+              <Link href={signUpHref} className={accountInlineLinkClassName}>
+                {t("signUp")}
+              </Link>
+            </p>
+            {companyRegistration && <BusinessPrompt basePath={basePath} />}
+          </div>
         }
       >
         <form onSubmit={handleSubmit} className="space-y-5">
@@ -117,7 +131,7 @@ export function AccountPageContent({ companyEntry }: AccountPageContentProps) {
           <AccountField
             type="email"
             spellCheck={false}
-            id="email"
+            id={`${id}-email`}
             name="email"
             autoComplete="email"
             inputMode="email"
@@ -134,7 +148,7 @@ export function AccountPageContent({ companyEntry }: AccountPageContentProps) {
 
           <div className="space-y-2">
             <PasswordField
-              id="password"
+              id={`${id}-password`}
               name="current-password"
               autoComplete="current-password"
               value={password}

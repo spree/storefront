@@ -7,9 +7,9 @@ import { useEffect, useRef, useState } from "react";
 import { accountInlineLinkClassName } from "@/components/account/AccountUi";
 import { AuthShell } from "@/components/account/AuthShell";
 import { RegistrationForm } from "@/components/account/RegistrationForm";
+import { BusinessPrompt } from "@/components/company/BusinessPrompt";
 import { ResendConfirmation } from "@/components/company/ResendConfirmation";
 import { useAuth } from "@/contexts/AuthContext";
-import { COMPANY_REGISTRATION_PATH } from "@/lib/companies";
 import type { ShopperFields } from "@/lib/custom-fields";
 import {
   buildAccountLoginHref,
@@ -40,9 +40,6 @@ export function RegisterForm({
   const destination =
     resolveAccountRedirect(searchParams.get("redirect"), basePath) ??
     `${basePath}/account`;
-  // A company is registered by a customer, so a business buyer signs up first.
-  const companyDestination = `${basePath}${COMPANY_REGISTRATION_PATH}`;
-  const companyNext = destination === companyDestination;
   const t = useTranslations("register");
   const tc = useTranslations("emailConfirmation");
   // The new account's address, when the store wants it confirmed first.
@@ -110,20 +107,7 @@ export function RegisterForm({
               {t("signIn")}
             </Link>
           </p>
-          {companyRegistration &&
-            (companyNext ? (
-              <p>{t("companyNext")}</p>
-            ) : (
-              <p>
-                {t("companyPrompt")}{" "}
-                <Link
-                  href={`${basePath}/account/register?redirect=${encodeURIComponent(companyDestination)}`}
-                  className={accountInlineLinkClassName}
-                >
-                  {t("companyPromptLink")}
-                </Link>
-              </p>
-            ))}
+          {companyRegistration && <BusinessPrompt basePath={basePath} />}
         </div>
       }
     >

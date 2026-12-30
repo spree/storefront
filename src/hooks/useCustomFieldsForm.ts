@@ -8,6 +8,7 @@ import {
 import {
   type CustomFieldEntry,
   type CustomFieldValue,
+  isFilled,
   type ShopperFields,
   toApiValue,
   valueSignature,
@@ -72,10 +73,12 @@ function untickedBoxes(fields: ShopperFields): Values {
  * @param initial the fields as the server read them. A later server render
  *   replaces them and keeps what the shopper has typed.
  * @param read reads the fields again.
+ * @param typed answers to start from that are not saved yet, by `full_key`.
  */
 export function useCustomFieldsForm(
   initial: ShopperFields,
   read: () => Promise<ShopperFields>,
+  typed: Values = {},
 ) {
   const t = useTranslations("customFields");
   const [source, setSource] = useState(initial);
@@ -98,7 +101,7 @@ export function useCustomFieldsForm(
   }
   // Only what the shopper changed. The ref is read when the form is sent,
   // right after a date still focused has reported its value.
-  const [edits, setEdits] = useState<Values>({});
+  const [edits, setEdits] = useState<Values>(typed);
   const editsRef = useRef(edits);
   const [errors, setErrors] = useState<Record<string, string[]>>({});
   const containerRef = useRef<HTMLDivElement>(null);
@@ -144,6 +147,13 @@ export function useCustomFieldsForm(
     ),
   ];
 
+  const focusField = (key: string): void => {
+    const index = fields.definitions.findIndex((d) => d.full_key === key);
+    containerRef.current?.children[index]
+      ?.querySelector<HTMLElement>("input, select, textarea, [role=checkbox]")
+      ?.focus();
+  };
+
   return {
     fields,
     values: { ...fields.values, ...offeredEdits(fields, edits) },
@@ -188,6 +198,32 @@ export function useCustomFieldsForm(
       );
       containerRef.current?.children[first]?.querySelector("input")?.focus();
       return null;
+    },
+    /**
+     * Whether every required field has an answer; those without one say so and
+     * the first takes the focus. The browser checks most of them itself, but
+     * not a group of checkboxes. An unticked box is an answer.
+     */
+    requireAnswers: (): boolean => {
+      const answers = {
+        ...fields.values,
+        ...offeredEdits(fields, editsRef.current),
+      };
+      const missing = fields.definitions.filter(
+        ({ field_type, full_key, validations }) =>
+          validations.required &&
+          field_type !== "boolean" &&
+          !isFilled(answers[full_key]),
+      );
+      if (missing.length === 0) return true;
+
+      setErrors(
+        Object.fromEntries(
+          missing.map(({ full_key }) => [full_key, [t("required")]]),
+        ),
+      );
+      focusField(missing[0].full_key);
+      return false;
     },
     /**
      * The browser refuses to send a form with an unusable date before

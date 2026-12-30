@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { chromeLinkClass } from "@/components/layout/link-styles";
 import { NewsletterSignup } from "@/components/layout/NewsletterSignup";
 import { IntentLink } from "@/components/navigation/IntentLink";
+import { BUSINESS_REGISTRATION_PATH } from "@/lib/companies";
 import type { PolicyLink } from "@/lib/data/policy-links";
 import { getStore } from "@/lib/data/store";
 import { isMarketplaceEnabled, isWholesaleEnabled } from "@/lib/spree";
@@ -134,11 +135,13 @@ export async function Footer({
   categoryLinks,
   policyLinks,
 }: FooterProps) {
-  const [t, tn, { name: storeName }] = await Promise.all([
-    getTranslations({ locale, namespace: "footer" }),
-    getTranslations({ locale, namespace: "newsletter" }),
-    getStore(locale),
-  ]);
+  const [t, tn, tc, { name: storeName, company_registration }] =
+    await Promise.all([
+      getTranslations({ locale, namespace: "footer" }),
+      getTranslations({ locale, namespace: "newsletter" }),
+      getTranslations({ locale, namespace: "company.register" }),
+      getStore(locale),
+    ]);
   const wholesaleEnabled = isWholesaleEnabled();
   const marketplaceEnabled = isMarketplaceEnabled();
 
@@ -182,6 +185,13 @@ export async function Footer({
               <li>
                 <FooterLink href={`${basePath}/cart`}>{t("cart")}</FooterLink>
               </li>
+              {company_registration && (
+                <li>
+                  <FooterLink href={`${basePath}${BUSINESS_REGISTRATION_PATH}`}>
+                    {tc("title")}
+                  </FooterLink>
+                </li>
+              )}
               {wholesaleEnabled && (
                 <li>
                   <FooterLink href={`${basePath}/wholesale`}>

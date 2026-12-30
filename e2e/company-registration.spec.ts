@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Locator, test } from "@playwright/test";
 import {
   BASE_PATH,
   formWithButton,
@@ -7,52 +7,64 @@ import {
   waitForHydration,
 } from "./support";
 
+async function fillInBusiness(
+  form: Locator,
+  { email, company }: { email: string; company: string },
+): Promise<void> {
+  await waitForHydration(form);
+  const fill = (name: string | RegExp, value: string) =>
+    form.getByRole("textbox", { name, exact: true }).fill(value);
+  await fill("First name", "Hana");
+  await fill("Last name", "Harbor");
+  await fill("Email", email);
+  await fill("Password", PASSWORD);
+  await fill("Confirm Password", PASSWORD);
+  await fill("Company name", company);
+  await fill(/Industry/, "Shipping");
+  await form.getByRole("checkbox", { name: /i agree/i }).check();
+}
+
+const submitBusiness = (form: Locator) =>
+  form
+    .getByRole("button", { name: "Create account and register company" })
+    .click();
+
 test.describe("company registration", () => {
   test.skip(
     process.env.E2E_COMPANY_REGISTRATION !== "true",
     "This Spree has no company registration setting",
   );
 
-  test("a guest signs up, registers a company and waits for approval", async ({
+  test("a guest creates an account and registers a company with one form", async ({
     page,
   }) => {
     test.slow();
     const company = `E2E Harbor ${crypto.randomUUID().slice(0, 8)}`;
 
     await page.goto(`${BASE_PATH}/account/register`);
-    const forBusiness = page.getByRole("link", {
-      name: "Register your company too",
-    });
+    const forBusiness = page
+      .getByRole("main")
+      .getByRole("link", { name: "Register your company" });
     await waitForHydration(forBusiness);
     await forBusiness.click();
-    await expect(page.getByText("First create your own account.")).toBeVisible({
+    await expect(page).toHaveURL(`${BASE_PATH}/account/register/business`, {
       timeout: 30_000,
     });
 
-    await waitForHydration(formWithButton(page, "Create Account"));
-    await page.getByRole("textbox", { name: "First name" }).fill("Hana");
-    await page.getByRole("textbox", { name: "Last name" }).fill("Harbor");
-    await page
-      .getByRole("textbox", { name: "Email", exact: true })
-      .fill(`e2e-${crypto.randomUUID()}@example.com`);
-    await page
-      .getByRole("textbox", { name: "Password", exact: true })
-      .fill(PASSWORD);
-    await page
-      .getByRole("textbox", { name: "Confirm Password" })
-      .fill(PASSWORD);
-    await page.getByRole("checkbox", { name: /i agree/i }).check();
-    await page.getByRole("button", { name: "Create Account" }).click();
-
-    const form = formWithButton(page, "Register company");
-    await waitForHydration(form);
-    await form.getByRole("textbox", { name: "Company name" }).fill(company);
-    await form.getByRole("textbox", { name: /Industry/ }).fill("Shipping");
-    await form.getByRole("button", { name: "Register company" }).click();
+    const form = formWithButton(page, "Create account and register company");
+    await fillInBusiness(form, {
+      email: `e2e-${crypto.randomUUID()}@example.com`,
+      company,
+    });
+    await submitBusiness(form);
 
     await expect(
       page.getByRole("heading", { level: 1, name: company }),
     ).toBeVisible({ timeout: 30_000 });
+    // What happens next: they confirm their email, and the store approves.
+    await expect(
+      page.getByRole("heading", { name: "Confirm your email" }),
+    ).toBeVisible();
     await expect(
       page.getByRole("heading", { name: `${company} is waiting for approval` }),
     ).toBeVisible();
@@ -62,11 +74,35 @@ test.describe("company registration", () => {
       page.getByRole("link", { name: "Add the company's addresses" }),
     ).toBeVisible();
 
-    // Each customer registers one company.
-    await page.goto(`${BASE_PATH}/account/company/register`);
-    await expect(
-      page.getByRole("heading", { level: 1, name: company }),
-    ).toBeVisible({ timeout: 30_000 });
+    // Each customer registers one company, so both forms lead to it now.
+    for (const path of ["company/register", "register/business"]) {
+      await page.goto(`${BASE_PATH}/account/${path}`);
+      await expect(
+        page.getByRole("heading", { level: 1, name: company }),
+      ).toBeVisible({ timeout: 30_000 });
+    }
+  });
+
+  test("a buyer whose email has an account is offered to sign in and go on", async ({
+    page,
+  }) => {
+    await page.goto(`${BASE_PATH}/account/register/business`);
+    const form = formWithButton(page, "Create account and register company");
+    await fillInBusiness(form, {
+      email: "e2e-paperwork@example.com",
+      company: "E2E Harbor",
+    });
+    await submitBusiness(form);
+
+    const signInLink = form
+      .getByRole("alert")
+      .getByRole("link", { name: "Sign in" });
+    await expect(signInLink).toBeVisible({ timeout: 30_000 });
+    await signInLink.click();
+    await signIn(page, "e2e-paperwork@example.com", PASSWORD);
+    await expect(page).toHaveURL(`${BASE_PATH}/account/company/register`, {
+      timeout: 30_000,
+    });
   });
 
   test("a customer without a company finds registration in the account", async ({

@@ -9,7 +9,10 @@ import {
 } from "@spree/sdk";
 import { updateTag } from "next/cache";
 import { unstable_rethrow } from "next/navigation";
-import { EMAIL_CONFIRMATION_REQUIRED } from "@/lib/companies";
+import {
+  type CompanyDetails,
+  EMAIL_CONFIRMATION_REQUIRED,
+} from "@/lib/companies";
 import type { CustomFieldEntry, ShopperFields } from "@/lib/custom-fields";
 import {
   cacheTagSuffix,
@@ -17,6 +20,7 @@ import {
   clearAllCartCookies,
   clearAuthCookies,
   clearCartCookies,
+  clearCompanyDraft,
   clearRefreshToken,
   ensureFreshSession,
   getAccessToken,
@@ -30,6 +34,7 @@ import {
   renewSession,
   SURFACES,
   setAccessToken,
+  setCompanyDraft,
   setRefreshToken,
   withAuthRefresh,
 } from "@/lib/spree";
@@ -209,7 +214,9 @@ async function registerInvitee(
  *
  * A store can require a confirmed email. Spree then creates the account and
  * emails a link, but gives no session: `confirmEmail` is true, there is no
- * `user`, and nobody is signed in. The guest cart waits for them to sign in.
+ * `user`, and nobody is signed in. The guest cart waits for them to sign in,
+ * and so does `company`, the company they are about to register, which only a
+ * signed-in customer can: `companyKept` says whether this browser holds it.
  */
 export async function register(
   params: {
@@ -230,6 +237,7 @@ export async function register(
     custom_fields?: CustomFieldEntry[];
   },
   invitationToken?: string,
+  company?: CompanyDetails,
 ): Promise<
   {
     success: boolean;
@@ -242,6 +250,9 @@ export async function register(
     error?: string;
     /** The account exists, but has to confirm its email before signing in. */
     confirmEmail?: boolean;
+    companyKept?: boolean;
+    /** The refusal is about the email, such as one that has an account. */
+    emailRefused?: boolean;
   } & Partial<CustomFieldErrors>
 > {
   try {
@@ -251,13 +262,26 @@ export async function register(
     const { token, refresh_token, user } = invitationToken
       ? await registerInvitee(invitationToken, params, options)
       : await getClient().customers.create(params, options);
-    if (token === null) return { success: true, confirmEmail: true };
+    if (token === null) {
+      return {
+        success: true,
+        confirmEmail: true,
+        ...(company && {
+          companyKept: await setCompanyDraft({
+            ...company,
+            customerId: user.id,
+          }),
+        }),
+      };
+    }
     await finalizeAuth(token, refresh_token);
     return { success: true, user };
   } catch (error) {
     return {
       success: false,
       error: error instanceof Error ? error.message : "Registration failed",
+      ...(error instanceof SpreeError &&
+        error.details?.email && { emailRefused: true }),
       ...customFieldErrors(error, params.custom_fields ?? []),
     };
   }
@@ -281,6 +305,7 @@ export async function logout(): Promise<void> {
 
   await clearAccessToken();
   await clearRefreshToken();
+  await clearCompanyDraft();
   // Clear every surface's cart — the wholesale cart lives in its own cookie
   // pair and cache tag, so a DTC-only clear would leave it behind for the
   // next session.

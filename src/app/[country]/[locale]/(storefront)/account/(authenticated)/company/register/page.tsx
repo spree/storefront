@@ -1,16 +1,15 @@
-import type { LocaleCode } from "@spree/sdk";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
-import { getTranslations } from "next-intl/server";
-import { AccountEmptyState } from "@/components/account/AccountUi";
 import { CompanyProblem } from "@/components/company/CompanyProblem";
 import { RegisterCompany } from "@/components/company/RegisterCompany";
-import { Button } from "@/components/ui/button";
-import { Building2 } from "@/components/ui/icons";
+import { RegistrationClosed } from "@/components/company/RegistrationClosed";
 import { routeParams } from "@/i18n/route-params";
 import { canRegisterCompany } from "@/lib/companies";
-import { getCompanyFields, getCompanyMemberships } from "@/lib/data/companies";
+import {
+  getCompanyFields,
+  getCompanyMemberships,
+  getEnteredCompany,
+} from "@/lib/data/companies";
 import { isCompanyRegistrationOpen } from "@/lib/data/store";
 
 interface RegisterCompanyPageProps {
@@ -44,33 +43,7 @@ export default async function RegisterCompanyPage({
       basePath={basePath}
       country={country}
       customFields={customFields}
-    />
-  );
-}
-
-async function RegistrationClosed({
-  basePath,
-  locale,
-}: {
-  basePath: string;
-  locale: LocaleCode;
-}) {
-  const t = await getTranslations({
-    locale: locale as Locale,
-    namespace: "company.register",
-  });
-
-  return (
-    <AccountEmptyState
-      as="h1"
-      icon={<Building2 aria-hidden="true" className="h-5 w-5" />}
-      title={t("closedTitle")}
-      description={t("closedDescription")}
-      action={
-        <Button variant="secondary" asChild>
-          <Link href={`${basePath}/account`}>{t("backToAccount")}</Link>
-        </Button>
-      }
+      entered={await getEnteredCompany(customFields)}
     />
   );
 }

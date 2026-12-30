@@ -49,6 +49,8 @@ vi.mock("@/lib/spree", () => ({
   getCartId: vi.fn().mockResolvedValue(undefined),
   clearCartCookies: vi.fn(),
   clearAllCartCookies: vi.fn(),
+  clearCompanyDraft: vi.fn(),
+  setCompanyDraft: vi.fn(async () => true),
   renewSession: vi.fn(),
   cacheTagSuffix: (surface: string) =>
     surface === "wholesale" ? "-wholesale" : "",
@@ -99,7 +101,7 @@ import {
   syncSession,
   updateCustomer,
 } from "@/lib/data/customer";
-import { setAccessToken, setRefreshToken } from "@/lib/spree";
+import { setAccessToken, setCompanyDraft, setRefreshToken } from "@/lib/spree";
 
 const mockUser = {
   id: "user-1",
@@ -364,6 +366,66 @@ describe("customer server actions", () => {
       expect(setRefreshToken).not.toHaveBeenCalled();
       // The guest keeps their cart until they sign in.
       expect(mockClient.carts.associate).not.toHaveBeenCalled();
+    });
+
+    it("keeps the company for the new customer until they can sign in", async () => {
+      const company = { name: "Acme", customFields: [] };
+      const params = {
+        email: "test@example.com",
+        password: "pass",
+        password_confirmation: "pass",
+      };
+      mockClient.customers.create.mockResolvedValueOnce({
+        token: null,
+        refresh_token: null,
+        user: mockUser,
+      });
+
+      expect(await register(params, undefined, company)).toEqual({
+        success: true,
+        confirmEmail: true,
+        companyKept: true,
+      });
+      expect(setCompanyDraft).toHaveBeenCalledExactlyOnceWith({
+        ...company,
+        customerId: mockUser.id,
+      });
+      expect(mockClient.customers.create).toHaveBeenCalledWith(
+        params,
+        expect.anything(),
+      );
+
+      // Someone who is signed in registers it at once.
+      mockClient.customers.create.mockResolvedValueOnce({
+        token: "jwt",
+        refresh_token: "rt",
+        user: mockUser,
+      });
+      await register(params, undefined, company);
+      expect(setCompanyDraft).toHaveBeenCalledOnce();
+    });
+
+    it("says when the refusal is about the email", async () => {
+      mockClient.customers.create.mockRejectedValue(
+        new SpreeError(
+          {
+            error: {
+              code: "validation_error",
+              message: "Email has already been taken",
+              details: { email: ["has already been taken"] },
+            },
+          },
+          422,
+        ),
+      );
+
+      expect(
+        await register({
+          email: "test@example.com",
+          password: "pass",
+          password_confirmation: "pass",
+        }),
+      ).toMatchObject({ success: false, emailRefused: true });
     });
 
     it("creates account and returns user", async () => {

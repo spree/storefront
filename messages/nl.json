@@ -398,7 +398,8 @@
     "invalidDate": "Voer een geldige datum in.",
     "invalidDateTime": "Voer een geldige datum en tijd in.",
     "loadFailed": "Sommige velden van dit formulier konden niet worden geladen.",
-    "tryAgain": "Opnieuw proberen"
+    "tryAgain": "Opnieuw proberen",
+    "required": "Dit veld is verplicht."
   },
   "address": {
     "firstName": "Voornaam",
@@ -486,10 +487,7 @@
     "lastName": "Achternaam",
     "firstNamePlaceholder": "Jan",
     "lastNamePlaceholder": "Jansen",
-    "emailPlaceholder": "jij@example.com",
-    "companyPrompt": "Koop je in voor een bedrijf?",
-    "companyPromptLink": "Registreer ook je bedrijf",
-    "companyNext": "Maak eerst je eigen account aan. In de volgende stap registreer je je bedrijf."
+    "emailPlaceholder": "jij@example.com"
   },
   "orders": {
     "orderHistory": "Bestelgeschiedenis",
@@ -849,7 +847,8 @@
       "submitting": "Registreren…",
       "closedTitle": "Bedrijfsregistratie is niet mogelijk",
       "closedDescription": "In deze winkel kunnen klanten geen bedrijf registreren. Koop je in voor een bedrijf, neem dan contact op met de winkel.",
-      "backToAccount": "Terug naar je account"
+      "backToAccount": "Terug naar je account",
+      "enteredDescription": "We hebben bewaard wat je invulde toen je je account aanmaakte. Controleer het en registreer je bedrijf. Je wordt beheerder."
     },
     "status": {
       "contactStore": "Neem contact op met de winkel",
@@ -1197,6 +1196,20 @@
     "changed": "Je bedrijf kan niet inkopen totdat je je nieuwe adres bevestigt. Vraag een link aan om dat te doen.",
     "signedUpDescription": "Open de link die we naar {email} hebben gestuurd om je adres te bevestigen. Log daarna in.",
     "signInRefused": "Bevestig je e-mailadres voordat je inlogt. Heb je op {email} een link van ons ontvangen? Open die dan. Zo niet, vraag er een aan.",
-    "companyWaits": "Heb je op {email} een link van ons ontvangen? Open die dan. Zo niet, vraag er een aan. Tot je je adres bevestigt, kan je bedrijf niet inkopen en kun je geen collega's uitnodigen."
+    "companyWaits": "Heb je op {email} een link van ons ontvangen? Open die dan. Zo niet, vraag er een aan. Tot je je adres bevestigt, kan je bedrijf niet inkopen en kun je geen collega's uitnodigen.",
+    "confirmedCompanyNext": "Log nu in om de registratie van je bedrijf af te ronden."
+  },
+  "businessRegistration": {
+    "metaDescription": "Registreer je bedrijf bij {store}: maak je account aan en voeg je bedrijf toe met één formulier.",
+    "description": "Met één formulier maak je je eigen account aan en registreer je je bedrijf. Je wordt beheerder, zodat je collega's kunt uitnodigen en adressen kunt beheren.",
+    "personTitle": "Je gegevens",
+    "companyTitle": "Je bedrijf",
+    "submit": "Account aanmaken en bedrijf registreren",
+    "emailRefused": "Heb je al een account, log dan in en registreer je bedrijf daar.",
+    "accountReadyTitle": "Je account is klaar",
+    "accountReady": "We hebben je account voor {email} aangemaakt en je bent ingelogd. Je bedrijf is nog niet geregistreerd. Controleer wat je hebt ingevuld en probeer het opnieuw.",
+    "inbox": "Je account is aangemaakt, maar {company} is nog niet geregistreerd. Open de link die we naar {email} hebben gestuurd om je adres te bevestigen. Log daarna in om je bedrijf te registreren.",
+    "companyKept": "Deze browser bewaart twee dagen wat je over je bedrijf hebt ingevuld, zodat je het niet opnieuw hoeft te typen.",
+    "companyNotKept": "Na het inloggen vragen we je opnieuw om de gegevens van je bedrijf."
   }
 }

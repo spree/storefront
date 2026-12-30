@@ -398,7 +398,8 @@
     "invalidDate": "Geben Sie ein gültiges Datum ein.",
     "invalidDateTime": "Geben Sie ein gültiges Datum und eine gültige Uhrzeit ein.",
     "loadFailed": "Einige Felder dieses Formulars konnten nicht geladen werden.",
-    "tryAgain": "Erneut versuchen"
+    "tryAgain": "Erneut versuchen",
+    "required": "Dieses Feld ist erforderlich."
   },
   "address": {
     "firstName": "Vorname",
@@ -486,10 +487,7 @@
     "lastName": "Nachname",
     "firstNamePlaceholder": "Max",
     "lastNamePlaceholder": "Mustermann",
-    "emailPlaceholder": "sie@beispiel.de",
-    "companyPrompt": "Kaufen Sie für ein Unternehmen ein?",
-    "companyPromptLink": "Registrieren Sie auch Ihr Unternehmen",
-    "companyNext": "Erstellen Sie zuerst Ihr eigenes Konto. Im nächsten Schritt registrieren Sie Ihr Unternehmen."
+    "emailPlaceholder": "sie@beispiel.de"
   },
   "orders": {
     "orderHistory": "Bestellverlauf",
@@ -849,7 +847,8 @@
       "submitting": "Wird registriert…",
       "closedTitle": "Keine Unternehmensregistrierung möglich",
       "closedDescription": "In diesem Shop können Kunden kein Unternehmen registrieren. Wenn Sie für ein Unternehmen einkaufen, wenden Sie sich bitte an den Shop.",
-      "backToAccount": "Zurück zu Ihrem Konto"
+      "backToAccount": "Zurück zu Ihrem Konto",
+      "enteredDescription": "Wir haben Ihre Angaben von der Kontoerstellung aufbewahrt. Prüfen Sie sie und registrieren Sie Ihr Unternehmen. Sie werden Administrator des Unternehmens."
     },
     "status": {
       "contactStore": "Shop kontaktieren",
@@ -1197,6 +1196,20 @@
     "changed": "Ihr Unternehmen kann erst wieder einkaufen, wenn Sie Ihre neue Adresse bestätigt haben. Fordern Sie dafür einen Link an.",
     "signedUpDescription": "Öffnen Sie den Link, den wir an {email} geschickt haben, um Ihre Adresse zu bestätigen. Melden Sie sich danach an.",
     "signInRefused": "Bestätigen Sie Ihre E-Mail-Adresse, bevor Sie sich anmelden. Wenn Sie unter {email} einen Link von uns erhalten haben, öffnen Sie ihn. Wenn nicht, fordern Sie einen an.",
-    "companyWaits": "Wenn Sie unter {email} einen Link von uns erhalten haben, öffnen Sie ihn. Wenn nicht, fordern Sie einen an. Bis Sie Ihre Adresse bestätigen, kann Ihr Unternehmen nicht einkaufen, und Sie können niemanden einladen."
+    "companyWaits": "Wenn Sie unter {email} einen Link von uns erhalten haben, öffnen Sie ihn. Wenn nicht, fordern Sie einen an. Bis Sie Ihre Adresse bestätigen, kann Ihr Unternehmen nicht einkaufen, und Sie können niemanden einladen.",
+    "confirmedCompanyNext": "Melden Sie sich jetzt an, um die Registrierung Ihres Unternehmens abzuschließen."
+  },
+  "businessRegistration": {
+    "metaDescription": "Registrieren Sie Ihr Unternehmen bei {store}: Konto erstellen und Unternehmen hinzufügen, alles in einem Formular.",
+    "description": "Mit einem Formular erstellen Sie Ihr eigenes Konto und registrieren Ihr Unternehmen. Sie werden Administrator des Unternehmens und können Kolleginnen und Kollegen einladen und Adressen verwalten.",
+    "personTitle": "Ihre Angaben",
+    "companyTitle": "Ihr Unternehmen",
+    "submit": "Konto erstellen und Unternehmen registrieren",
+    "emailRefused": "Wenn Sie bereits ein Konto haben, melden Sie sich an und registrieren Sie Ihr Unternehmen dort.",
+    "accountReadyTitle": "Ihr Konto ist bereit",
+    "accountReady": "Wir haben Ihr Konto für {email} erstellt und Sie angemeldet. Ihr Unternehmen ist noch nicht registriert. Prüfen Sie Ihre Angaben und versuchen Sie es erneut.",
+    "inbox": "Ihr Konto ist erstellt, aber {company} ist noch nicht registriert. Öffnen Sie den Link, den wir an {email} geschickt haben, um Ihre Adresse zu bestätigen. Melden Sie sich danach an, um Ihr Unternehmen zu registrieren.",
+    "companyKept": "Dieser Browser bewahrt Ihre Angaben zum Unternehmen zwei Tage lang auf, damit Sie sie nicht erneut eingeben müssen.",
+    "companyNotKept": "Nach der Anmeldung werden Sie erneut nach Ihrem Unternehmen gefragt."
   }
 }

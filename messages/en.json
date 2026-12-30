@@ -398,7 +398,8 @@
     "invalidDate": "Enter a valid date.",
     "invalidDateTime": "Enter a valid date and time.",
     "loadFailed": "We couldn't load some of the fields on this form.",
-    "tryAgain": "Try again"
+    "tryAgain": "Try again",
+    "required": "This field is required."
   },
   "address": {
     "firstName": "First name",
@@ -486,10 +487,7 @@
     "lastName": "Last name",
     "firstNamePlaceholder": "John",
     "lastNamePlaceholder": "Doe",
-    "emailPlaceholder": "you@example.com",
-    "companyPrompt": "Buying for a business?",
-    "companyPromptLink": "Register your company too",
-    "companyNext": "First create your own account. You register your company in the next step."
+    "emailPlaceholder": "you@example.com"
   },
   "orders": {
     "orderHistory": "Order History",
@@ -849,7 +847,8 @@
       "submitting": "Registering…",
       "closedTitle": "Company registration isn't open",
       "closedDescription": "This store doesn't let customers register a company. If you buy for a business, please contact the store.",
-      "backToAccount": "Back to your account"
+      "backToAccount": "Back to your account",
+      "enteredDescription": "We kept what you entered when you created your account. Check it and register your company. You will be its admin."
     },
     "status": {
       "contactStore": "Contact the store",
@@ -1197,6 +1196,20 @@
     "changed": "Your company can't buy until you confirm your new address. Ask for a link to confirm it.",
     "signedUpDescription": "Open the link we sent to {email} to confirm your address. Then sign in.",
     "signInRefused": "Confirm your email before you sign in. If you received a link from us at {email}, open it. If not, ask for one.",
-    "companyWaits": "If you received a link from us at {email}, open it. If not, ask for one. Until you confirm your address, your company can't buy and you can't invite colleagues."
+    "companyWaits": "If you received a link from us at {email}, open it. If not, ask for one. Until you confirm your address, your company can't buy and you can't invite colleagues.",
+    "confirmedCompanyNext": "Now sign in to finish registering your company."
+  },
+  "businessRegistration": {
+    "metaDescription": "Register your company with {store}: create your account and add your company in one form.",
+    "description": "One form creates your own account and registers your company. You will be its admin, so you can invite colleagues and manage its addresses.",
+    "personTitle": "Your details",
+    "companyTitle": "Your company",
+    "submit": "Create account and register company",
+    "emailRefused": "If you already have an account, sign in and register your company there.",
+    "accountReadyTitle": "Your account is ready",
+    "accountReady": "We created your account for {email} and signed you in. Your company isn't registered yet. Check what you entered and try again.",
+    "inbox": "Your account is created, but {company} isn't registered yet. Open the link we sent to {email} to confirm your address. Then sign in to register your company.",
+    "companyKept": "This browser keeps what you entered about your company for two days, so you won't have to type it again.",
+    "companyNotKept": "You will be asked about your company again after you sign in."
   }
 }

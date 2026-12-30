@@ -398,7 +398,8 @@
     "invalidDate": "Saisissez une date valide.",
     "invalidDateTime": "Saisissez une date et une heure valides.",
     "loadFailed": "Impossible de charger certains champs de ce formulaire.",
-    "tryAgain": "Réessayer"
+    "tryAgain": "Réessayer",
+    "required": "Ce champ est obligatoire."
   },
   "address": {
     "firstName": "Prenom",
@@ -486,10 +487,7 @@
     "lastName": "Nom",
     "firstNamePlaceholder": "Jean",
     "lastNamePlaceholder": "Dupont",
-    "emailPlaceholder": "vous@exemple.com",
-    "companyPrompt": "Vous achetez pour une entreprise ?",
-    "companyPromptLink": "Inscrivez aussi votre entreprise",
-    "companyNext": "Créez d'abord votre propre compte. Vous inscrirez votre entreprise à l'étape suivante."
+    "emailPlaceholder": "vous@exemple.com"
   },
   "orders": {
     "orderHistory": "Historique des commandes",
@@ -849,7 +847,8 @@
       "submitting": "Inscription…",
       "closedTitle": "L'inscription d'entreprises n'est pas ouverte",
       "closedDescription": "Cette boutique ne permet pas aux clients d'inscrire une entreprise. Si vous achetez pour une entreprise, contactez la boutique.",
-      "backToAccount": "Retour à votre compte"
+      "backToAccount": "Retour à votre compte",
+      "enteredDescription": "Nous avons conservé ce que vous avez saisi en créant votre compte. Vérifiez-le, puis inscrivez votre entreprise. Vous en serez l'administrateur."
     },
     "status": {
       "contactStore": "Contacter la boutique",
@@ -1197,6 +1196,20 @@
     "changed": "Votre entreprise ne peut pas acheter tant que vous n'avez pas confirmé votre nouvelle adresse. Demandez un lien pour la confirmer.",
     "signedUpDescription": "Ouvrez le lien envoyé à {email} pour confirmer votre adresse. Connectez-vous ensuite.",
     "signInRefused": "Confirmez votre adresse e-mail avant de vous connecter. Si vous avez reçu un lien de notre part à {email}, ouvrez-le. Sinon, demandez-en un.",
-    "companyWaits": "Si vous avez reçu un lien de notre part à {email}, ouvrez-le. Sinon, demandez-en un. Tant que vous n'avez pas confirmé votre adresse, votre entreprise ne peut pas acheter et vous ne pouvez pas inviter de collègues."
+    "companyWaits": "Si vous avez reçu un lien de notre part à {email}, ouvrez-le. Sinon, demandez-en un. Tant que vous n'avez pas confirmé votre adresse, votre entreprise ne peut pas acheter et vous ne pouvez pas inviter de collègues.",
+    "confirmedCompanyNext": "Connectez-vous maintenant pour terminer l'inscription de votre entreprise."
+  },
+  "businessRegistration": {
+    "metaDescription": "Inscrivez votre entreprise chez {store} : créez votre compte et ajoutez votre entreprise avec un seul formulaire.",
+    "description": "Un seul formulaire crée votre propre compte et inscrit votre entreprise. Vous en serez l'administrateur : vous pourrez inviter des collègues et gérer ses adresses.",
+    "personTitle": "Vos informations",
+    "companyTitle": "Votre entreprise",
+    "submit": "Créer le compte et inscrire l'entreprise",
+    "emailRefused": "Si vous avez déjà un compte, connectez-vous et inscrivez-y votre entreprise.",
+    "accountReadyTitle": "Votre compte est prêt",
+    "accountReady": "Votre compte pour {email} est créé et votre session est ouverte. Votre entreprise n'est pas encore inscrite. Vérifiez les informations saisies, puis réessayez.",
+    "inbox": "Votre compte est créé, mais {company} n'est pas encore inscrite. Ouvrez le lien envoyé à {email} pour confirmer votre adresse. Connectez-vous ensuite pour inscrire votre entreprise.",
+    "companyKept": "Ce navigateur conserve pendant deux jours ce que vous avez saisi sur votre entreprise, pour vous éviter de le ressaisir.",
+    "companyNotKept": "Les informations sur votre entreprise vous seront redemandées après la connexion."
   }
 }

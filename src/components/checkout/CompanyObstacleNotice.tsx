@@ -6,8 +6,10 @@ import type { Ref } from "react";
 import { ResendConfirmation } from "@/components/company/ResendConfirmation";
 import { Button } from "@/components/ui/button";
 import { Building2 } from "@/components/ui/icons";
+import { useAuth } from "@/contexts/AuthContext";
 import { useStore } from "@/contexts/StoreContext";
 import type { CompanyObstacle } from "@/lib/checkout";
+import { companyEntryPath } from "@/lib/companies";
 
 /** Says which company the order lacks, and how the shopper can get one. */
 export function CompanyObstacleNotice({
@@ -22,7 +24,10 @@ export function CompanyObstacleNotice({
   const t = useTranslations("checkout.company");
   const th = useTranslations("hiddenPrices");
   const ts = useTranslations("company.status");
+  const tc = useTranslations("company.register");
   const { supportEmail } = useStore();
+  const { isAuthenticated, loading } = useAuth();
+  const guest = obstacle === "register" && !loading && !isAuthenticated;
 
   return (
     <div
@@ -42,8 +47,8 @@ export function CompanyObstacleNotice({
           <ResendConfirmation />
         ) : obstacle === "register" || obstacle === "approval" ? (
           <Button asChild variant="link" className="h-auto p-0">
-            <Link href={`${basePath}/account/company`}>
-              {th(`${obstacle}.action`)}
+            <Link href={companyEntryPath(basePath, { guest })}>
+              {guest ? tc("title") : th(`${obstacle}.action`)}
             </Link>
           </Button>
         ) : (

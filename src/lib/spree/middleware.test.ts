@@ -123,6 +123,7 @@ describe("Spree locale middleware", () => {
   it.each([
     "/us/en/account",
     "/us/en/account/register",
+    "/us/en/account/register/business",
     "/us/en/account/forgot-password",
     "/us/en/account/reset-password?token=reset-token",
     "/us/en/account/data-requests/confirm?token=confirmation-token",
