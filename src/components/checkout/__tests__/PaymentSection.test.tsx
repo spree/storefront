@@ -1217,7 +1217,7 @@ describe("PaymentSection billing follows shipping", () => {
     payment_methods: [directMethod],
   } as unknown as Cart;
 
-  function renderReporting(currentCart: Cart) {
+  function renderReporting(currentCart: Cart, buyerChanged = false) {
     const onUseShippingForBillingChange = vi.fn();
     render(
       <PaymentSection
@@ -1230,6 +1230,7 @@ describe("PaymentSection billing follows shipping", () => {
         processing={false}
         setProcessing={vi.fn()}
         onUseShippingForBillingChange={onUseShippingForBillingChange}
+        buyerChanged={buyerChanged}
       />,
     );
     return onUseShippingForBillingChange;
@@ -1257,6 +1258,19 @@ describe("PaymentSection billing follows shipping", () => {
     } as unknown as Cart);
 
     expect(onChange).toHaveBeenLastCalledWith(false);
+  });
+
+  it("does not bill the next buyer at the last one's address", () => {
+    const onChange = renderReporting(
+      {
+        ...directCart,
+        billing_address: { id: "addr_bill" },
+        shipping_eq_billing_address: false,
+      } as unknown as Cart,
+      true,
+    );
+
+    expect(onChange).toHaveBeenLastCalledWith(true);
   });
 
   it("starts ticked for a cart with no billing address or one matching shipping", () => {

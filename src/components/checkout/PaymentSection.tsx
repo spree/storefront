@@ -96,6 +96,9 @@ interface PaymentSectionProps {
   /** False for a digital-only cart, which has no shipping address for
    * billing to follow: the billing address is then always entered here. */
   shippingRequired?: boolean;
+  /** The purchase changed hands while checkout was open. The cart's billing
+   * address is the last buyer's, so billing starts out following shipping. */
+  buyerChanged?: boolean;
   errors?: string[];
 }
 
@@ -173,6 +176,7 @@ export function PaymentSection({
   onShopperActionChange,
   onUseShippingForBillingChange,
   shippingRequired = true,
+  buyerChanged = false,
   errors,
 }: PaymentSectionProps) {
   const t = useTranslations("checkout");
@@ -253,7 +257,7 @@ export function PaymentSection({
     () => addressToFormData(cart.billing_address),
     [cart.billing_address],
   );
-  const initialUseShipping = billingFollowsShipping(cart);
+  const initialUseShipping = buyerChanged || billingFollowsShipping(cart);
 
   const [billAddress, setBillAddress] = useState<AddressFormData>(
     initialUseShipping ? shipAddressData : billAddressData,

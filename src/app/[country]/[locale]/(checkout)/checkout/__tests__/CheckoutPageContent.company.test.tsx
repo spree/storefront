@@ -4,7 +4,13 @@ import userEvent from "@testing-library/user-event";
 import { type Ref, useImperativeHandle, useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { submitPayment } = vi.hoisted(() => ({ submitPayment: vi.fn() }));
+const { submitPayment, cartContext } = vi.hoisted(() => ({
+  submitPayment: vi.fn(),
+  cartContext: { cart: null as Cart | null, refreshCart: vi.fn() },
+}));
+
+// What the payment section does when Spree refuses to start a payment.
+let refusePayment: (code: string) => void;
 
 vi.mock("next-intl", () => ({
   useTranslations: (namespace: string) => (key: string) =>
@@ -22,7 +28,9 @@ vi.mock("@/contexts/StoreContext", () => ({
 vi.mock("@/contexts/AuthContext", () => ({
   useAuth: () => ({ user: { email: "cleo@example.com" }, loading: false }),
 }));
-vi.mock("@/contexts/CartContext", () => ({ useCart: () => ({ cart: null }) }));
+vi.mock("@/contexts/CartContext", () => ({
+  useCart: () => ({ ...cartContext }),
+}));
 vi.mock("@/contexts/CheckoutContext", () => ({
   useCheckout: () => ({ setSummaryContent: vi.fn(), setSummaryTotal: vi.fn() }),
 }));
@@ -47,7 +55,19 @@ vi.mock("@/components/checkout/DeliveryMethodSection", () => ({
 }));
 vi.mock("../[id]/CheckoutSidebar", () => ({ CheckoutSidebar: () => null }));
 vi.mock("@/components/checkout/PaymentSection", () => ({
-  PaymentSection: ({ ref }: { ref: Ref<{ submit: () => void }> }) => {
+  PaymentSection: ({
+    ref,
+    onPaymentRefused,
+    setProcessing,
+  }: {
+    ref: Ref<{ submit: () => void }>;
+    onPaymentRefused: (code: string) => void;
+    setProcessing: (processing: boolean) => void;
+  }) => {
+    refusePayment = (code) => {
+      onPaymentRefused(code);
+      setProcessing(false);
+    };
     useImperativeHandle(ref, () => ({ submit: submitPayment }));
     return null;
   },
@@ -87,7 +107,7 @@ vi.mock("@/lib/data/checkout", () => ({
 
 import type { BuyingChoices } from "@/lib/companies";
 import { getBuyingChoices, setCartCompany } from "@/lib/data/buying-for";
-import { getCheckoutOrder } from "@/lib/data/checkout";
+import { getCheckoutOrder, updateCartPoNumber } from "@/lib/data/checkout";
 import { getCartAddresses } from "@/lib/data/companies";
 import { CheckoutPageContent } from "../[id]/CheckoutPageContent";
 
@@ -121,7 +141,7 @@ function renderCheckout(
   cart: Cart,
   buyingChoices: BuyingChoices | null = CHOICES,
 ) {
-  render(
+  const page = () => (
     <CheckoutPageContent
       cartId="cart_1"
       urlCountry="us"
@@ -133,8 +153,10 @@ function renderCheckout(
         buyingChoices,
         orderFields: { definitions: [], values: {}, failed: false },
       }}
-    />,
+    />
   );
+  const { rerender } = render(page());
+  return { rerender: () => rerender(page()) };
 }
 
 const picker = () => screen.getByRole("combobox", { name: "buyingFor.title" });
@@ -144,6 +166,7 @@ const pay = () =>
 describe("CheckoutPageContent, who the order is for", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    cartContext.cart = null;
     Element.prototype.scrollIntoView = vi.fn();
   });
 
@@ -223,6 +246,93 @@ describe("CheckoutPageContent, who the order is for", () => {
     expect(await screen.findByText("buyingFor.changedElsewhere")).toBeVisible();
     expect(picker()).toHaveValue("comp_cafe");
     expect(submitPayment).not.toHaveBeenCalled();
+  });
+
+  it("shows that change even after a save brought it into the cart", async () => {
+    vi.mocked(updateCartPoNumber).mockResolvedValue({
+      success: true,
+      cart: cartFor("comp_cafe", { po_number: "PO-1" }),
+    });
+    vi.mocked(getCheckoutOrder).mockResolvedValue(cartFor("comp_cafe"));
+    vi.mocked(getCartAddresses).mockResolvedValue([site("2 Espresso Lane")]);
+    renderCheckout(cartFor("comp_bakery"));
+    await userEvent.type(screen.getByRole("textbox"), "PO-1");
+    await userEvent.tab();
+    await waitFor(() => expect(picker()).toHaveValue("comp_cafe"));
+
+    await pay();
+
+    expect(await screen.findByText("buyingFor.changedElsewhere")).toBeVisible();
+    expect(screen.getByTestId("addresses")).toHaveTextContent(
+      "2 Espresso Lane",
+    );
+    expect(submitPayment).not.toHaveBeenCalled();
+  });
+
+  it("follows a company chosen on the cart page since", async () => {
+    cartContext.cart = cartFor("comp_bakery");
+    const { rerender } = renderCheckout(cartFor("comp_bakery"));
+    expect(getCheckoutOrder).not.toHaveBeenCalled();
+    vi.mocked(getCheckoutOrder).mockResolvedValue(cartFor("comp_cafe"));
+    vi.mocked(getCartAddresses).mockResolvedValue([site("2 Espresso Lane")]);
+
+    cartContext.cart = cartFor("comp_cafe");
+    rerender();
+
+    await waitFor(() => expect(picker()).toHaveValue("comp_cafe"));
+    expect(screen.getByTestId("addresses")).toHaveTextContent(
+      "2 Espresso Lane",
+    );
+  });
+
+  it("keeps the picker when the companies can't be read again", async () => {
+    vi.mocked(getCheckoutOrder).mockResolvedValue(cartFor(null));
+    vi.mocked(getBuyingChoices).mockResolvedValue(null);
+    renderCheckout(cartFor(null), { ...CHOICES, personal: false });
+
+    await pay();
+
+    await waitFor(() => expect(getBuyingChoices).toHaveBeenCalled());
+    await waitFor(() => expect(picker()).toBeEnabled());
+    await pay();
+    expect(submitPayment).not.toHaveBeenCalled();
+  });
+
+  it("reads the companies it lacks once Spree asks for a choice", async () => {
+    vi.mocked(getCheckoutOrder).mockResolvedValue(cartFor(null));
+    renderCheckout(cartFor(null), null);
+    submitPayment.mockImplementation(() =>
+      refusePayment("company_selection_required"),
+    );
+    await pay();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "selection.title",
+    );
+    vi.mocked(getBuyingChoices).mockResolvedValue({
+      ...CHOICES,
+      personal: false,
+    });
+
+    await pay();
+
+    expect(
+      await screen.findByRole("combobox", { name: "buyingFor.title" }),
+    ).toBeVisible();
+    expect(submitPayment).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the new company also when its addresses can't be read", async () => {
+    vi.mocked(setCartCompany).mockResolvedValue({
+      success: true,
+      cart: cartFor("comp_cafe"),
+    });
+    vi.mocked(getCartAddresses).mockRejectedValue(new Error("offline"));
+    renderCheckout(cartFor("comp_bakery"));
+
+    await userEvent.selectOptions(picker(), "Cafe");
+
+    await waitFor(() => expect(picker()).toHaveValue("comp_cafe"));
+    expect(screen.queryByText("buyingFor.failed")).toBeNull();
   });
 
   it("puts a lost company's requirement beside the picker", async () => {

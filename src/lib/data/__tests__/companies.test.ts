@@ -68,6 +68,7 @@ const COMPANY = {
   id: "comp_hq",
   name: "Acme Logistics",
   status: "active",
+  ancestors: [],
   permissions: ["write_company_carts"],
 };
 const CART = { id: "cart_1", company_id: null } as never;

@@ -77,8 +77,8 @@ export function buyableCompanies<
 
 /**
  * The company a purchase is for when the customer has nothing to choose
- * between: the only active one they are a member of and may buy for. Null with
- * several, because the wrong guess would invoice the wrong business.
+ * between: the only one they are a member of and may buy for that can trade.
+ * Null with several, because the wrong guess would invoice the wrong business.
  *
  * Asks the company's own permissions, not the membership's role: what a role
  * higher up allows counts in the companies below it too, as Spree counts it.
@@ -86,16 +86,16 @@ export function buyableCompanies<
 export function soleBuyingCompany<
   T extends Pick<
     Company,
-    "id" | "status" | "permissions" | "awaiting_email_confirmation"
+    | "id"
+    | "name"
+    | "status"
+    | "ancestors"
+    | "permissions"
+    | "awaiting_email_confirmation"
   >,
 >(memberships: { company: T }[]): T | null {
-  const candidates = memberships.filter(
-    ({ company }) =>
-      company.status === "active" &&
-      !company.awaiting_email_confirmation &&
-      can(company, "write_company_carts"),
-  );
-  return candidates.length === 1 ? candidates[0].company : null;
+  const candidates = buyableCompanies(memberships.map((own) => own.company));
+  return candidates.length === 1 ? candidates[0] : null;
 }
 
 /** The companies a customer belongs to that can't trade, by id. */

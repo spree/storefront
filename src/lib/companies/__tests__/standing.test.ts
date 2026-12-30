@@ -122,6 +122,21 @@ describe("soleBuyingCompany", () => {
     ).toBe(acme);
   });
 
+  it("does not count a division of a company that can't trade", () => {
+    const bakery = buyable("bakery");
+    const north = {
+      ...company("north", "active", ["acme"]),
+      permissions: ["write_company_carts"],
+    };
+    expect(
+      soleBuyingCompany([
+        { company: bakery },
+        { company: buyable("acme", "suspended") },
+        { company: north },
+      ]),
+    ).toBe(bakery);
+  });
+
   it("does not guess between several, nor invent one", () => {
     expect(
       soleBuyingCompany([
