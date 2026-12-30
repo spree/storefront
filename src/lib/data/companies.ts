@@ -17,27 +17,33 @@ import {
 import { refresh } from "next/cache";
 import { unstable_rethrow } from "next/navigation";
 import {
+  type CompanyDetails,
   type CompanyRefusal,
+  canRegisterCompany,
   companyRefusal,
   type InvitationProblem,
   invitationProblem,
   soleBuyingCompany,
 } from "@/lib/companies";
-import type { CustomFieldEntry, ShopperFields } from "@/lib/custom-fields";
+import type { ShopperFields } from "@/lib/custom-fields";
 import {
+  clearCompanyDraft,
   getAccessToken,
   getBuyerIpOptions,
   getClient,
+  getCompanyDraft,
   getLocaleOptions,
   renewSession,
   withAuthRefresh,
 } from "@/lib/spree";
 import { PURCHASE_EXPAND } from "@/lib/utils/purchase";
 import { noteBlockedCompanies } from "./company-access";
+import { getCustomer } from "./customer";
 import {
   type CustomFieldErrors,
   customFieldErrors,
   listFillableFields,
+  savedFieldValues,
 } from "./shopper-fields";
 import { getStore } from "./store";
 import { withFallback } from "./utils";
@@ -208,6 +214,12 @@ export async function getCompanyEntry(): Promise<CompanyEntry> {
   return (await getStore()).company_registration ? "register" : null;
 }
 
+/** A company's name and fields as a form shows them. */
+export interface EnteredCompany {
+  name: string;
+  values: ShopperFields["values"];
+}
+
 /** The company fields the store asks for at registration, none filled in. */
 export async function getCompanyFields(): Promise<ShopperFields> {
   try {
@@ -225,14 +237,33 @@ export async function getCompanyFields(): Promise<ShopperFields> {
 }
 
 /**
- * Registers a company with the signed-in customer as its Admin. It waits for
- * the store's approval, unless the store approves every company at once.
+ * The company Spree refuses to register another one beside, or null when it
+ * refused for another reason. The browser may never have heard that an earlier
+ * press registered it, such as when the connection dropped.
  */
-export async function registerCompany(params: {
-  name: string;
-  /** The company fields filled in, from `getCompanyFields`. */
-  customFields: CustomFieldEntry[];
-}): Promise<CompanyWrite<Company> & Partial<CustomFieldErrors>> {
+async function companyRegisteredBefore(
+  error: unknown,
+  options: RequestOptions,
+): Promise<Company | null> {
+  // Spree has no code for this, only an error about no field in particular.
+  if (!(error instanceof SpreeError) || !error.details?.base) return null;
+  const memberships = await getClient()
+    .account.companies(options)
+    .catch(() => null);
+  return (
+    memberships?.data.find((membership) => !canRegisterCompany([membership]))
+      ?.company ?? null
+  );
+}
+
+/**
+ * Registers a company with the signed-in customer as its Admin. It waits for
+ * the store's approval, unless the store approves every company at once. For a
+ * customer who has registered one already, it gives that one.
+ */
+export async function registerCompany(
+  params: CompanyDetails,
+): Promise<CompanyWrite<Company> & Partial<CustomFieldErrors>> {
   // Kept from the request that was refused, for the messages beside its fields.
   let fieldErrors: Partial<CustomFieldErrors> = {};
   const result = await companyWrite(
@@ -244,12 +275,39 @@ export async function registerCompany(params: {
         );
       } catch (error) {
         fieldErrors = customFieldErrors(error, params.customFields);
+        const registered = await companyRegisteredBefore(error, options);
+        if (registered) return registered;
         throw error;
       }
     },
     { ownMembership: true },
   );
+  if (result.success) await clearCompanyDraft();
   return { ...result, ...fieldErrors };
+}
+
+/**
+ * The company the customer entered when they signed up, in a store that had
+ * them confirm their email first, as the inputs of `fields` hold it.
+ */
+export async function getEnteredCompany({
+  definitions,
+  failed,
+}: ShopperFields): Promise<EnteredCompany | null> {
+  const customer = await getCustomer();
+  const draft = customer && (await getCompanyDraft(customer.id));
+  return (
+    draft && {
+      name: draft.name,
+      // Without the fields, as they were sent: the form asks for the fields
+      // again, and then shows the answers of those it finds.
+      values: failed
+        ? Object.fromEntries(
+            draft.customFields.map(({ key, value }) => [key, value]),
+          )
+        : savedFieldValues(definitions, draft.customFields),
+    }
+  );
 }
 
 export interface CompanyStanding {

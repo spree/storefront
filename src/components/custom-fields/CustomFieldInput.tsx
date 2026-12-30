@@ -3,7 +3,7 @@
 import type { CustomFieldDefinition } from "@spree/sdk";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
-import type { ReactNode } from "react";
+import { type ReactNode, useId } from "react";
 import { checkoutFieldClassName } from "@/components/checkout/CheckoutSection";
 import { NativeCustomDateField } from "@/components/custom-fields/NativeCustomDateField";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -58,7 +58,9 @@ export function CustomFieldInput({
   onBlur,
 }: CustomFieldInputProps): ReactNode {
   const t = useTranslations("customFields");
-  const id = `custom-field-${definition.id}`;
+  // Next.js keeps the page a shopper came from in the document, hidden, and it
+  // may ask for the same field.
+  const id = useId();
   const errorId = `${id}-errors`;
   const { required, min, max, multiple, choices } = definition.validations;
   const invalid = errors.length > 0;

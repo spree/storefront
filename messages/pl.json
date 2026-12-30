@@ -398,7 +398,8 @@
     "invalidDate": "Podaj prawidłową datę.",
     "invalidDateTime": "Podaj prawidłową datę i godzinę.",
     "loadFailed": "Nie udało się wczytać niektórych pól tego formularza.",
-    "tryAgain": "Spróbuj ponownie"
+    "tryAgain": "Spróbuj ponownie",
+    "required": "To pole jest wymagane."
   },
   "address": {
     "firstName": "Imię",
@@ -486,10 +487,7 @@
     "lastName": "Nazwisko",
     "firstNamePlaceholder": "Jan",
     "lastNamePlaceholder": "Kowalski",
-    "emailPlaceholder": "ty@przyklad.pl",
-    "companyPrompt": "Kupujesz dla firmy?",
-    "companyPromptLink": "Zarejestruj też firmę",
-    "companyNext": "Najpierw utwórz własne konto. Firmę zarejestrujesz w następnym kroku."
+    "emailPlaceholder": "ty@przyklad.pl"
   },
   "orders": {
     "orderHistory": "Historia zamówień",
@@ -843,13 +841,14 @@
       "promptTitle": "Kupujesz dla firmy?",
       "promptDescription": "Zarejestruj firmę, aby kupować dla niej i zapraszać współpracowników.",
       "title": "Zarejestruj firmę",
-      "description": "Zostaniesz administratorem firmy, więc możesz zapraszać współpracowników i zarządzać adresami.",
+      "description": "Na początek opowiedz nam o swojej firmie.",
       "name": "Nazwa firmy",
       "submit": "Zarejestruj firmę",
       "submitting": "Rejestrowanie…",
       "closedTitle": "Rejestracja firm jest niedostępna",
       "closedDescription": "W tym sklepie klienci nie mogą zarejestrować firmy. Jeśli kupujesz dla firmy, skontaktuj się ze sklepem.",
-      "backToAccount": "Wróć do konta"
+      "backToAccount": "Wróć do konta",
+      "enteredDescription": "Oto dane podane przy zakładaniu konta. Rzuć na nie okiem i zarejestruj firmę."
     },
     "status": {
       "contactStore": "Skontaktuj się ze sklepem",
@@ -886,6 +885,25 @@
         "suspended": "Należy do firmy {parent}, która jest zawieszona. Skontaktuj się ze sklepem, aby poznać powód.",
         "denied": "Należy do firmy {parent}, której sklep nie zatwierdził. Jeśli uważasz, że to pomyłka, skontaktuj się ze sklepem.",
         "closed": "Należy do firmy {parent}, której konto sklep zamknął. Skontaktuj się ze sklepem, jeśli znów go potrzebujesz."
+      }
+    },
+    "benefits": {
+      "title": "Gdy Twoja firma będzie gotowa, zyskasz:",
+      "pricing": {
+        "title": "Ceny hurtowe",
+        "description": "Ceny Twojej firmy w całym sklepie."
+      },
+      "quickOrder": {
+        "title": "Szybkie zamówienie",
+        "description": "Dodawaj wiele produktów naraz po SKU."
+      },
+      "team": {
+        "title": "Jedno konto dla zespołu",
+        "description": "Zaproś współpracowników i zdecyduj, co każdy może robić."
+      },
+      "orders": {
+        "title": "Wszystko w jednym miejscu",
+        "description": "Wspólne adresy firmy i wszystkie jej zamówienia razem."
       }
     }
   },
@@ -1197,6 +1215,20 @@
     "changed": "Firma nie może kupować, dopóki nie potwierdzisz nowego adresu. Poproś o link, aby go potwierdzić.",
     "signedUpDescription": "Otwórz link wysłany na adres {email}, aby potwierdzić adres. Potem się zaloguj.",
     "signInRefused": "Potwierdź swój adres e-mail, zanim się zalogujesz. Jeśli na adres {email} dotarł link od nas, otwórz go. Jeśli nie, poproś o niego.",
-    "companyWaits": "Jeśli na adres {email} dotarł link od nas, otwórz go. Jeśli nie, poproś o niego. Dopóki nie potwierdzisz adresu, firma nie może kupować, a Ty nie możesz zapraszać współpracowników."
+    "companyWaits": "Jeśli na adres {email} dotarł link od nas, otwórz go. Jeśli nie, poproś o niego. Dopóki nie potwierdzisz adresu, firma nie może kupować, a Ty nie możesz zapraszać współpracowników.",
+    "confirmedCompanyNext": "Teraz zaloguj się, aby dokończyć rejestrację firmy."
+  },
+  "businessRegistration": {
+    "metaDescription": "Kupujesz dla firmy? Załóż konto w {store} i od razu dodaj swoją firmę.",
+    "description": "Załóż konto i od razu dodaj swoją firmę.",
+    "personTitle": "O Tobie",
+    "companyTitle": "O Twojej firmie",
+    "submit": "Załóż konto firmowe",
+    "emailRefused": "Masz już konto? Możesz dodać do niego swoją firmę.",
+    "accountReadyTitle": "Twoje konto jest gotowe",
+    "accountReady": "Konto {email} już działa, ale nie udało się jeszcze zarejestrować firmy. Sprawdź dane poniżej i spróbuj ponownie.",
+    "inbox": "Twoje konto jest już założone, ale firma {company} nie jest jeszcze zarejestrowana. Otwórz link, który wysłaliśmy na adres {email}, a potem zaloguj się, aby dokończyć.",
+    "companyKept": "Zapamiętamy dane firmy w tej przeglądarce przez dwa dni, więc nie trzeba będzie wpisywać ich ponownie.",
+    "companyNotKept": "Po zalogowaniu trzeba będzie ponownie wpisać dane firmy."
   }
 }

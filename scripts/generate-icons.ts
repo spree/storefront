@@ -60,6 +60,7 @@ const LIGHT = [
   "Trash",
   "Truck",
   "User",
+  "Users",
   "Wallet",
   "Warning",
   "WarningCircle",

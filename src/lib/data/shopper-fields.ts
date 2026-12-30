@@ -30,7 +30,7 @@ export async function listFillableFields(
 /** What is saved for each field, by `full_key`, as its input holds it. */
 export function savedFieldValues(
   definitions: CustomFieldDefinition[],
-  saved: CustomField[] = [],
+  saved: Pick<CustomField, "key" | "value">[] = [],
 ): ShopperFields["values"] {
   const values: ShopperFields["values"] = {};
   for (const definition of definitions) {

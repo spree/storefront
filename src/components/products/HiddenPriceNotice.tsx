@@ -2,12 +2,15 @@
 
 import type { PricingAccess } from "@spree/sdk";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { BusinessPrompt } from "@/components/company/BusinessPrompt";
 import { ResendConfirmation } from "@/components/company/ResendConfirmation";
 import { Button } from "@/components/ui/button";
 import { useStore } from "@/contexts/StoreContext";
 import { useHiddenPriceReason } from "@/hooks/useHiddenPriceReason";
 import { cn } from "@/lib/utils";
+import { extractBasePath } from "@/lib/utils/path";
 
 /**
  * Says why the store withholds prices, with the way to get them. Shown where
@@ -25,10 +28,12 @@ export function HiddenPriceNotice({
   onNavigate?: () => void;
 }) {
   const t = useTranslations("hiddenPrices");
+  const tc = useTranslations("company.register");
   const { supportEmail } = useStore();
+  const basePath = extractBasePath(usePathname());
   const hidden = useHiddenPriceReason(access);
   if (!hidden) return null;
-  const { reason, href } = hidden;
+  const { reason, href, guest, offerBusiness } = hidden;
 
   return (
     <div className={cn("space-y-4", className)}>
@@ -42,10 +47,17 @@ export function HiddenPriceNotice({
           reason === "approval") && (
           <Button asChild className="w-full">
             <Link href={href} onClick={onNavigate}>
-              {t(`${reason}.action`)}
+              {reason === "register" && guest
+                ? tc("title")
+                : t(`${reason}.action`)}
             </Link>
           </Button>
         )}
+      {offerBusiness && (
+        <div className="text-sm font-light text-muted-foreground">
+          <BusinessPrompt basePath={basePath} onNavigate={onNavigate} />
+        </div>
+      )}
       {!href && supportEmail && <ContactStore email={supportEmail} />}
     </div>
   );

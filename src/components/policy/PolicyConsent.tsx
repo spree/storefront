@@ -9,12 +9,14 @@ import { cn } from "@/lib/utils";
 import { extractBasePath } from "@/lib/utils/path";
 
 interface PolicyConsentProps {
+  id?: string;
   checked: boolean;
   onCheckedChange: (checked: boolean) => void;
   error?: boolean;
 }
 
 export function PolicyConsent({
+  id = "policy-consent",
   checked,
   onCheckedChange,
   error,
@@ -26,14 +28,14 @@ export function PolicyConsent({
   return (
     <div className="grid grid-cols-[auto_1fr] gap-3 text-xs leading-6 text-foreground">
       <Checkbox
-        id="policy-consent"
+        id={id}
         checked={checked}
         onCheckedChange={(value) => onCheckedChange(value === true)}
         aria-invalid={error ? true : undefined}
         className={cn("mt-0.5", error && "border-destructive")}
       />
       <label
-        htmlFor="policy-consent"
+        htmlFor={id}
         className={cn(
           "cursor-pointer",
           error ? "text-destructive" : "text-foreground",

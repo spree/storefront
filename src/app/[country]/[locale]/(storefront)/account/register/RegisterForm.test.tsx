@@ -103,17 +103,13 @@ function submit() {
 describe("RegisterForm for a business", () => {
   it("leads to registering a company only where the store takes it", () => {
     renderForm();
-    expect(
-      screen.queryByRole("link", { name: "companyPromptLink" }),
-    ).toBeNull();
+    expect(screen.queryByRole("link", { name: "title" })).toBeNull();
     cleanup();
 
     renderForm(NO_FIELDS, true);
     expect(
-      screen
-        .getByRole("link", { name: "companyPromptLink" })
-        .getAttribute("href"),
-    ).toContain(encodeURIComponent("/account/company/register"));
+      screen.getByRole("link", { name: "title" }).getAttribute("href"),
+    ).toBe("/us/en/account/register/business");
   });
 });
 

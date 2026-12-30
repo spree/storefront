@@ -3,6 +3,12 @@
 // page, and a browser agent's tools, ask the same questions the same way.
 
 export {
+  type CompanyDetails,
+  type CompanyDraft,
+  decodeCompanyDraft,
+  encodeCompanyDraft,
+} from "./draft";
+export {
   EMAIL_CONFIRMATION_PATH,
   EMAIL_CONFIRMATION_REQUIRED,
   type EmailConfirmationProblem,
@@ -27,9 +33,11 @@ export { type HiddenPriceReason, hiddenPriceReason } from "./pricing";
 export { type CompanyRefusal, companyRefusal } from "./refusals";
 export { leastPrivilegedRole, roleLabel } from "./roles";
 export {
+  BUSINESS_REGISTRATION_PATH,
   COMPANY_REGISTRATION_PATH,
   type CompanySection,
   type CompanyTreeItem,
+  companyEntryPath,
   companyPath,
   companySections,
   companyTree,

@@ -8,6 +8,7 @@ import {
 import { REQUEST_PATHNAME_HEADER, REQUEST_SEARCH_HEADER } from "@/i18n/routing";
 import { type RouteCountry, toRouteCountry } from "@/lib/codes";
 import {
+  BUSINESS_REGISTRATION_PATH,
   COMPANY_INVITATION_PATH,
   EMAIL_CONFIRMATION_PATH,
 } from "@/lib/companies";
@@ -40,6 +41,7 @@ export interface SpreeMiddlewareConfig {
 const PUBLIC_ACCOUNT_PATHS = new Set([
   "/account",
   "/account/register",
+  BUSINESS_REGISTRATION_PATH,
   "/account/forgot-password",
   "/account/reset-password",
   "/account/data-requests/confirm",

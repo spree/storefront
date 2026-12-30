@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { cacheLife } from "next/cache";
+import { BUSINESS_REGISTRATION_PATH } from "@/lib/companies";
 import { getStoreUrl } from "@/lib/store";
 import { countSitemaps } from "./sitemap";
 
@@ -27,10 +28,17 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
     rules: [
       {
         userAgent: "*",
+        // The page a store sends to buyers is the one in the account that
+        // search engines may list.
+        //
         // Google, Bing and RFC 9309 apply the longest matching rule, so
         // `/*.md?*page=*` outranks `/*?*page=*` and the pages of a Markdown
         // listing stay open to agents, while HTML listings stay closed.
-        allow: ["/", MARKDOWN_PAGINATION_RULE],
+        allow: [
+          "/",
+          MARKDOWN_PAGINATION_RULE,
+          `/*${BUSINESS_REGISTRATION_PATH}`,
+        ],
         disallow: [
           "/*/account",
           "/*/account/*",

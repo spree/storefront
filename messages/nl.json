@@ -398,7 +398,8 @@
     "invalidDate": "Voer een geldige datum in.",
     "invalidDateTime": "Voer een geldige datum en tijd in.",
     "loadFailed": "Sommige velden van dit formulier konden niet worden geladen.",
-    "tryAgain": "Opnieuw proberen"
+    "tryAgain": "Opnieuw proberen",
+    "required": "Dit veld is verplicht."
   },
   "address": {
     "firstName": "Voornaam",
@@ -486,10 +487,7 @@
     "lastName": "Achternaam",
     "firstNamePlaceholder": "Jan",
     "lastNamePlaceholder": "Jansen",
-    "emailPlaceholder": "jij@example.com",
-    "companyPrompt": "Koop je in voor een bedrijf?",
-    "companyPromptLink": "Registreer ook je bedrijf",
-    "companyNext": "Maak eerst je eigen account aan. In de volgende stap registreer je je bedrijf."
+    "emailPlaceholder": "jij@example.com"
   },
   "orders": {
     "orderHistory": "Bestelgeschiedenis",
@@ -843,13 +841,14 @@
       "promptTitle": "Koop je in voor een bedrijf?",
       "promptDescription": "Registreer je bedrijf om ervoor in te kopen en collega's uit te nodigen.",
       "title": "Je bedrijf registreren",
-      "description": "Je wordt beheerder, zodat je collega's kunt uitnodigen en adressen kunt beheren.",
+      "description": "Vertel ons over je bedrijf om te beginnen.",
       "name": "Bedrijfsnaam",
       "submit": "Bedrijf registreren",
       "submitting": "Registreren…",
       "closedTitle": "Bedrijfsregistratie is niet mogelijk",
       "closedDescription": "In deze winkel kunnen klanten geen bedrijf registreren. Koop je in voor een bedrijf, neem dan contact op met de winkel.",
-      "backToAccount": "Terug naar je account"
+      "backToAccount": "Terug naar je account",
+      "enteredDescription": "Dit vulde je in toen je je account aanmaakte. Kijk het even na en registreer dan je bedrijf."
     },
     "status": {
       "contactStore": "Neem contact op met de winkel",
@@ -886,6 +885,25 @@
         "suspended": "Het hoort bij {parent}, dat is opgeschort. Neem contact op met de winkel om te vragen waarom.",
         "denied": "Het hoort bij {parent}, dat de winkel niet heeft goedgekeurd. Denk je dat dit niet klopt, neem dan contact op met de winkel.",
         "closed": "Het hoort bij {parent}, waarvan de winkel het account heeft gesloten. Neem contact op met de winkel als je het weer nodig hebt."
+      }
+    },
+    "benefits": {
+      "title": "Zodra je bedrijf klaarstaat, krijg je:",
+      "pricing": {
+        "title": "Groothandelsprijzen",
+        "description": "De prijzen van je bedrijf, in de hele winkel."
+      },
+      "quickOrder": {
+        "title": "Snel bestellen",
+        "description": "Voeg veel artikelen tegelijk toe op SKU."
+      },
+      "team": {
+        "title": "Eén account voor je team",
+        "description": "Nodig collega's uit en bepaal wat ieder mag doen."
+      },
+      "orders": {
+        "title": "Alles op één plek",
+        "description": "Deel de adressen van je bedrijf en bekijk alle bestellingen bij elkaar."
       }
     }
   },
@@ -1197,6 +1215,20 @@
     "changed": "Je bedrijf kan niet inkopen totdat je je nieuwe adres bevestigt. Vraag een link aan om dat te doen.",
     "signedUpDescription": "Open de link die we naar {email} hebben gestuurd om je adres te bevestigen. Log daarna in.",
     "signInRefused": "Bevestig je e-mailadres voordat je inlogt. Heb je op {email} een link van ons ontvangen? Open die dan. Zo niet, vraag er een aan.",
-    "companyWaits": "Heb je op {email} een link van ons ontvangen? Open die dan. Zo niet, vraag er een aan. Tot je je adres bevestigt, kan je bedrijf niet inkopen en kun je geen collega's uitnodigen."
+    "companyWaits": "Heb je op {email} een link van ons ontvangen? Open die dan. Zo niet, vraag er een aan. Tot je je adres bevestigt, kan je bedrijf niet inkopen en kun je geen collega's uitnodigen.",
+    "confirmedCompanyNext": "Log nu in om de registratie van je bedrijf af te ronden."
+  },
+  "businessRegistration": {
+    "metaDescription": "Koop je in voor een bedrijf? Maak je account aan bij {store} en voeg meteen je bedrijf toe.",
+    "description": "Maak je account aan en voeg meteen je bedrijf toe.",
+    "personTitle": "Over jou",
+    "companyTitle": "Over je bedrijf",
+    "submit": "Zakelijk account aanmaken",
+    "emailRefused": "Heb je al een account? Dan kun je je bedrijf daar toevoegen.",
+    "accountReadyTitle": "Je account is klaar",
+    "accountReady": "Je bent ingelogd als {email}, maar we konden je bedrijf nog niet registreren. Controleer de gegevens hieronder en probeer het opnieuw.",
+    "inbox": "Je account is aangemaakt, maar {company} is nog niet geregistreerd. Open de link die we naar {email} hebben gestuurd en log daarna in om het af te ronden.",
+    "companyKept": "We onthouden je bedrijfsgegevens twee dagen in deze browser, zodat je ze niet opnieuw hoeft te typen.",
+    "companyNotKept": "Na het inloggen moet je je bedrijfsgegevens opnieuw invullen."
   }
 }
