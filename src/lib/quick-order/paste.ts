@@ -35,6 +35,11 @@ function unquote(cell: string): string {
  * semicolons or commas, else before a number at the end of the line.
  */
 function cells(line: string): string[] {
+  // "TEE-1,1,000" is a thousand and not one: kept whole, so the row asks for
+  // the quantity again instead of ordering a single item.
+  const grouped = /^([^,;\t]+),\s*(\d{1,3}(?:,\d{3})+)$/.exec(line.trim());
+  if (grouped) return [unquote(grouped[1]), grouped[2]];
+
   for (const separator of ["\t", ";", ","]) {
     if (line.includes(separator)) return line.split(separator).map(unquote);
   }

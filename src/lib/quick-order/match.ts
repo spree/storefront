@@ -57,6 +57,26 @@ export function variantSuggestions(
 }
 
 /**
+ * The first `limit` variants to suggest for a query. A search returns whole
+ * products, so those whose SKU matches come first: a product with many
+ * variants would otherwise push out the one that was typed.
+ */
+export function suggestVariants(
+  query: string,
+  variants: VariantSuggestion[],
+  limit: number,
+): VariantSuggestion[] {
+  const wanted = query.trim().toLowerCase();
+  const rank = ({ sku }: VariantSuggestion) => {
+    const candidate = sku.toLowerCase();
+    if (candidate === wanted) return 0;
+    if (candidate.startsWith(wanted)) return 1;
+    return candidate.includes(wanted) ? 2 : 3;
+  };
+  return variants.toSorted((a, b) => rank(a) - rank(b)).slice(0, limit);
+}
+
+/**
  * Finds an SKU among search results, which also hold partial matches. Spree
  * compares SKUs without case. Two sellers may use the same SKU, and then the
  * buyer has to say which product they mean.

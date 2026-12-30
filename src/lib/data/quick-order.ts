@@ -6,6 +6,7 @@ import {
   MAX_QUICK_ORDER_ROWS,
   matchSku,
   type SkuMatch,
+  suggestVariants,
   type VariantSuggestion,
   variantSuggestions,
 } from "@/lib/quick-order";
@@ -44,7 +45,11 @@ export async function searchVariants(
         { ...options, ...localeOptions },
       ),
     );
-    return variantSuggestions(data, localeOptions.locale).slice(0, limit);
+    return suggestVariants(
+      search,
+      variantSuggestions(data, localeOptions.locale),
+      limit,
+    );
   }, []);
 }
 

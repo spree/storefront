@@ -4,6 +4,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   addItems: vi.fn(),
   lookUpSkus: vi.fn(),
+  searchVariants: vi.fn(),
   cart: { items: [] as { id: string; variant_id: string; quantity: number }[] },
 }));
 const { addItems, lookUpSkus } = mocks;
@@ -17,7 +18,7 @@ vi.mock("@/contexts/CartContext", () => ({
 }));
 vi.mock("@/lib/data/quick-order", () => ({
   lookUpSkus: mocks.lookUpSkus,
-  searchVariants: vi.fn().mockResolvedValue([]),
+  searchVariants: mocks.searchVariants,
 }));
 
 import { QuickOrderForm } from "../QuickOrderForm";
@@ -55,6 +56,25 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.cart.items = [];
   addItems.mockResolvedValue([]);
+  mocks.searchVariants.mockResolvedValue([]);
+});
+
+it("selects the minimum it fills in, so typing replaces it", async () => {
+  mocks.searchVariants.mockResolvedValue([
+    found("A", { minimum_order_quantity: 24, order_multiple: 24 }).variant,
+  ]);
+  render(<QuickOrderForm />);
+  const sku = screen.getAllByRole("combobox")[0];
+  fireEvent.focus(sku);
+  fireEvent.change(sku, { target: { value: "Product" } });
+  fireEvent.click(await screen.findByRole("button", { name: /Product A/ }));
+
+  const quantity = screen.getByRole<HTMLInputElement>("textbox", {
+    name: 'quantityOfRow {"row":1}',
+  });
+  expect(quantity).toHaveFocus();
+  expect(quantity).toHaveValue("24");
+  expect([quantity.selectionStart, quantity.selectionEnd]).toEqual([0, 2]);
 });
 
 it("adds the rows that work and keeps the others with their reasons", async () => {

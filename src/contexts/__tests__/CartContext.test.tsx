@@ -10,6 +10,7 @@ vi.mock("@/lib/data/cart", () => ({
 }));
 
 vi.mock("@/lib/data/buying-for", () => ({ setCartCompany: vi.fn() }));
+vi.mock("@/lib/data/cart-items", () => ({ addItemsToCart: vi.fn() }));
 
 vi.mock("sonner", () => ({
   toast: { error: vi.fn(), success: vi.fn() },
@@ -28,6 +29,7 @@ import {
   removeCartItem,
   updateCartItem,
 } from "@/lib/data/cart";
+import { addItemsToCart } from "@/lib/data/cart-items";
 
 const mockLookUpCart = vi.mocked(lookUpCart);
 const mockAddToCart = vi.mocked(addToCart);
@@ -204,6 +206,34 @@ describe("CartContext", () => {
       });
 
       expect(mockToastError).toHaveBeenCalledWith("failedToAddItem");
+    });
+  });
+
+  describe("addItems", () => {
+    it.each([
+      [
+        "an item got no answer",
+        {
+          success: true as const,
+          cart: mockCart,
+          refused: [{ variantId: "variant-3", reason: "failed" as const }],
+        },
+      ],
+      ["nothing could be sent", { success: false as const, error: "Outage" }],
+    ])("reads the cart again when %s", async (_name, answer) => {
+      vi.mocked(addItemsToCart).mockResolvedValue(answer);
+      const { result } = renderHook(() => useCart(), { wrapper });
+      await waitFor(() => expect(result.current.loading).toBe(false));
+      mockLookUpCart.mockResolvedValue({ success: true, cart: updatedCart });
+
+      await act(async () => {
+        await result.current.addItems([
+          { variantId: "variant-3", quantity: 1 },
+        ]);
+      });
+
+      expect(result.current.cart).toBe(updatedCart);
+      expect(result.current.isOpen).toBe(false);
     });
   });
 

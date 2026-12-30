@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { type FormEvent, type SyntheticEvent, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import {
   AccountMessage,
   AccountSurface,
@@ -240,26 +241,30 @@ export function QuickOrderForm() {
                         })
                       }
                       onSelect={(variant) => {
-                        updateRow(row.id, {
-                          sku: variant.sku,
-                          variant,
-                          problem: variant.purchasable
-                            ? undefined
-                            : t("problems.unavailable"),
-                          quantity:
-                            row.quantity === "1"
-                              ? String(
-                                  quantityAtLeast(
-                                    quantityRule(variant),
-                                    1,
-                                    quantityInCart(
-                                      cart?.items,
-                                      variant.variantId,
+                        // The new quantity has to be in the field before focus
+                        // selects it, or typing would add digits to it.
+                        flushSync(() =>
+                          updateRow(row.id, {
+                            sku: variant.sku,
+                            variant,
+                            problem: variant.purchasable
+                              ? undefined
+                              : t("problems.unavailable"),
+                            quantity:
+                              row.quantity === "1"
+                                ? String(
+                                    quantityAtLeast(
+                                      quantityRule(variant),
+                                      1,
+                                      quantityInCart(
+                                        cart?.items,
+                                        variant.variantId,
+                                      ),
                                     ),
-                                  ),
-                                )
-                              : row.quantity,
-                        });
+                                  )
+                                : row.quantity,
+                          }),
+                        );
                         quantityInputs.current.get(row.id)?.focus();
                       }}
                       caption={

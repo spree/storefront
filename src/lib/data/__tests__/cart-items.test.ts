@@ -179,6 +179,24 @@ describe("addItemsToCart", () => {
     });
   });
 
+  it("says why a cart whose payment is under way can't change", async () => {
+    carts.update.mockRejectedValue(
+      refused(409, "completion_in_progress", "Checkout is under way"),
+    );
+    const result = await addItemsToCart([
+      { variantId: "variant_1", quantity: 1 },
+      { variantId: "variant_2", quantity: 1 },
+    ]);
+    const reason = { reason: "refused", message: "Checkout is under way" };
+    expect(carts.update).toHaveBeenCalledOnce();
+    expect(result).toMatchObject({
+      refused: [
+        { variantId: "variant_1", ...reason },
+        { variantId: "variant_2", ...reason },
+      ],
+    });
+  });
+
   it("finds the item whose required text is missing", async () => {
     carts.update.mockImplementation(async (_id, { items }) => {
       const index = items.findIndex(

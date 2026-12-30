@@ -37,11 +37,19 @@ const NOT_OFFERED = [
   "only_active_products_can_be_added_to_cart",
 ];
 
+/**
+ * Codes for a cart Spree won't change right now, sent as a 409. No other 409
+ * is a refusal: one about a repeated request leaves open whether it was done.
+ */
+const CART_LOCKED = ["completion_in_progress", "cart_already_updated"];
+
 /** Whether Spree judged the request, rather than failed to answer it. */
 function isRefusal(error: unknown): error is SpreeError {
   return (
     error instanceof SpreeError &&
-    (NOT_OFFERED.includes(error.code) || error.status === 422)
+    (NOT_OFFERED.includes(error.code) ||
+      CART_LOCKED.includes(error.code) ||
+      error.status === 422)
   );
 }
 

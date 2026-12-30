@@ -7,6 +7,7 @@ export const QUICK_ORDER_PATH = "/account/quick-order";
 export {
   matchSku,
   type SkuMatch,
+  suggestVariants,
   toVariantSuggestion,
   type VariantSuggestion,
   variantSuggestions,

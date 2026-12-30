@@ -46,6 +46,11 @@ export function SkuCombobox({
   const [suggestions, setSuggestions] = useState<VariantSuggestion[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  // Whether the text was searched for. A pasted or picked SKU was not, so
+  // having no suggestions says nothing about it.
+  const [searchState, setSearchState] = useState<"idle" | "pending" | "done">(
+    "idle",
+  );
   const [selectedIndex, setSelectedIndex] = useState(-1);
 
   const debounceRef = useRef<NodeJS.Timeout | null>(null);
@@ -65,7 +70,10 @@ export function SkuCombobox({
       if (requestIdRef.current !== requestId) return;
       setSuggestions([]);
     } finally {
-      if (requestIdRef.current === requestId) setLoading(false);
+      if (requestIdRef.current === requestId) {
+        setLoading(false);
+        setSearchState("done");
+      }
     }
   };
 
@@ -79,8 +87,10 @@ export function SkuCombobox({
     if (debounceRef.current) clearTimeout(debounceRef.current);
 
     if (next.trim().length >= 2) {
+      setSearchState("pending");
       debounceRef.current = setTimeout(() => runSearch(next), 275);
     } else {
+      setSearchState("idle");
       setSuggestions([]);
       setLoading(false);
     }
@@ -90,6 +100,7 @@ export function SkuCombobox({
     onSelect(suggestion);
     setIsOpen(false);
     setSuggestions([]);
+    setSearchState("idle");
     setSelectedIndex(-1);
   };
 
@@ -97,6 +108,14 @@ export function SkuCombobox({
     if (e.key === "Escape") {
       setIsOpen(false);
       return;
+    }
+    // While suggestions are on screen or on their way, Enter is about them. It
+    // must not submit a form that isn't filled in yet.
+    if (
+      e.key === "Enter" &&
+      (showDropdown || (isOpen && searchState === "pending"))
+    ) {
+      e.preventDefault();
     }
     if (!isOpen || suggestions.length === 0) return;
 
@@ -112,10 +131,7 @@ export function SkuCombobox({
         setSelectedIndex((prev) => (prev > 0 ? prev - 1 : -1));
         break;
       case "Enter":
-        if (selectedIndex >= 0) {
-          e.preventDefault();
-          handleSelect(suggestions[selectedIndex]);
-        }
+        if (selectedIndex >= 0) handleSelect(suggestions[selectedIndex]);
         break;
     }
   };
@@ -126,7 +142,7 @@ export function SkuCombobox({
   };
 
   const showDropdown =
-    isOpen && (loading || suggestions.length > 0 || value.trim().length >= 2);
+    isOpen && (loading || suggestions.length > 0 || searchState === "done");
 
   return (
     <div className="relative">

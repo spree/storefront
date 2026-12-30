@@ -4,6 +4,7 @@ import {
   matchSku,
   parsePastedList,
   parseQuantity,
+  suggestVariants,
   type VariantSuggestion,
   variantSuggestions,
 } from "@/lib/quick-order";
@@ -35,6 +36,14 @@ describe("parsePastedList", () => {
       { sku: "TEE-1", quantity: "1" },
       { sku: "TEE-2", quantity: "1" },
     ]);
+  });
+
+  it("keeps a quantity with thousands separators whole", () => {
+    expect(parsePastedList("TEE-1,1,000\nTEE-2, 12,500").rows).toEqual([
+      { sku: "TEE-1", quantity: "1,000" },
+      { sku: "TEE-2", quantity: "12,500" },
+    ]);
+    expect(parsePastedList("TEE-1,3,Blue tee").rows[0].quantity).toBe("3");
   });
 
   it("keeps spaces inside an SKU", () => {
@@ -86,6 +95,19 @@ describe("matchSku", () => {
         candidate("variant_2", "TEE-1"),
       ]),
     ).toEqual({ found: false, reason: "ambiguous" });
+  });
+});
+
+describe("suggestVariants", () => {
+  it("keeps the typed SKU when its product has more variants than fit", () => {
+    const variants = ["TEE-S", "TEE-M", "TEE-XL-2", "TEE-XL"].map(
+      (sku) => ({ sku }) as VariantSuggestion,
+    );
+    const skus = (query: string) =>
+      suggestVariants(query, variants, 2).map(({ sku }) => sku);
+    expect(skus(" tee-xl ")).toEqual(["TEE-XL", "TEE-XL-2"]);
+    // A product's name matches no SKU, so Spree's order stays.
+    expect(skus("shirt")).toEqual(["TEE-S", "TEE-M"]);
   });
 });
 

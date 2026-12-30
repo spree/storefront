@@ -7,7 +7,11 @@ import {
   type Price,
   type ProductListParams,
 } from "@spree/sdk";
-import { type VariantSuggestion, variantSuggestions } from "@/lib/quick-order";
+import {
+  suggestVariants,
+  type VariantSuggestion,
+  variantSuggestions,
+} from "@/lib/quick-order";
 import {
   getAccessToken,
   getLocaleOptions,
@@ -97,7 +101,11 @@ export async function searchWholesaleVariants(
       ),
     );
 
-    return variantSuggestions(response.data, locale).slice(0, limit);
+    return suggestVariants(
+      trimmed,
+      variantSuggestions(response.data, locale),
+      limit,
+    );
   }, []);
 }
 

@@ -202,9 +202,14 @@ export function CartProvider({
           setIsOpen(true);
         },
       );
+      // An item may have been added without an answer. The shopper is told to
+      // check the cart, so it has to be the one Spree holds.
+      if (!sent || refused.some(({ reason }) => reason === "failed")) {
+        await refreshCart();
+      }
       return sent ? refused : null;
     },
-    [mutateCart, t],
+    [mutateCart, refreshCart, t],
   );
 
   const updateItem = useCallback(

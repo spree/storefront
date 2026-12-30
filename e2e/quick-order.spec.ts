@@ -48,9 +48,12 @@ test.describe("quick order", () => {
     await expect(left).toHaveValue("E2E-NO-SUCH-SKU");
 
     await page.goto(`${BASE_PATH}/cart`);
-    await expect(
-      page.getByRole("main").getByText("E2E Two-Option Tee"),
-    ).toHaveCount(2, { timeout: 30_000 });
+    // The customer's cart outlives a run, so it may hold other items too.
+    for (const size of ["S", "M"]) {
+      await expect(
+        page.getByRole("main").getByText(size, { exact: true }).first(),
+      ).toBeVisible({ timeout: 30_000 });
+    }
   });
 
   test("a customer without a company is told who quick order is for", async ({
