@@ -2,6 +2,7 @@ import type { LocaleCode } from "@spree/sdk";
 import type { Metadata } from "next";
 import type { RouteCountry } from "@/lib/codes";
 import { getStore, storeSeoTitle } from "@/lib/data/store";
+import { markdownUrl } from "@/lib/markdown/rewrites";
 import { buildHreflangLanguages } from "@/lib/metadata/alternates";
 import { storeMetaDescription } from "@/lib/metadata/store";
 import { buildCanonicalUrl, SOCIAL_IMAGE_PATH } from "@/lib/seo";
@@ -40,6 +41,7 @@ export async function generateHomeMetadata({
           alternates: {
             canonical: canonicalUrl,
             ...(languages ? { languages } : {}),
+            types: { "text/markdown": markdownUrl(canonicalUrl) },
           },
         }
       : {}),

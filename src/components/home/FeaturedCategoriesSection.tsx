@@ -5,13 +5,8 @@ import type { ReactNode } from "react";
 import { HomeSectionMessage } from "@/components/home/HomeSectionMessage";
 import { IntentLink } from "@/components/navigation/IntentLink";
 import { CategoryImage } from "@/components/ui/category-image";
-import { type RouteCountry, storeApiOptions } from "@/lib/codes";
-import { getCategories } from "@/lib/data/categories";
-
-/** Category cards on the home page. */
-const FEATURED_CATEGORY_LIMIT = 6;
-/** Categories looked at to find ones with an image. */
-const FEATURED_CATEGORY_CANDIDATES = 48;
+import type { RouteCountry } from "@/lib/codes";
+import { categoryImageUrl, loadFeaturedCategories } from "@/lib/data/home";
 
 interface FeaturedCategoriesSectionProps {
   basePath: string;
@@ -32,7 +27,7 @@ export async function FeaturedCategoriesSection({
     locale: locale as Locale,
     namespace: "home",
   });
-  const categories = await loadFeaturedCategories(locale, country);
+  const categories = await loadCategories(locale, country);
 
   let content: ReactNode;
   if (categories === null) {
@@ -99,25 +94,13 @@ export async function FeaturedCategoriesSection({
   );
 }
 
-function categoryImageUrl(category: Category): string | null {
-  return category.image_url ?? category.square_image_url;
-}
-
 /** Categories for the grid, or `null` when they could not be loaded. */
-async function loadFeaturedCategories(
+async function loadCategories(
   locale: LocaleCode,
   country: RouteCountry,
 ): Promise<Category[] | null> {
   try {
-    const { data } = await getCategories(
-      { limit: FEATURED_CATEGORY_CANDIDATES },
-      storeApiOptions({ country, locale }),
-    );
-    const withImages = data.filter(categoryImageUrl);
-    const withoutImages = data.filter(
-      (category) => !categoryImageUrl(category),
-    );
-    return [...withImages, ...withoutImages].slice(0, FEATURED_CATEGORY_LIMIT);
+    return await loadFeaturedCategories({ country, locale });
   } catch (error) {
     unstable_rethrow(error);
     console.error("Home: failed to load featured categories", error);

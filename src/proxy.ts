@@ -112,9 +112,14 @@ function markdownRequestHeaders(
  * either at this URL.
  */
 function negotiateMarkdown(request: NextRequest): NextResponse | null {
-  const destination = markdownDestinationFor(request.nextUrl.pathname);
+  const { pathname } = request.nextUrl;
+  const [, country, locale] = pathname.split("/");
+  const destination = markdownDestinationFor(pathname);
   if (
     !destination ||
+    // Another two-segment page, such as /dev/emails, is no home page.
+    !toCountryCode(country) ||
+    !isLocaleCode(locale) ||
     (request.method !== "GET" && request.method !== "HEAD") ||
     !acceptsMarkdown(request.headers.get("accept"))
   ) {

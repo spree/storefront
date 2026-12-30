@@ -356,6 +356,7 @@ describe("proxy Accept negotiation", () => {
       "/de/de/c/herren/t-shirts",
       "https://store.example/api/markdown/de/de/c/herren/t-shirts",
     ],
+    ["/us/en", "https://store.example/api/markdown/us/en"],
     [
       "/us/en/products?q=tee&page=2",
       "https://store.example/api/markdown/us/en/products?q=tee&page=2",
@@ -397,7 +398,7 @@ describe("proxy Accept negotiation", () => {
   });
 
   it("negotiates only pages with a Markdown version", async () => {
-    for (const path of ["/us/en", "/us/en/cart", "/us/en/account"]) {
+    for (const path of ["/us/en/cart", "/us/en/account", "/dev/emails"]) {
       const response = await get(path, { accept: "text/markdown" });
       expect(response.headers.get(REWRITE_HEADER)).toBeNull();
     }

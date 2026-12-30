@@ -3,16 +3,9 @@ import { unstable_rethrow } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { HomeSectionMessage } from "@/components/home/HomeSectionMessage";
 import { LazyProductCarousel } from "@/components/products/LazyProductCarousel";
-import { countryCodeOf, type RouteCountry } from "@/lib/codes";
-import {
-  PRODUCT_CARD_FIELDS,
-  PRODUCT_CARD_SWATCH_EXPAND,
-} from "@/lib/data/cached";
-import { cachedListProducts } from "@/lib/data/products";
+import type { RouteCountry } from "@/lib/codes";
+import { loadFeaturedProducts } from "@/lib/data/home";
 import { getLiveAccessToken } from "@/lib/spree";
-
-/** Two desktop pages of six. */
-const FEATURED_PRODUCTS_LIMIT = 12;
 
 interface FeaturedProductsProps {
   basePath: string;
@@ -35,17 +28,7 @@ export async function FeaturedProducts({
   let products: Product[];
   try {
     const userToken = await getLiveAccessToken();
-    const productsResponse = await cachedListProducts(
-      {
-        limit: FEATURED_PRODUCTS_LIMIT,
-        fields: PRODUCT_CARD_FIELDS,
-        expand: PRODUCT_CARD_SWATCH_EXPAND,
-      },
-      { locale, country: countryCodeOf(country) },
-      "dtc",
-      userToken,
-    );
-    products = productsResponse.data ?? [];
+    products = await loadFeaturedProducts({ country, locale }, userToken);
   } catch (error) {
     unstable_rethrow(error);
     console.error("Home: failed to load featured products", error);

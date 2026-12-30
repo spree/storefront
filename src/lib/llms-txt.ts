@@ -120,12 +120,12 @@ export function buildLlmsTxt(data: LlmsTxtData): string {
     `# ${store.name.replace(/\s+/g, " ").trim()}`,
     "",
     ...(summary ? [`> ${summary}`, ""] : []),
-    "Product, category, collection and policy pages and the product listing are also available as Markdown: add `.md` to the page's URL.",
+    "The home page, product, category, collection and policy pages and the product listing are also available as Markdown: add `.md` to the page's URL.",
     "",
     `Markdown listings show one page of products or collections at a time. Add \`?${PAGE_PARAM}=2\`, \`?${PAGE_PARAM}=3\` and so on for the next ones; each page links to the pages before and after it.`,
     "",
     ...section("Shop", [
-      { name: "Home", url: homeUrl },
+      { name: "Home", url: markdownUrl(homeUrl) },
       { name: "All products", url: markdownUrl(`${homeUrl}/products`) },
       {
         name: "Search",

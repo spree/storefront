@@ -33,6 +33,10 @@ vi.mock("@/lib/data/collections", () => ({
     image_url: null,
   }),
 }));
+vi.mock("@/lib/data/store", () => ({
+  getStore: async () => ({ name: "Acme", meta_description: "Outdoor gear." }),
+  storeSeoTitle: () => "Acme",
+}));
 vi.mock("next-intl/server", () => ({
   getTranslations: async () => (key: string) => key,
 }));
@@ -50,12 +54,24 @@ vi.mock("@/lib/store", async (importOriginal) => ({
 import { generateCategoryMetadata } from "@/lib/metadata/category";
 import { generateCollectionMetadata } from "@/lib/metadata/collection";
 import { generateCollectionsMetadata } from "@/lib/metadata/collections";
+import { generateHomeMetadata } from "@/lib/metadata/home";
 import { generateProductMetadata } from "@/lib/metadata/product";
 import { generateProductsMetadata } from "@/lib/metadata/products";
 
 describe("Markdown alternate link", () => {
   beforeEach(() => {
     api.storeUrl = "https://shop.example";
+  });
+
+  it("points the home page at its Markdown version", async () => {
+    const metadata = await generateHomeMetadata({
+      country: "us",
+      locale: "en",
+    });
+
+    expect(metadata.alternates?.types).toEqual({
+      "text/markdown": "https://shop.example/us/en.md",
+    });
   });
 
   it("points a product page at its Markdown version", async () => {

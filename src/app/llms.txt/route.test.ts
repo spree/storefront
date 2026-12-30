@@ -103,7 +103,7 @@ describe("GET /llms.txt", () => {
 
     // The configured default, us/en, is served by North America, so the
     // file covers that market and lists the others.
-    expect(text).toContain("- [Home](https://shop.example/us/en)");
+    expect(text).toContain("- [Home](https://shop.example/us/en.md)");
     expect(text).toContain(
       "- [Europe](https://shop.example/de/de): Germany (de); German (de), English (en); prices in EUR",
     );
@@ -122,7 +122,7 @@ describe("GET /llms.txt", () => {
 
     expect(response.status).toBe(200);
     expect(text).toMatch(/^# Acme\n/);
-    expect(text).toContain("- [Home](/us/en)");
+    expect(text).toContain("- [Home](/us/en.md)");
     expect(text).not.toContain("## Categories");
     expect(text).not.toContain("## Sitemaps");
   });

@@ -13,7 +13,7 @@ import { MARKDOWN_REWRITES } from "@/lib/markdown/rewrites";
 
 const nextConfig = {
   async rewrites() {
-    return { beforeFiles: MARKDOWN_REWRITES, afterFiles: [], fallback: [] };
+    return { beforeFiles: [], afterFiles: MARKDOWN_REWRITES, fallback: [] };
   },
 };
 
@@ -88,7 +88,8 @@ describe("markdownDestinationFor", () => {
     expect(markdownDestinationFor(path)).toBe(await nextDestinationFor(path));
   });
 
-  it("routes product and category pages to their handlers", () => {
+  it("routes home, product and category pages to their handlers", () => {
+    expect(markdownDestinationFor("/us/en")).toBe("/api/markdown/us/en");
     expect(markdownDestinationFor("/us/en/products/trail-tee")).toBe(
       "/api/markdown/us/en/products/trail-tee",
     );
