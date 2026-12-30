@@ -213,9 +213,8 @@ export async function getCompanyEntry(): Promise<CompanyEntry> {
   }
   // From every company they may act for, as the quick order page decides it: a
   // membership alone doesn't tell of a suspended parent, or of a division.
-  const standing = await getCompanyStanding();
-  return standing.success &&
-    buyableCompanies(standing.data.companies).length > 0
+  const companies = await getActableCompanies();
+  return companies.success && buyableCompanies(companies.data).length > 0
     ? "buyer"
     : "member";
 }

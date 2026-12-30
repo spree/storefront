@@ -310,7 +310,7 @@ Catalog reads are cached for each JWT, and Spree doesn't tell the storefront whe
 
 `account/quick-order` lets a customer who can buy for an active company (`buyableCompanies`) order by SKU and quantity, typed or pasted. How a list is read and an SKU matched are pure functions in `src/lib/quick-order/`; the links to it follow `getCompanyEntry() === "buyer"`.
 
-Add several items to the cart with `addItems` from `CartContext`, never in a loop over `addItem`. It sends them in one request and returns each item that was refused with its reason, while the others stay added. The Store API has no lookup by SKU, so `lookUpSkus` makes one search for each distinct SKU, a few at a time.
+Add several items to the cart with `addItems` from `CartContext`, never in a loop over `addItem`. It sends them in one request and returns each item that was refused with its reason, while the others stay added. The Store API has no lookup by SKU, so `lookUpSkus` makes one search for each distinct SKU, a few at a time. The search can't name the cart's company either: in a cart for one of several, the form leaves the quantity rules to Spree.
 
 The same call puts a past order back in the cart (`ReorderButton`, on every order page of the account). `planReorder` leaves out what can't be repeated as it was, such as gift cards. Send only variants and quantities: today's prices are Spree's to set.
 

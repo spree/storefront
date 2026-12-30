@@ -63,10 +63,17 @@ function selectText(event: SyntheticEvent<HTMLInputElement>) {
  * Rows of SKU and quantity, typed or pasted from a spreadsheet, added to the
  * cart together. Rows that were added leave the form. The others stay, each
  * with its reason, so sending again never orders anything twice.
+ *
+ * `impliedCompanyId` is the company Spree takes a customer to buy for when it
+ * isn't told (`buyingChoices`), as a product search can't tell it.
  */
-export function QuickOrderForm() {
+export function QuickOrderForm({
+  impliedCompanyId,
+}: {
+  impliedCompanyId: string | null;
+}) {
   const t = useTranslations("quickOrder");
-  const { cart, addItems } = useCart();
+  const { cart, loading, addItems } = useCart();
   const nextId = useRef(EMPTY_ROWS);
   const quantityInputs = useRef(new Map<number, HTMLInputElement>());
   const [rows, setRows] = useState<Row[]>(() =>
@@ -79,6 +86,17 @@ export function QuickOrderForm() {
     added: number;
     failed: number;
   } | null>(null);
+
+  // Another company's cart has terms the search doesn't know, and other terms
+  // would rule out quantities it may order. Spree then judges them itself.
+  // Until the cart has loaded, only an implied company says whose it will be.
+  const buyerId = cart?.company_id ?? null;
+  const knowsRules =
+    loading && !cart
+      ? impliedCompanyId !== null
+      : buyerId === null || buyerId === impliedCompanyId;
+  const ruleOf = (variant: VariantSuggestion | undefined) =>
+    quantityRule(knowsRules ? variant : undefined);
 
   const updateRow = (id: number, patch: Partial<Row>) => {
     setOutcome(null);
@@ -141,7 +159,7 @@ export function QuickOrderForm() {
     const asked = list
       .filter((other) => other.variant?.variantId === variantId)
       .reduce((sum, other) => sum + (parseQuantity(other.quantity) ?? 0), 0);
-    const rule = quantityRule(row.variant);
+    const rule = ruleOf(row.variant);
     const held = quantityInCart(cart?.items, variantId);
     if (isQuantityAllowed(rule, asked, held)) return undefined;
     // What this row alone could ask for, with the other rows as they are.
@@ -271,7 +289,7 @@ export function QuickOrderForm() {
                               row.quantity === "1"
                                 ? String(
                                     quantityAtLeast(
-                                      quantityRule(variant),
+                                      ruleOf(variant),
                                       1,
                                       quantityInCart(
                                         cart?.items,
@@ -340,7 +358,7 @@ export function QuickOrderForm() {
                   </div>
 
                   <QuantityRuleText
-                    rule={quantityRule(row.variant)}
+                    rule={ruleOf(row.variant)}
                     className="mt-1 text-sm font-light text-muted-foreground"
                   />
                   {row.problem && (
