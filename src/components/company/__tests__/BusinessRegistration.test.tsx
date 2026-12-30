@@ -7,7 +7,6 @@ import type { ShopperFields } from "@/lib/custom-fields";
 const mocks = vi.hoisted(() => ({
   auth: { isAuthenticated: false, loading: false },
   register: vi.fn(),
-  registerCompany: vi.fn(),
   getCompanyFields: vi.fn(),
   router: { push: vi.fn(), replace: vi.fn() },
 }));
@@ -25,7 +24,7 @@ vi.mock("@/contexts/AuthContext", () => ({
 vi.mock("@/lib/data/customer", () => ({ getRegistrationFields: vi.fn() }));
 vi.mock("@/lib/data/companies", () => ({
   getCompanyFields: mocks.getCompanyFields,
-  registerCompany: mocks.registerCompany,
+  registerCompany: vi.fn(),
 }));
 vi.mock("@/lib/data/email-confirmation", () => ({
   requestEmailConfirmation: vi.fn(),
@@ -110,7 +109,6 @@ function fillIn() {
 const press = (name: string) =>
   fireEvent.click(screen.getByRole("button", { name }));
 const SUBMIT = "businessRegistration.submit";
-const RETRY = "company.register.submit";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -120,15 +118,15 @@ beforeEach(() => {
   mocks.auth.loading = false;
   mocks.register.mockImplementation(async () => {
     mocks.auth.isAuthenticated = true;
-    return { success: true, user: { id: "cus_1" } };
-  });
-  mocks.registerCompany.mockResolvedValue({
-    success: true,
-    data: { id: "comp_1" },
+    return {
+      success: true,
+      user: { id: "cus_1" },
+      company: { id: "comp_1" },
+    };
   });
 });
 
-it("creates the account, then the company, and opens its page", async () => {
+it("creates the account with its company and opens the company", async () => {
   render(page());
   fillIn();
   press(SUBMIT);
@@ -138,16 +136,14 @@ it("creates the account, then the company, and opens its page", async () => {
       "/us/en/account/company/comp_1",
     ),
   );
-  const company = { name: "Harbor Ltd", customFields: [] };
   expect(mocks.register).toHaveBeenCalledExactlyOnceWith(
     expect.objectContaining({
       email: "hana@example.com",
       terms_of_service: true,
     }),
     undefined,
-    company,
+    { name: "Harbor Ltd", customFields: [] },
   );
-  expect(mocks.registerCompany).toHaveBeenCalledExactlyOnceWith(company);
   // The session it created must not send the buyer away meanwhile.
   expect(mocks.router.replace).not.toHaveBeenCalled();
 });
@@ -187,7 +183,7 @@ it("creates no account while an answer about the company is missing", async () =
   fireEvent.click(screen.getByRole("checkbox", { name: "North" }));
   press(SUBMIT);
   await waitFor(() =>
-    expect(mocks.registerCompany).toHaveBeenCalledWith({
+    expect(mocks.register).toHaveBeenCalledWith(expect.anything(), undefined, {
       name: "Harbor Ltd",
       customFields: [{ key: "company.regions", value: ["north"] }],
     }),
@@ -225,49 +221,38 @@ it("stays where the buyer is when they tick the policy box they missed", () => {
   expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
 });
 
-it("retries only the company once the account exists, with what was typed", async () => {
-  mocks.registerCompany.mockResolvedValueOnce({
+it("keeps the form when the company is refused, with the reason at its field", async () => {
+  mocks.register.mockResolvedValueOnce({
     success: false,
-    reason: "invalid",
-    error: "Name is taken",
-    fieldErrors: {},
-    fieldsChanged: false,
+    error: "Regions is not offered",
+    companyErrors: {
+      fieldErrors: { "company.regions": ["is not offered"] },
+      fieldsChanged: false,
+    },
   });
-  const { rerender } = render(page());
+  render(page({ companyFields: companyField() }));
   fillIn();
+  fireEvent.click(screen.getByRole("checkbox", { name: "North" }));
   press(SUBMIT);
 
-  expect(
-    await screen.findByText("businessRegistration.accountReadyTitle"),
-  ).toBeInTheDocument();
-  expect(screen.getByRole("alert")).toHaveTextContent("Name is taken");
-  expect(screen.queryByLabelText("account.password")).toBeNull();
-  // The page is rendered again for the session the form created.
-  rerender(page({ hasSession: true, unavailable: <p>closed</p> }));
-  expect(screen.getByLabelText("company.register.name")).toHaveValue(
-    " Harbor Ltd ",
-  );
+  expect(await screen.findByText("is not offered")).toBeInTheDocument();
+  expect(screen.getByText("Regions is not offered")).toBeInTheDocument();
+  expect(screen.getByLabelText("account.password")).toHaveValue("secret123");
 
-  type("company.register.name", "Harbor Shipping");
-  fireEvent.click(await screen.findByRole("button", { name: RETRY }));
+  press(SUBMIT);
   await waitFor(() => expect(mocks.router.push).toHaveBeenCalledOnce());
-  expect(mocks.registerCompany).toHaveBeenLastCalledWith({
-    name: "Harbor Shipping",
-    customFields: [],
-  });
-  expect(mocks.register).toHaveBeenCalledOnce();
-  expect(mocks.router.replace).not.toHaveBeenCalled();
+  expect(mocks.register).toHaveBeenCalledTimes(2);
 });
 
-it("keeps the account when the company request never answers", async () => {
-  mocks.registerCompany.mockRejectedValueOnce(new Error("offline"));
+it("can be sent again when no answer came", async () => {
+  mocks.register.mockRejectedValueOnce(new Error("offline"));
   render(page());
   fillIn();
   press(SUBMIT);
   expect(await screen.findByRole("alert")).toHaveTextContent(
-    "company.refusals.error",
+    "register.unexpectedError",
   );
-  expect(await screen.findByRole("button", { name: RETRY })).toBeEnabled();
+  expect(screen.getByRole("button", { name: SUBMIT })).toBeEnabled();
 });
 
 it("offers to sign in when the email is refused", async () => {
@@ -283,44 +268,36 @@ it("offers to sign in when the email is refused", async () => {
   const alert = await screen.findByRole("alert");
   expect(alert).toHaveTextContent("Email has already been taken");
   expect(alert.querySelector("a")).toHaveAttribute("href", LOGIN);
-  expect(mocks.registerCompany).not.toHaveBeenCalled();
   expect(screen.getByRole("button", { name: SUBMIT })).toBeEnabled();
 });
 
-it.each([
-  [true, "businessRegistration.companyKept"],
-  [false, "businessRegistration.companyNotKept"],
-])(
-  "waits for a confirmed email where the store wants one (kept: %s)",
-  async (companyKept, text) => {
-    mocks.register.mockResolvedValue({
-      success: true,
-      confirmEmail: true,
-      companyKept,
-    });
-    const { rerender } = render(page());
-    fillIn();
-    press(SUBMIT);
+it("sends the buyer to their inbox where the store wants a confirmed email", async () => {
+  mocks.register.mockResolvedValue({
+    success: true,
+    confirmEmail: true,
+    company: { id: "comp_1" },
+  });
+  const { rerender } = render(page());
+  fillIn();
+  press(SUBMIT);
 
-    expect(
-      await screen.findByText(
-        "businessRegistration.inbox:hana@example.com,Harbor Ltd",
-      ),
-    ).toBeInTheDocument();
-    expect(screen.getByText(text)).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "emailConfirmation.signIn" }),
-    ).toHaveAttribute("href", LOGIN);
-    expect(mocks.registerCompany).not.toHaveBeenCalled();
+  expect(
+    await screen.findByText(
+      "businessRegistration.inbox:hana@example.com,Harbor Ltd",
+    ),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole("link", { name: "emailConfirmation.signIn" }),
+  ).toHaveAttribute("href", LOGIN);
+  expect(mocks.router.push).not.toHaveBeenCalled();
 
-    // They signed in and came back.
-    mocks.auth.isAuthenticated = true;
-    rerender(page({ hasSession: true }));
-    expect(mocks.router.replace).toHaveBeenCalledWith(
-      "/us/en/account/company/register",
-    );
-  },
-);
+  // They signed in and came back.
+  mocks.auth.isAuthenticated = true;
+  rerender(page({ hasSession: true }));
+  expect(mocks.router.replace).toHaveBeenCalledWith(
+    "/us/en/account/company/register",
+  );
+});
 
 it("sends a signed-in customer to registering a company", () => {
   mocks.auth.isAuthenticated = true;
@@ -346,23 +323,16 @@ it("says so while the store takes no registrations", () => {
   expect(screen.queryByRole("button", { name: SUBMIT })).toBeNull();
 });
 
-it("says what registering a company brings, until the account exists", async () => {
-  mocks.registerCompany.mockRejectedValueOnce(new Error("offline"));
+it("says what registering a company brings", () => {
   render(page());
   expect(
     screen.getByRole("region", { name: "company.benefits.title" }),
   ).toBeInTheDocument();
-  fillIn();
-  press(SUBMIT);
-  await screen.findByText("businessRegistration.accountReadyTitle");
-  expect(
-    screen.queryByRole("region", { name: "company.benefits.title" }),
-  ).toBeNull();
 });
 
 it("starts over when the buyer leaves before the company is registered", async () => {
   let answer = (_result: unknown) => {};
-  mocks.registerCompany.mockReturnValueOnce(
+  mocks.register.mockReturnValueOnce(
     new Promise((resolve) => {
       answer = resolve;
     }),
@@ -373,10 +343,10 @@ it("starts over when the buyer leaves before the company is registered", async (
   const { rerender } = render(at("visible"));
   fillIn();
   press(SUBMIT);
-  await waitFor(() => expect(mocks.registerCompany).toHaveBeenCalledOnce());
+  await waitFor(() => expect(mocks.register).toHaveBeenCalledOnce());
 
   rerender(at("hidden"));
-  answer({ success: true, data: { id: "comp_1" } });
+  answer({ success: true, company: { id: "comp_1" } });
   await waitFor(() => expect(mocks.router.push).toHaveBeenCalledOnce());
 
   // They have signed out by the time they come back.

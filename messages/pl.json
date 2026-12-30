@@ -859,8 +859,7 @@
       "submitting": "Rejestrowanie…",
       "closedTitle": "Rejestracja firm jest niedostępna",
       "closedDescription": "W tym sklepie klienci nie mogą zarejestrować firmy. Jeśli kupujesz dla firmy, skontaktuj się ze sklepem.",
-      "backToAccount": "Wróć do konta",
-      "enteredDescription": "Oto dane podane przy zakładaniu konta. Rzuć na nie okiem i zarejestruj firmę."
+      "backToAccount": "Wróć do konta"
     },
     "status": {
       "contactStore": "Skontaktuj się ze sklepem",
@@ -1227,8 +1226,7 @@
     "changed": "Firma nie może kupować, dopóki nie potwierdzisz nowego adresu. Poproś o link, aby go potwierdzić.",
     "signedUpDescription": "Otwórz link wysłany na adres {email}, aby potwierdzić adres. Potem się zaloguj.",
     "signInRefused": "Potwierdź swój adres e-mail, zanim się zalogujesz. Jeśli na adres {email} dotarł link od nas, otwórz go. Jeśli nie, poproś o niego.",
-    "companyWaits": "Jeśli na adres {email} dotarł link od nas, otwórz go. Jeśli nie, poproś o niego. Dopóki nie potwierdzisz adresu, firma nie może kupować, a Ty nie możesz zapraszać współpracowników.",
-    "confirmedCompanyNext": "Teraz zaloguj się, aby dokończyć rejestrację firmy."
+    "companyWaits": "Jeśli na adres {email} dotarł link od nas, otwórz go. Jeśli nie, poproś o niego. Dopóki nie potwierdzisz adresu, firma nie może kupować, a Ty nie możesz zapraszać współpracowników."
   },
   "businessRegistration": {
     "metaDescription": "Kupujesz dla firmy? Załóż konto w {store} i od razu dodaj swoją firmę.",
@@ -1237,10 +1235,6 @@
     "companyTitle": "O Twojej firmie",
     "submit": "Załóż konto firmowe",
     "emailRefused": "Masz już konto? Możesz dodać do niego swoją firmę.",
-    "accountReadyTitle": "Twoje konto jest gotowe",
-    "accountReady": "Konto {email} już działa, ale nie udało się jeszcze zarejestrować firmy. Sprawdź dane poniżej i spróbuj ponownie.",
-    "inbox": "Twoje konto jest już założone, ale firma {company} nie jest jeszcze zarejestrowana. Otwórz link, który wysłaliśmy na adres {email}, a potem zaloguj się, aby dokończyć.",
-    "companyKept": "Zapamiętamy dane firmy w tej przeglądarce przez dwa dni, więc nie trzeba będzie wpisywać ich ponownie.",
-    "companyNotKept": "Po zalogowaniu trzeba będzie ponownie wpisać dane firmy."
+    "inbox": "Twoje konto jest już założone, a firma {company} zarejestrowana. Otwórz link, który wysłaliśmy na adres {email}, aby potwierdzić adres, a potem się zaloguj."
   }
 }

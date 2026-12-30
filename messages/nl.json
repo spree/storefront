@@ -859,8 +859,7 @@
       "submitting": "Registreren…",
       "closedTitle": "Bedrijfsregistratie is niet mogelijk",
       "closedDescription": "In deze winkel kunnen klanten geen bedrijf registreren. Koop je in voor een bedrijf, neem dan contact op met de winkel.",
-      "backToAccount": "Terug naar je account",
-      "enteredDescription": "Dit vulde je in toen je je account aanmaakte. Kijk het even na en registreer dan je bedrijf."
+      "backToAccount": "Terug naar je account"
     },
     "status": {
       "contactStore": "Neem contact op met de winkel",
@@ -1227,8 +1226,7 @@
     "changed": "Je bedrijf kan niet inkopen totdat je je nieuwe adres bevestigt. Vraag een link aan om dat te doen.",
     "signedUpDescription": "Open de link die we naar {email} hebben gestuurd om je adres te bevestigen. Log daarna in.",
     "signInRefused": "Bevestig je e-mailadres voordat je inlogt. Heb je op {email} een link van ons ontvangen? Open die dan. Zo niet, vraag er een aan.",
-    "companyWaits": "Heb je op {email} een link van ons ontvangen? Open die dan. Zo niet, vraag er een aan. Tot je je adres bevestigt, kan je bedrijf niet inkopen en kun je geen collega's uitnodigen.",
-    "confirmedCompanyNext": "Log nu in om de registratie van je bedrijf af te ronden."
+    "companyWaits": "Heb je op {email} een link van ons ontvangen? Open die dan. Zo niet, vraag er een aan. Tot je je adres bevestigt, kan je bedrijf niet inkopen en kun je geen collega's uitnodigen."
   },
   "businessRegistration": {
     "metaDescription": "Koop je in voor een bedrijf? Maak je account aan bij {store} en voeg meteen je bedrijf toe.",
@@ -1237,10 +1235,6 @@
     "companyTitle": "Over je bedrijf",
     "submit": "Zakelijk account aanmaken",
     "emailRefused": "Heb je al een account? Dan kun je je bedrijf daar toevoegen.",
-    "accountReadyTitle": "Je account is klaar",
-    "accountReady": "Je bent ingelogd als {email}, maar we konden je bedrijf nog niet registreren. Controleer de gegevens hieronder en probeer het opnieuw.",
-    "inbox": "Je account is aangemaakt, maar {company} is nog niet geregistreerd. Open de link die we naar {email} hebben gestuurd en log daarna in om het af te ronden.",
-    "companyKept": "We onthouden je bedrijfsgegevens twee dagen in deze browser, zodat je ze niet opnieuw hoeft te typen.",
-    "companyNotKept": "Na het inloggen moet je je bedrijfsgegevens opnieuw invullen."
+    "inbox": "Je account is aangemaakt en {company} is geregistreerd. Open de link die we naar {email} hebben gestuurd om je adres te bevestigen en log daarna in."
   }
 }

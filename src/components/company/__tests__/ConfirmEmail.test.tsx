@@ -52,16 +52,6 @@ it("confirms only when the button is pressed, then offers to sign in", async () 
   );
 });
 
-it("leads on to the company someone has yet to register", async () => {
-  render(<ConfirmEmail token="tok" companyNext />);
-  press("confirm");
-  expect(await screen.findByText("confirmedCompanyNext")).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "signIn" })).toHaveAttribute(
-    "href",
-    `/us/en/account?redirect=${encodeURIComponent("/us/en/account/company/register")}`,
-  );
-});
-
 it("reads the session again for a signed-in customer", async () => {
   mocks.user = { email: "ada@example.com" };
   render(<ConfirmEmail token="tok" />);

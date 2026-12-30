@@ -27,23 +27,19 @@ import {
 } from "@/lib/companies";
 import type { ShopperFields } from "@/lib/custom-fields";
 import {
-  clearCompanyDraft,
   getAccessToken,
   getBuyerIpOptions,
   getClient,
-  getCompanyDraft,
   getLocaleOptions,
   renewSession,
   withAuthRefresh,
 } from "@/lib/spree";
 import { PURCHASE_EXPAND } from "@/lib/utils/purchase";
 import { noteBlockedCompanies } from "./company-access";
-import { getCustomer } from "./customer";
 import {
   type CustomFieldErrors,
   customFieldErrors,
   listFillableFields,
-  savedFieldValues,
 } from "./shopper-fields";
 import { getStore } from "./store";
 import { withFallback } from "./utils";
@@ -214,12 +210,6 @@ export async function getCompanyEntry(): Promise<CompanyEntry> {
   return (await getStore()).company_registration ? "register" : null;
 }
 
-/** A company's name and fields as a form shows them. */
-export interface EnteredCompany {
-  name: string;
-  values: ShopperFields["values"];
-}
-
 /** The company fields the store asks for at registration, none filled in. */
 export async function getCompanyFields(): Promise<ShopperFields> {
   try {
@@ -282,32 +272,7 @@ export async function registerCompany(
     },
     { ownMembership: true },
   );
-  if (result.success) await clearCompanyDraft();
   return { ...result, ...fieldErrors };
-}
-
-/**
- * The company the customer entered when they signed up, in a store that had
- * them confirm their email first, as the inputs of `fields` hold it.
- */
-export async function getEnteredCompany({
-  definitions,
-  failed,
-}: ShopperFields): Promise<EnteredCompany | null> {
-  const customer = await getCustomer();
-  const draft = customer && (await getCompanyDraft(customer.id));
-  return (
-    draft && {
-      name: draft.name,
-      // Without the fields, as they were sent: the form asks for the fields
-      // again, and then shows the answers of those it finds.
-      values: failed
-        ? Object.fromEntries(
-            draft.customFields.map(({ key, value }) => [key, value]),
-          )
-        : savedFieldValues(definitions, draft.customFields),
-    }
-  );
 }
 
 export interface CompanyStanding {

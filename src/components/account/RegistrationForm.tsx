@@ -46,7 +46,9 @@ export function RegistrationForm({
     const params = form.collect();
     if (!params) return;
     const result = await form.submit(params, invitation?.token);
-    if (result) onRegistered(result.confirmEmail ? params.email : undefined);
+    if (result?.success) {
+      onRegistered(result.confirmEmail ? params.email : undefined);
+    }
   };
 
   return (

@@ -49,8 +49,6 @@ vi.mock("@/lib/spree", () => ({
   getCartId: vi.fn().mockResolvedValue(undefined),
   clearCartCookies: vi.fn(),
   clearAllCartCookies: vi.fn(),
-  clearCompanyDraft: vi.fn(),
-  setCompanyDraft: vi.fn(async () => true),
   renewSession: vi.fn(),
   cacheTagSuffix: (surface: string) =>
     surface === "wholesale" ? "-wholesale" : "",
@@ -101,7 +99,7 @@ import {
   syncSession,
   updateCustomer,
 } from "@/lib/data/customer";
-import { setAccessToken, setCompanyDraft, setRefreshToken } from "@/lib/spree";
+import { setAccessToken, setRefreshToken } from "@/lib/spree";
 
 const mockUser = {
   id: "user-1",
@@ -368,8 +366,11 @@ describe("customer server actions", () => {
       expect(mockClient.carts.associate).not.toHaveBeenCalled();
     });
 
-    it("keeps the company for the new customer until they can sign in", async () => {
-      const company = { name: "Acme", customFields: [] };
+    it("registers the company with the account, signed in or not", async () => {
+      const company = {
+        name: "Harbor Ltd",
+        customFields: [{ key: "company.size", value: "small" }],
+      };
       const params = {
         email: "test@example.com",
         password: "pass",
@@ -379,30 +380,78 @@ describe("customer server actions", () => {
         token: null,
         refresh_token: null,
         user: mockUser,
+        company: { id: "comp_1" },
       });
-
       expect(await register(params, undefined, company)).toEqual({
         success: true,
         confirmEmail: true,
-        companyKept: true,
-      });
-      expect(setCompanyDraft).toHaveBeenCalledExactlyOnceWith({
-        ...company,
-        customerId: mockUser.id,
+        company: { id: "comp_1" },
       });
       expect(mockClient.customers.create).toHaveBeenCalledWith(
-        params,
+        {
+          ...params,
+          company: { name: "Harbor Ltd", custom_fields: company.customFields },
+        },
         expect.anything(),
       );
+      expect(setAccessToken).not.toHaveBeenCalled();
 
-      // Someone who is signed in registers it at once.
       mockClient.customers.create.mockResolvedValueOnce({
         token: "jwt",
         refresh_token: "rt",
         user: mockUser,
+        company: { id: "comp_2" },
       });
-      await register(params, undefined, company);
-      expect(setCompanyDraft).toHaveBeenCalledOnce();
+      expect(await register(params, undefined, company)).toEqual({
+        success: true,
+        user: mockUser,
+        company: { id: "comp_2" },
+      });
+      expect(setAccessToken).toHaveBeenCalledWith("jwt");
+    });
+
+    it("tells the company's refused fields from the customer's", async () => {
+      mockClient.customers.create.mockRejectedValue(
+        new SpreeError(
+          {
+            error: {
+              code: "validation_error",
+              message: "Invalid",
+              details: {
+                "custom_fields.customer.vat": ["is wrong"],
+                "company.custom_fields.company.size": ["is not offered"],
+                "company.custom_fields[0].key": ["is unknown"],
+              },
+            },
+          },
+          422,
+        ),
+      );
+      expect(
+        await register(
+          {
+            email: "test@example.com",
+            password: "pass",
+            password_confirmation: "pass",
+          },
+          undefined,
+          {
+            name: "Harbor Ltd",
+            customFields: [{ key: "company.gone", value: "x" }],
+          },
+        ),
+      ).toMatchObject({
+        success: false,
+        fieldErrors: { "customer.vat": ["is wrong"] },
+        fieldsChanged: false,
+        companyErrors: {
+          fieldErrors: {
+            "company.size": ["is not offered"],
+            "company.gone": ["is unknown"],
+          },
+          fieldsChanged: true,
+        },
+      });
     });
 
     it("says when the refusal is about the email", async () => {

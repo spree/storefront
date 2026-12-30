@@ -5,9 +5,6 @@ const mocks = vi.hoisted(() => ({
   refresh: vi.fn(),
   renewSession: vi.fn(),
   noteBlockedCompanies: vi.fn(),
-  clearCompanyDraft: vi.fn(),
-  getCompanyDraft: vi.fn(),
-  getCustomer: vi.fn(),
   store: { company_registration: false },
   accessToken: "jwt" as string | undefined,
   client: {
@@ -37,15 +34,12 @@ vi.mock("@/lib/spree", () => ({
   getAccessToken: () => Promise.resolve(mocks.accessToken),
   getBuyerIpOptions: () => Promise.resolve({}),
   renewSession: mocks.renewSession,
-  clearCompanyDraft: mocks.clearCompanyDraft,
-  getCompanyDraft: mocks.getCompanyDraft,
   getLocaleOptions: () => Promise.resolve({ locale: "de", country: "DE" }),
   withAuthRefresh: (fn: (options: unknown) => unknown) => fn({ token: "jwt" }),
 }));
 vi.mock("../company-access", () => ({
   noteBlockedCompanies: mocks.noteBlockedCompanies,
 }));
-vi.mock("../customer", () => ({ getCustomer: mocks.getCustomer }));
 vi.mock("../store", () => ({ getStore: async () => mocks.store }));
 vi.mock("next/cache", () => ({ refresh: mocks.refresh }));
 
@@ -58,7 +52,6 @@ import {
   getCompanyMembers,
   getCompanyOrder,
   getCompanyStanding,
-  getEnteredCompany,
   inviteCompanyMember,
   leaveCompany,
   registerCompany,
@@ -115,7 +108,6 @@ describe("registerCompany", () => {
     );
     expect(renewSession).toHaveBeenCalledOnce();
     expect(mocks.noteBlockedCompanies).toHaveBeenCalledOnce();
-    expect(mocks.clearCompanyDraft).toHaveBeenCalledOnce();
   });
 
   it("says when the store stopped taking registrations", async () => {
@@ -125,8 +117,6 @@ describe("registerCompany", () => {
     expect(
       await registerCompany({ name: "Acme", customFields: [] }),
     ).toMatchObject({ success: false, reason: "registration_closed" });
-    // What they entered before is still needed.
-    expect(mocks.clearCompanyDraft).not.toHaveBeenCalled();
     expect(renewSession).not.toHaveBeenCalled();
   });
 
@@ -180,54 +170,6 @@ describe("registerCompany", () => {
       reason: "invalid",
       fieldErrors: { "company.vat": ["is not valid"] },
     });
-  });
-});
-
-describe("getEnteredCompany", () => {
-  const definitions = [
-    { full_key: "company.size", field_type: "choice", validations: {} },
-  ] as never;
-  const fields = { definitions, values: {}, failed: false };
-
-  it("gives the customer what they entered, as the form holds it", async () => {
-    mocks.getCustomer.mockResolvedValue({ id: "cus_1" });
-    mocks.getCompanyDraft.mockResolvedValue({
-      customerId: "cus_1",
-      name: "Acme",
-      customFields: [
-        { key: "company.size", value: "small" },
-        { key: "company.gone", value: "x" },
-      ],
-    });
-
-    expect(await getEnteredCompany(fields)).toEqual({
-      name: "Acme",
-      values: { "company.size": "small" },
-    });
-    expect(mocks.getCompanyDraft).toHaveBeenCalledWith("cus_1");
-  });
-
-  it("keeps the answers while the fields can't be read", async () => {
-    mocks.getCustomer.mockResolvedValue({ id: "cus_1" });
-    mocks.getCompanyDraft.mockResolvedValue({
-      customerId: "cus_1",
-      name: "Acme",
-      customFields: [{ key: "company.size", value: "small" }],
-    });
-
-    expect(
-      await getEnteredCompany({ definitions: [], values: {}, failed: true }),
-    ).toEqual({ name: "Acme", values: { "company.size": "small" } });
-  });
-
-  it("gives nothing without a customer or a draft of theirs", async () => {
-    mocks.getCustomer.mockResolvedValueOnce(null);
-    expect(await getEnteredCompany(fields)).toBeNull();
-    expect(mocks.getCompanyDraft).not.toHaveBeenCalled();
-
-    mocks.getCustomer.mockResolvedValue({ id: "cus_2" });
-    mocks.getCompanyDraft.mockResolvedValue(null);
-    expect(await getEnteredCompany(fields)).toBeNull();
   });
 });
 

@@ -9,12 +9,7 @@ export {
   buyingForView,
   cartBuyer,
 } from "./buying-for";
-export {
-  type CompanyDetails,
-  type CompanyDraft,
-  decodeCompanyDraft,
-  encodeCompanyDraft,
-} from "./draft";
+export type { CompanyDetails } from "./details";
 export {
   EMAIL_CONFIRMATION_PATH,
   EMAIL_CONFIRMATION_REQUIRED,

@@ -859,8 +859,7 @@
       "submitting": "Registrando…",
       "closedTitle": "El registro de empresas no está abierto",
       "closedDescription": "Esta tienda no permite que los clientes registren una empresa. Si compras para una, ponte en contacto con la tienda.",
-      "backToAccount": "Volver a tu cuenta",
-      "enteredDescription": "Esto es lo que escribiste al crear tu cuenta. Échale un vistazo y registra tu empresa."
+      "backToAccount": "Volver a tu cuenta"
     },
     "status": {
       "contactStore": "Contactar con la tienda",
@@ -1227,8 +1226,7 @@
     "changed": "Tu empresa no puede comprar hasta que confirmes tu nueva dirección. Pide un enlace para confirmarla.",
     "signedUpDescription": "Abre el enlace que enviamos a {email} para confirmar tu dirección. Después, inicia sesión.",
     "signInRefused": "Confirma tu correo electrónico antes de iniciar sesión. Si has recibido un enlace nuestro en {email}, ábrelo. Si no, pide uno.",
-    "companyWaits": "Si has recibido un enlace nuestro en {email}, ábrelo. Si no, pide uno. Hasta que confirmes tu dirección, tu empresa no puede comprar y no puedes invitar a compañeros.",
-    "confirmedCompanyNext": "Ahora inicia sesión para terminar de registrar tu empresa."
+    "companyWaits": "Si has recibido un enlace nuestro en {email}, ábrelo. Si no, pide uno. Hasta que confirmes tu dirección, tu empresa no puede comprar y no puedes invitar a compañeros."
   },
   "businessRegistration": {
     "metaDescription": "¿Compras para una empresa? Crea tu cuenta en {store} y añade tu empresa de una vez.",
@@ -1237,10 +1235,6 @@
     "companyTitle": "Sobre tu empresa",
     "submit": "Crear cuenta de empresa",
     "emailRefused": "¿Ya tienes una cuenta? Puedes añadir tu empresa a ella.",
-    "accountReadyTitle": "Tu cuenta está lista",
-    "accountReady": "Has iniciado sesión como {email}, pero aún no hemos podido registrar tu empresa. Revisa los datos de abajo e inténtalo de nuevo.",
-    "inbox": "Hemos creado tu cuenta, pero {company} aún no está registrada. Abre el enlace que enviamos a {email} y luego inicia sesión para terminar.",
-    "companyKept": "Recordaremos los datos de tu empresa en este navegador durante dos días, para que no tengas que volver a escribirlos.",
-    "companyNotKept": "Tendrás que volver a escribir los datos de tu empresa cuando inicies sesión."
+    "inbox": "Hemos creado tu cuenta y registrado {company}. Abre el enlace que enviamos a {email} para confirmar tu dirección y luego inicia sesión."
   }
 }

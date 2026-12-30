@@ -73,12 +73,10 @@ function untickedBoxes(fields: ShopperFields): Values {
  * @param initial the fields as the server read them. A later server render
  *   replaces them and keeps what the shopper has typed.
  * @param read reads the fields again.
- * @param typed answers to start from that are not saved yet, by `full_key`.
  */
 export function useCustomFieldsForm(
   initial: ShopperFields,
   read: () => Promise<ShopperFields>,
-  typed: Values = {},
 ) {
   const t = useTranslations("customFields");
   const [source, setSource] = useState(initial);
@@ -101,7 +99,7 @@ export function useCustomFieldsForm(
   }
   // Only what the shopper changed. The ref is read when the form is sent,
   // right after a date still focused has reported its value.
-  const [edits, setEdits] = useState<Values>(typed);
+  const [edits, setEdits] = useState<Values>({});
   const editsRef = useRef(edits);
   const [errors, setErrors] = useState<Record<string, string[]>>({});
   const containerRef = useRef<HTMLDivElement>(null);

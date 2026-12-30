@@ -859,8 +859,7 @@
       "submitting": "Wird registriert…",
       "closedTitle": "Keine Unternehmensregistrierung möglich",
       "closedDescription": "In diesem Shop können Kunden kein Unternehmen registrieren. Wenn Sie für ein Unternehmen einkaufen, wenden Sie sich bitte an den Shop.",
-      "backToAccount": "Zurück zu Ihrem Konto",
-      "enteredDescription": "Das haben Sie beim Erstellen Ihres Kontos eingegeben. Schauen Sie kurz drüber und registrieren Sie dann Ihr Unternehmen."
+      "backToAccount": "Zurück zu Ihrem Konto"
     },
     "status": {
       "contactStore": "Shop kontaktieren",
@@ -1227,8 +1226,7 @@
     "changed": "Ihr Unternehmen kann erst wieder einkaufen, wenn Sie Ihre neue Adresse bestätigt haben. Fordern Sie dafür einen Link an.",
     "signedUpDescription": "Öffnen Sie den Link, den wir an {email} geschickt haben, um Ihre Adresse zu bestätigen. Melden Sie sich danach an.",
     "signInRefused": "Bestätigen Sie Ihre E-Mail-Adresse, bevor Sie sich anmelden. Wenn Sie unter {email} einen Link von uns erhalten haben, öffnen Sie ihn. Wenn nicht, fordern Sie einen an.",
-    "companyWaits": "Wenn Sie unter {email} einen Link von uns erhalten haben, öffnen Sie ihn. Wenn nicht, fordern Sie einen an. Bis Sie Ihre Adresse bestätigen, kann Ihr Unternehmen nicht einkaufen, und Sie können niemanden einladen.",
-    "confirmedCompanyNext": "Melden Sie sich jetzt an, um die Registrierung Ihres Unternehmens abzuschließen."
+    "companyWaits": "Wenn Sie unter {email} einen Link von uns erhalten haben, öffnen Sie ihn. Wenn nicht, fordern Sie einen an. Bis Sie Ihre Adresse bestätigen, kann Ihr Unternehmen nicht einkaufen, und Sie können niemanden einladen."
   },
   "businessRegistration": {
     "metaDescription": "Sie kaufen für ein Unternehmen ein? Erstellen Sie Ihr Konto bei {store} und fügen Sie Ihr Unternehmen gleich hinzu.",
@@ -1237,10 +1235,6 @@
     "companyTitle": "Über Ihr Unternehmen",
     "submit": "Geschäftskonto erstellen",
     "emailRefused": "Sie haben schon ein Konto? Dann können Sie Ihr Unternehmen dort hinzufügen.",
-    "accountReadyTitle": "Ihr Konto ist bereit",
-    "accountReady": "Sie sind als {email} angemeldet, aber Ihr Unternehmen konnten wir noch nicht registrieren. Prüfen Sie die Angaben unten und versuchen Sie es noch einmal.",
-    "inbox": "Ihr Konto ist angelegt, aber {company} ist noch nicht registriert. Öffnen Sie den Link, den wir an {email} geschickt haben, und melden Sie sich dann an, um alles abzuschließen.",
-    "companyKept": "Wir merken uns Ihre Unternehmensdaten zwei Tage lang in diesem Browser, damit Sie nichts noch einmal eintippen müssen.",
-    "companyNotKept": "Nach der Anmeldung müssen Sie Ihre Unternehmensdaten noch einmal eingeben."
+    "inbox": "Ihr Konto ist angelegt und {company} ist registriert. Öffnen Sie den Link, den wir an {email} geschickt haben, um Ihre Adresse zu bestätigen, und melden Sie sich dann an."
   }
 }

@@ -859,8 +859,7 @@
       "submitting": "Registering…",
       "closedTitle": "Company registration isn't open",
       "closedDescription": "This store doesn't let customers register a company. If you buy for a business, please contact the store.",
-      "backToAccount": "Back to your account",
-      "enteredDescription": "Here's what you entered when you signed up. Give it a quick check, then register your company."
+      "backToAccount": "Back to your account"
     },
     "status": {
       "contactStore": "Contact the store",
@@ -1227,8 +1226,7 @@
     "changed": "Your company can't buy until you confirm your new address. Ask for a link to confirm it.",
     "signedUpDescription": "Open the link we sent to {email} to confirm your address. Then sign in.",
     "signInRefused": "Confirm your email before you sign in. If you received a link from us at {email}, open it. If not, ask for one.",
-    "companyWaits": "If you received a link from us at {email}, open it. If not, ask for one. Until you confirm your address, your company can't buy and you can't invite colleagues.",
-    "confirmedCompanyNext": "Now sign in to finish registering your company."
+    "companyWaits": "If you received a link from us at {email}, open it. If not, ask for one. Until you confirm your address, your company can't buy and you can't invite colleagues."
   },
   "businessRegistration": {
     "metaDescription": "Buying for a business? Create your account at {store} and add your company in one go.",
@@ -1237,10 +1235,6 @@
     "companyTitle": "About your company",
     "submit": "Create business account",
     "emailRefused": "Already have an account? You can add your company to it.",
-    "accountReadyTitle": "Your account is ready",
-    "accountReady": "You're signed in as {email}, but we couldn't register your company yet. Check the details below and try again.",
-    "inbox": "We've created your account, but {company} isn't registered yet. Open the link we sent to {email}, then sign in to finish.",
-    "companyKept": "We'll remember your company details in this browser for two days, so you won't have to type them again.",
-    "companyNotKept": "You'll need to enter your company details again once you've signed in."
+    "inbox": "We've created your account and registered {company}. Open the link we sent to {email} to confirm your address, then sign in."
   }
 }

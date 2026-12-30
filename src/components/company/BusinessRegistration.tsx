@@ -27,11 +27,7 @@ import {
 } from "@/components/account/RegistrationFields";
 import { useRegistrationForm } from "@/components/account/useRegistrationForm";
 import { useAuth } from "@/contexts/AuthContext";
-import {
-  COMPANY_REGISTRATION_PATH,
-  type CompanyDetails,
-  companyPath,
-} from "@/lib/companies";
+import { COMPANY_REGISTRATION_PATH, companyPath } from "@/lib/companies";
 import type { ShopperFields } from "@/lib/custom-fields";
 import { buildAccountLoginHref } from "@/lib/utils/account-redirect";
 import { CompanyBenefits } from "./CompanyBenefits";
@@ -52,20 +48,6 @@ interface BusinessRegistrationProps {
   /** Shown instead while the store takes no registrations. */
   unavailable: ReactNode;
 }
-
-/**
- * Where the buyer is. Spree creates the account and the company in two
- * requests, and once the first has succeeded only the second is ever sent.
- *
- * - `form`: nothing exists yet.
- * - `company`: they have an account and are signed in; the company is missing.
- * - `inbox`: they have an account, and the store wants the email confirmed
- *   before they can sign in and register the company.
- */
-type Step =
-  | { name: "form" }
-  | { name: "company"; email: string }
-  | { name: "inbox"; email: string; company: string; kept: boolean };
 
 /** Registers a buyer and their company with one form. */
 export function BusinessRegistration(props: BusinessRegistrationProps) {
@@ -97,14 +79,16 @@ function BusinessRegistrationForm({
   const { isAuthenticated, loading } = useAuth();
   const person = useRegistrationForm(customerFields);
   const company = useCompanyForm(companyFields);
-  const [step, setStep] = useState<Step>({ name: "form" });
+  // The account and the company exist, and the store wants the email confirmed
+  // before the first sign-in.
+  const [inbox, setInbox] = useState<{ email: string; company: string }>();
   // From the first press on, what the server says about the visitor is about
   // the account this form created, and must not take the form away.
   const [underWay, setUnderWay] = useState(false);
   const [registered, setRegistered] = useState(false);
 
   // Someone sent to their inbox had no session, so one means they signed in.
-  const customer = isAuthenticated && (!underWay || step.name === "inbox");
+  const customer = isAuthenticated && (!underWay || inbox);
   useEffect(() => {
     if (customer) router.replace(`${basePath}${COMPANY_REGISTRATION_PATH}`);
   }, [customer, router, basePath]);
@@ -127,13 +111,12 @@ function BusinessRegistrationForm({
   // end by then.
   const noticeRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (step.name === "form") return;
+    if (!inbox) return;
     window.scrollTo({ top: 0 });
     noticeRef.current?.focus({ preventScroll: true });
-  }, [step]);
+  }, [inbox]);
 
-  const accountExists = step.name === "company";
-  const error = (accountExists ? null : person.error) ?? company.error;
+  const error = person.error ?? company.error;
 
   // The message stands above a form longer than most screens, whose button is
   // at the end. The policy box brings itself into view.
@@ -157,50 +140,34 @@ function BusinessRegistrationForm({
     `${basePath}${COMPANY_REGISTRATION_PATH}`,
   );
 
-  const sendCompany = (details: CompanyDetails, email: string) =>
-    company.submit(details, {
-      onRegistered: ({ id }) => {
-        if (shownRef.current) setRegistered(true);
-        else onFinished();
-        router.push(companyPath(basePath, id));
-      },
-      onRefused: () =>
-        setStep((current) =>
-          current.name === "company" ? current : { name: "company", email },
-        ),
-    });
-
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     setPresses((current) => current + 1);
-    // Both halves are checked before anything is created, so that what is
-    // missing about the company doesn't leave an account without one.
-    if (step.name === "company") {
-      const details = company.collect();
-      if (details) sendCompany(details, step.email);
-      return;
-    }
     const params = person.collect();
     const details = params && company.collect();
     if (!details) return;
 
     setUnderWay(true);
     const result = await person.submit(params, undefined, details);
-    if (!result) {
+    if (!result?.success) {
+      if (result?.companyErrors) {
+        company.customFieldsForm.refuse(result.companyErrors);
+      }
       setUnderWay(false);
     } else if (result.confirmEmail) {
-      setStep({
-        name: "inbox",
-        email: params.email,
-        company: details.name,
-        kept: result.companyKept ?? false,
-      });
+      setInbox({ email: params.email, company: details.name });
     } else {
-      sendCompany(details, params.email);
+      if (shownRef.current) setRegistered(true);
+      else onFinished();
+      router.push(
+        result.company
+          ? companyPath(basePath, result.company.id)
+          : `${basePath}${COMPANY_REGISTRATION_PATH}`,
+      );
     }
   };
 
-  if (step.name === "inbox") {
+  if (inbox) {
     return (
       <AuthShell
         title={te("inboxTitle")}
@@ -210,8 +177,7 @@ function BusinessRegistrationForm({
             tabIndex={-1}
             className="space-y-3 break-words outline-none"
           >
-            <p>{t("inbox", { email: step.email, company: step.company })}</p>
-            <p>{step.kept ? t("companyKept") : t("companyNotKept")}</p>
+            <p>{t("inbox", inbox)}</p>
           </div>
         }
         footer={
@@ -221,50 +187,25 @@ function BusinessRegistrationForm({
         }
       >
         <div className="text-center">
-          <ResendConfirmation email={step.email} />
+          <ResendConfirmation email={inbox.email} />
         </div>
       </AuthShell>
     );
   }
 
-  const busy =
-    registered || company.pending || (underWay && step.name === "form");
+  const busy = underWay;
 
   return (
     <AuthShell
-      title={accountExists ? t("accountReadyTitle") : tc("title")}
-      description={
-        accountExists ? (
-          <div
-            ref={noticeRef}
-            tabIndex={-1}
-            className="break-words outline-none"
-          >
-            {t("accountReady", { email: step.email })}
-          </div>
-        ) : (
-          t("description")
-        )
-      }
+      title={tc("title")}
+      description={t("description")}
       supportingContent={
-        !accountExists && (
-          <p>
-            {tr("alreadyHaveAccount")}{" "}
-            <Link href={loginHref} className={accountInlineLinkClassName}>
-              {tr("signIn")}
-            </Link>
-          </p>
-        )
-      }
-      footer={
-        accountExists && (
-          <Link
-            href={`${basePath}/account`}
-            className={accountInlineLinkClassName}
-          >
-            {te("goToAccount")}
+        <p>
+          {tr("alreadyHaveAccount")}{" "}
+          <Link href={loginHref} className={accountInlineLinkClassName}>
+            {tr("signIn")}
           </Link>
-        )
+        </p>
       }
     >
       {/* `post`: sent before the page is ready, a form would otherwise put
@@ -274,7 +215,7 @@ function BusinessRegistrationForm({
           <div ref={errorRef}>
             <AuthMessage tone="error">
               {error}
-              {person.emailRefused && !accountExists && (
+              {person.emailRefused && (
                 <p className="mt-2">
                   {t("emailRefused")}{" "}
                   <Link href={loginHref} className={accountInlineLinkClassName}>
@@ -285,16 +226,10 @@ function BusinessRegistrationForm({
             </AuthMessage>
           </div>
         )}
-        {!accountExists && <CompanyBenefits />}
-        {!accountExists && (
-          <FormSection title={t("personTitle")}>
-            <RegistrationFields
-              form={person}
-              country={country}
-              disabled={busy}
-            />
-          </FormSection>
-        )}
+        <CompanyBenefits />
+        <FormSection title={t("personTitle")}>
+          <RegistrationFields form={person} country={country} disabled={busy} />
+        </FormSection>
         <FormSection title={t("companyTitle")}>
           <CompanyFields
             form={company}
@@ -305,15 +240,9 @@ function BusinessRegistrationForm({
           />
         </FormSection>
         <div className="space-y-5">
-          {!accountExists && <RegistrationConsent form={person} />}
+          <RegistrationConsent form={person} />
           <AuthSubmitButton disabled={busy}>
-            {person.submitting
-              ? tr("creatingAccount")
-              : busy
-                ? tc("submitting")
-                : accountExists
-                  ? tc("submit")
-                  : t("submit")}
+            {busy ? tr("creatingAccount") : t("submit")}
           </AuthSubmitButton>
         </div>
       </form>
