@@ -150,6 +150,7 @@
     "giftCard": "Geschenkkarte",
     "storeCredit": "Guthaben",
     "amountDue": "Fälliger Betrag",
+    "belowOrderMinimum": "Lege noch Artikel für {shortfall} in den Warenkorb, um den Mindestbestellwert von {minimum} zu erreichen.",
     "addedToCart": "Zum Warenkorb hinzugefügt",
     "failedToAddItem": "Dieser Artikel konnte nicht zum Warenkorb hinzugefügt werden. Bitte versuchen Sie es erneut.",
     "failedToUpdateItem": "Ihr Warenkorb konnte nicht aktualisiert werden. Bitte versuchen Sie es erneut.",

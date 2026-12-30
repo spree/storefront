@@ -4,6 +4,7 @@ import type { Cart } from "@spree/sdk";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import { OrderMinimumNotice } from "@/components/cart/OrderMinimumNotice";
 import { ExpressCheckoutButton } from "@/components/checkout/ExpressCheckoutButton";
 import { IntentLink } from "@/components/navigation/IntentLink";
 import { HiddenPriceNotice } from "@/components/products/HiddenPriceNotice";
@@ -114,6 +115,11 @@ export function CartOrderSummary({
             </dl>
           </>
         )}
+
+        <OrderMinimumNotice
+          cart={cart}
+          className="mt-6 text-body font-normal text-foreground"
+        />
 
         {isPositive(cart.total) && (
           <div className="mt-7">

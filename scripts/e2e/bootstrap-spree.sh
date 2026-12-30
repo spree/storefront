@@ -223,6 +223,19 @@ end
 product.variants.reject { |variant| variant.option_values.any? }.each(&:destroy!)
 store.channels.each { |channel| product.product_publications.find_or_create_by!(channel: channel) }
 puts "OK: #{product.slug} (#{product.variants.count} variants)"
+
+# An order minimum: the customers of one group must order for at least $100. The
+# catalog lists no products, so they still see the whole store.
+customer = store.customers.find_or_initialize_by(email: 'e2e-order-minimum@example.com')
+customer.assign_attributes(password: 'spree123!', password_confirmation: 'spree123!', first_name: 'Mina', last_name: 'Minimum')
+customer.save!
+group = store.customer_groups.find_or_create_by!(name: 'E2E Order Minimum')
+group.customer_group_users.find_or_create_by!(customer: customer)
+catalog = store.catalogs.find_or_create_by!(name: 'E2E Order Minimum')
+catalog.update!(active: true)
+catalog.catalog_assignments.find_or_create_by!(assignable: group)
+catalog.order_minimums.find_or_initialize_by(currency: 'USD').update!(amount: 100)
+puts "OK: order minimum for #{customer.email}"
 RUBY
 
 # A basket holding goods from more than one seller completes into an order

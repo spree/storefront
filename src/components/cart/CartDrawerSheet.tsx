@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { CartLineItemOptions } from "@/components/cart/CartLineItemOptions";
 import { CartPrice } from "@/components/cart/CartPrice";
 import { CartQuantitySelector } from "@/components/cart/CartQuantitySelector";
+import { OrderMinimumNotice } from "@/components/cart/OrderMinimumNotice";
 import { ExpressCheckoutButton } from "@/components/checkout/ExpressCheckoutButton";
 import { LineItemGiftCardDetails } from "@/components/gift-cards/LineItemGiftCardDetails";
 import { IntentLink } from "@/components/navigation/IntentLink";
@@ -300,6 +301,13 @@ export function CartDrawerSheet() {
                       </div>
                     </div>
                   </>
+                )}
+
+                {!expressProcessing && (
+                  <OrderMinimumNotice
+                    cart={cart}
+                    className="pt-1 text-sm font-normal text-foreground sm:pt-2 max-lg:landscape:pt-0"
+                  />
                 )}
 
                 {/* Express Checkout — must stay mounted during processing */}
