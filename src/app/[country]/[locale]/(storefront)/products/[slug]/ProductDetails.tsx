@@ -1,7 +1,6 @@
 "use client";
 
 import type { Product, Seller, Variant } from "@spree/sdk";
-import Link from "next/link";
 import { useTranslations } from "next-intl";
 import {
   type ReactNode,
@@ -28,7 +27,6 @@ import { Button } from "@/components/ui/button";
 import { ChevronRight } from "@/components/ui/icons";
 import { WishlistButton } from "@/components/wishlist/WishlistButton";
 import { useCart } from "@/contexts/CartContext";
-import { useHiddenPricing } from "@/contexts/HiddenPricingContext";
 import { useStore } from "@/contexts/StoreContext";
 import { useFormatMoney } from "@/hooks/useFormatMoney";
 import type { QuantityCorrection } from "@/hooks/useQuantityInput";
@@ -56,11 +54,6 @@ interface ProductDetailsProps {
   breadcrumbs?: ReactNode;
   /** Products from the same category, rendered below the details. */
   relatedProducts?: ReactNode;
-  /**
-   * Whether the wishlist heart shows. The wishlist belongs to the storefront
-   * channel, so the wholesale portal turns it off.
-   */
-  showWishlist?: boolean;
 }
 
 export function ProductDetails({
@@ -70,20 +63,15 @@ export function ProductDetails({
   initialVariantId,
   breadcrumbs,
   relatedProducts,
-  showWishlist = true,
 }: ProductDetailsProps) {
   const { addItem, cart } = useCart();
   const { currency } = useStore();
   const t = useTranslations("products");
   const ts = useTranslations("sellers");
-  const tw = useTranslations("wholesale");
   const formatMoney = useFormatMoney();
-  // Non-null inside a HiddenPricingProvider (wholesale `prices_hidden`, guest
-  // view), which signs the guest in on a page of its own.
-  const hiddenPricing = useHiddenPricing();
   // Prices are null on purpose, and ordering waits until they show.
   const pricingAccess = product.pricing_access;
-  const pricesHidden = hiddenPricing !== null || Boolean(pricingAccess);
+  const pricesHidden = Boolean(pricingAccess);
 
   const variants = (product.variants || []).filter(Boolean);
 
@@ -257,7 +245,7 @@ export function ProductDetails({
             <h1 className="min-w-0 text-display text-foreground wrap-anywhere">
               {product.name}
             </h1>
-            {showWishlist && wishlistVariantId && (
+            {wishlistVariantId && (
               <WishlistButton
                 productId={product.id}
                 variantId={wishlistVariantId}
@@ -332,16 +320,8 @@ export function ProductDetails({
               hasVariants && optionTypes.length > 0 ? "mt-3" : "mt-8 md:mt-10",
             )}
           >
-            {!hiddenPricing && pricingAccess ? (
+            {pricingAccess ? (
               <HiddenPriceNotice access={pricingAccess} />
-            ) : hiddenPricing ? (
-              // Guest on a prices-hidden channel: no pricing, no ordering —
-              // route them through the wholesale sign-in first.
-              <Button asChild size="lg" className="h-14 w-full">
-                <Link href={hiddenPricing.signInHref}>
-                  {tw("hiddenPrice.signInToOrder")}
-                </Link>
-              </Button>
             ) : (
               <>
                 <div className="flex gap-3">

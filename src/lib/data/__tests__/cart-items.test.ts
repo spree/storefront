@@ -68,7 +68,7 @@ describe("addItemsToCart", () => {
       quantityRules,
       refused: [],
     });
-    expect(mocks.getCartQuantityRules).toHaveBeenCalledWith(updated, "dtc");
+    expect(mocks.getCartQuantityRules).toHaveBeenCalledWith(updated);
   });
 
   it("adds to what the cart holds, as the request sets quantities", async () => {

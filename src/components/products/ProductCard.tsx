@@ -39,11 +39,6 @@ interface ProductCardProps {
   /** Optional currency used for analytics; omit to skip the product_selected event. */
   currency?: CurrencyCode;
   variant?: ProductCardVariant;
-  /**
-   * Whether the card carries the wishlist heart. The wishlist belongs to the
-   * storefront channel, so the wholesale portal turns it off.
-   */
-  showWishlist?: boolean;
 }
 
 const PRODUCT_CARD_SIZES: Record<ProductCardVariant, string> = {
@@ -71,7 +66,6 @@ export const ProductCard = memo(function ProductCard({
   fetchPriority,
   currency,
   variant = "default",
-  showWishlist = true,
 }: ProductCardProps) {
   const t = useTranslations("products");
   // A swatch the shopper hovered, focused or clicked. The card shows that
@@ -184,7 +178,7 @@ export const ProductCard = memo(function ProductCard({
             />
           </div>
         )}
-        {showWishlist && wishlistVariantId && (
+        {wishlistVariantId && (
           // Above the stretched link so the heart takes its own clicks.
           <WishlistButton
             productId={product.id}

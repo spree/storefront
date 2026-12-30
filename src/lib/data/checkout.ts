@@ -14,14 +14,10 @@ import { unstable_rethrow } from "next/navigation";
 import type { CheckoutOrderFields } from "@/lib/checkout";
 import type { CustomFieldEntry } from "@/lib/custom-fields";
 import {
-  cacheTagSuffix,
-  getCartId,
   getCartOptions,
-  getClientForSurface,
+  getClient,
   getLocaleOptions,
-  isWholesaleEnabled,
   requireCartId,
-  type Surface,
 } from "@/lib/spree";
 import { PURCHASE_EXPAND } from "@/lib/utils/purchase";
 import { getCart } from "./cart";
@@ -33,89 +29,17 @@ import {
   savedFieldValues,
 } from "./shopper-fields";
 import { actionResult, withFallback } from "./utils";
-import { getWholesaleChannel } from "./wholesale";
-
-/**
- * Determine which surface a checkout belongs to by matching its cart id against
- * the per-surface cart-id cookie. Cheap and correct for in-session actions,
- * where the cookie is always present. For the offsite-payment return path — where
- * the cookie may be gone — use {@link resolveSurfaceForCartVerified} instead.
- * Defaults to DTC when it matches neither.
- */
-export async function resolveSurfaceForCart(cartId: string): Promise<Surface> {
-  if (!isWholesaleEnabled()) return "dtc";
-  const wholesaleCartId = await getCartId("wholesale");
-  return wholesaleCartId === cartId ? "wholesale" : "dtc";
-}
-
-/**
- * Result of the verified surface resolution. `"unverified"` is distinct from
- * `"dtc"` on purpose: it means the wholesale check couldn't run to completion
- * (transient fetch/channel failure), so the surface is *unknown*, not confirmed
- * DTC. Callers on the offsite-payment path must fail closed on `"unverified"`
- * rather than routing a possibly-wholesale checkout through the DTC client.
- */
-export type VerifiedSurface = Surface | "unverified";
-
-/**
- * Like {@link resolveSurfaceForCart}, but confirms an ambiguous cart against its
- * own `channel_id` rather than trusting the cookie. Used on the offsite-payment
- * return, where the wholesale cart cookie can be dropped during the redirect and
- * a cookie-only check would route a wholesale checkout through the DTC client.
- * The extra fetch only runs when wholesale is enabled and the cookie didn't
- * already resolve the cart.
- *
- * Returns `"unverified"` when the wholesale lookup fails so the caller can fail
- * closed — a transient failure must not be mistaken for a confirmed DTC cart.
- */
-export async function resolveSurfaceForCartVerified(
-  cartId: string,
-): Promise<VerifiedSurface> {
-  if (!isWholesaleEnabled()) return "dtc";
-
-  const wholesaleCartId = await getCartId("wholesale");
-  if (wholesaleCartId === cartId) return "wholesale";
-
-  // Cookie says DTC or is absent — verify against the cart's channel. Only a
-  // *positive* signal decides the surface: a fetched cart whose channel matches
-  // wholesale → "wholesale"; a fetched cart whose channel differs → confirmed
-  // "dtc". Anything else (fetch threw, cart null, channel null) is "unverified"
-  // so the caller fails closed instead of defaulting to DTC.
-  try {
-    const [cart, channel] = await Promise.all([
-      getCart(cartId, "wholesale"),
-      getWholesaleChannel(),
-    ]);
-    if (!cart || !channel) return "unverified";
-    if (cart.channel_id == null) return "unverified";
-    return cart.channel_id === channel.id ? "wholesale" : "dtc";
-  } catch (error) {
-    unstable_rethrow(error);
-    return "unverified";
-  }
-}
-
-/** Checkout cache tag, segmented per surface. */
-function checkoutTag(surface: Surface): string {
-  return `checkout${cacheTagSuffix(surface)}`;
-}
-
-function cartTag(surface: Surface): string {
-  return `cart${cacheTagSuffix(surface)}`;
-}
 
 export async function getCheckoutOrder(cartId: string): Promise<Cart | null> {
-  const surface = await resolveSurfaceForCart(cartId);
-
   // Try active cart first (order may still be in checkout)
-  const cart = await getCart(undefined, surface);
+  const cart = await getCart();
   if (cart && cart.id === cartId) return cart;
 
   // Cart completed — fetch the order it became. A Spree 6 order has no
   // checkout step, so mark it complete: callers ask `isCheckoutComplete` to send
   // the buyer to the order-placed page instead of reopening checkout.
   return withFallback(async () => {
-    const order = await getOrder(cartId, undefined, surface);
+    const order = await getOrder(cartId);
     return order
       ? ({ ...order, current_step: "complete" } as unknown as Cart)
       : null;
@@ -142,16 +66,13 @@ export async function getCheckoutOrder(cartId: string): Promise<Cart | null> {
  */
 export async function getCompletedOrder(
   cartId: string,
-  knownSurface?: Surface,
 ): Promise<Order | OrderGroup | null> {
-  const surface = knownSurface ?? (await resolveSurfaceForCart(cartId));
-
-  const order = await getOrder(cartId, { expand: PURCHASE_EXPAND }, surface);
+  const order = await getOrder(cartId, { expand: PURCHASE_EXPAND });
   if (order) return order;
 
   return withFallback(async () => {
-    const options = await getCartOptions(surface, cartId);
-    const client = getClientForSurface(surface);
+    const options = await getCartOptions(cartId);
+    const client = getClient();
 
     try {
       await client.carts.get(cartId, options);
@@ -181,30 +102,24 @@ export async function updateOrderAddresses(
   },
 ) {
   return actionResult(async () => {
-    const surface = await resolveSurfaceForCart(cartId);
-    const options = await getCartOptions(surface);
-    const id = await requireCartId(surface, cartId);
-    const cart = await getClientForSurface(surface).carts.update(
-      id,
-      addresses,
-      options,
-    );
-    updateTag(checkoutTag(surface));
+    const options = await getCartOptions();
+    const id = await requireCartId(cartId);
+    const cart = await getClient().carts.update(id, addresses, options);
+    updateTag("checkout");
     return { cart };
   }, "Failed to update addresses");
 }
 
 export async function updateCartPoNumber(cartId: string, poNumber: string) {
   return actionResult(async () => {
-    const surface = await resolveSurfaceForCart(cartId);
-    const options = await getCartOptions(surface);
-    const id = await requireCartId(surface, cartId);
-    const cart = await getClientForSurface(surface).carts.update(
+    const options = await getCartOptions();
+    const id = await requireCartId(cartId);
+    const cart = await getClient().carts.update(
       id,
       { po_number: poNumber.trim() || null },
       options,
     );
-    updateTag(checkoutTag(surface));
+    updateTag("checkout");
     return { cart };
   }, "Failed to save the purchase order number");
 }
@@ -218,8 +133,7 @@ export async function getCheckoutOrderFields(
   cartId: string,
 ): Promise<CheckoutOrderFields> {
   try {
-    const surface = await resolveSurfaceForCart(cartId);
-    const client = getClientForSurface(surface);
+    const client = getClient();
     const definitions = await listFillableFields(
       client,
       "order",
@@ -233,8 +147,8 @@ export async function getCheckoutOrderFields(
     // The cart is read again only for a store that asks, since its values
     // come with it only on request. `carts.get` takes no `expand` in SDK
     // 6.1.1, so this read goes through `client.request`.
-    const options = await getCartOptions(surface);
-    const id = await requireCartId(surface, cartId);
+    const options = await getCartOptions();
+    const id = await requireCartId(cartId);
     const cart = await client.request<Pick<Cart, "custom_fields">>(
       "GET",
       `/carts/${id}`,
@@ -273,15 +187,14 @@ export async function updateCartCustomFields(
   entries: CustomFieldEntry[],
 ): Promise<UpdateCartCustomFieldsResult> {
   try {
-    const surface = await resolveSurfaceForCart(cartId);
-    const options = await getCartOptions(surface);
-    const id = await requireCartId(surface, cartId);
-    const cart = await getClientForSurface(surface).carts.update(
+    const options = await getCartOptions();
+    const id = await requireCartId(cartId);
+    const cart = await getClient().carts.update(
       id,
       { custom_fields: entries },
       options,
     );
-    updateTag(checkoutTag(surface));
+    updateTag("checkout");
     return { success: true, cart };
   } catch (error) {
     return {
@@ -298,17 +211,12 @@ export async function updateCartMarket(
   params: { currency: CurrencyCode; locale: LocaleCode },
 ) {
   return actionResult(async () => {
-    const surface = await resolveSurfaceForCart(cartId);
-    const options = await getCartOptions(surface);
+    const options = await getCartOptions();
     // The region applies to the whole browser, so to the cart it holds now,
     // which another tab may have changed since this page read it.
-    const id = await requireCartId(surface);
-    const cart = await getClientForSurface(surface).carts.update(
-      id,
-      params,
-      options,
-    );
-    updateTag(checkoutTag(surface));
+    const id = await requireCartId();
+    const cart = await getClient().carts.update(id, params, options);
+    updateTag("checkout");
     return { cart };
   }, "Failed to update order market");
 }
@@ -319,16 +227,15 @@ export async function selectDeliveryRate(
   deliveryRateId: string,
 ) {
   return actionResult(async () => {
-    const surface = await resolveSurfaceForCart(cartId);
-    const options = await getCartOptions(surface);
-    const id = await requireCartId(surface, cartId);
-    const cart = await getClientForSurface(surface).carts.fulfillments.update(
+    const options = await getCartOptions();
+    const id = await requireCartId(cartId);
+    const cart = await getClient().carts.fulfillments.update(
       id,
       fulfillmentId,
       { selected_delivery_rate_id: deliveryRateId },
       options,
     );
-    updateTag(checkoutTag(surface));
+    updateTag("checkout");
     return { cart };
   }, "Failed to select delivery rate");
 }
@@ -338,23 +245,21 @@ export async function selectDeliveryRate(
  * Single input field on checkout, backend determines the type.
  */
 export async function applyCode(cartId: string, code: string) {
-  let surface: Surface;
   let options: Awaited<ReturnType<typeof getCartOptions>>;
   let id: string;
   try {
-    surface = await resolveSurfaceForCart(cartId);
-    options = await getCartOptions(surface);
-    id = await requireCartId(surface, cartId);
+    options = await getCartOptions();
+    id = await requireCartId(cartId);
   } catch (error) {
     return { success: false, error: errorMessage(error) } as const;
   }
-  const client = getClientForSurface(surface);
+  const client = getClient();
 
   // Try discount code first (more common)
   try {
     const cart = await client.carts.discountCodes.apply(id, code, options);
-    updateTag(checkoutTag(surface));
-    updateTag(cartTag(surface));
+    updateTag("checkout");
+    updateTag("cart");
     return { success: true, cart, type: "discount" as const };
   } catch (discountError) {
     // Only fall back to gift card if the discount code was not found (422/404).
@@ -370,8 +275,8 @@ export async function applyCode(cartId: string, code: string) {
     // Discount code not found — try gift card
     try {
       const cart = await client.carts.giftCards.apply(id, code, options);
-      updateTag(checkoutTag(surface));
-      updateTag(cartTag(surface));
+      updateTag("checkout");
+      updateTag("cart");
       return { success: true, cart, type: "gift_card" as const };
     } catch (giftCardError) {
       // Gift card also failed. If it's a specific error (expired, redeemed, etc.)
@@ -398,32 +303,30 @@ function errorMessage(err: unknown): string {
 
 export async function removeDiscountCode(cartId: string, code: string) {
   return actionResult(async () => {
-    const surface = await resolveSurfaceForCart(cartId);
-    const options = await getCartOptions(surface);
-    const id = await requireCartId(surface, cartId);
-    const cart = await getClientForSurface(surface).carts.discountCodes.remove(
+    const options = await getCartOptions();
+    const id = await requireCartId(cartId);
+    const cart = await getClient().carts.discountCodes.remove(
       id,
       code,
       options,
     );
-    updateTag(checkoutTag(surface));
-    updateTag(cartTag(surface));
+    updateTag("checkout");
+    updateTag("cart");
     return { cart };
   }, "Failed to remove discount code");
 }
 
 export async function removeGiftCard(cartId: string, giftCardId: string) {
   return actionResult(async () => {
-    const surface = await resolveSurfaceForCart(cartId);
-    const options = await getCartOptions(surface);
-    const id = await requireCartId(surface, cartId);
-    const cart = await getClientForSurface(surface).carts.giftCards.remove(
+    const options = await getCartOptions();
+    const id = await requireCartId(cartId);
+    const cart = await getClient().carts.giftCards.remove(
       id,
       giftCardId,
       options,
     );
-    updateTag(checkoutTag(surface));
-    updateTag(cartTag(surface));
+    updateTag("checkout");
+    updateTag("cart");
     return { cart };
   }, "Failed to remove gift card");
 }

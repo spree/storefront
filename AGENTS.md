@@ -111,8 +111,7 @@ src/
 │   ├── api/webhooks/spree/       # Spree webhook receiver
 │   └── [country]/[locale]/       # Internationalized routes
 │       ├── (checkout)/           # Checkout route group (minimal layout)
-│       ├── (storefront)/         # Storefront route group (full layout)
-│       └── (wholesale)/          # Opt-in B2B portal (SPREE_WHOLESALE_CHANNEL)
+│       └── (storefront)/         # Storefront route group (full layout)
 ├── components/                   # Reusable UI components
 ├── contexts/                     # React Context providers
 ├── hooks/                        # Shared client hooks
@@ -128,7 +127,7 @@ src/
 │   ├── metadata/                 # generateMetadata builders per page type
 │   ├── payments/                 # Payment gateways: the contract, the list and one lazy folder each
 │   ├── quick-order/              # Reading pasted lists and matching SKUs, as pure functions
-│   ├── spree/                    # SDK client, cookies, auth refresh, surfaces
+│   ├── spree/                    # SDK client, cookies, auth refresh
 │   ├── utils/                    # Small shared helpers (addresses, prices, filters, paths, …)
 │   └── webhooks/                 # Handlers for Spree webhook events
 ├── proxy.ts                      # Country and locale routing
@@ -211,7 +210,7 @@ export async function getProducts(params?: ProductListParams) {
 }
 ```
 
-`getClient()` is synchronous and returns the storefront client. Code shared with the wholesale portal takes a `surface` argument and calls `getClientForSurface(surface)` instead. List calls return `{ data, meta }`.
+`getClient()` is synchronous and returns the storefront client. List calls return `{ data, meta }`.
 
 ### Authentication Pattern
 
@@ -241,7 +240,7 @@ Read-only requests whose answer depends on the buyer (product lists and pages, f
 
 ### Cart Token Management
 
-A guest cart is identified by its id and its token. Both live in httpOnly cookies for 30 days: `_spree_cart_token` and `_spree_cart_token_id`. The wholesale portal keeps its own pair, so a customer can hold both carts at once.
+A guest cart is identified by its id and its token. Both live in httpOnly cookies for 30 days: `_spree_cart_token` and `_spree_cart_token_id`.
 
 ```typescript
 import { getCartOptions, getClient, requireCartId, setCartCookies } from "@/lib/spree";
@@ -316,7 +315,7 @@ The same call puts a past order back in the cart (`ReorderButton`, on every orde
 
 ## Custom fields shoppers fill in
 
-A store can ask shoppers for custom fields: order fields at checkout, customer fields at registration (the wholesale application included) and in the profile. How a value is read, compared and sent is in `src/lib/custom-fields.ts`, and each field's input is `CustomFieldInput` in `src/components/custom-fields/`. Checkout saves each field as the shopper leaves it (`OrderFieldsSection`). A form that is sent whole uses `useCustomFieldsForm` with `<CustomFields>`: `collect()` gives the `custom_fields` to send, and `refuse(result)` shows what the store refused beside each field. Every form that registers a customer must render them, because Spree refuses a registration that lacks a required one.
+A store can ask shoppers for custom fields: order fields at checkout, customer fields at registration (a business registering its company included) and in the profile. How a value is read, compared and sent is in `src/lib/custom-fields.ts`, and each field's input is `CustomFieldInput` in `src/components/custom-fields/`. Checkout saves each field as the shopper leaves it (`OrderFieldsSection`). A form that is sent whole uses `useCustomFieldsForm` with `<CustomFields>`: `collect()` gives the `custom_fields` to send, and `refuse(result)` shows what the store refused beside each field. Every form that registers a customer must render them, because Spree refuses a registration that lacks a required one.
 
 ## Quantity rules and the order minimum
 
@@ -334,7 +333,6 @@ Use Context only for state many components share:
 - `AuthContext` - Authentication state
 - `StoreContext` - Current store, locale, currency
 - `CheckoutContext` - The order summary the checkout layout shows beside each step
-- `HiddenPricingContext` - Wholesale only: prices hidden from a guest, shown as a sign-in prompt
 
 For everything else, prefer `useState`, Server Components, and URL search params for filter and sort state (shareable and bookmarkable): read them with `useSearchParams` and update them with `router.push`.
 

@@ -34,8 +34,6 @@ export interface MobileMenuProps {
   /** Collections listed in their own panel, like a category's children. */
   collections?: NavCollection[];
   basePath: string;
-  /** Whether the wholesale addon is enabled — gates the trade portal link. */
-  wholesaleEnabled: boolean;
   /** Whether marketplace seller pages are enabled — gates the sellers link. */
   marketplaceEnabled?: boolean;
 }
@@ -86,7 +84,6 @@ export function MobileMenuDrawer({
   rootCategories,
   collections = [],
   basePath,
-  wholesaleEnabled,
   marketplaceEnabled = false,
 }: MobileMenuDrawerProps) {
   const t = useTranslations("header");
@@ -302,15 +299,6 @@ export function MobileMenuDrawer({
                   >
                     {t("allProducts")}
                   </IntentLink>
-                  {wholesaleEnabled && (
-                    <Link
-                      href={`${basePath}/wholesale`}
-                      onClick={close}
-                      className={secondaryLinkClass}
-                    >
-                      {t("wholesale")}
-                    </Link>
-                  )}
                   <Link
                     href={`${basePath}/account`}
                     onClick={close}

@@ -81,7 +81,7 @@ describe("markdownDestinationFor", () => {
     "/us/en/products",
     "/us/en/products/trail-tee/reviews",
     "/us/en/c",
-    "/us/en/wholesale/products/trail-tee",
+    "/us/en/account/products/trail-tee",
     "/products/trail-tee",
     "/us/en/account/orders",
   ])("routes %s as Next.js routes its .md URL", async (path) => {

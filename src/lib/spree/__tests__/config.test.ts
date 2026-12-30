@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   getClient,
-  getWholesaleClient,
   resetClient,
   STORE_API_READ_TIMEOUT_MS,
   storeApiFetch,
@@ -175,12 +174,11 @@ describe("storeApiFetch", () => {
   );
 });
 
-describe("shared clients", () => {
+describe("getClient", () => {
   beforeEach(() => {
     resetClient();
     vi.stubEnv("SPREE_API_URL", "https://api.example");
     vi.stubEnv("SPREE_PUBLISHABLE_KEY", "pk_test");
-    vi.stubEnv("SPREE_WHOLESALE_CHANNEL", "wholesale");
   });
 
   afterEach(() => {
@@ -191,13 +189,11 @@ describe("shared clients", () => {
   });
 
   it.each([
-    ["storefront", getClient, "headers", stallingFetch],
-    ["wholesale", getWholesaleClient, "headers", stallingFetch],
-    ["storefront", getClient, "body", stallingBodyFetch],
-    ["wholesale", getWholesaleClient, "body", stallingBodyFetch],
+    ["headers", stallingFetch],
+    ["body", stallingBodyFetch],
   ] as const)(
-    "the %s client retries a read stalled before its %s, then gives up",
-    async (_name, client, _stage, stall) => {
+    "the client retries a read stalled before its %s, then gives up",
+    async (_stage, stall) => {
       vi.useFakeTimers();
       // Node's AbortSignal.timeout runs outside the fake clock; rebuild it on
       // setTimeout so the test can step past each attempt's deadline.
@@ -211,7 +207,7 @@ describe("shared clients", () => {
       });
       const fetchSpy = stall();
 
-      const request = client().products.list({ limit: 1 });
+      const request = getClient().products.list({ limit: 1 });
       const settled = expect(request).rejects.toMatchObject({
         name: "TimeoutError",
       });

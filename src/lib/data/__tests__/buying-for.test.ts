@@ -11,19 +11,17 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/spree", () => ({
-  cacheTagSuffix: () => "",
   getAccessToken: mocks.token,
   getCartOptions: async () => ({ spreeToken: "guest", token: "old" }),
-  getClientForSurface: () => ({
+  getClient: () => ({
     carts: { update: mocks.update },
     channel: { get: mocks.channel },
   }),
-  requireCartId: async (_surface: string, id: string) => id,
+  requireCartId: async (id: string) => id,
   withAuthRefresh: (fn: (options: unknown) => unknown) => fn({ token: "new" }),
 }));
 vi.mock("next/cache", () => ({ updateTag: vi.fn() }));
 vi.mock("../cart", () => ({ getCart: mocks.getCart }));
-vi.mock("../checkout", () => ({ resolveSurfaceForCart: async () => "dtc" }));
 vi.mock("../companies", () => ({
   getCompanyMemberships: mocks.memberships,
   getActableCompanies: mocks.companies,

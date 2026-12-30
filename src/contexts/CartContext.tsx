@@ -28,7 +28,6 @@ import {
   type RefusedCartItem,
 } from "@/lib/data/cart-items";
 import type { QuantityRules } from "@/lib/data/quantity-rules";
-import type { Surface } from "@/lib/spree/surface";
 import { whileSettingQuantities, whileUsingCart } from "@/lib/utils/cart-lock";
 
 interface CartContextType {
@@ -51,7 +50,7 @@ interface CartContextType {
     recipient?: GiftCardRecipientParams,
   ) => Promise<boolean>;
   /**
-   * Adds many items to the main store's cart at once. Resolves the items that
+   * Adds many items to the cart at once. Resolves the items that
    * were refused, or null when nothing could be sent, which has already shown
    * its error. The drawer opens only when every item was added: it would
    * cover what the page says about the others.
@@ -86,14 +85,7 @@ function refusedChange(cart: Cart | null | undefined): string | undefined {
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
-export function CartProvider({
-  children,
-  surface = "dtc",
-}: {
-  children: ReactNode;
-  /** Which surface's cart this provider manages. Defaults to the DTC cart. */
-  surface?: Surface;
-}) {
+export function CartProvider({ children }: { children: ReactNode }) {
   const [cart, setCart] = useState<Cart | null>(null);
   const [quantityRules, setQuantityRules] = useState<QuantityRules>({});
   const [loading, setLoading] = useState(true);
@@ -120,7 +112,7 @@ export function CartProvider({
   }, [t]);
 
   const refreshCart = useCallback(async () => {
-    const lookup = await whileUsingCart(() => lookUpCart(surface)).catch(
+    const lookup = await whileUsingCart(() => lookUpCart()).catch(
       (): CartLookup => ({ success: false, error: "" }),
     );
     if (lookup.success) {
@@ -129,7 +121,7 @@ export function CartProvider({
     }
     setLoading(false);
     return lookup;
-  }, [surface]);
+  }, []);
 
   const mutateCart = useCallback(
     async (
@@ -172,7 +164,7 @@ export function CartProvider({
       recipient?: GiftCardRecipientParams,
     ) => {
       const added = await mutateCart(
-        () => addToCartAction(variantId, quantity, surface, recipient),
+        () => addToCartAction(variantId, quantity, recipient),
         t("failedToAddItem"),
         () => {
           hasUnshownItemRef.current = true;
@@ -184,7 +176,7 @@ export function CartProvider({
       if (!added) void refreshCart();
       return added;
     },
-    [mutateCart, refreshCart, t, surface],
+    [mutateCart, refreshCart, t],
   );
 
   const addItems = useCallback(
@@ -218,7 +210,7 @@ export function CartProvider({
     async (lineItemId: string, quantity: number) => {
       let refusal: string | undefined;
       const answered = await mutateCart(
-        () => updateCartItemAction(lineItemId, quantity, surface),
+        () => updateCartItemAction(lineItemId, quantity),
         t("failedToUpdateItem"),
         (updated) => {
           refusal = refusedChange(updated);
@@ -227,17 +219,17 @@ export function CartProvider({
       );
       return answered && !refusal;
     },
-    [mutateCart, t, surface],
+    [mutateCart, t],
   );
 
   const removeItem = useCallback(
     async (lineItemId: string) => {
       await mutateCart(
-        () => removeCartItemAction(lineItemId, surface),
+        () => removeCartItemAction(lineItemId),
         t("failedToRemoveItem"),
       );
     },
-    [mutateCart, t, surface],
+    [mutateCart, t],
   );
 
   const cartId = cart?.id;

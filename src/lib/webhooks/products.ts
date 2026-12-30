@@ -1,6 +1,5 @@
 import type { Product } from "@spree/sdk";
 import { revalidateTag } from "next/cache";
-import { cacheTagSuffix, SURFACES } from "@/lib/spree/surface";
 
 /**
  * Product events that can add a product to, change it in, or remove it from
@@ -37,15 +36,12 @@ const EXPIRE_NOW = { expire: 0 };
 export function productCacheTags(
   product: Pick<Product, "id" | "slug">,
 ): string[] {
-  return SURFACES.flatMap((surface) => {
-    const suffix = cacheTagSuffix(surface);
-    return [
-      `products${suffix}`,
-      `product-filters${suffix}`,
-      `product:${product.id}${suffix}`,
-      ...(product.slug ? [`product:${product.slug}${suffix}`] : []),
-    ];
-  });
+  return [
+    "products",
+    "product-filters",
+    `product:${product.id}`,
+    ...(product.slug ? [`product:${product.slug}`] : []),
+  ];
 }
 
 /**

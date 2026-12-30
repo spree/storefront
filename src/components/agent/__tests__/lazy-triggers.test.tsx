@@ -46,12 +46,7 @@ describe("agent bridge on overlays that load on demand", () => {
     [
       "openMenu",
       "dialog",
-      <MobileMenu
-        key="menu"
-        rootCategories={[]}
-        basePath="/us/en"
-        wholesaleEnabled={false}
-      />,
+      <MobileMenu key="menu" rootCategories={[]} basePath="/us/en" />,
     ],
   ])(
     "lists %s before it was ever opened, and opens its %s",

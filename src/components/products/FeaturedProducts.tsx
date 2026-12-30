@@ -42,7 +42,6 @@ export async function FeaturedProducts({
         expand: PRODUCT_CARD_SWATCH_EXPAND,
       },
       { locale, country: countryCodeOf(country) },
-      "dtc",
       userToken,
     );
     products = productsResponse.data ?? [];

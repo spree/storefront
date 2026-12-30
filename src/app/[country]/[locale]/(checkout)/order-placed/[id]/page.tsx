@@ -2,8 +2,7 @@ import { SpreeError } from "@spree/sdk";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { routeParams } from "@/i18n/route-params";
-import { resolveSurfaceForCart } from "@/lib/data/checkout";
-import { getCartOptions, getClientForSurface } from "@/lib/spree";
+import { getCartOptions, getClient } from "@/lib/spree";
 import { PURCHASE_EXPAND } from "@/lib/utils/purchase";
 import {
   OrderPlacedContent,
@@ -29,11 +28,10 @@ interface OrderPlacedPageProps {
  */
 async function lookUpOrder(cartId: string): Promise<ServerOrderLookup> {
   try {
-    const surface = await resolveSurfaceForCart(cartId);
-    const order = await getClientForSurface(surface).orders.get(
+    const order = await getClient().orders.get(
       cartId,
       { expand: PURCHASE_EXPAND },
-      await getCartOptions(surface, cartId),
+      await getCartOptions(cartId),
     );
     return { status: "found", order };
   } catch (error) {

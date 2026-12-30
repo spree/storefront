@@ -23,10 +23,6 @@ const mockClient = {
 
 vi.mock("@/lib/spree", () => ({
   getClient: () => mockClient,
-  getClientForSurface: () => mockClient,
-  cacheTagSuffix: () => "",
-  DEFAULT_SURFACE: "dtc",
-  isWholesaleEnabled: vi.fn().mockReturnValue(false),
   getCartToken: vi.fn().mockResolvedValue("order-token-123"),
   getCartId: vi.fn().mockResolvedValue("cart-1"),
   getAccessToken: vi.fn().mockResolvedValue(undefined),
@@ -281,7 +277,7 @@ describe("payment server actions", () => {
       await completeCheckoutOrder("cart-1");
 
       // Naming the cart is what asks for a replaced cart's token.
-      expect(vi.mocked(getCartOptions).mock.calls).toEqual([["dtc"]]);
+      expect(vi.mocked(getCartOptions).mock.calls).toEqual([[]]);
     });
 
     it("does not read a refusal as placed when the browser holds another cart", async () => {

@@ -16,7 +16,6 @@ import {
 } from "@/lib/companies";
 import type { CustomFieldEntry, ShopperFields } from "@/lib/custom-fields";
 import {
-  cacheTagSuffix,
   clearAccessToken,
   clearAllCartCookies,
   clearAuthCookies,
@@ -32,7 +31,6 @@ import {
   getRefreshToken,
   isAuthError,
   renewSession,
-  SURFACES,
   setAccessToken,
   setRefreshToken,
   withAuthRefresh,
@@ -226,8 +224,6 @@ export async function register(
     first_name?: string;
     last_name?: string;
     phone?: string;
-    /** Arbitrary key-value data stored on the customer (e.g. wholesale company). */
-    metadata?: Record<string, unknown>;
     /**
      * True when the customer ticked the Terms of Service box. Spree records it
      * as a terms_of_service consent (source: registration) on the new customer.
@@ -325,18 +321,12 @@ export async function logout(): Promise<void> {
 
   await clearAccessToken();
   await clearRefreshToken();
-  // Clear every surface's cart — the wholesale cart lives in its own cookie
-  // pair and cache tag, so a DTC-only clear would leave it behind for the
-  // next session.
   await clearAllCartCookies();
   updateTag("customer");
-  // Invalidate both the cart and the checkout (address/delivery) caches for
-  // every surface — checkout state is tagged separately, so a cart-only clear
+  // Checkout state (address, delivery) is tagged separately: a cart-only clear
   // would leave the previous buyer's checkout data cached after logout.
-  for (const surface of SURFACES) {
-    updateTag(`cart${cacheTagSuffix(surface)}`);
-    updateTag(`checkout${cacheTagSuffix(surface)}`);
-  }
+  updateTag("cart");
+  updateTag("checkout");
   updateTag("addresses");
   updateTag("credit-cards");
 }

@@ -13,7 +13,7 @@ export const MARKDOWN_ROUTE_PREFIX = "/api/markdown";
  * the query string, so listings take `?page=` and the product listing `?q=`.
  * Each source names its last path segment exactly, so `/products.md` and
  * `/collections.md` cannot match a product or collection page, nor the
- * reverse. Wholesale pages sit under `/wholesale/` and match no rule.
+ * reverse.
  */
 export const MARKDOWN_REWRITES = [
   {

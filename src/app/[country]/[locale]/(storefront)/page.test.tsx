@@ -19,13 +19,14 @@ vi.mock("@/components/home/CollectionCarouselsSection", () => ({
 vi.mock("@/components/home/FeaturedCategoriesSection", () => ({
   FeaturedCategoriesSection: () => null,
 }));
-vi.mock("@/components/home/WholesaleSection", () => ({
-  WholesaleSection: () => null,
+vi.mock("@/components/home/BusinessSection", () => ({
+  BusinessSection: () => null,
 }));
 vi.mock("@/components/products/LazyProductCarousel", () => ({
   ProductCarouselSkeleton: () => null,
 }));
 
+import { BusinessSection } from "@/components/home/BusinessSection";
 import { JsonLd } from "@/components/seo/JsonLd";
 import HomePage from "./page";
 
@@ -62,4 +63,21 @@ describe("HomePage", () => {
 
     expect(children.some((child) => child.type === JsonLd)).toBe(false);
   });
+
+  it.each([true, false])(
+    "invites businesses only when the store takes registrations: %s",
+    async (company_registration) => {
+      getStore.mockResolvedValue({
+        id: "store_1",
+        name: "Acme",
+        company_registration,
+      });
+
+      const children = await renderHomePage();
+
+      expect(children.some((child) => child.type === BusinessSection)).toBe(
+        company_registration,
+      );
+    },
+  );
 });

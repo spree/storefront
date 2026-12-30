@@ -100,7 +100,7 @@ function needsOwnRequest(lines: LineItem[]): boolean {
 }
 
 /**
- * Adds many items to the main store's cart, on top of what it holds. An item
+ * Adds many items to the cart, on top of what it holds. An item
  * Spree refuses is reported and the others stay added.
  *
  * Spree takes the items in one request, which sets quantities, so what the
@@ -113,7 +113,7 @@ export async function addItemsToCart(items: CartItemInput[]) {
     const answer = async (cart: Cart, refused: RefusedCartItem[]) => ({
       cart,
       refused,
-      quantityRules: await getCartQuantityRules(cart, "dtc"),
+      quantityRules: await getCartQuantityRules(cart),
     });
     const wanted = mergeItems(items);
     let cart: Cart = await getOrCreateCart();

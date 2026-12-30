@@ -14,13 +14,9 @@ export {
 export { getBuyerIp, getBuyerIpOptions } from "./buyer-ip";
 export {
   getClient,
-  getClientForSurface,
   getConfig,
-  getWholesaleChannelCode,
-  getWholesaleClient,
   initSpreeNext,
   isMarketplaceEnabled,
-  isWholesaleEnabled,
 } from "./config";
 // Cookie management
 export {
@@ -38,7 +34,6 @@ export {
   getLiveAccessToken,
   getRefreshToken,
   holdsAnotherCart,
-  isPoisonedDtcCartId,
   keepReplacedCart,
   requireCartId,
   setAccessToken,
@@ -49,12 +44,4 @@ export {
 export { decodeJwtExp, isJwtExpired } from "./jwt";
 // Locale resolution (reads country/locale from cookies)
 export { getLocaleOptions } from "./locale";
-// Surface (DTC vs wholesale sales context)
-export {
-  cacheTagSuffix,
-  cartCookieBaseName,
-  DEFAULT_SURFACE,
-  SURFACES,
-  type Surface,
-} from "./surface";
 export type { SpreeNextConfig, SpreeNextOptions } from "./types";

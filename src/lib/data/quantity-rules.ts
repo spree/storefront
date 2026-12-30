@@ -7,12 +7,10 @@ import {
   quantityRule,
 } from "@/lib/quantity-rules";
 import {
-  cacheTagSuffix,
   getAccessToken,
-  getClientForSurface,
+  getClient,
   getLocaleOptions,
   isJwtExpired,
-  type Surface,
 } from "@/lib/spree";
 import { getCompanyMemberships } from "./companies";
 import { withFallback } from "./utils";
@@ -51,13 +49,12 @@ async function withinTimeout<T>(lookup: Promise<T>): Promise<T> {
 async function cachedQuantityRules(
   variantIds: string[],
   options: { locale?: LocaleCode; country?: CountryCode },
-  surface: Surface,
   userToken?: string,
 ): Promise<QuantityRules> {
   "use cache: remote";
   cacheLife("catalog");
-  cacheTag(`products${cacheTagSuffix(surface)}`);
-  const { data } = await getClientForSurface(surface).products.list(
+  cacheTag("products");
+  const { data } = await getClient().products.list(
     { ids: variantIds, expand: ["variants", "default_variant"] },
     { ...options, ...(userToken ? { token: userToken } : undefined) },
   );
@@ -96,7 +93,6 @@ async function lookupKnowsBuyer(cart: Pick<Cart, "company_id">) {
  */
 export async function getCartQuantityRules(
   cart: Pick<Cart, "items" | "company_id"> | null,
-  surface: Surface,
 ): Promise<QuantityRules> {
   // Sorted, so the order of the lines does not make another cache entry.
   const variantIds = [
@@ -113,7 +109,7 @@ export async function getCartQuantityRules(
     const lookups: Promise<QuantityRules>[] = [];
     for (let start = 0; start < variantIds.length; start += LOOKUP_LIMIT) {
       const ids = variantIds.slice(start, start + LOOKUP_LIMIT);
-      lookups.push(cachedQuantityRules(ids, options, surface, userToken));
+      lookups.push(cachedQuantityRules(ids, options, userToken));
     }
     const [known, rules] = await withinTimeout(
       Promise.all([lookupKnowsBuyer(cart), Promise.all(lookups)]),

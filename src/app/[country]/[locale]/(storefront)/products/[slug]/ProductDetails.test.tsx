@@ -40,16 +40,16 @@ vi.mock("@/contexts/CartContext", () => ({
   useCart: () => cart,
 }));
 
-const hiddenPricing = vi.hoisted(() => ({
-  value: null as { signInHref: string } | null,
-}));
-
-vi.mock("@/contexts/HiddenPricingContext", () => ({
-  useHiddenPricing: () => hiddenPricing.value,
-}));
-
 vi.mock("@/contexts/StoreContext", () => ({
   useStore: () => ({ currency: "USD" }),
+}));
+
+vi.mock("@/components/products/HiddenPriceNotice", () => ({
+  HiddenPriceNotice: () => null,
+}));
+
+vi.mock("@/components/products/HiddenPricePrompt", () => ({
+  HiddenPricePrompt: () => null,
 }));
 
 vi.mock("@/lib/analytics", () => ({ track: vi.fn() }));
@@ -244,20 +244,21 @@ describe("ProductDetails", () => {
 
   // A guest who must sign in to see prices has no cart button to agree with.
   it("shows in stock to a guest on a store that hides prices", () => {
-    hiddenPricing.value = { signInHref: "/us/en/account" };
+    render(
+      <ProductDetails
+        product={
+          {
+            ...productWithoutCustomVariants,
+            purchasable: false,
+            price: null,
+            pricing_access: "login_required",
+          } as unknown as Product
+        }
+        basePath="/us/en"
+      />,
+    );
 
-    try {
-      render(
-        <ProductDetails
-          product={{ ...productWithoutCustomVariants, purchasable: false }}
-          basePath="/us/en"
-        />,
-      );
-
-      expect(screen.getByText("inStock")).toBeInTheDocument();
-    } finally {
-      hiddenPricing.value = null;
-    }
+    expect(screen.getByText("inStock")).toBeInTheDocument();
   });
 
   describe("with a variant from a ?variant= link", () => {

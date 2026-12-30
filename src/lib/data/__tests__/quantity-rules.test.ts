@@ -8,8 +8,7 @@ const { list, getAccessToken, memberships } = vi.hoisted(() => ({
 
 vi.mock("next/cache", () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
 vi.mock("@/lib/spree", () => ({
-  cacheTagSuffix: () => "",
-  getClientForSurface: () => ({ products: { list } }),
+  getClient: () => ({ products: { list } }),
   getAccessToken,
   getLocaleOptions: async () => ({ locale: "en", country: "US" }),
   isJwtExpired: (token: string) => token === "expired",
@@ -53,7 +52,6 @@ describe("getCartQuantityRules", () => {
 
     const rules = await getCartQuantityRules(
       cartOf("variant_b", "variant_a", "variant_a"),
-      "dtc",
     );
 
     // Only what the cart holds and what is restricted.
@@ -68,7 +66,7 @@ describe("getCartQuantityRules", () => {
     getAccessToken.mockResolvedValue("expired");
     list.mockResolvedValue({ data: [] });
 
-    await getCartQuantityRules(cartOf("variant_a"), "dtc");
+    await getCartQuantityRules(cartOf("variant_a"));
 
     expect(list.mock.calls[0][1]).not.toHaveProperty("token");
   });
@@ -77,7 +75,7 @@ describe("getCartQuantityRules", () => {
     list.mockResolvedValue({ data: [] });
     const ids = Array.from({ length: 130 }, (_, index) => `variant_${index}`);
 
-    await getCartQuantityRules(cartOf(...ids), "dtc");
+    await getCartQuantityRules(cartOf(...ids));
 
     expect(list.mock.calls.map(([params]) => params.ids.length)).toEqual([
       100, 30,
@@ -100,7 +98,7 @@ describe("getCartQuantityRules", () => {
     const cart = { ...(cartOf("variant_a") as object), company_id: "comp_1" };
 
     memberships.mockResolvedValue({ success: true, data: [own("comp_1")] });
-    expect(await getCartQuantityRules(cart as never, "dtc")).toEqual({
+    expect(await getCartQuantityRules(cart as never)).toEqual({
       variant_a: { minimum: 48, multiple: 24 },
     });
 
@@ -109,11 +107,11 @@ describe("getCartQuantityRules", () => {
       success: true,
       data: [own("comp_1"), own("comp_2")],
     });
-    expect(await getCartQuantityRules(cart as never, "dtc")).toEqual({});
+    expect(await getCartQuantityRules(cart as never)).toEqual({});
   });
 
   it("asks nothing for an empty cart", async () => {
-    expect(await getCartQuantityRules(null, "dtc")).toEqual({});
+    expect(await getCartQuantityRules(null)).toEqual({});
     expect(list).not.toHaveBeenCalled();
   });
 
@@ -121,7 +119,7 @@ describe("getCartQuantityRules", () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     list.mockRejectedValue(new Error("Outage"));
 
-    expect(await getCartQuantityRules(cartOf("variant_a"), "dtc")).toEqual({});
+    expect(await getCartQuantityRules(cartOf("variant_a"))).toEqual({});
     log.mockRestore();
   });
 
@@ -130,7 +128,7 @@ describe("getCartQuantityRules", () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     list.mockReturnValue(new Promise(() => {}));
 
-    const rules = getCartQuantityRules(cartOf("variant_a"), "dtc");
+    const rules = getCartQuantityRules(cartOf("variant_a"));
     await vi.advanceTimersByTimeAsync(3_000);
 
     expect(await rules).toEqual({});

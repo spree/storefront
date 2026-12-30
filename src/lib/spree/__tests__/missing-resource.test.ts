@@ -212,7 +212,6 @@ describe("isMissingStorefrontResource", () => {
       "/products/t-shirt/extra",
       "/c",
       "/cart",
-      "/wholesale/products/t-shirt",
       "/products/%E0%A4%A",
       "/products/..%2F..%2Fcustomers%2Fme",
       "/products/..",

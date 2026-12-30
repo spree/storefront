@@ -86,23 +86,21 @@ describe("requireCartId", () => {
   });
 
   it("returns the cart this browser holds", async () => {
-    await expect(requireCartId("dtc")).resolves.toBe("cart_current");
-    await expect(requireCartId("dtc", "cart_current")).resolves.toBe(
-      "cart_current",
-    );
+    await expect(requireCartId()).resolves.toBe("cart_current");
+    await expect(requireCartId("cart_current")).resolves.toBe("cart_current");
   });
 
   it("refuses a write from a page that shows another cart", async () => {
-    await expect(requireCartId("dtc", "cart_earlier")).rejects.toThrow(
+    await expect(requireCartId("cart_earlier")).rejects.toThrow(
       /no longer has open/,
     );
   });
 
   it("tells whether the browser holds a cart other than the page's", async () => {
-    await expect(holdsAnotherCart("dtc", "cart_current")).resolves.toBe(false);
-    await expect(holdsAnotherCart("dtc", "cart_earlier")).resolves.toBe(true);
+    await expect(holdsAnotherCart("cart_current")).resolves.toBe(false);
+    await expect(holdsAnotherCart("cart_earlier")).resolves.toBe(true);
     mockCookieValues.clear();
-    await expect(holdsAnotherCart("dtc", "cart_earlier")).resolves.toBe(false);
+    await expect(holdsAnotherCart("cart_earlier")).resolves.toBe(false);
   });
 });
 
@@ -117,7 +115,7 @@ describe("keepReplacedCart", () => {
     await setCartCookies("cart_agent", "agent-token");
 
     const tokenFor = async (cartId?: string) =>
-      (await getCartOptions("dtc", cartId)).spreeToken;
+      (await getCartOptions(cartId)).spreeToken;
     expect(await tokenFor("cart_paid")).toBe("paid-token");
     expect(await tokenFor("cart_agent")).toBe("agent-token");
     expect(await tokenFor("cart_other")).toBe("agent-token");

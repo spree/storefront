@@ -6,14 +6,7 @@ import type {
   OrderListParams,
   PaginatedResponse,
 } from "@spree/sdk";
-import {
-  DEFAULT_SURFACE,
-  getCartOptions,
-  getClient,
-  getClientForSurface,
-  type Surface,
-  withAuthRefresh,
-} from "@/lib/spree";
+import { getCartOptions, getClient, withAuthRefresh } from "@/lib/spree";
 import { withFallback } from "./utils";
 
 /**
@@ -54,16 +47,10 @@ export async function getOrders(
 /**
  * Get a single order by ID or number.
  * Works for both authenticated users (JWT) and guests (spreeToken).
- * The surface selects the cart token cookie + client so wholesale orders
- * resolve through the wholesale channel.
  */
-export async function getOrder(
-  id: string,
-  params?: Record<string, unknown>,
-  surface: Surface = DEFAULT_SURFACE,
-) {
+export async function getOrder(id: string, params?: Record<string, unknown>) {
   return withFallback(async () => {
-    const options = await getCartOptions(surface, id);
-    return getClientForSurface(surface).orders.get(id, params, options);
+    const options = await getCartOptions(id);
+    return getClient().orders.get(id, params, options);
   }, null);
 }

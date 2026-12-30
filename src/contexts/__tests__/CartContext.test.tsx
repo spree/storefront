@@ -140,12 +140,7 @@ describe("CartContext", () => {
         await result.current.addItem("variant-1", 2);
       });
 
-      expect(mockAddToCart).toHaveBeenCalledWith(
-        "variant-1",
-        2,
-        "dtc",
-        undefined,
-      );
+      expect(mockAddToCart).toHaveBeenCalledWith("variant-1", 2, undefined);
       expect(result.current.cart).toBe(updatedCart);
       expect(result.current.isOpen).toBe(true);
       expect(result.current.updating).toBe(false);
@@ -282,7 +277,7 @@ describe("CartContext", () => {
         expect(await result.current.updateItem("li-1", 5)).toBe(true);
       });
 
-      expect(mockUpdateCartItem).toHaveBeenCalledWith("li-1", 5, "dtc");
+      expect(mockUpdateCartItem).toHaveBeenCalledWith("li-1", 5);
       expect(result.current.cart).toBe(updatedCart);
       expect(result.current.updating).toBe(false);
     });
@@ -311,7 +306,7 @@ describe("CartContext", () => {
         await result.current.removeItem("li-1");
       });
 
-      expect(mockRemoveCartItem).toHaveBeenCalledWith("li-1", "dtc");
+      expect(mockRemoveCartItem).toHaveBeenCalledWith("li-1");
       expect(result.current.cart).toBe(cartAfterRemoval);
       expect(result.current.itemCount).toBe(1);
     });

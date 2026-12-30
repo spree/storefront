@@ -1,5 +1,5 @@
 import type { Order, OrderGroup, RequestOptions } from "@spree/sdk";
-import type { getClientForSurface } from "@/lib/spree";
+import type { getClient } from "@/lib/spree";
 import { PURCHASE_EXPAND } from "@/lib/utils/purchase";
 
 /**
@@ -7,7 +7,7 @@ import { PURCHASE_EXPAND } from "@/lib/utils/purchase";
  * `carts.complete` takes no `expand`, so this goes through `client.request`.
  */
 export function requestCartCompletion(
-  client: ReturnType<typeof getClientForSurface>,
+  client: ReturnType<typeof getClient>,
   cartId: string,
   options: RequestOptions,
 ): Promise<Order | OrderGroup> {

@@ -1,6 +1,5 @@
 import type { Seller } from "@spree/sdk";
 import { revalidateTag } from "next/cache";
-import { cacheTagSuffix, SURFACES } from "@/lib/spree/surface";
 
 /**
  * Seller events that change what a marketplace storefront shows: the sellers
@@ -55,10 +54,8 @@ export async function handleSellerVisibilityChanged(event: {
 }): Promise<void> {
   for (const tag of [
     ...sellerTags(event.data),
-    ...SURFACES.flatMap((surface) => {
-      const suffix = cacheTagSuffix(surface);
-      return [`products${suffix}`, `product-filters${suffix}`];
-    }),
+    "products",
+    "product-filters",
   ]) {
     revalidateTag(tag, EXPIRE_NOW);
   }
