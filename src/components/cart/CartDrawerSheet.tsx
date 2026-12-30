@@ -306,7 +306,7 @@ export function CartDrawerSheet() {
                 {!expressProcessing && (
                   <OrderMinimumNotice
                     cart={cart}
-                    className="pt-1 text-sm font-normal text-foreground sm:pt-2 max-lg:landscape:pt-0"
+                    className="mt-3 sm:mt-5 max-lg:landscape:mt-2 max-lg:landscape:py-2"
                   />
                 )}
 

@@ -1,6 +1,9 @@
 import type { Cart } from "@spree/sdk";
 import { useTranslations } from "next-intl";
+import { Alert, AlertTitle } from "@/components/ui/alert";
+import { CircleAlert } from "@/components/ui/icons";
 import { useFormatMoney } from "@/hooks/useFormatMoney";
+import { cn } from "@/lib/utils";
 
 interface OrderMinimumNoticeProps {
   cart: Pick<
@@ -30,12 +33,19 @@ export function OrderMinimumNotice({
     // No margin of its own: a parent's `space-y` would leave a gap while empty.
     <div role="status" className="m-0">
       {cart.below_order_minimum && (
-        <p className={className}>
-          {t("belowOrderMinimum", {
-            shortfall: formatMoney(cart.order_minimum_shortfall, cart.currency),
-            minimum: formatMoney(cart.order_minimum, cart.currency),
-          })}
-        </p>
+        // The status around it announces it, politely: it is no error.
+        <Alert role="none" className={cn("bg-muted", className)}>
+          <CircleAlert />
+          <AlertTitle>
+            {t("belowOrderMinimum", {
+              shortfall: formatMoney(
+                cart.order_minimum_shortfall,
+                cart.currency,
+              ),
+              minimum: formatMoney(cart.order_minimum, cart.currency),
+            })}
+          </AlertTitle>
+        </Alert>
       )}
     </div>
   );

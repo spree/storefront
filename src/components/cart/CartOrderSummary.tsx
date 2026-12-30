@@ -116,10 +116,7 @@ export function CartOrderSummary({
           </>
         )}
 
-        <OrderMinimumNotice
-          cart={cart}
-          className="mt-6 text-body font-normal text-foreground"
-        />
+        <OrderMinimumNotice cart={cart} className="mt-6" />
 
         {isPositive(cart.total) && (
           <div className="mt-7">
