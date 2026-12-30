@@ -259,6 +259,8 @@ describe("CheckoutPageContent, who the order is for", () => {
     await userEvent.type(screen.getByRole("textbox"), "PO-1");
     await userEvent.tab();
     await waitFor(() => expect(picker()).toHaveValue("comp_cafe"));
+    // The number was typed for Bakery, so Cafe's order must not keep it.
+    expect(updateCartPoNumber).toHaveBeenLastCalledWith("cart_1", "");
 
     await pay();
 

@@ -578,7 +578,17 @@ function CheckoutPageContentInner({
       setError(null);
 
       try {
-        const result = await updateCartPoNumber(currentOrder.id, poNumber);
+        let result = await updateCartPoNumber(currentOrder.id, poNumber);
+        // Another tab made it a purchase for someone else, and this number is
+        // the last buyer's: take it off again. Place Order shows the change.
+        if (
+          poNumber &&
+          result.success &&
+          result.cart &&
+          result.cart.company_id !== shownCompanyRef.current
+        ) {
+          result = await updateCartPoNumber(currentOrder.id, "");
+        }
         if (!result.success) {
           setError(result.error || tRef.current("failedToSavePoNumber"));
           return false;
