@@ -1201,7 +1201,7 @@
   },
   "businessRegistration": {
     "metaDescription": "Registrieren Sie Ihr Unternehmen bei {store}: Konto erstellen und Unternehmen hinzufügen, alles in einem Formular.",
-    "description": "Mit einem Formular erstellen Sie Ihr eigenes Konto und registrieren Ihr Unternehmen. Sie werden Administrator des Unternehmens und können Kolleginnen und Kollegen einladen und Adressen verwalten.",
+    "description": "Erstellen Sie Ihr Konto und fügen Sie Ihr Unternehmen gleich hinzu. Ihr Team können Sie später einladen.",
     "personTitle": "Ihre Angaben",
     "companyTitle": "Ihr Unternehmen",
     "submit": "Konto erstellen und Unternehmen registrieren",

@@ -1201,7 +1201,7 @@
   },
   "businessRegistration": {
     "metaDescription": "Zarejestruj firmę w {store}: utwórz konto i dodaj firmę w jednym formularzu.",
-    "description": "Jeden formularz tworzy Twoje własne konto i rejestruje firmę. Zostaniesz administratorem firmy, więc możesz zapraszać współpracowników i zarządzać adresami.",
+    "description": "Załóż konto i od razu dodaj swoją firmę. Zespół możesz zaprosić później.",
     "personTitle": "Twoje dane",
     "companyTitle": "Twoja firma",
     "submit": "Utwórz konto i zarejestruj firmę",

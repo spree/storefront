@@ -1201,7 +1201,7 @@
   },
   "businessRegistration": {
     "metaDescription": "Inscrivez votre entreprise chez {store} : créez votre compte et ajoutez votre entreprise avec un seul formulaire.",
-    "description": "Un seul formulaire crée votre propre compte et inscrit votre entreprise. Vous en serez l'administrateur : vous pourrez inviter des collègues et gérer ses adresses.",
+    "description": "Créez votre compte et ajoutez votre entreprise en une seule fois. Vous pourrez inviter votre équipe plus tard.",
     "personTitle": "Vos informations",
     "companyTitle": "Votre entreprise",
     "submit": "Créer le compte et inscrire l'entreprise",

@@ -1201,7 +1201,7 @@
   },
   "businessRegistration": {
     "metaDescription": "Registra tu empresa en {store}: crea tu cuenta y añade tu empresa en un solo formulario.",
-    "description": "Un solo formulario crea tu propia cuenta y registra tu empresa. Serás su administrador, así que podrás invitar a compañeros y gestionar sus direcciones.",
+    "description": "Crea tu cuenta y añade tu empresa de una vez. Podrás invitar a tu equipo más adelante.",
     "personTitle": "Tus datos",
     "companyTitle": "Tu empresa",
     "submit": "Crear cuenta y registrar empresa",

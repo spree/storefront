@@ -1201,7 +1201,7 @@
   },
   "businessRegistration": {
     "metaDescription": "Registreer je bedrijf bij {store}: maak je account aan en voeg je bedrijf toe met één formulier.",
-    "description": "Met één formulier maak je je eigen account aan en registreer je je bedrijf. Je wordt beheerder, zodat je collega's kunt uitnodigen en adressen kunt beheren.",
+    "description": "Maak je account aan en voeg meteen je bedrijf toe. Je team uitnodigen kan later.",
     "personTitle": "Je gegevens",
     "companyTitle": "Je bedrijf",
     "submit": "Account aanmaken en bedrijf registreren",

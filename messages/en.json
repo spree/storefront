@@ -1201,7 +1201,7 @@
   },
   "businessRegistration": {
     "metaDescription": "Register your company with {store}: create your account and add your company in one form.",
-    "description": "One form creates your own account and registers your company. You will be its admin, so you can invite colleagues and manage its addresses.",
+    "description": "Create your account and add your company in one go. You can invite your team later.",
     "personTitle": "Your details",
     "companyTitle": "Your company",
     "submit": "Create account and register company",
