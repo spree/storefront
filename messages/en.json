@@ -1056,7 +1056,6 @@
       "skuHeader": "SKU",
       "qtyHeader": "Qty",
       "actionsHeader": "Actions",
-      "skuPlaceholder": "Enter a SKU",
       "addRow": "Add row",
       "removeRow": "Remove row",
       "addAll": "Add all to cart",
@@ -1064,9 +1063,7 @@
       "added": "Added {name}",
       "skuNotFound": "No product found for this SKU.",
       "notPurchasable": "This item is not available to purchase.",
-      "addFailed": "Couldn't add this item. Please try again.",
-      "searching": "Searching…",
-      "noResults": "No products found"
+      "addFailed": "Couldn't add this item. Please try again."
     },
     "apply": {
       "title": "Apply for wholesale access",
@@ -1236,5 +1233,43 @@
     "submit": "Create business account",
     "emailRefused": "Already have an account? You can add your company to it.",
     "inbox": "We've created your account and registered {company}. Open the link we sent to {email} to confirm your address, then sign in."
+  },
+  "quickOrder": {
+    "title": "Quick order",
+    "description": "Order many items at once by SKU and quantity",
+    "sku": "SKU",
+    "quantity": "Qty",
+    "skuOfRow": "SKU, row {row}",
+    "quantityOfRow": "Quantity, row {row}",
+    "skuPlaceholder": "SKU or product name",
+    "searching": "Searching…",
+    "noResults": "No products found",
+    "addRow": "Add row",
+    "removeRow": "Remove row {row}",
+    "addAll": "Add all to cart",
+    "adding": "Adding…",
+    "checking": "Checking…",
+    "rule": "Minimum {minimum}, in multiples of {multiple}",
+    "pasteLabel": "Paste a list",
+    "pasteHint": "Copy two columns from a spreadsheet: the SKU and the quantity. One item per line, up to {max} items.",
+    "addToList": "Check and add to the list",
+    "rowsAdded": "{count, plural, one {# item was added to your cart.} other {# items were added to your cart.}}",
+    "rowsLeft": "{count, plural, one {# item was not added. The reason is next to it.} other {# items were not added. The reason is next to each one.}}",
+    "rowsDropped": "{count, plural, one {# item was left out.} other {# items were left out.}} One order can hold {max}. Add these to your cart first, then paste the rest.",
+    "problems": {
+      "unknown": "This SKU doesn't exist, or it isn't in your catalog.",
+      "ambiguous": "Several products match this SKU. Type it again and choose one from the list.",
+      "failed": "We couldn't check this SKU. Please try again.",
+      "unavailable": "This item isn't available at the moment.",
+      "quantity": "Enter the quantity as a whole number.",
+      "orderAtLeast": "Order at least {quantity}.{held, plural, =0 {} other { Your cart already has #.}}",
+      "orderEither": "Order {lower} or {higher}.{held, plural, =0 {} other { Your cart already has #.}}",
+      "notOffered": "This item is no longer sold, or you can't order it for the company in your cart.",
+      "notAdded": "We couldn't confirm that this item was added. Check your cart before you try again."
+    },
+    "companyOnly": {
+      "title": "Quick order is for company buyers",
+      "description": "You can use it once you can buy for an active company."
+    }
   }
 }

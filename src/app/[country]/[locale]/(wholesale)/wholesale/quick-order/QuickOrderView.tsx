@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useId, useState } from "react";
 import { accountIconButtonClassName } from "@/components/account/AccountUi";
+import { SkuCombobox } from "@/components/quick-order/SkuCombobox";
 import { Button } from "@/components/ui/button";
 import {
   CheckCircle2,
@@ -17,10 +18,10 @@ import { Input } from "@/components/ui/input";
 import { useCart } from "@/contexts/CartContext";
 import {
   findWholesaleVariantBySku,
-  type WholesaleVariantSuggestion,
+  searchWholesaleVariants,
 } from "@/lib/data/wholesale";
+import type { VariantSuggestion } from "@/lib/quick-order";
 import { extractBasePath } from "@/lib/utils/path";
-import { SkuCombobox } from "./SkuCombobox";
 
 type RowStatus =
   | { kind: "idle" }
@@ -37,7 +38,7 @@ interface QuickOrderRow {
    * Variant chosen from the autocomplete. Present rows skip the SKU lookup on
    * submit; rows where the buyer typed a raw SKU resolve it the old way.
    */
-  selected?: WholesaleVariantSuggestion;
+  selected?: VariantSuggestion;
 }
 
 function newRow(id: string): QuickOrderRow {
@@ -169,6 +170,7 @@ export function QuickOrderView() {
             <div key={row.id} className="px-4 py-3">
               <div className="grid grid-cols-[1fr_6rem_2.75rem] items-start gap-3 sm:grid-cols-[1fr_7rem_2.75rem]">
                 <SkuCombobox
+                  search={searchWholesaleVariants}
                   value={row.sku}
                   onValueChange={(next) =>
                     updateRow(row.id, {

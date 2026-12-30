@@ -1056,7 +1056,6 @@
       "skuHeader": "SKU",
       "qtyHeader": "Qté",
       "actionsHeader": "Actions",
-      "skuPlaceholder": "Saisissez un SKU",
       "addRow": "Ajouter une ligne",
       "removeRow": "Supprimer la ligne",
       "addAll": "Tout ajouter au panier",
@@ -1064,9 +1063,7 @@
       "added": "{name} ajouté",
       "skuNotFound": "Aucun produit trouvé pour ce SKU.",
       "notPurchasable": "Cet article n'est pas disponible à l'achat.",
-      "addFailed": "Impossible d'ajouter cet article. Veuillez réessayer.",
-      "searching": "Recherche…",
-      "noResults": "Aucun produit trouvé"
+      "addFailed": "Impossible d'ajouter cet article. Veuillez réessayer."
     },
     "apply": {
       "title": "Demander un accès grossiste",
@@ -1236,5 +1233,43 @@
     "submit": "Créer un compte professionnel",
     "emailRefused": "Vous avez déjà un compte ? Vous pouvez y ajouter votre entreprise.",
     "inbox": "Votre compte est créé et {company} est inscrite. Ouvrez le lien envoyé à {email} pour confirmer votre adresse, puis connectez-vous."
+  },
+  "quickOrder": {
+    "title": "Commande rapide",
+    "description": "Commandez de nombreux articles à la fois par SKU et quantité",
+    "sku": "SKU",
+    "quantity": "Qté",
+    "skuOfRow": "SKU, ligne {row}",
+    "quantityOfRow": "Quantité, ligne {row}",
+    "skuPlaceholder": "SKU ou nom du produit",
+    "searching": "Recherche…",
+    "noResults": "Aucun produit trouvé",
+    "addRow": "Ajouter une ligne",
+    "removeRow": "Supprimer la ligne {row}",
+    "addAll": "Tout ajouter au panier",
+    "adding": "Ajout…",
+    "checking": "Vérification…",
+    "rule": "Minimum {minimum}, par multiples de {multiple}",
+    "pasteLabel": "Coller une liste",
+    "pasteHint": "Copiez deux colonnes d'un tableur : le SKU et la quantité. Un article par ligne, jusqu'à {max} articles.",
+    "addToList": "Vérifier et ajouter à la liste",
+    "rowsAdded": "{count, plural, one {# article a été ajouté à votre panier.} other {# articles ont été ajoutés à votre panier.}}",
+    "rowsLeft": "{count, plural, one {# article n'a pas été ajouté. La raison est indiquée à côté.} other {# articles n'ont pas été ajoutés. La raison est indiquée à côté de chacun.}}",
+    "rowsDropped": "{count, plural, one {# article a été laissé de côté.} other {# articles ont été laissés de côté.}} Une commande peut en contenir {max}. Ajoutez d'abord ceux-ci au panier, puis collez le reste.",
+    "problems": {
+      "unknown": "Ce SKU n'existe pas ou ne fait pas partie de votre catalogue.",
+      "ambiguous": "Plusieurs produits correspondent à ce SKU. Saisissez-le à nouveau et choisissez-en un dans la liste.",
+      "failed": "Nous n'avons pas pu vérifier ce SKU. Veuillez réessayer.",
+      "unavailable": "Cet article n'est pas disponible pour le moment.",
+      "quantity": "Saisissez la quantité sous forme de nombre entier.",
+      "orderAtLeast": "Commandez au moins {quantity}.{held, plural, =0 {} other { Votre panier en contient déjà #.}}",
+      "orderEither": "Commandez {lower} ou {higher}.{held, plural, =0 {} other { Votre panier en contient déjà #.}}",
+      "notOffered": "Cet article n'est plus vendu, ou vous ne pouvez pas le commander pour l'entreprise de votre panier.",
+      "notAdded": "Nous n'avons pas pu confirmer l'ajout de cet article. Vérifiez votre panier avant de réessayer."
+    },
+    "companyOnly": {
+      "title": "La commande rapide est réservée aux acheteurs d'entreprise",
+      "description": "Vous pourrez l'utiliser dès que vous pourrez acheter pour une entreprise active."
+    }
   }
 }

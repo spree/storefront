@@ -1,0 +1,131 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, expect, it, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({
+  addItems: vi.fn(),
+  lookUpSkus: vi.fn(),
+  cart: { items: [] as { id: string; variant_id: string; quantity: number }[] },
+}));
+const { addItems, lookUpSkus } = mocks;
+
+vi.mock("next-intl", () => ({
+  useTranslations: () => (key: string, values?: object) =>
+    values ? `${key} ${JSON.stringify(values)}` : key,
+}));
+vi.mock("@/contexts/CartContext", () => ({
+  useCart: () => ({ cart: mocks.cart, addItems: mocks.addItems }),
+}));
+vi.mock("@/lib/data/quick-order", () => ({
+  lookUpSkus: mocks.lookUpSkus,
+  searchVariants: vi.fn().mockResolvedValue([]),
+}));
+
+import { QuickOrderForm } from "../QuickOrderForm";
+
+const found = (sku: string, terms: object = {}) => ({
+  found: true,
+  variant: {
+    variantId: `variant_${sku}`,
+    productName: `Product ${sku}`,
+    sku,
+    purchasable: true,
+    minimum_order_quantity: 1,
+    order_multiple: 1,
+    ...terms,
+  },
+});
+
+async function paste(text: string) {
+  fireEvent.change(screen.getByLabelText("pasteLabel"), {
+    target: { value: text },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "addToList" }));
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "addAll" })).toBeEnabled(),
+  );
+}
+const skus = () =>
+  screen
+    .getAllByRole("combobox")
+    .map((input) => (input as HTMLInputElement).value);
+const addAll = () =>
+  fireEvent.click(screen.getByRole("button", { name: "addAll" }));
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  mocks.cart.items = [];
+  addItems.mockResolvedValue([]);
+});
+
+it("adds the rows that work and keeps the others with their reasons", async () => {
+  lookUpSkus.mockResolvedValue([
+    found("A"),
+    { found: false, reason: "unknown" },
+    found("C", { purchasable: false }),
+    found("D"),
+    found("E"),
+  ]);
+  render(<QuickOrderForm />);
+  await paste("A\t2\nB\t1\nC\t1\nD\tmany\nE\t3");
+  expect(screen.getByText("problems.unknown")).toBeVisible();
+
+  addItems.mockResolvedValue([
+    { variantId: "variant_E", reason: "refused", message: "Only 2 left" },
+  ]);
+  // The unknown SKU is looked up again: it may have been a passing problem.
+  lookUpSkus.mockResolvedValue([{ found: false, reason: "unknown" }]);
+  addAll();
+
+  await screen.findByText("Only 2 left");
+  expect(addItems).toHaveBeenCalledExactlyOnceWith([
+    { variantId: "variant_A", quantity: 2 },
+    { variantId: "variant_E", quantity: 3 },
+  ]);
+  expect(skus()).toEqual(["B", "C", "D", "E"]);
+  expect(screen.getByText("problems.unavailable")).toBeVisible();
+  expect(screen.getByText("problems.quantity")).toBeVisible();
+  expect(screen.getByText('rowsAdded {"count":1}')).toBeVisible();
+  expect(screen.getByText('rowsLeft {"count":4}')).toBeVisible();
+});
+
+it("empties the form once everything was added", async () => {
+  lookUpSkus.mockResolvedValue([found("A")]);
+  render(<QuickOrderForm />);
+  await paste("A\t2");
+  addAll();
+  await screen.findByText('rowsAdded {"count":1}');
+  expect(skus()).toEqual(["", "", ""]);
+});
+
+it("counts the variant's other rows and the cart towards its order rule", async () => {
+  mocks.cart.items = [{ id: "li_1", variant_id: "variant_A", quantity: 6 }];
+  const terms = { minimum_order_quantity: 6, order_multiple: 6 };
+  lookUpSkus.mockResolvedValue([found("A", terms), found("A", terms)]);
+  render(<QuickOrderForm />);
+
+  // 6 in the cart, 4 and 2 here: a total of 12.
+  await paste("A\t4\nA\t2");
+  expect(screen.queryByText(/problems/)).toBeNull();
+
+  fireEvent.change(
+    screen.getByRole("textbox", { name: 'quantityOfRow {"row":2}' }),
+    { target: { value: "3" } },
+  );
+  addAll();
+  expect(
+    await screen.findAllByText(
+      'problems.orderEither {"lower":6,"higher":12,"held":6}',
+    ),
+  ).toHaveLength(2);
+  expect(addItems).not.toHaveBeenCalled();
+});
+
+it("keeps every row when the cart could not be reached", async () => {
+  lookUpSkus.mockResolvedValue([found("A")]);
+  addItems.mockResolvedValue(null);
+  render(<QuickOrderForm />);
+  await paste("A\t2");
+  addAll();
+  expect(await screen.findByText("problems.notAdded")).toBeVisible();
+  expect(skus()).toEqual(["A"]);
+});

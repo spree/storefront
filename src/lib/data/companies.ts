@@ -17,6 +17,7 @@ import {
 import { refresh } from "next/cache";
 import { unstable_rethrow } from "next/navigation";
 import {
+  buyableCompanies,
   type CompanyDetails,
   type CompanyRefusal,
   canRegisterCompany,
@@ -195,18 +196,21 @@ async function everyPage<T>(
 }
 
 /**
- * What the account shows about companies: the section of a `member`, or to
+ * What the account shows about companies: the section of a `member`, quick
+ * order too for a `buyer`, a member who can buy for one of them now, or to
  * someone without a company the offer to `register` one, when the store takes
  * registrations. A guest is not asked about, and a failed request shows
  * neither rather than failing the account.
  */
-export type CompanyEntry = "member" | "register" | null;
+export type CompanyEntry = "buyer" | "member" | "register" | null;
 
 export async function getCompanyEntry(): Promise<CompanyEntry> {
   if (!(await getAccessToken())) return null;
   const memberships = await getCompanyMemberships();
   if (!memberships.success) return null;
-  if (memberships.data.length > 0) return "member";
+  const companies = memberships.data.map(({ company }) => company);
+  if (buyableCompanies(companies).length > 0) return "buyer";
+  if (companies.length > 0) return "member";
   return (await getStore()).company_registration ? "register" : null;
 }
 

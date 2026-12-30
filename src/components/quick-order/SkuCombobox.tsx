@@ -4,20 +4,22 @@ import { useTranslations } from "next-intl";
 import { useId, useRef, useState } from "react";
 import { Loader2 } from "@/components/ui/icons";
 import { Input } from "@/components/ui/input";
-import {
-  searchWholesaleVariants,
-  type WholesaleVariantSuggestion,
-} from "@/lib/data/wholesale";
+import type { VariantSuggestion } from "@/lib/quick-order";
 
 interface SkuComboboxProps {
+  /** Finds the variants to suggest, in the catalog the buyer orders from. */
+  search: (query: string) => Promise<VariantSuggestion[]>;
   value: string;
   /** Free-text edits (also clears any resolved selection upstream). */
   onValueChange: (value: string) => void;
   /** A variant was picked from the dropdown. */
-  onSelect: (suggestion: WholesaleVariantSuggestion) => void;
+  onSelect: (suggestion: VariantSuggestion) => void;
   /** Caption under the field once a variant is resolved. */
   caption?: string;
   ariaLabel: string;
+  disabled?: boolean;
+  /** The id of the message that says what is wrong with the SKU. */
+  errorId?: string;
 }
 
 /**
@@ -29,18 +31,19 @@ interface SkuComboboxProps {
  * All state is instance-local, so rows never share a dropdown.
  */
 export function SkuCombobox({
+  search,
   value,
   onValueChange,
   onSelect,
   caption,
   ariaLabel,
+  disabled,
+  errorId,
 }: SkuComboboxProps) {
-  const t = useTranslations("wholesale");
+  const t = useTranslations("quickOrder");
   const listboxId = useId();
 
-  const [suggestions, setSuggestions] = useState<WholesaleVariantSuggestion[]>(
-    [],
-  );
+  const [suggestions, setSuggestions] = useState<VariantSuggestion[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(-1);
@@ -55,7 +58,7 @@ export function SkuCombobox({
     const requestId = requestIdRef.current;
     setLoading(true);
     try {
-      const results = await searchWholesaleVariants(query);
+      const results = await search(query);
       if (requestIdRef.current !== requestId) return;
       setSuggestions(results);
     } catch {
@@ -83,7 +86,7 @@ export function SkuCombobox({
     }
   };
 
-  const handleSelect = (suggestion: WholesaleVariantSuggestion) => {
+  const handleSelect = (suggestion: VariantSuggestion) => {
     onSelect(suggestion);
     setIsOpen(false);
     setSuggestions([]);
@@ -133,8 +136,12 @@ export function SkuCombobox({
         onFocus={() => setIsOpen(true)}
         onBlur={handleBlur}
         onKeyDown={handleKeyDown}
-        placeholder={t("quickOrder.skuPlaceholder")}
+        placeholder={t("skuPlaceholder")}
         aria-label={ariaLabel}
+        aria-invalid={errorId ? true : undefined}
+        aria-describedby={errorId}
+        disabled={disabled}
+        autoComplete="off"
         role="combobox"
         aria-expanded={showDropdown}
         aria-controls={listboxId}
@@ -147,7 +154,7 @@ export function SkuCombobox({
       />
 
       {caption && (
-        <p className="mt-2 truncate text-sm font-light text-muted-foreground">
+        <p className="mt-2 text-sm font-light break-words text-muted-foreground">
           {caption}
         </p>
       )}
@@ -165,7 +172,7 @@ export function SkuCombobox({
                 aria-hidden="true"
                 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none"
               />
-              {t("quickOrder.searching")}
+              {t("searching")}
             </p>
           ) : suggestions.length > 0 ? (
             <ul
@@ -211,7 +218,7 @@ export function SkuCombobox({
             </ul>
           ) : (
             <p className="p-3 text-sm font-light text-muted-foreground">
-              {t("quickOrder.noResults")}
+              {t("noResults")}
             </p>
           )}
         </div>

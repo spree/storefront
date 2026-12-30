@@ -68,9 +68,26 @@ beforeEach(() => {
 });
 
 describe("getCompanyEntry", () => {
+  const company = {
+    id: "comp_1",
+    name: "Acme",
+    status: "active",
+    ancestors: [],
+    permissions: ["write_company_carts"],
+  };
+
   it("shows the section to a member, whatever the store allows", async () => {
-    client.account.companies.mockResolvedValue({ data: [{ id: "cmem_1" }] });
+    client.account.companies.mockResolvedValue({
+      data: [{ id: "cmem_1", company: { ...company, status: "suspended" } }],
+    });
     expect(await getCompanyEntry()).toBe("member");
+  });
+
+  it("adds quick order for a member who can buy for an active company", async () => {
+    client.account.companies.mockResolvedValue({
+      data: [{ id: "cmem_1", company }],
+    });
+    expect(await getCompanyEntry()).toBe("buyer");
   });
 
   it("offers registration only where the store takes it", async () => {

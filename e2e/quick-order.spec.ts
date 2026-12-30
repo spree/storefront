@@ -1,0 +1,72 @@
+import { expect, test } from "@playwright/test";
+import { BASE_PATH, PASSWORD, signIn, waitForHydration } from "./support";
+
+const BUYER = "e2e-company-buyer@example.com";
+
+test.describe("quick order", () => {
+  test.skip(
+    process.env.E2E_COMPANY_ROLES !== "true",
+    "This Spree has no company roles",
+  );
+
+  test("a company buyer pastes a list, and the rows that fail stay with a reason", async ({
+    page,
+  }) => {
+    test.slow();
+    await page.goto(`${BASE_PATH}/account`);
+    await signIn(page, BUYER, PASSWORD);
+    const link = page
+      .getByRole("complementary")
+      .getByRole("link", { name: "Quick order" });
+    await waitForHydration(link);
+    await link.click();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Quick order" }),
+    ).toBeVisible({ timeout: 30_000 });
+
+    const list = page.getByRole("textbox", { name: "Paste a list" });
+    await waitForHydration(list);
+    await list.fill(
+      "SKU\tQuantity\ne2e-tee-black-s\t2\nE2E-NO-SUCH-SKU\t1\nE2E-TEE-BLACK-M\t3",
+    );
+    await page
+      .getByRole("button", { name: "Check and add to the list" })
+      .click();
+    await expect(page.getByText("This SKU doesn't exist")).toBeVisible({
+      timeout: 30_000,
+    });
+    await expect(page.getByRole("combobox", { name: /^SKU, row/ })).toHaveCount(
+      3,
+    );
+
+    await page.getByRole("button", { name: "Add all to cart" }).click();
+    await expect(
+      page.getByText("2 items were added to your cart."),
+    ).toBeVisible({ timeout: 30_000 });
+    const left = page.getByRole("combobox", { name: /^SKU, row/ });
+    await expect(left).toHaveCount(1);
+    await expect(left).toHaveValue("E2E-NO-SUCH-SKU");
+
+    await page.goto(`${BASE_PATH}/cart`);
+    await expect(
+      page.getByRole("main").getByText("E2E Two-Option Tee"),
+    ).toHaveCount(2, { timeout: 30_000 });
+  });
+
+  test("a customer without a company is told who quick order is for", async ({
+    page,
+  }) => {
+    await page.goto(`${BASE_PATH}/account`);
+    await signIn(page, "e2e-paperwork@example.com", PASSWORD);
+    await expect(page.getByRole("complementary")).toBeVisible({
+      timeout: 30_000,
+    });
+    await expect(page.getByRole("link", { name: "Quick order" })).toHaveCount(
+      0,
+    );
+    await page.goto(`${BASE_PATH}/account/quick-order`);
+    await expect(
+      page.getByRole("heading", { name: "Quick order is for company buyers" }),
+    ).toBeVisible({ timeout: 30_000 });
+  });
+});

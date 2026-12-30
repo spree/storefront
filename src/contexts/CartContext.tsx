@@ -22,6 +22,11 @@ import {
   removeCartItem as removeCartItemAction,
   updateCartItem as updateCartItemAction,
 } from "@/lib/data/cart";
+import {
+  addItemsToCart,
+  type CartItemInput,
+  type RefusedCartItem,
+} from "@/lib/data/cart-items";
 import type { QuantityRules } from "@/lib/data/quantity-rules";
 import type { Surface } from "@/lib/spree/surface";
 import { whileUsingCart } from "@/lib/utils/cart-lock";
@@ -45,6 +50,13 @@ interface CartContextType {
     quantity?: number,
     recipient?: GiftCardRecipientParams,
   ) => Promise<boolean>;
+  /**
+   * Adds many items to the main store's cart at once. Resolves the items that
+   * were refused, or null when nothing could be sent, which has already shown
+   * its error. The drawer opens only when every item was added: it would
+   * cover what the page says about the others.
+   */
+  addItems: (items: CartItemInput[]) => Promise<RefusedCartItem[] | null>;
   /** Resolves whether the line has the quantity now; a refusal has been shown. */
   updateItem: (lineItemId: string, quantity: number) => Promise<boolean>;
   removeItem: (lineItemId: string) => Promise<void>;
@@ -174,6 +186,27 @@ export function CartProvider({
     [mutateCart, refreshCart, t, surface],
   );
 
+  const addItems = useCallback(
+    async (items: CartItemInput[]) => {
+      let refused: RefusedCartItem[] = [];
+      const sent = await mutateCart(
+        async () => {
+          const result = await addItemsToCart(items);
+          if (result.success) refused = result.refused;
+          return result;
+        },
+        t("failedToAddItem"),
+        () => {
+          if (refused.length > 0) return;
+          hasUnshownItemRef.current = true;
+          setIsOpen(true);
+        },
+      );
+      return sent ? refused : null;
+    },
+    [mutateCart, t],
+  );
+
   const updateItem = useCallback(
     async (lineItemId: string, quantity: number) => {
       let refusal: string | undefined;
@@ -257,6 +290,7 @@ export function CartProvider({
       closeCart,
       markCartShown,
       addItem,
+      addItems,
       updateItem,
       removeItem,
       buyFor,
@@ -273,6 +307,7 @@ export function CartProvider({
       closeCart,
       markCartShown,
       addItem,
+      addItems,
       updateItem,
       removeItem,
       buyFor,
