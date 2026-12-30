@@ -77,7 +77,7 @@ export function QuickOrderForm({
   const t = useTranslations("quickOrder");
   const tb = useTranslations("priceBreaks");
   const formatMoney = useFormatMoney();
-  const { cart, loading, addItems } = useCart();
+  const { cart, cartKnown, loading, addItems } = useCart();
   const nextId = useRef(EMPTY_ROWS);
   const quantityInputs = useRef(new Map<number, HTMLInputElement>());
   const [rows, setRows] = useState<Row[]>(() =>
@@ -102,10 +102,13 @@ export function QuickOrderForm({
       : buyerId === null || buyerId === impliedCompanyId;
   const ruleOf = (variant: VariantSuggestion | undefined) =>
     quantityRule(knowsTerms ? variant : undefined);
-  /** The variant's price breaks on one line: "24+ $18.00 · 48+ $16.00". */
+  /**
+   * The variant's price breaks on one line: "24+ $18.00 · 48+ $16.00". Spree
+   * corrects a wrong rule but not a promised price, so these wait for the cart.
+   */
   const breaksOf = (variant: VariantSuggestion | undefined) =>
     orderableBreaks(
-      knowsTerms ? variant?.price_breaks : undefined,
+      knowsTerms && cartKnown ? variant?.price_breaks : undefined,
       ruleOf(variant),
     )
       .map((step) =>

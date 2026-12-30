@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   lookUpSkus: vi.fn(),
   searchVariants: vi.fn(),
   loading: false,
+  cartReadFailed: false,
   cart: {
     company_id: null as string | null,
     items: [] as { id: string; variant_id: string; quantity: number }[],
@@ -20,7 +21,8 @@ vi.mock("next-intl", () => ({
 }));
 vi.mock("@/contexts/CartContext", () => ({
   useCart: () => ({
-    cart: mocks.loading ? null : mocks.cart,
+    cart: mocks.loading || mocks.cartReadFailed ? null : mocks.cart,
+    cartKnown: !mocks.loading && !mocks.cartReadFailed,
     loading: mocks.loading,
     addItems: mocks.addItems,
   }),
@@ -66,6 +68,7 @@ beforeEach(() => {
   mocks.cart.items = [];
   mocks.cart.company_id = null;
   mocks.loading = false;
+  mocks.cartReadFailed = false;
   addItems.mockResolvedValue([]);
   mocks.searchVariants.mockResolvedValue([]);
 });
@@ -266,6 +269,16 @@ describe("price breaks", () => {
     await showRow({ price_breaks, minimum_order_quantity: 48 });
     expect(screen.getByText(inline(48, "$16.00"))).toBeVisible();
   });
+
+  it.each(["loading", "cartReadFailed"] as const)(
+    "shows none while the cart is not known (%s)",
+    async (state) => {
+      mocks[state] = true;
+      await showRow({ price_breaks });
+      expect(screen.getByText("Product A")).toBeVisible();
+      expect(screen.queryByText(/inline/)).toBeNull();
+    },
+  );
 
   it("shows none in a cart for another company", async () => {
     mocks.cart.company_id = "co_b";

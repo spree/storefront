@@ -77,7 +77,7 @@ export function ProductDetails({
   relatedProducts,
   showWishlist = true,
 }: ProductDetailsProps) {
-  const { addItem, cart } = useCart();
+  const { addItem, cart, cartKnown } = useCart();
   const { currency } = useStore();
   const t = useTranslations("products");
   const ts = useTranslations("sellers");
@@ -127,10 +127,11 @@ export function ProductDetails({
   // chosen before; the next one up takes its place.
   const quantity = quantityAtLeast(rule, chosenQuantity ?? 1, alreadyInCart);
   // A cart for another company, such as a division, is charged other prices, so
-  // the breaks would promise what it doesn't get.
+  // the breaks would promise what it doesn't get. They wait until it is known.
   const cartCompanyId = cart?.company_id ?? null;
   const priceBreaks =
-    cartCompanyId === null || cartCompanyId === priceBreaksCompanyId
+    cartKnown &&
+    (cartCompanyId === null || cartCompanyId === priceBreaksCompanyId)
       ? orderableBreaks(
           (selectedVariant ?? product.default_variant)?.price_breaks,
           rule,

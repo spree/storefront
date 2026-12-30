@@ -34,6 +34,7 @@ vi.mock("@/components/wishlist/WishlistButton", () => ({
 
 const cart = vi.hoisted(() => ({
   addItem: vi.fn(),
+  cartKnown: true,
   cart: null as {
     company_id?: string | null;
     items: { id: string; variant_id: string; quantity: number }[];
@@ -520,6 +521,7 @@ describe("ProductDetails", () => {
 
     afterEach(() => {
       cart.cart = null;
+      cart.cartKnown = true;
     });
 
     it("lists them and marks the one the quantity reaches", () => {
@@ -566,6 +568,12 @@ describe("ProductDetails", () => {
         />,
       );
       expect(screen.queryAllByRole("row")).toHaveLength(count);
+    });
+
+    it("shows none while the cart is not known, which may be another company's", () => {
+      cart.cartKnown = false;
+      show(priced());
+      expect(screen.queryByRole("table")).toBeNull();
     });
 
     it("leaves other gift cards out: each recipient has a line", () => {
