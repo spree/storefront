@@ -1,11 +1,6 @@
 import type { LocaleCode } from "@spree/sdk";
 import { io } from "next/cache";
 import { cookies } from "next/headers";
-import {
-  type CompanyDraft,
-  decodeCompanyDraft,
-  encodeCompanyDraft,
-} from "@/lib/companies";
 import { getBuyerIpOptions } from "./buyer-ip";
 import { getConfig } from "./config";
 import { liveAccessToken } from "./jwt";
@@ -291,54 +286,6 @@ export async function setBlockedCompanies(ids: string[]): Promise<void> {
       maxAge: REFRESH_TOKEN_MAX_AGE,
     },
   );
-}
-
-// --- A company still to be registered ---
-
-const COMPANY_DRAFT_COOKIE = "_spree_company_draft";
-// Longer than the emailed link works, to leave time to sign in after it.
-const COMPANY_DRAFT_MAX_AGE = 60 * 60 * 24 * 2; // 2 days
-
-/**
- * What a new customer entered about their company, kept while the store waits
- * for them to confirm their email: until then nobody can register it. Scripts
- * can't read it, and `getCompanyDraft` gives it to that customer alone.
- *
- * @returns whether it was kept. Too long an answer doesn't fit a cookie.
- */
-export async function setCompanyDraft(draft: CompanyDraft): Promise<boolean> {
-  const value = encodeCompanyDraft(draft);
-  if (!value) return false;
-  const cookieStore = await cookies();
-  cookieStore.set(COMPANY_DRAFT_COOKIE, value, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/",
-    maxAge: COMPANY_DRAFT_MAX_AGE,
-  });
-  return true;
-}
-
-/** The company this customer has yet to register, if this browser kept one. */
-export async function getCompanyDraft(
-  customerId: string,
-): Promise<CompanyDraft | null> {
-  const cookieStore = await cookies();
-  const draft = decodeCompanyDraft(
-    cookieStore.get(COMPANY_DRAFT_COOKIE)?.value,
-  );
-  return draft?.customerId === customerId ? draft : null;
-}
-
-/** Whether this browser keeps a company somebody has yet to register. */
-export async function hasCompanyDraft(): Promise<boolean> {
-  return (await cookies()).has(COMPANY_DRAFT_COOKIE);
-}
-
-export async function clearCompanyDraft(): Promise<void> {
-  const cookieStore = await cookies();
-  cookieStore.set(COMPANY_DRAFT_COOKIE, "", { maxAge: -1, path: "/" });
 }
 
 // --- Cart Options (combined cart + access tokens for cart/checkout/payment actions) ---

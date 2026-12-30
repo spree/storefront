@@ -3,6 +3,7 @@
 import {
   type AcceptCompanyInvitationParams,
   type AuthTokens,
+  type Company,
   type Customer,
   type RequestOptions,
   SpreeError,
@@ -20,7 +21,6 @@ import {
   clearAllCartCookies,
   clearAuthCookies,
   clearCartCookies,
-  clearCompanyDraft,
   clearRefreshToken,
   ensureFreshSession,
   getAccessToken,
@@ -34,7 +34,6 @@ import {
   renewSession,
   SURFACES,
   setAccessToken,
-  setCompanyDraft,
   setRefreshToken,
   withAuthRefresh,
 } from "@/lib/spree";
@@ -214,9 +213,10 @@ async function registerInvitee(
  *
  * A store can require a confirmed email. Spree then creates the account and
  * emails a link, but gives no session: `confirmEmail` is true, there is no
- * `user`, and nobody is signed in. The guest cart waits for them to sign in,
- * and so does `company`, the company they are about to register, which only a
- * signed-in customer can: `companyKept` says whether this browser holds it.
+ * `user`, and nobody is signed in. The guest cart waits for them to sign in.
+ *
+ * With `company` the customer registers it too, and Spree creates both or
+ * neither, whether or not it gives a session.
  */
 export async function register(
   params: {
@@ -250,32 +250,45 @@ export async function register(
     error?: string;
     /** The account exists, but has to confirm its email before signing in. */
     confirmEmail?: boolean;
-    companyKept?: boolean;
+    /** The company registered with the account. */
+    company?: Company;
     /** The refusal is about the email, such as one that has an account. */
     emailRefused?: boolean;
+    /** What the store refused of the company's fields. */
+    companyErrors?: CustomFieldErrors;
   } & Partial<CustomFieldErrors>
 > {
   try {
     // The shopper's language, so what the store refuses comes back translated.
     const { locale } = await getLocaleOptions();
     const options = { ...(await getBuyerIpOptions()), locale };
-    const { token, refresh_token, user } = invitationToken
-      ? await registerInvitee(invitationToken, params, options)
-      : await getClient().customers.create(params, options);
-    if (token === null) {
-      return {
-        success: true,
-        confirmEmail: true,
-        ...(company && {
-          companyKept: await setCompanyDraft({
-            ...company,
-            customerId: user.id,
-          }),
-        }),
-      };
+    if (invitationToken) {
+      const { token, refresh_token, user } = await registerInvitee(
+        invitationToken,
+        params,
+        options,
+      );
+      await finalizeAuth(token, refresh_token);
+      return { success: true, user };
     }
-    await finalizeAuth(token, refresh_token);
-    return { success: true, user };
+
+    const registration = await getClient().customers.create(
+      {
+        ...params,
+        ...(company && {
+          company: { name: company.name, custom_fields: company.customFields },
+        }),
+      },
+      options,
+    );
+    const registered = registration.company && {
+      company: registration.company,
+    };
+    if (registration.token === null) {
+      return { success: true, confirmEmail: true, ...registered };
+    }
+    await finalizeAuth(registration.token, registration.refresh_token);
+    return { success: true, user: registration.user, ...registered };
   } catch (error) {
     return {
       success: false,
@@ -283,6 +296,13 @@ export async function register(
       ...(error instanceof SpreeError &&
         error.details?.email && { emailRefused: true }),
       ...customFieldErrors(error, params.custom_fields ?? []),
+      ...(company && {
+        companyErrors: customFieldErrors(
+          error,
+          company.customFields,
+          "company.",
+        ),
+      }),
     };
   }
 }
@@ -305,7 +325,6 @@ export async function logout(): Promise<void> {
 
   await clearAccessToken();
   await clearRefreshToken();
-  await clearCompanyDraft();
   // Clear every surface's cart — the wholesale cart lives in its own cookie
   // pair and cache tag, so a DTC-only clear would leave it behind for the
   // next session.

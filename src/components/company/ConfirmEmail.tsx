@@ -17,7 +17,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { Mail } from "@/components/ui/icons";
 import { useAuth } from "@/contexts/AuthContext";
-import { COMPANY_REGISTRATION_PATH } from "@/lib/companies";
 import {
   confirmEmail,
   type EmailConfirmationResult,
@@ -35,14 +34,7 @@ import { ResendAnswer } from "./ResendConfirmation";
  * Its links are plain ones, which open a new document: analytics stays off in
  * one that has shown a token (`ThirdPartyScripts`).
  */
-export function ConfirmEmail({
-  token,
-  companyNext = false,
-}: {
-  token: string;
-  /** Whether someone in this browser has yet to register their company. */
-  companyNext?: boolean;
-}) {
+export function ConfirmEmail({ token }: { token: string }) {
   const t = useTranslations("emailConfirmation");
   const basePath = extractBasePath(usePathname());
   const { user, loading, refreshUser } = useAuth();
@@ -67,22 +59,11 @@ export function ConfirmEmail({
       <AuthShell
         title={t("confirmedTitle")}
         description={
-          user
-            ? t("confirmedDescription")
-            : companyNext
-              ? t("confirmedCompanyNext")
-              : t("confirmedSignedOutDescription")
+          user ? t("confirmedDescription") : t("confirmedSignedOutDescription")
         }
       >
         <Button asChild className="w-full">
-          <a
-            href={buildAccountLoginHref(
-              basePath,
-              !user && companyNext
-                ? `${basePath}${COMPANY_REGISTRATION_PATH}`
-                : null,
-            )}
-          >
+          <a href={buildAccountLoginHref(basePath, null)}>
             {user ? t("goToAccount") : t("signIn")}
           </a>
         </Button>

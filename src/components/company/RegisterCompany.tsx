@@ -11,7 +11,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { companyPath } from "@/lib/companies";
 import type { ShopperFields } from "@/lib/custom-fields";
-import type { EnteredCompany } from "@/lib/data/companies";
 import { CompanyBenefits } from "./CompanyBenefits";
 import { CompanyFields } from "./CompanyFields";
 import { useCompanyForm } from "./useCompanyForm";
@@ -22,8 +21,6 @@ interface RegisterCompanyProps {
   country: string;
   /** The company fields the store asks for. */
   customFields: ShopperFields;
-  /** What the customer entered when they signed up, before they could send it. */
-  entered: EnteredCompany | null;
 }
 
 /** Registers the customer's company and opens its page. */
@@ -31,20 +28,19 @@ export function RegisterCompany({
   basePath,
   country,
   customFields,
-  entered,
 }: RegisterCompanyProps) {
   const t = useTranslations("company.register");
   const router = useRouter();
-  const form = useCompanyForm(customFields, entered);
+  const form = useCompanyForm(customFields);
   const { pending, error } = form;
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
     const details = form.collect();
     if (!details) return;
-    form.submit(details, {
-      onRegistered: (company) => router.push(companyPath(basePath, company.id)),
-    });
+    form.submit(details, (company) =>
+      router.push(companyPath(basePath, company.id)),
+    );
   };
 
   return (
@@ -52,7 +48,7 @@ export function RegisterCompany({
       <AccountSectionHeader
         as="h1"
         title={t("title")}
-        description={entered ? t("enteredDescription") : t("description")}
+        description={t("description")}
       />
       <div className="mt-6 max-w-xl">
         <CompanyBenefits />

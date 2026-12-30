@@ -5,11 +5,7 @@ import { RegisterCompany } from "@/components/company/RegisterCompany";
 import { RegistrationClosed } from "@/components/company/RegistrationClosed";
 import { routeParams } from "@/i18n/route-params";
 import { canRegisterCompany } from "@/lib/companies";
-import {
-  getCompanyFields,
-  getCompanyMemberships,
-  getEnteredCompany,
-} from "@/lib/data/companies";
+import { getCompanyFields, getCompanyMemberships } from "@/lib/data/companies";
 import { isCompanyRegistrationOpen } from "@/lib/data/store";
 
 interface RegisterCompanyPageProps {
@@ -43,7 +39,6 @@ export default async function RegisterCompanyPage({
       basePath={basePath}
       country={country}
       customFields={customFields}
-      entered={await getEnteredCompany(customFields)}
     />
   );
 }

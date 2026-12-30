@@ -2,12 +2,7 @@
 // what the Store API returned. Pure functions with no React or Next.js, so any
 // page, and a browser agent's tools, ask the same questions the same way.
 
-export {
-  type CompanyDetails,
-  type CompanyDraft,
-  decodeCompanyDraft,
-  encodeCompanyDraft,
-} from "./draft";
+export type { CompanyDetails } from "./details";
 export {
   EMAIL_CONFIRMATION_PATH,
   EMAIL_CONFIRMATION_REQUIRED,

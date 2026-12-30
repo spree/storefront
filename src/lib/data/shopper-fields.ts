@@ -55,9 +55,14 @@ export interface CustomFieldErrors {
   fieldsChanged: boolean;
 }
 
+/**
+ * @param entries the fields sent.
+ * @param within where the request holds them, such as `company.`.
+ */
 export function customFieldErrors(
   error: unknown,
   entries: CustomFieldEntry[],
+  within = "",
 ): CustomFieldErrors {
   const fieldErrors: Record<string, string[]> = {};
   let fieldsChanged = false;
@@ -65,7 +70,9 @@ export function customFieldErrors(
     return { fieldErrors, fieldsChanged };
   }
 
-  for (const [path, messages] of Object.entries(error.details)) {
+  for (const [fullPath, messages] of Object.entries(error.details)) {
+    if (!fullPath.startsWith(within)) continue;
+    const path = fullPath.slice(within.length);
     let key: string | undefined;
     if (path.startsWith(CUSTOM_FIELD_ERROR_PREFIX)) {
       key = path.slice(CUSTOM_FIELD_ERROR_PREFIX.length);

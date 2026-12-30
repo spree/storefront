@@ -117,7 +117,10 @@ export function useRegistrationForm(
       };
     },
 
-    /** Creates the account. A refusal shows on the form and returns null. */
+    /**
+     * Creates the account. A refusal shows on the form. Null means that no
+     * answer came.
+     */
     submit: async (
       ...args: Parameters<Register>
     ): Promise<Registered | null> => {
@@ -128,6 +131,7 @@ export function useRegistrationForm(
         setError(result.error || t("registrationFailed"));
         setEmailRefused(result.emailRefused ?? false);
         customFieldsForm.refuse(result);
+        return result;
       } catch {
         setError(t("unexpectedError"));
       } finally {
