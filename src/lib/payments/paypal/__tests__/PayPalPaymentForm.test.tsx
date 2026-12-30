@@ -15,8 +15,10 @@ interface SessionProps {
 
 const buttons = new Map<string, SessionProps>();
 const providerProps = vi.fn();
+const eligibilityOptions = vi.fn();
 let eligible: string[] = [];
 let isLoading = false;
+let eligibilityError: Error | null = null;
 
 vi.mock("@paypal/react-paypal-js/sdk-v6", () => {
   const button = (source: string) => (props: SessionProps) => {
@@ -38,12 +40,16 @@ vi.mock("@paypal/react-paypal-js/sdk-v6", () => {
       providerProps(props);
       return <div>{children}</div>;
     },
-    useEligibleMethods: () => ({
-      eligiblePaymentMethods: {
-        isEligible: (method: string) => eligible.includes(method),
-      },
-      isLoading,
-    }),
+    useEligibleMethods: (options: unknown) => {
+      eligibilityOptions(options);
+      return {
+        eligiblePaymentMethods: {
+          isEligible: (method: string) => eligible.includes(method),
+        },
+        isLoading,
+        error: eligibilityError,
+      };
+    },
     PayPalOneTimePaymentButton: button("paypal"),
     PayLaterOneTimePaymentButton: button("paylater"),
     VenmoOneTimePaymentButton: button("venmo"),
@@ -83,8 +89,10 @@ describe("PayPalPaymentForm", () => {
   beforeEach(() => {
     buttons.clear();
     providerProps.mockClear();
+    eligibilityOptions.mockClear();
     eligible = ["paypal", "paylater", "venmo", "card"];
     isLoading = false;
+    eligibilityError = null;
   });
 
   describe("loading the SDK", () => {
@@ -155,6 +163,32 @@ describe("PayPalPaymentForm", () => {
       renderForm();
 
       expect(screen.queryByTestId("paypal-button")).not.toBeInTheDocument();
+      expect(screen.queryByText("paypalError")).not.toBeInTheDocument();
+    });
+
+    // The hook watches its own fetch for errors, not the SDK script's, and
+    // leaves isLoading true when the script is what failed — so an error has
+    // to win over the spinner or checkout sits there spinning for good.
+    it("says so when the SDK fails to load, rather than spinning for ever", () => {
+      eligibilityError = new Error("PayPal context error: script blocked");
+      isLoading = true;
+
+      renderForm();
+
+      expect(screen.getByText("paypalError")).toBeInTheDocument();
+      expect(screen.queryByTestId("paypal-button")).not.toBeInTheDocument();
+    });
+
+    // PayPal requires a product and country code on the Pay Later button. The
+    // SDK reads them from eligibility in provider context, which this call is
+    // what populates — so asking for eligibility is load-bearing beyond the
+    // gating it looks like it does.
+    it("asks for eligibility in the cart's currency, which Pay Later reads its terms from", () => {
+      renderForm({ currency: "eur" });
+
+      expect(eligibilityOptions).toHaveBeenCalledWith({
+        payload: { currencyCode: "EUR" },
+      });
     });
   });
 

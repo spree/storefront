@@ -97,9 +97,26 @@ function EligibleButtons({
   onCancel,
   onError,
 }: ButtonsProps) {
-  const { eligiblePaymentMethods, isLoading } = useEligibleMethods({
+  const t = useTranslations("checkout");
+  // Asking for eligibility is also what puts it in the provider's context,
+  // which is where the Pay Later button reads the product and country code
+  // PayPal requires of it. Dropping this call does not only ungate the
+  // buttons: it leaves that one rendering without its financing terms.
+  const { eligiblePaymentMethods, isLoading, error } = useEligibleMethods({
     payload: { currencyCode: currency.toUpperCase() },
   });
+
+  // Checked before isLoading, which the hook leaves true when the SDK itself
+  // failed to load: it watches its own fetch for errors, not the script's, so
+  // the spinner below would never stop.
+  if (error) {
+    return (
+      <Alert variant="destructive">
+        <CircleAlert />
+        <AlertDescription>{t("paypalError")}</AlertDescription>
+      </Alert>
+    );
+  }
 
   if (isLoading) {
     return (
