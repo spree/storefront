@@ -174,6 +174,40 @@ it("names no rule before it knows which company the cart is for", async () => {
   expect(screen.queryByText(/problems/)).toBeNull();
 });
 
+it("counts the variant's other rows in the quantity it fills in", async () => {
+  mocks.cart.items = [{ id: "li_1", variant_id: "variant_A", quantity: 6 }];
+  const variant = found("A", { minimum_order_quantity: 6, order_multiple: 6 });
+  lookUpSkus.mockResolvedValue([variant]);
+  mocks.searchVariants.mockResolvedValue([variant.variant]);
+  render(<QuickOrderForm impliedCompanyId="co_own" />);
+  await paste("A\t4");
+  fireEvent.click(screen.getByRole("button", { name: "addRow" }));
+
+  const sku = screen.getAllByRole("combobox")[1];
+  fireEvent.focus(sku);
+  fireEvent.change(sku, { target: { value: "Product" } });
+  fireEvent.click(await screen.findByRole("button", { name: /Product A/ }));
+  // 6 in the cart, 4 in the first row and 2 here: a total of 12.
+  expect(
+    screen.getByRole("textbox", { name: 'quantityOfRow {"row":2}' }),
+  ).toHaveValue("2");
+});
+
+it("takes no suggestion while a pasted list is checked", async () => {
+  mocks.searchVariants.mockResolvedValue([found("A").variant]);
+  lookUpSkus.mockReturnValue(new Promise(() => {}));
+  render(<QuickOrderForm impliedCompanyId="co_own" />);
+  const sku = screen.getAllByRole("combobox")[0];
+  fireEvent.focus(sku);
+  fireEvent.change(sku, { target: { value: "Product" } });
+  const option = await screen.findByRole("button", { name: /Product A/ });
+  fireEvent.change(screen.getByLabelText("pasteLabel"), {
+    target: { value: "B\t1" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "addToList" }));
+  expect(option).toBeDisabled();
+});
+
 it("keeps every row when the cart could not be reached", async () => {
   lookUpSkus.mockResolvedValue([found("A")]);
   addItems.mockResolvedValue(null);

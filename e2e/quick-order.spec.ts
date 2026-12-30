@@ -1,7 +1,34 @@
-import { expect, type Locator, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { BASE_PATH, PASSWORD, signIn, waitForHydration } from "./support";
 
 const BUYER = "e2e-company-buyer@example.com";
+
+/** The quantity field of the cart line with this product and options. */
+const quantityOf = (scope: Locator, name: string, options: string[] = []) =>
+  options
+    .reduce(
+      (line, option) =>
+        line.filter({ has: scope.page().getByText(option, { exact: true }) }),
+      scope.getByRole("listitem").filter({ hasText: name }),
+    )
+    .getByRole("textbox", { name: "Quantity" });
+
+const blackTee = (scope: Locator, size: string) =>
+  quantityOf(scope, "E2E Two-Option Tee", ["Black", size]);
+
+/** Opens the cart page, which reads a customer's cart anew. */
+async function openCart(page: Page): Promise<Locator> {
+  await page.goto(`${BASE_PATH}/cart`);
+  const main = page.getByRole("main");
+  await expect(
+    main.getByRole("heading", { name: /^(Shopping Cart|Your cart is empty)/i }),
+  ).toBeVisible({ timeout: 30_000 });
+  return main;
+}
+
+/** The customer's cart outlives a run, so it may hold the item already. */
+const held = async (quantity: Locator) =>
+  (await quantity.count()) ? Number(await quantity.inputValue()) : 0;
 
 test.describe("quick order", () => {
   test.skip(
@@ -15,6 +42,14 @@ test.describe("quick order", () => {
     test.slow();
     await page.goto(`${BASE_PATH}/account`);
     await signIn(page, BUYER, PASSWORD);
+    await expect(page.getByRole("complementary")).toBeVisible({
+      timeout: 30_000,
+    });
+    const cart = await openCart(page);
+    const small = await held(blackTee(cart, "S"));
+    const medium = await held(blackTee(cart, "M"));
+
+    await page.goto(`${BASE_PATH}/account`);
     const link = page
       .getByRole("complementary")
       .getByRole("link", { name: "Quick order" });
@@ -50,13 +85,9 @@ test.describe("quick order", () => {
     await expect(left.first()).toHaveValue("E2E-NO-SUCH-SKU");
     await expect(left.last()).toHaveValue("E2E-CASE-PACK-S");
 
-    await page.goto(`${BASE_PATH}/cart`);
-    // The customer's cart outlives a run, so it may hold other items too.
-    for (const size of ["S", "M"]) {
-      await expect(
-        page.getByRole("main").getByText(size, { exact: true }).first(),
-      ).toBeVisible({ timeout: 30_000 });
-    }
+    await openCart(page);
+    await expect(blackTee(cart, "S")).toHaveValue(String(small + 2));
+    await expect(blackTee(cart, "M")).toHaveValue(String(medium + 3));
   });
 
   test("a buyer finds an item by its name, or types its SKU", async ({
@@ -112,22 +143,8 @@ test.describe("quick order", () => {
       timeout: 30_000,
     });
 
-    // The buyer's cart outlives a run, so it may hold the mug already.
-    const mug = (scope: Locator) =>
-      scope
-        .getByRole("listitem")
-        .filter({ hasText: "E2E First-Party Mug" })
-        .getByRole("textbox", { name: "Quantity" });
-    await page.goto(`${BASE_PATH}/cart`);
-    const main = page.getByRole("main");
-    await expect(
-      main.getByRole("heading", {
-        name: /^(Shopping Cart|Your cart is empty)/i,
-      }),
-    ).toBeVisible({ timeout: 30_000 });
-    const held = (await mug(main).count())
-      ? Number(await mug(main).inputValue())
-      : 0;
+    const mug = (scope: Locator) => quantityOf(scope, "E2E First-Party Mug");
+    const before = await held(mug(await openCart(page)));
 
     await page.goto(`${BASE_PATH}/account`);
     const orders = page
@@ -140,7 +157,7 @@ test.describe("quick order", () => {
     await waitForHydration(again);
     await again.click();
     const drawer = page.getByRole("dialog", { name: /^cart/i });
-    await expect(mug(drawer)).toHaveValue(String(held + 1), {
+    await expect(mug(drawer)).toHaveValue(String(before + 1), {
       timeout: 30_000,
     });
   });

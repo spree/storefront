@@ -148,6 +148,12 @@ export function QuickOrderForm({
     );
   };
 
+  /** How many of a variant the rows ask for together. */
+  const askedFor = (variantId: string, list: Row[]) =>
+    list
+      .filter((row) => row.variant?.variantId === variantId)
+      .reduce((sum, row) => sum + (parseQuantity(row.quantity) ?? 0), 0);
+
   /** What keeps a row out of the cart, before Spree is asked to add it. */
   const rowProblem = (row: Row, list: Row[]): string | undefined => {
     if (!row.variant) return row.problem;
@@ -156,9 +162,7 @@ export function QuickOrderForm({
 
     // Spree judges the variant's total: its other rows and the cart count.
     const { variantId } = row.variant;
-    const asked = list
-      .filter((other) => other.variant?.variantId === variantId)
-      .reduce((sum, other) => sum + (parseQuantity(other.quantity) ?? 0), 0);
+    const asked = askedFor(variantId, list);
     const rule = ruleOf(row.variant);
     const held = quantityInCart(cart?.items, variantId);
     if (isQuantityAllowed(rule, asked, held)) return undefined;
@@ -294,7 +298,13 @@ export function QuickOrderForm({
                                       quantityInCart(
                                         cart?.items,
                                         variant.variantId,
-                                      ),
+                                      ) +
+                                        askedFor(
+                                          variant.variantId,
+                                          rows.filter(
+                                            ({ id }) => id !== row.id,
+                                          ),
+                                        ),
                                     ),
                                   )
                                 : row.quantity,

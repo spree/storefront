@@ -217,6 +217,7 @@ export function SkuCombobox({
                   <button
                     type="button"
                     tabIndex={-1}
+                    disabled={disabled}
                     onClick={() => handleSelect(suggestion)}
                     className={`flex w-full cursor-pointer items-start justify-between gap-3 px-3 py-2.5 text-left transition-colors hover:bg-muted ${
                       index === selectedIndex ? "bg-muted" : ""
