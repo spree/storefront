@@ -4,6 +4,7 @@ import { revalidateTag } from "next/cache";
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  handleEmailConfirmation,
   handleOrderGroupCompleted,
   handleOrderPlaced,
 } from "@/lib/webhooks/handlers";
@@ -16,6 +17,7 @@ vi.mock("next/cache", () => ({
 
 vi.mock("@/lib/webhooks/handlers", () => ({
   handleDataRequestConfirmation: vi.fn(),
+  handleEmailConfirmation: vi.fn(),
   handleOrderCanceled: vi.fn(),
   handleOrderFulfilled: vi.fn(),
   handleOrderGroupCompleted: vi.fn(),
@@ -158,6 +160,29 @@ describe("POST /api/webhooks/spree — order events", () => {
 
     expect(await response.json()).toEqual({ received: true, handled: false });
     expect(vi.mocked(handleOrderPlaced)).not.toHaveBeenCalled();
+  });
+});
+
+describe("POST /api/webhooks/spree — customer events", () => {
+  beforeEach(() => {
+    vi.stubEnv("SPREE_WEBHOOK_SECRET", SECRET);
+  });
+
+  afterEach(() => {
+    vi.clearAllMocks();
+    vi.unstubAllEnvs();
+  });
+
+  it("sends the confirmation email of who registered a company", async () => {
+    const response = await POST(
+      signedRequest("customer.email_confirmation_requested", {
+        email: "hana@example.com",
+        confirmation_token: "token",
+      }),
+    );
+
+    expect(await response.json()).toEqual({ received: true, handled: true });
+    expect(vi.mocked(handleEmailConfirmation)).toHaveBeenCalledTimes(1);
   });
 });
 

@@ -355,7 +355,29 @@
     "iAgreeToThe": "Ich stimme zu",
     "policySeparatorComma": ", ",
     "policySeparatorAnd": " und ",
-    "deliveryDescription": "Geben Sie Ihre Lieferdaten ein, um die verfügbaren Versandarten zu sehen."
+    "deliveryDescription": "Geben Sie Ihre Lieferdaten ein, um die verfügbaren Versandarten zu sehen.",
+    "company": {
+      "register": {
+        "title": "Dieser Shop verkauft an Unternehmen",
+        "description": "Für diese Bestellung müssen Sie für ein aktives Unternehmen einkaufen. Registrieren Sie Ihr Unternehmen oder prüfen Sie dessen Status, wenn Sie bereits eines haben. Ihr Warenkorb bleibt erhalten."
+      },
+      "company_only": {
+        "title": "Dieser Shop verkauft an Unternehmen",
+        "description": "Für diese Bestellung müssen Sie für ein aktives Unternehmen einkaufen. Bitte wenden Sie sich an den Shop, um Zugang zu erhalten."
+      },
+      "approval": {
+        "title": "Ihr Unternehmen wartet auf Freigabe",
+        "description": "Sie können diese Bestellung aufgeben, sobald der Shop Ihr Unternehmen freigibt. Ihr Warenkorb bleibt erhalten."
+      },
+      "selection": {
+        "title": "Diese Bestellung muss ein Unternehmen nennen",
+        "description": "Sie kaufen für mehrere Unternehmen ein und können hier noch keines auswählen. Bitte wenden Sie sich an den Shop, um diese Bestellung aufzugeben. Ihr Warenkorb bleibt erhalten."
+      },
+      "confirm_email": {
+        "title": "E-Mail bestätigen",
+        "description": "Ihr Unternehmen kann erst bestellen, wenn Sie Ihre E-Mail-Adresse bestätigt haben. Öffnen Sie den Link, den wir Ihnen geschickt haben, oder fordern Sie einen neuen an. Ihr Warenkorb bleibt unverändert."
+      }
+    }
   },
   "customFields": {
     "optionalField": "{label} (optional)",
@@ -455,7 +477,10 @@
     "lastName": "Nachname",
     "firstNamePlaceholder": "Max",
     "lastNamePlaceholder": "Mustermann",
-    "emailPlaceholder": "sie@beispiel.de"
+    "emailPlaceholder": "sie@beispiel.de",
+    "companyPrompt": "Kaufen Sie für ein Unternehmen ein?",
+    "companyPromptLink": "Registrieren Sie auch Ihr Unternehmen",
+    "companyNext": "Erstellen Sie zuerst Ihr eigenes Konto. Im nächsten Schritt registrieren Sie Ihr Unternehmen."
   },
   "orders": {
     "orderHistory": "Bestellverlauf",
@@ -785,7 +810,10 @@
       "forbidden": "Ihre Rolle erlaubt das nicht. Möglicherweise wurde sie geändert, seit Sie die Seite geöffnet haben.",
       "not_found": "Das gibt es nicht mehr. Möglicherweise hat es bereits jemand geändert.",
       "invalid": "Das konnte nicht gespeichert werden. Bitte prüfen Sie Ihre Eingaben.",
-      "error": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut."
+      "error": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
+      "registration_closed": "Dieser Shop nimmt derzeit keine Unternehmensregistrierungen an.",
+      "too_many": "Zu viele Versuche. Bitte warten Sie eine Minute und versuchen Sie es erneut.",
+      "email_unconfirmed": "Bestätigen Sie zuerst Ihre E-Mail-Adresse. Danach können Sie Kolleginnen und Kollegen einladen."
     },
     "problems": {
       "forbidden": {
@@ -799,6 +827,56 @@
       "error": {
         "title": "Dieses Unternehmen konnte nicht geladen werden",
         "description": "Bei uns ist etwas schiefgelaufen. Bitte laden Sie die Seite gleich noch einmal."
+      }
+    },
+    "cannotBuy": "Ihre Rolle umfasst nicht das Einkaufen für dieses Unternehmen.",
+    "register": {
+      "promptTitle": "Kaufen Sie für ein Unternehmen ein?",
+      "promptDescription": "Registrieren Sie Ihr Unternehmen, um dafür einzukaufen und Kolleginnen und Kollegen einzuladen.",
+      "title": "Unternehmen registrieren",
+      "description": "Sie werden Administrator des Unternehmens und können Kolleginnen und Kollegen einladen und Adressen verwalten.",
+      "name": "Name des Unternehmens",
+      "submit": "Unternehmen registrieren",
+      "submitting": "Wird registriert…",
+      "closedTitle": "Keine Unternehmensregistrierung möglich",
+      "closedDescription": "In diesem Shop können Kunden kein Unternehmen registrieren. Wenn Sie für ein Unternehmen einkaufen, wenden Sie sich bitte an den Shop.",
+      "backToAccount": "Zurück zu Ihrem Konto"
+    },
+    "status": {
+      "contactStore": "Shop kontaktieren",
+      "labels": {
+        "pending": "Wartet auf Freigabe",
+        "suspended": "Gesperrt",
+        "denied": "Nicht freigegeben",
+        "closed": "Geschlossen"
+      },
+      "pending": {
+        "title": "{company} wartet auf Freigabe",
+        "description": "Der Shop prüft jedes neue Unternehmen, bevor es einkaufen kann. Bis dahin können Sie nicht für {company} einkaufen.",
+        "nextTitle": "So geht es weiter",
+        "next": "Wenn der Shop das Unternehmen freigibt, erhält die Person, die es registriert hat, eine E-Mail. Den Status sehen Sie jederzeit auf dieser Seite.",
+        "meanwhileTitle": "Was Sie jetzt schon tun können",
+        "addAddresses": "Adressen des Unternehmens hinzufügen",
+        "inviteColleagues": "Kolleginnen und Kollegen einladen"
+      },
+      "suspended": {
+        "title": "{company} ist gesperrt",
+        "description": "Derzeit kann niemand dafür einkaufen. Bestellungen, Adressen und Mitglieder bleiben erhalten. Bitte wenden Sie sich an den Shop, um den Grund zu erfahren."
+      },
+      "denied": {
+        "title": "{company} wurde nicht freigegeben",
+        "description": "Der Shop hat dieses Unternehmen nicht freigegeben, daher kann niemand dafür einkaufen. Wenn Sie das für einen Fehler halten, wenden Sie sich bitte an den Shop."
+      },
+      "closed": {
+        "title": "{company} ist geschlossen",
+        "description": "Der Shop hat das Konto dieses Unternehmens geschlossen, daher kann niemand dafür einkaufen. Frühere Bestellungen bleiben sichtbar. Wenden Sie sich an den Shop, wenn Sie es wieder brauchen."
+      },
+      "parent": {
+        "title": "Sie können derzeit nicht für {company} einkaufen",
+        "pending": "Es gehört zu {parent}, das noch auf die Freigabe durch den Shop wartet.",
+        "suspended": "Es gehört zu {parent}, das gesperrt ist. Bitte wenden Sie sich an den Shop, um den Grund zu erfahren.",
+        "denied": "Es gehört zu {parent}, das der Shop nicht freigegeben hat. Wenn Sie das für einen Fehler halten, wenden Sie sich bitte an den Shop.",
+        "closed": "Es gehört zu {parent}, dessen Konto der Shop geschlossen hat. Wenden Sie sich an den Shop, wenn Sie es wieder brauchen."
       }
     }
   },
@@ -1054,5 +1132,62 @@
     "retry": "Erneut versuchen",
     "genericError": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
     "backToStore": "Zurück zum Shop"
+  },
+  "hiddenPrices": {
+    "sign_in": {
+      "label": "Anmelden, um Preise zu sehen",
+      "description": "Dieser Shop zeigt Preise nur angemeldeten Kunden.",
+      "action": "Anmelden"
+    },
+    "register": {
+      "label": "Preise für registrierte Unternehmen",
+      "description": "Dieser Shop zeigt Preise Kunden, die für ein aktives Unternehmen einkaufen. Registrieren Sie Ihr Unternehmen oder prüfen Sie dessen Status, wenn Sie bereits eines haben.",
+      "action": "Zu Ihrem Unternehmen"
+    },
+    "company_only": {
+      "label": "Preise für Geschäftskunden",
+      "description": "Dieser Shop zeigt Preise Kunden, die für ein aktives Unternehmen einkaufen. Bitte wenden Sie sich an den Shop, um Zugang zu erhalten."
+    },
+    "approval": {
+      "label": "Preise nach Freigabe",
+      "description": "Ihr Unternehmen wartet auf die Freigabe durch den Shop. Danach sehen Sie Preise und können bestellen.",
+      "action": "Status Ihres Unternehmens ansehen"
+    },
+    "other": {
+      "label": "Preis nicht sichtbar",
+      "description": "Der Shop zeigt Ihnen diesen Preis nicht. Bitte wenden Sie sich an den Shop, um mehr zu erfahren."
+    },
+    "confirm_email": {
+      "label": "E-Mail bestätigen",
+      "description": "Öffnen Sie den Link in unserer E-Mail, um Ihre Adresse zu bestätigen, oder fordern Sie einen neuen an. Sie sehen Preise, sobald das erledigt und Ihr Unternehmen freigegeben ist."
+    }
+  },
+  "emailConfirmation": {
+    "loading": "Wird geladen…",
+    "title": "E-Mail bestätigen",
+    "description": "Bestätigen Sie mit der Schaltfläche, dass diese Adresse Ihnen gehört. Wenn Sie sich in diesem Shop nicht registriert haben, schließen Sie die Seite, und es passiert nichts.",
+    "confirm": "E-Mail bestätigen",
+    "confirming": "Wird bestätigt…",
+    "confirmedTitle": "Ihre E-Mail-Adresse ist bestätigt",
+    "confirmedDescription": "Wenn Sie ein Unternehmen registriert haben, sehen Sie auf seiner Seite, ob es jetzt einkaufen kann oder noch auf die Freigabe durch den Shop wartet.",
+    "confirmedSignedOutDescription": "Sie können sich jetzt in Ihrem Konto anmelden.",
+    "signIn": "Anmelden",
+    "invalidTitle": "Dieser Link funktioniert nicht mehr",
+    "invalidDescription": "Er wurde vielleicht schon verwendet, ist älter als 24 Stunden oder gehört zu einer Adresse, die Sie inzwischen geändert haben. Sie können einen neuen anfordern.",
+    "requestTitle": "E-Mail bestätigen",
+    "requestDescription": "Öffnen Sie den Link in der E-Mail, die wir Ihnen geschickt haben. Wenn Sie sie nicht finden, können Sie einen neuen anfordern.",
+    "email": "E-Mail",
+    "send": "Link anfordern",
+    "resend": "Link erneut anfordern",
+    "sending": "Wird gesendet…",
+    "requested": "Wenn {email} noch bestätigt werden muss, ist ein neuer Link unterwegs. Er gilt 24 Stunden.",
+    "tooMany": "Zu viele Versuche. Bitte versuchen Sie es in {minutes, plural, one {# Minute} other {# Minuten}} erneut.",
+    "failed": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
+    "goToAccount": "Zu meinem Konto",
+    "inboxTitle": "Prüfen Sie Ihr Postfach",
+    "changed": "Ihr Unternehmen kann erst wieder einkaufen, wenn Sie Ihre neue Adresse bestätigt haben. Fordern Sie dafür einen Link an.",
+    "signedUpDescription": "Öffnen Sie den Link, den wir an {email} geschickt haben, um Ihre Adresse zu bestätigen. Melden Sie sich danach an.",
+    "signInRefused": "Bestätigen Sie Ihre E-Mail-Adresse, bevor Sie sich anmelden. Wenn Sie unter {email} einen Link von uns erhalten haben, öffnen Sie ihn. Wenn nicht, fordern Sie einen an.",
+    "companyWaits": "Wenn Sie unter {email} einen Link von uns erhalten haben, öffnen Sie ihn. Wenn nicht, fordern Sie einen an. Bis Sie Ihre Adresse bestätigen, kann Ihr Unternehmen nicht einkaufen, und Sie können niemanden einladen."
   }
 }

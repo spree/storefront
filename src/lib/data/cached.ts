@@ -49,6 +49,7 @@ export const PRODUCT_CARD_FIELDS = [
   "default_variant_id",
   "price",
   "original_price",
+  "pricing_access",
   "categories",
 ];
 

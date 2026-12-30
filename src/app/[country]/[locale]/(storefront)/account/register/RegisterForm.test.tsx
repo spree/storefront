@@ -1,11 +1,18 @@
 import type { CustomFieldDefinition } from "@spree/sdk";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ShopperFields } from "@/lib/custom-fields";
 
 const mocks = vi.hoisted(() => ({
   register: vi.fn(),
   getRegistrationFields: vi.fn(),
+  requestEmailConfirmation: vi.fn(),
 }));
 
 vi.mock("next-intl", () => ({
@@ -23,6 +30,10 @@ vi.mock("@/contexts/AuthContext", () => ({
 
 vi.mock("@/lib/data/customer", () => ({
   getRegistrationFields: mocks.getRegistrationFields,
+}));
+
+vi.mock("@/lib/data/email-confirmation", () => ({
+  requestEmailConfirmation: mocks.requestEmailConfirmation,
 }));
 
 import { RegisterForm } from "./RegisterForm";
@@ -54,8 +65,17 @@ function field(
   };
 }
 
-function renderForm(customFields: ShopperFields = NO_FIELDS) {
-  render(<RegisterForm country="us" customFields={customFields} />);
+function renderForm(
+  customFields: ShopperFields = NO_FIELDS,
+  companyRegistration = false,
+) {
+  render(
+    <RegisterForm
+      country="us"
+      customFields={customFields}
+      companyRegistration={companyRegistration}
+    />,
+  );
 }
 
 function fillForm() {
@@ -79,6 +99,23 @@ function fillForm() {
 function submit() {
   fireEvent.click(screen.getByRole("button", { name: "createAccount" }));
 }
+
+describe("RegisterForm for a business", () => {
+  it("leads to registering a company only where the store takes it", () => {
+    renderForm();
+    expect(
+      screen.queryByRole("link", { name: "companyPromptLink" }),
+    ).toBeNull();
+    cleanup();
+
+    renderForm(NO_FIELDS, true);
+    expect(
+      screen
+        .getByRole("link", { name: "companyPromptLink" })
+        .getAttribute("href"),
+    ).toContain(encodeURIComponent("/account/company/register"));
+  });
+});
 
 describe("RegisterForm", () => {
   const originalScrollIntoView = Element.prototype.scrollIntoView;
@@ -281,4 +318,26 @@ describe("RegisterForm", () => {
     expect(date).toHaveFocus();
     expect(mocks.register).not.toHaveBeenCalled();
   });
+});
+
+it("asks a new customer to confirm their email where the store requires it", async () => {
+  mocks.register.mockResolvedValue({ success: true, confirmEmail: true });
+  mocks.requestEmailConfirmation.mockResolvedValue({ success: true });
+  renderForm();
+  fillForm();
+  fireEvent.click(screen.getByRole("checkbox"));
+  submit();
+
+  expect(
+    await screen.findByText("signedUpDescription:jane@example.com"),
+  ).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "signIn" })).toBeInTheDocument();
+
+  // Nobody is signed in, so the address comes from the form.
+  fireEvent.click(screen.getByRole("button", { name: "resend" }));
+  await waitFor(() =>
+    expect(mocks.requestEmailConfirmation).toHaveBeenCalledWith(
+      "jane@example.com",
+    ),
+  );
 });

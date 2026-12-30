@@ -1,13 +1,17 @@
+import { SpreeError } from "@spree/sdk";
 import { unstable_rethrow } from "next/navigation";
 
 /**
  * Wraps a server action in a try/catch that returns a standardized
- * { success: true, ...data } | { success: false, error: string } result.
+ * { success: true, ...data } | { success: false, error, code? } result, with
+ * the code Spree gave for its refusal.
  */
 export async function actionResult<T extends Record<string, unknown>>(
   fn: () => Promise<T>,
   fallbackMessage: string,
-): Promise<({ success: true } & T) | { success: false; error: string }> {
+): Promise<
+  ({ success: true } & T) | { success: false; error: string; code?: string }
+> {
   try {
     const result = await fn();
     return { success: true, ...result };
@@ -15,6 +19,7 @@ export async function actionResult<T extends Record<string, unknown>>(
     return {
       success: false,
       error: error instanceof Error ? error.message : fallbackMessage,
+      ...(error instanceof SpreeError && { code: error.code }),
     };
   }
 }

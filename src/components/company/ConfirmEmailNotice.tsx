@@ -1,0 +1,37 @@
+import type { LocaleCode } from "@spree/sdk";
+import { getTranslations } from "next-intl/server";
+import { AccountSurface } from "@/components/account/AccountUi";
+import { Mail } from "@/components/ui/icons";
+import { ResendConfirmation } from "./ResendConfirmation";
+
+/**
+ * Tells whoever registered a company that it waits for them to confirm their
+ * email (`awaiting_email_confirmation`).
+ */
+export async function ConfirmEmailNotice({
+  email,
+  locale,
+}: {
+  email: string;
+  locale: LocaleCode;
+}) {
+  const t = await getTranslations({
+    locale: locale as Locale,
+    namespace: "emailConfirmation",
+  });
+
+  return (
+    <AccountSurface className="flex gap-4">
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center bg-muted text-foreground">
+        <Mail aria-hidden="true" className="h-4 w-4" />
+      </span>
+      <div className="min-w-0 max-w-2xl flex-1 space-y-3 text-body font-light text-muted-foreground">
+        <h2 className="text-xl font-light tracking-tight text-foreground">
+          {t("title")}
+        </h2>
+        <p className="break-words">{t("companyWaits", { email })}</p>
+        <ResendConfirmation />
+      </div>
+    </AccountSurface>
+  );
+}

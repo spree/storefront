@@ -12,6 +12,7 @@ import {
   recipientFromDraft,
 } from "@/components/gift-cards/GiftCardRecipientFields";
 import { IntentLink } from "@/components/navigation/IntentLink";
+import { HiddenPriceNotice } from "@/components/products/HiddenPriceNotice";
 import { HiddenPricePrompt } from "@/components/products/HiddenPricePrompt";
 import { MediaGallery } from "@/components/products/MediaGallery";
 import { ProductCustomFields } from "@/components/products/ProductCustomFields";
@@ -64,9 +65,11 @@ export function ProductDetails({
   const tw = useTranslations("wholesale");
   const formatMoney = useFormatMoney();
   // Non-null inside a HiddenPricingProvider (wholesale `prices_hidden`, guest
-  // view): prices are null on purpose, and ordering is gated behind sign-in.
+  // view), which signs the guest in on a page of its own.
   const hiddenPricing = useHiddenPricing();
-  const pricesHidden = hiddenPricing !== null;
+  // Prices are null on purpose, and ordering waits until they show.
+  const pricingAccess = product.pricing_access;
+  const pricesHidden = hiddenPricing !== null || Boolean(pricingAccess);
 
   const variants = (product.variants || []).filter(Boolean);
 
@@ -240,7 +243,10 @@ export function ProductDetails({
               {displayPrice ? (
                 <span>{displayPrice}</span>
               ) : (
-                <HiddenPricePrompt className="inline-flex items-center justify-end gap-1.5 text-body font-light text-foreground underline decoration-1 underline-offset-4 transition-colors hover:text-muted-foreground" />
+                <HiddenPricePrompt
+                  access={pricingAccess}
+                  className="inline-flex items-center justify-end gap-1.5 text-body font-light text-foreground underline decoration-1 underline-offset-4 transition-colors hover:text-muted-foreground"
+                />
               )}
               {onSale && strikethroughPrice && (
                 <span className="text-lg text-muted-foreground line-through">
@@ -291,7 +297,9 @@ export function ProductDetails({
               hasVariants && optionTypes.length > 0 ? "mt-3" : "mt-8 md:mt-10",
             )}
           >
-            {pricesHidden ? (
+            {!hiddenPricing && pricingAccess ? (
+              <HiddenPriceNotice access={pricingAccess} />
+            ) : hiddenPricing ? (
               // Guest on a prices-hidden channel: no pricing, no ordering —
               // route them through the wholesale sign-in first.
               <Button asChild size="lg" className="h-14 w-full">
@@ -324,7 +332,7 @@ export function ProductDetails({
             )}
           </div>
 
-          {/* Stock status — stock with no price cannot be bought, so it reads as out of stock like the button; a guest who must sign in to see prices gets no button, so stock alone decides */}
+          {/* Stock status — stock with no price cannot be bought, so it reads as out of stock like the button; a shopper prices are hidden from gets no button, so stock alone decides */}
           <p className="mt-4 flex items-center justify-end gap-2 text-sm text-foreground">
             <span
               aria-hidden="true"

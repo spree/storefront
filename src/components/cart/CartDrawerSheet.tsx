@@ -10,6 +10,7 @@ import { CartQuantitySelector } from "@/components/cart/CartQuantitySelector";
 import { ExpressCheckoutButton } from "@/components/checkout/ExpressCheckoutButton";
 import { LineItemGiftCardDetails } from "@/components/gift-cards/LineItemGiftCardDetails";
 import { IntentLink } from "@/components/navigation/IntentLink";
+import { HiddenPriceNotice } from "@/components/products/HiddenPriceNotice";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, LockKeyhole, X } from "@/components/ui/icons";
 import { ProductImage } from "@/components/ui/product-image";
@@ -256,7 +257,13 @@ export function CartDrawerSheet() {
           {!isEmpty && !loading && cart && (
             <div className="shrink-0 border-t border-border bg-background max-lg:landscape:min-h-0 max-lg:landscape:max-h-[50dvh] max-lg:landscape:overflow-y-auto max-lg:landscape:overscroll-contain">
               <div className="space-y-2 px-4 pt-3 pb-3 sm:px-5 sm:pt-5 sm:pb-5 max-lg:landscape:space-y-1.5 max-lg:landscape:px-3 max-lg:landscape:pt-2 max-lg:landscape:pb-2">
-                {!expressProcessing && (
+                {cart.pricing_access && (
+                  <HiddenPriceNotice
+                    access={cart.pricing_access}
+                    onNavigate={closeCart}
+                  />
+                )}
+                {!expressProcessing && !cart.pricing_access && (
                   <>
                     <div className={TOTAL_ROW_CLASS}>
                       <span>{tc("subtotal")}</span>
@@ -306,6 +313,7 @@ export function CartDrawerSheet() {
                   <>
                     <Button
                       className="mt-3 w-full sm:mt-5 max-lg:landscape:mt-2 max-lg:landscape:h-11"
+                      variant={cart.pricing_access ? "secondary" : "default"}
                       asChild
                     >
                       <Link

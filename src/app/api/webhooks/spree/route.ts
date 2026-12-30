@@ -16,6 +16,7 @@ import {
 } from "@/lib/webhooks/collections";
 import {
   handleDataRequestConfirmation,
+  handleEmailConfirmation,
   handleOrderCanceled,
   handleOrderFulfilled,
   handleOrderGroupCompleted,
@@ -56,6 +57,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       "order.canceled": handleOrderCanceled,
       "order.fulfilled": handleOrderFulfilled,
       "customer.password_reset_requested": handlePasswordReset,
+      "customer.email_confirmation_requested": handleEmailConfirmation,
       "data_request.confirmation_requested": handleDataRequestConfirmation,
       // Catalog cache: keep search and listings in step with product status.
       "product.created": handleProductChanged,

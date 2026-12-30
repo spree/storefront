@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/native-select";
 import { leastPrivilegedRole, roleLabel } from "@/lib/companies";
 import { inviteCompanyMember } from "@/lib/data/companies";
+import { ResendConfirmation } from "./ResendConfirmation";
 import { useCompanyAction } from "./useCompanyAction";
 
 interface InviteMemberProps {
@@ -36,18 +37,23 @@ export function InviteMember({ companyId, roles }: InviteMemberProps) {
     leastPrivilegedRole(roles)?.id ??
     "";
   const [error, setError] = useState<string | null>(null);
+  const [unconfirmed, setUnconfirmed] = useState(false);
   const { pending, run } = useCompanyAction();
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
     setError(null);
+    setUnconfirmed(false);
     const invited = email.trim();
     run(() => inviteCompanyMember(companyId, { email: invited, roleId }), {
       onSuccess: () => {
         setEmail("");
         toast.success(t("invited", { email: invited }));
       },
-      onRefused: setError,
+      onRefused: (message, reason) => {
+        setError(message);
+        setUnconfirmed(reason === "email_unconfirmed");
+      },
     });
   };
 
@@ -111,6 +117,11 @@ export function InviteMember({ companyId, roles }: InviteMemberProps) {
           {pending ? t("inviting") : t("invite")}
         </Button>
       </form>
+      {unconfirmed && (
+        <div className="mt-5">
+          <ResendConfirmation />
+        </div>
+      )}
     </AccountSurface>
   );
 }

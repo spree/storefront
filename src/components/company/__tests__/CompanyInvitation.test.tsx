@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   login: vi.fn(),
   logout: vi.fn(),
   accept: vi.fn(),
+  requestEmailConfirmation: vi.fn(),
 }));
 
 vi.mock("next-intl", () => ({
@@ -29,6 +30,9 @@ vi.mock("@/lib/data/companies", () => ({
   acceptCompanyInvitation: mocks.accept,
 }));
 vi.mock("@/lib/data/customer", () => ({ getRegistrationFields: vi.fn() }));
+vi.mock("@/lib/data/email-confirmation", () => ({
+  requestEmailConfirmation: mocks.requestEmailConfirmation,
+}));
 
 import { CompanyInvitation } from "../CompanyInvitation";
 
@@ -153,6 +157,29 @@ describe("CompanyInvitation", () => {
 
     await screen.findByRole("heading", { name: "joined:Acme" });
     expect(mocks.login).toHaveBeenCalledWith("ada@example.com", "secret123");
+  });
+
+  it("offers the link again to someone who has to confirm their email first", async () => {
+    mocks.login.mockResolvedValue({
+      success: false,
+      error: "from Spree",
+      confirmEmail: true,
+    });
+    mocks.requestEmailConfirmation.mockResolvedValue({ success: true });
+    render(page(FOUND));
+
+    press("signIn");
+    type("password", "secret123");
+    press("signIn");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "signInRefused:ada@example.com",
+    );
+    press("resend");
+    expect(
+      await screen.findByText("requested:ada@example.com"),
+    ).toBeInTheDocument();
+    expect(mocks.accept).not.toHaveBeenCalled();
   });
 
   it("waits for the person invited to accept", async () => {

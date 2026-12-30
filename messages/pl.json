@@ -355,7 +355,29 @@
     "iAgreeToThe": "Zgadzam się z",
     "policySeparatorComma": ", ",
     "policySeparatorAnd": " i ",
-    "deliveryDescription": "Podaj dane do wysyłki, aby zobaczyć dostępne metody."
+    "deliveryDescription": "Podaj dane do wysyłki, aby zobaczyć dostępne metody.",
+    "company": {
+      "register": {
+        "title": "Ten sklep sprzedaje firmom",
+        "description": "Aby złożyć to zamówienie, musisz kupować dla aktywnej firmy. Zarejestruj firmę albo sprawdź jej status, jeśli już ją masz. Koszyk pozostanie bez zmian."
+      },
+      "company_only": {
+        "title": "Ten sklep sprzedaje firmom",
+        "description": "Aby złożyć to zamówienie, musisz kupować dla aktywnej firmy. Skontaktuj się ze sklepem, aby uzyskać dostęp."
+      },
+      "approval": {
+        "title": "Twoja firma czeka na zatwierdzenie",
+        "description": "To zamówienie złożysz, gdy sklep zatwierdzi Twoją firmę. Koszyk pozostanie bez zmian."
+      },
+      "selection": {
+        "title": "To zamówienie musi wskazywać firmę",
+        "description": "Kupujesz dla więcej niż jednej firmy, a tutaj nie można jeszcze wybrać jednej z nich. Skontaktuj się ze sklepem, aby złożyć to zamówienie. Koszyk pozostanie bez zmian."
+      },
+      "confirm_email": {
+        "title": "Potwierdź swój adres e-mail",
+        "description": "Twoja firma nie może zamawiać, dopóki nie potwierdzisz adresu e-mail. Otwórz link, który wysłaliśmy, albo poproś o nowy. Koszyk pozostanie bez zmian."
+      }
+    }
   },
   "customFields": {
     "optionalField": "{label} (opcjonalnie)",
@@ -455,7 +477,10 @@
     "lastName": "Nazwisko",
     "firstNamePlaceholder": "Jan",
     "lastNamePlaceholder": "Kowalski",
-    "emailPlaceholder": "ty@przyklad.pl"
+    "emailPlaceholder": "ty@przyklad.pl",
+    "companyPrompt": "Kupujesz dla firmy?",
+    "companyPromptLink": "Zarejestruj też firmę",
+    "companyNext": "Najpierw utwórz własne konto. Firmę zarejestrujesz w następnym kroku."
   },
   "orders": {
     "orderHistory": "Historia zamówień",
@@ -785,7 +810,10 @@
       "forbidden": "Twoja rola na to nie pozwala. Mogła się zmienić od otwarcia strony.",
       "not_found": "To już nie istnieje. Ktoś mógł to już zmienić.",
       "invalid": "Nie udało się tego zapisać. Sprawdź wprowadzone dane.",
-      "error": "Coś poszło nie tak. Spróbuj ponownie."
+      "error": "Coś poszło nie tak. Spróbuj ponownie.",
+      "registration_closed": "Ten sklep nie przyjmuje teraz rejestracji firm.",
+      "too_many": "Zbyt wiele prób. Odczekaj minutę i spróbuj ponownie.",
+      "email_unconfirmed": "Najpierw potwierdź swój adres e-mail. Potem możesz zapraszać współpracowników."
     },
     "problems": {
       "forbidden": {
@@ -799,6 +827,56 @@
       "error": {
         "title": "Nie udało się wczytać tej firmy",
         "description": "Coś poszło nie tak po naszej stronie. Odśwież stronę za chwilę."
+      }
+    },
+    "cannotBuy": "Twoja rola nie obejmuje kupowania dla tej firmy.",
+    "register": {
+      "promptTitle": "Kupujesz dla firmy?",
+      "promptDescription": "Zarejestruj firmę, aby kupować dla niej i zapraszać współpracowników.",
+      "title": "Zarejestruj firmę",
+      "description": "Zostaniesz administratorem firmy, więc możesz zapraszać współpracowników i zarządzać adresami.",
+      "name": "Nazwa firmy",
+      "submit": "Zarejestruj firmę",
+      "submitting": "Rejestrowanie…",
+      "closedTitle": "Rejestracja firm jest niedostępna",
+      "closedDescription": "W tym sklepie klienci nie mogą zarejestrować firmy. Jeśli kupujesz dla firmy, skontaktuj się ze sklepem.",
+      "backToAccount": "Wróć do konta"
+    },
+    "status": {
+      "contactStore": "Skontaktuj się ze sklepem",
+      "labels": {
+        "pending": "Czeka na zatwierdzenie",
+        "suspended": "Zawieszona",
+        "denied": "Niezatwierdzona",
+        "closed": "Zamknięta"
+      },
+      "pending": {
+        "title": "{company} czeka na zatwierdzenie",
+        "description": "Sklep sprawdza każdą nową firmę, zanim będzie mogła kupować. Do tego czasu nie możesz kupować dla {company}.",
+        "nextTitle": "Co dalej",
+        "next": "Gdy sklep zatwierdzi firmę, osoba, która ją zarejestrowała, dostanie e-mail. Status zawsze możesz sprawdzić na tej stronie.",
+        "meanwhileTitle": "Co możesz zrobić już teraz",
+        "addAddresses": "Dodaj adresy firmy",
+        "inviteColleagues": "Zaproś współpracowników"
+      },
+      "suspended": {
+        "title": "{company} jest zawieszona",
+        "description": "Na razie nikt nie może dla niej kupować. Jej zamówienia, adresy i członkowie nadal tu są. Skontaktuj się ze sklepem, aby poznać powód."
+      },
+      "denied": {
+        "title": "{company} nie została zatwierdzona",
+        "description": "Sklep nie zatwierdził tej firmy, więc nikt nie może dla niej kupować. Jeśli uważasz, że to pomyłka, skontaktuj się ze sklepem."
+      },
+      "closed": {
+        "title": "{company} jest zamknięta",
+        "description": "Sklep zamknął konto tej firmy, więc nikt nie może dla niej kupować. Wcześniejsze zamówienia nadal tu są. Skontaktuj się ze sklepem, jeśli znów go potrzebujesz."
+      },
+      "parent": {
+        "title": "Nie możesz teraz kupować dla {company}",
+        "pending": "Należy do firmy {parent}, która czeka na zatwierdzenie przez sklep.",
+        "suspended": "Należy do firmy {parent}, która jest zawieszona. Skontaktuj się ze sklepem, aby poznać powód.",
+        "denied": "Należy do firmy {parent}, której sklep nie zatwierdził. Jeśli uważasz, że to pomyłka, skontaktuj się ze sklepem.",
+        "closed": "Należy do firmy {parent}, której konto sklep zamknął. Skontaktuj się ze sklepem, jeśli znów go potrzebujesz."
       }
     }
   },
@@ -1054,5 +1132,62 @@
     "retry": "Spróbuj ponownie",
     "genericError": "Coś poszło nie tak. Spróbuj ponownie.",
     "backToStore": "Wróć do sklepu"
+  },
+  "hiddenPrices": {
+    "sign_in": {
+      "label": "Zaloguj się, aby zobaczyć ceny",
+      "description": "Ten sklep pokazuje ceny zalogowanym klientom.",
+      "action": "Zaloguj się"
+    },
+    "register": {
+      "label": "Ceny dla zarejestrowanych firm",
+      "description": "Ten sklep pokazuje ceny klientom, którzy kupują dla aktywnej firmy. Zarejestruj firmę albo sprawdź jej status, jeśli już ją masz.",
+      "action": "Przejdź do swojej firmy"
+    },
+    "company_only": {
+      "label": "Ceny dla klientów biznesowych",
+      "description": "Ten sklep pokazuje ceny klientom, którzy kupują dla aktywnej firmy. Skontaktuj się ze sklepem, aby uzyskać dostęp."
+    },
+    "approval": {
+      "label": "Ceny po zatwierdzeniu",
+      "description": "Twoja firma czeka na zatwierdzenie przez sklep. Potem zobaczysz ceny i będzie można zamawiać.",
+      "action": "Zobacz status firmy"
+    },
+    "other": {
+      "label": "Cena niewidoczna",
+      "description": "Sklep nie pokazuje Ci tej ceny. Skontaktuj się ze sklepem, aby dowiedzieć się więcej."
+    },
+    "confirm_email": {
+      "label": "Potwierdź e-mail",
+      "description": "Otwórz link z naszej wiadomości, aby potwierdzić adres, albo poproś o nowy. Ceny zobaczysz, gdy to zrobisz, a firma zostanie zatwierdzona."
+    }
+  },
+  "emailConfirmation": {
+    "loading": "Ładowanie…",
+    "title": "Potwierdź swój adres e-mail",
+    "description": "Naciśnij przycisk, aby potwierdzić, że to Twój adres. Jeśli nie rejestrujesz się w tym sklepie, zamknij tę stronę, a nic się nie stanie.",
+    "confirm": "Potwierdź e-mail",
+    "confirming": "Potwierdzanie…",
+    "confirmedTitle": "Twój adres e-mail jest potwierdzony",
+    "confirmedDescription": "Jeśli rejestrujesz firmę, na jej stronie zobaczysz, czy może już kupować, czy nadal czeka na zatwierdzenie przez sklep.",
+    "confirmedSignedOutDescription": "Możesz teraz zalogować się na swoje konto.",
+    "signIn": "Zaloguj się",
+    "invalidTitle": "Ten link już nie działa",
+    "invalidDescription": "Mógł zostać już użyty, mieć ponad 24 godziny albo dotyczyć adresu, który został zmieniony. Możesz poprosić o nowy.",
+    "requestTitle": "Potwierdź swój adres e-mail",
+    "requestDescription": "Otwórz link z wiadomości, którą wysłaliśmy. Jeśli nie możesz jej znaleźć, poproś o nowy.",
+    "email": "E-mail",
+    "send": "Wyślij mi link",
+    "resend": "Wyślij link ponownie",
+    "sending": "Wysyłanie…",
+    "requested": "Jeśli adres {email} wymaga jeszcze potwierdzenia, nowy link jest w drodze. Działa przez 24 godziny.",
+    "tooMany": "Zbyt wiele prób. Spróbuj ponownie za {minutes, plural, one {# minutę} few {# minuty} many {# minut} other {# minuty}}.",
+    "failed": "Coś poszło nie tak. Spróbuj ponownie.",
+    "goToAccount": "Przejdź do mojego konta",
+    "inboxTitle": "Sprawdź swoją skrzynkę",
+    "changed": "Firma nie może kupować, dopóki nie potwierdzisz nowego adresu. Poproś o link, aby go potwierdzić.",
+    "signedUpDescription": "Otwórz link wysłany na adres {email}, aby potwierdzić adres. Potem się zaloguj.",
+    "signInRefused": "Potwierdź swój adres e-mail, zanim się zalogujesz. Jeśli na adres {email} dotarł link od nas, otwórz go. Jeśli nie, poproś o niego.",
+    "companyWaits": "Jeśli na adres {email} dotarł link od nas, otwórz go. Jeśli nie, poproś o niego. Dopóki nie potwierdzisz adresu, firma nie może kupować, a Ty nie możesz zapraszać współpracowników."
   }
 }

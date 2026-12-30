@@ -140,9 +140,10 @@ export function InfiniteProductList({
     hasMore && !hasError ? Math.max(1, Math.min(pageSize, remaining)) : 0;
 
   // Watches the first placeholder, well before it scrolls into view, so the
-  // page usually lands before the shopper reaches it. It is keyed by page, so
-  // each page observes a fresh node and a placeholder still in range after a
-  // load starts the next one.
+  // page usually lands before the shopper reaches it. Placeholders are keyed by
+  // page, so each page observes a fresh node and a placeholder still in range
+  // after a load starts the next one. Kept ones would also move down past the
+  // products that arrive, which counts as layout shift.
   const observePlaceholder = (node: HTMLDivElement | null) => {
     if (!node) return;
     const observer = new IntersectionObserver(
@@ -175,7 +176,7 @@ export function InfiniteProductList({
         ))}
         {Array.from({ length: placeholderCount }, (_, index) => (
           <ProductCardSkeleton
-            key={index === 0 ? `next-${currentPage}` : `placeholder-${index}`}
+            key={`placeholder-${currentPage}-${index}`}
             ref={index === 0 ? observePlaceholder : undefined}
           />
         ))}

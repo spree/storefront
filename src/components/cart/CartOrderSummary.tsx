@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { ExpressCheckoutButton } from "@/components/checkout/ExpressCheckoutButton";
 import { IntentLink } from "@/components/navigation/IntentLink";
+import { HiddenPriceNotice } from "@/components/products/HiddenPriceNotice";
 import { Button } from "@/components/ui/button";
 import { useFormatMoney } from "@/hooks/useFormatMoney";
 
@@ -42,69 +43,77 @@ export function CartOrderSummary({
           {tc("orderSummary")}
         </h2>
 
-        <dl className="mt-6 space-y-3 text-body font-light text-muted-foreground">
-          <div className="flex items-center justify-between gap-4">
-            <dt>{tc("subtotal")}</dt>
-            <dd className="text-foreground">
-              {formatMoney(cart.item_total, cart.currency)}
-            </dd>
-          </div>
-          {hasDiscount && (
-            <div className="flex items-center justify-between gap-4 text-foreground">
-              <dt>{tc("discount")}</dt>
-              <dd>{formatMoney(cart.discount_total, cart.currency)}</dd>
-            </div>
-          )}
-          <div className="flex items-center justify-between gap-4">
-            <dt>{tc("shipping")}</dt>
-            <dd className="text-right">
-              {isPositive(cart.delivery_total)
-                ? formatMoney(cart.delivery_total, cart.currency)
-                : t("shippingCalculatedAtCheckout")}
-            </dd>
-          </div>
-          <div className="flex items-center justify-between gap-4">
-            <dt>{tc("tax")}</dt>
-            <dd className="text-right">
-              {isPositive(cart.tax_total)
-                ? formatMoney(cart.tax_total, cart.currency)
-                : t("shippingCalculatedAtCheckout")}
-            </dd>
-          </div>
-        </dl>
+        {cart.pricing_access ? (
+          <HiddenPriceNotice access={cart.pricing_access} className="mt-6" />
+        ) : (
+          <>
+            <dl className="mt-6 space-y-3 text-body font-light text-muted-foreground">
+              <div className="flex items-center justify-between gap-4">
+                <dt>{tc("subtotal")}</dt>
+                <dd className="text-foreground">
+                  {formatMoney(cart.item_total, cart.currency)}
+                </dd>
+              </div>
+              {hasDiscount && (
+                <div className="flex items-center justify-between gap-4 text-foreground">
+                  <dt>{tc("discount")}</dt>
+                  <dd>{formatMoney(cart.discount_total, cart.currency)}</dd>
+                </div>
+              )}
+              <div className="flex items-center justify-between gap-4">
+                <dt>{tc("shipping")}</dt>
+                <dd className="text-right">
+                  {isPositive(cart.delivery_total)
+                    ? formatMoney(cart.delivery_total, cart.currency)
+                    : t("shippingCalculatedAtCheckout")}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-4">
+                <dt>{tc("tax")}</dt>
+                <dd className="text-right">
+                  {isPositive(cart.tax_total)
+                    ? formatMoney(cart.tax_total, cart.currency)
+                    : t("shippingCalculatedAtCheckout")}
+                </dd>
+              </div>
+            </dl>
 
-        <dl className="mt-6 space-y-3 border-t border-border pt-5">
-          <div className="flex items-center justify-between gap-4">
-            <dt className="text-body font-normal text-foreground">
-              {tc("total")}
-            </dt>
-            <dd className="text-body font-normal text-foreground">
-              {formatMoney(cart.total, cart.currency)}
-            </dd>
-          </div>
-          {isPositive(cart.gift_card_total) && (
-            <div className="flex items-center justify-between gap-4 text-body font-light text-foreground">
-              <dt>{t("giftCard")}</dt>
-              <dd>-{formatMoney(cart.gift_card_total, cart.currency)}</dd>
-            </div>
-          )}
-          {isPositive(cart.store_credit_total) && (
-            <div className="flex items-center justify-between gap-4 text-body font-light text-foreground">
-              <dt>{t("storeCredit")}</dt>
-              <dd>-{formatMoney(cart.store_credit_total, cart.currency)}</dd>
-            </div>
-          )}
-          {showAmountDue && (
-            <div className="flex items-center justify-between gap-4 border-t border-border pt-5">
-              <dt className="text-body font-normal text-foreground">
-                {t("amountDue")}
-              </dt>
-              <dd className="text-body font-normal text-foreground">
-                {formatMoney(cart.amount_due, cart.currency)}
-              </dd>
-            </div>
-          )}
-        </dl>
+            <dl className="mt-6 space-y-3 border-t border-border pt-5">
+              <div className="flex items-center justify-between gap-4">
+                <dt className="text-body font-normal text-foreground">
+                  {tc("total")}
+                </dt>
+                <dd className="text-body font-normal text-foreground">
+                  {formatMoney(cart.total, cart.currency)}
+                </dd>
+              </div>
+              {isPositive(cart.gift_card_total) && (
+                <div className="flex items-center justify-between gap-4 text-body font-light text-foreground">
+                  <dt>{t("giftCard")}</dt>
+                  <dd>-{formatMoney(cart.gift_card_total, cart.currency)}</dd>
+                </div>
+              )}
+              {isPositive(cart.store_credit_total) && (
+                <div className="flex items-center justify-between gap-4 text-body font-light text-foreground">
+                  <dt>{t("storeCredit")}</dt>
+                  <dd>
+                    -{formatMoney(cart.store_credit_total, cart.currency)}
+                  </dd>
+                </div>
+              )}
+              {showAmountDue && (
+                <div className="flex items-center justify-between gap-4 border-t border-border pt-5">
+                  <dt className="text-body font-normal text-foreground">
+                    {t("amountDue")}
+                  </dt>
+                  <dd className="text-body font-normal text-foreground">
+                    {formatMoney(cart.amount_due, cart.currency)}
+                  </dd>
+                </div>
+              )}
+            </dl>
+          </>
+        )}
 
         {isPositive(cart.total) && (
           <div className="mt-7">
@@ -118,7 +127,11 @@ export function CartOrderSummary({
         )}
         {!expressProcessing && (
           <>
-            <Button className="mt-7 w-full" asChild>
+            <Button
+              className="mt-7 w-full"
+              variant={cart.pricing_access ? "secondary" : "default"}
+              asChild
+            >
               <Link href={`${basePath}/checkout/${cart.id}`}>
                 {t("proceedToCheckout")}
               </Link>

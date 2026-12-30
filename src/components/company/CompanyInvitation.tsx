@@ -15,6 +15,7 @@ import {
   AuthShell,
   AuthSubmitButton,
 } from "@/components/account/AuthShell";
+import { ConfirmBeforeSignIn } from "@/components/account/ConfirmBeforeSignIn";
 import { PasswordField } from "@/components/account/PasswordField";
 import { RegistrationForm } from "@/components/account/RegistrationForm";
 import { Button } from "@/components/ui/button";
@@ -266,20 +267,24 @@ function InviteeSignIn({
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [unconfirmed, setUnconfirmed] = useState(false);
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     setError(null);
+    setUnconfirmed(false);
     setSubmitting(true);
     const result = await login(email, password).catch(() => null);
     setSubmitting(false);
     if (result?.success) onSignedIn();
+    else if (result?.confirmEmail) setUnconfirmed(true);
     else setError(result?.error || t("invalidCredentials"));
   };
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
       {error && <AuthMessage tone="error">{error}</AuthMessage>}
+      {unconfirmed && <ConfirmBeforeSignIn email={email} />}
       <AccountField
         type="email"
         id="email"

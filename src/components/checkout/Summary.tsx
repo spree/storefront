@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
+import { HiddenPricePrompt } from "@/components/products/HiddenPricePrompt";
 import { ProductImage } from "@/components/ui/product-image";
 import { useFormatMoney } from "@/hooks/useFormatMoney";
 import { extractBasePath } from "@/lib/utils/path";
@@ -102,85 +103,91 @@ export function Summary({ cart, codeForm }: SummaryProps) {
       <div className="space-y-3 pt-6">
         {codeForm}
 
-        <div className="space-y-3 pt-5">
-          <SummaryRow label={tc("subtotal")}>
-            {formatMoney(cart.item_total, cart.currency)}
-          </SummaryRow>
-
-          <SummaryRow label={tc("shipping")}>
-            {hasShipping ? (
-              formatMoney(cart.delivery_total, cart.currency)
-            ) : (
-              <span className="text-muted-foreground">
-                {t("enterShippingAddress")}
-              </span>
-            )}
-          </SummaryRow>
-
-          {fees.map((line) => (
-            <SummaryRow key={`fee-${line.label}`} label={line.label}>
-              {formatMoney(line.amount, cart.currency)}
-            </SummaryRow>
-          ))}
-
-          {cart.discount_total && parseFloat(cart.discount_total) !== 0 && (
-            <SummaryRow label={tc("discount")}>
-              <span className="text-green-700">
-                {formatMoney(cart.discount_total, cart.currency)}
-              </span>
-            </SummaryRow>
-          )}
-
-          {parseFloat(cart.tax_total ?? "0") > 0 && (
-            <SummaryRow label={tc("tax")}>
-              {formatMoney(cart.tax_total, cart.currency)}
-            </SummaryRow>
-          )}
-
-          <div className="pt-4">
-            <div className="flex items-baseline justify-between gap-4">
-              <span className="text-body font-normal text-foreground">
-                {tc("total")}
-              </span>
-              <div className="flex items-baseline gap-2">
-                <span className="text-[0.8125rem] text-muted-foreground uppercase">
-                  {cart.currency}
-                </span>
-                <span className="text-xl leading-none font-normal text-foreground">
-                  {formatMoney(cart.total, cart.currency)}
-                </span>
-              </div>
-            </div>
-
-            {/* Below the total, reducing the amount due. Store credit
-                excludes what a gift card paid, so both rows can show. */}
-            {(giftCardTotal > 0 || storeCreditTotal > 0 || showAmountDue) && (
-              <div className="mt-3 space-y-3">
-                {giftCardTotal > 0 && (
-                  <SummaryRow label={tc("giftCard")}>
-                    <span className="text-green-700">
-                      -{formatMoney(cart.gift_card_total, cart.currency)}
-                    </span>
-                  </SummaryRow>
-                )}
-                {storeCreditTotal > 0 && (
-                  <SummaryRow label={tc("storeCredit")}>
-                    <span className="text-green-700">
-                      -{formatMoney(cart.store_credit_total, cart.currency)}
-                    </span>
-                  </SummaryRow>
-                )}
-                {/* Amount due — only shown when gift card or store credit is
-                    applied */}
-                {showAmountDue && (
-                  <SummaryRow label={tc("amountDue")}>
-                    {formatMoney(cart.amount_due, cart.currency)}
-                  </SummaryRow>
-                )}
-              </div>
-            )}
+        {cart.pricing_access ? (
+          <div className="pt-5">
+            <HiddenPricePrompt access={cart.pricing_access} />
           </div>
-        </div>
+        ) : (
+          <div className="space-y-3 pt-5">
+            <SummaryRow label={tc("subtotal")}>
+              {formatMoney(cart.item_total, cart.currency)}
+            </SummaryRow>
+
+            <SummaryRow label={tc("shipping")}>
+              {hasShipping ? (
+                formatMoney(cart.delivery_total, cart.currency)
+              ) : (
+                <span className="text-muted-foreground">
+                  {t("enterShippingAddress")}
+                </span>
+              )}
+            </SummaryRow>
+
+            {fees.map((line) => (
+              <SummaryRow key={`fee-${line.label}`} label={line.label}>
+                {formatMoney(line.amount, cart.currency)}
+              </SummaryRow>
+            ))}
+
+            {cart.discount_total && parseFloat(cart.discount_total) !== 0 && (
+              <SummaryRow label={tc("discount")}>
+                <span className="text-green-700">
+                  {formatMoney(cart.discount_total, cart.currency)}
+                </span>
+              </SummaryRow>
+            )}
+
+            {parseFloat(cart.tax_total ?? "0") > 0 && (
+              <SummaryRow label={tc("tax")}>
+                {formatMoney(cart.tax_total, cart.currency)}
+              </SummaryRow>
+            )}
+
+            <div className="pt-4">
+              <div className="flex items-baseline justify-between gap-4">
+                <span className="text-body font-normal text-foreground">
+                  {tc("total")}
+                </span>
+                <div className="flex items-baseline gap-2">
+                  <span className="text-[0.8125rem] text-muted-foreground uppercase">
+                    {cart.currency}
+                  </span>
+                  <span className="text-xl leading-none font-normal text-foreground">
+                    {formatMoney(cart.total, cart.currency)}
+                  </span>
+                </div>
+              </div>
+
+              {/* Below the total, reducing the amount due. Store credit
+                excludes what a gift card paid, so both rows can show. */}
+              {(giftCardTotal > 0 || storeCreditTotal > 0 || showAmountDue) && (
+                <div className="mt-3 space-y-3">
+                  {giftCardTotal > 0 && (
+                    <SummaryRow label={tc("giftCard")}>
+                      <span className="text-green-700">
+                        -{formatMoney(cart.gift_card_total, cart.currency)}
+                      </span>
+                    </SummaryRow>
+                  )}
+                  {storeCreditTotal > 0 && (
+                    <SummaryRow label={tc("storeCredit")}>
+                      <span className="text-green-700">
+                        -{formatMoney(cart.store_credit_total, cart.currency)}
+                      </span>
+                    </SummaryRow>
+                  )}
+                  {/* Amount due — only shown when gift card or store credit is
+                    applied */}
+                  {showAmountDue && (
+                    <SummaryRow label={tc("amountDue")}>
+                      {formatMoney(cart.amount_due, cart.currency)}
+                    </SummaryRow>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

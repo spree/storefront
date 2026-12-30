@@ -355,7 +355,29 @@
     "iAgreeToThe": "I agree to the",
     "policySeparatorComma": ", ",
     "policySeparatorAnd": " and ",
-    "deliveryDescription": "Enter your shipping details to view available methods."
+    "deliveryDescription": "Enter your shipping details to view available methods.",
+    "company": {
+      "register": {
+        "title": "This store sells to businesses",
+        "description": "To place this order you have to buy for an active company. Register your business, or check your company's status if you already have one. Your cart stays as it is."
+      },
+      "company_only": {
+        "title": "This store sells to businesses",
+        "description": "To place this order you have to buy for an active company. Please contact the store to get access."
+      },
+      "approval": {
+        "title": "Your company is waiting for approval",
+        "description": "You can place this order once the store approves your company. Your cart stays as it is."
+      },
+      "selection": {
+        "title": "This order has to name a company",
+        "description": "You buy for more than one company, and you can't choose between them here yet. Please contact the store to place this order. Your cart stays as it is."
+      },
+      "confirm_email": {
+        "title": "Confirm your email",
+        "description": "Your company can't order until you confirm your email address. Open the link we sent you, or ask for a new one. Your cart stays as it is."
+      }
+    }
   },
   "customFields": {
     "optionalField": "{label} (optional)",
@@ -455,7 +477,10 @@
     "lastName": "Last name",
     "firstNamePlaceholder": "John",
     "lastNamePlaceholder": "Doe",
-    "emailPlaceholder": "you@example.com"
+    "emailPlaceholder": "you@example.com",
+    "companyPrompt": "Buying for a business?",
+    "companyPromptLink": "Register your company too",
+    "companyNext": "First create your own account. You register your company in the next step."
   },
   "orders": {
     "orderHistory": "Order History",
@@ -785,7 +810,10 @@
       "forbidden": "Your role doesn't allow this. It may have changed since you opened the page.",
       "not_found": "This no longer exists. Someone may have changed it already.",
       "invalid": "This couldn't be saved. Please check what you entered.",
-      "error": "Something went wrong. Please try again."
+      "error": "Something went wrong. Please try again.",
+      "registration_closed": "This store doesn't take company registrations at the moment.",
+      "too_many": "Too many attempts. Please wait a minute and try again.",
+      "email_unconfirmed": "Confirm your email address first. Then you can invite colleagues."
     },
     "problems": {
       "forbidden": {
@@ -799,6 +827,56 @@
       "error": {
         "title": "We couldn't load this company",
         "description": "Something went wrong on our side. Please reload the page in a moment."
+      }
+    },
+    "cannotBuy": "Your role doesn't include buying for this company.",
+    "register": {
+      "promptTitle": "Buying for a business?",
+      "promptDescription": "Register your company to buy for it and invite your colleagues.",
+      "title": "Register your company",
+      "description": "You will be its admin, so you can invite colleagues and manage its addresses.",
+      "name": "Company name",
+      "submit": "Register company",
+      "submitting": "Registering…",
+      "closedTitle": "Company registration isn't open",
+      "closedDescription": "This store doesn't let customers register a company. If you buy for a business, please contact the store.",
+      "backToAccount": "Back to your account"
+    },
+    "status": {
+      "contactStore": "Contact the store",
+      "labels": {
+        "pending": "Waiting for approval",
+        "suspended": "Suspended",
+        "denied": "Not approved",
+        "closed": "Closed"
+      },
+      "pending": {
+        "title": "{company} is waiting for approval",
+        "description": "The store reviews every new company before it can buy. You can't buy for {company} until then.",
+        "nextTitle": "What happens next",
+        "next": "When the store approves the company, the person who registered it gets an email. You can always check the status on this page.",
+        "meanwhileTitle": "What you can do now",
+        "addAddresses": "Add the company's addresses",
+        "inviteColleagues": "Invite your colleagues"
+      },
+      "suspended": {
+        "title": "{company} is suspended",
+        "description": "Nobody can buy for it at the moment. Its orders, addresses and members are still here. Please contact the store to find out why."
+      },
+      "denied": {
+        "title": "{company} wasn't approved",
+        "description": "The store decided not to approve this company, so nobody can buy for it. If you think this is a mistake, please contact the store."
+      },
+      "closed": {
+        "title": "{company} is closed",
+        "description": "The store closed this company's account, so nobody can buy for it. Its past orders are still here. Please contact the store if you need it again."
+      },
+      "parent": {
+        "title": "You can't buy for {company} right now",
+        "pending": "It is part of {parent}, which is waiting for the store's approval.",
+        "suspended": "It is part of {parent}, which is suspended. Please contact the store to find out why.",
+        "denied": "It is part of {parent}, which the store didn't approve. If you think this is a mistake, please contact the store.",
+        "closed": "It is part of {parent}, whose account the store closed. Please contact the store if you need it again."
       }
     }
   },
@@ -1054,5 +1132,62 @@
     "retry": "Try again",
     "genericError": "Something went wrong. Please try again.",
     "backToStore": "Back to the store"
+  },
+  "hiddenPrices": {
+    "sign_in": {
+      "label": "Sign in to see prices",
+      "description": "This store shows prices to signed-in customers.",
+      "action": "Sign in"
+    },
+    "register": {
+      "label": "Prices for registered businesses",
+      "description": "This store shows prices to customers who buy for an active company. Register your business, or check your company's status if you already have one.",
+      "action": "Go to your company"
+    },
+    "company_only": {
+      "label": "Prices for business customers",
+      "description": "This store shows prices to customers who buy for an active company. Please contact the store to get access."
+    },
+    "approval": {
+      "label": "Prices after approval",
+      "description": "Your company is waiting for the store's approval. You will see prices and can order once it is approved.",
+      "action": "See your company's status"
+    },
+    "other": {
+      "label": "Price not shown",
+      "description": "The store doesn't show you this price. Please contact the store to find out more."
+    },
+    "confirm_email": {
+      "label": "Confirm your email",
+      "description": "Open the link we emailed you to confirm your address, or ask for a new one. You will see prices once that is done and your company is approved."
+    }
+  },
+  "emailConfirmation": {
+    "loading": "Loading…",
+    "title": "Confirm your email",
+    "description": "Press the button to confirm that this address is yours. If you didn't sign up in this store, close this page and nothing will happen.",
+    "confirm": "Confirm email",
+    "confirming": "Confirming…",
+    "confirmedTitle": "Your email is confirmed",
+    "confirmedDescription": "If you registered a company, its page shows whether it can buy now or still waits for the store's approval.",
+    "confirmedSignedOutDescription": "You can now sign in to your account.",
+    "signIn": "Sign in",
+    "invalidTitle": "This link no longer works",
+    "invalidDescription": "It may have been used already, be older than 24 hours, or belong to an address you have since changed. You can ask for a new one.",
+    "requestTitle": "Confirm your email",
+    "requestDescription": "Open the link in the email we sent you. If you can't find it, you can ask for a new one.",
+    "email": "Email",
+    "send": "Send me a link",
+    "resend": "Send the link again",
+    "sending": "Sending…",
+    "requested": "If {email} still needs to be confirmed, a new link is on its way. It works for 24 hours.",
+    "tooMany": "Too many attempts. Please try again in {minutes, plural, one {# minute} other {# minutes}}.",
+    "failed": "Something went wrong. Please try again.",
+    "goToAccount": "Go to my account",
+    "inboxTitle": "Check your inbox",
+    "changed": "Your company can't buy until you confirm your new address. Ask for a link to confirm it.",
+    "signedUpDescription": "Open the link we sent to {email} to confirm your address. Then sign in.",
+    "signInRefused": "Confirm your email before you sign in. If you received a link from us at {email}, open it. If not, ask for one.",
+    "companyWaits": "If you received a link from us at {email}, open it. If not, ask for one. Until you confirm your address, your company can't buy and you can't invite colleagues."
   }
 }

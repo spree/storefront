@@ -32,6 +32,9 @@ vi.mock("@/lib/utils/express-checkout", () => ({
   canOfferExpressCheckout: () => true,
 }));
 
+vi.mock("@/contexts/StoreContext", () => ({
+  useStore: () => ({ companyRegistration: true, supportEmail: null }),
+}));
 vi.mock("@/contexts/AuthContext", () => ({
   useAuth: () => ({ user: { email: "shopper@example.com" }, loading: false }),
 }));

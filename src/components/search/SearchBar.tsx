@@ -11,6 +11,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useStore } from "@/contexts/StoreContext";
 import { useFormatMoney } from "@/hooks/useFormatMoney";
 import { track } from "@/lib/analytics";
+import { hiddenPriceReason } from "@/lib/companies";
 import {
   EMPTY_QUICK_SEARCH_RESULTS,
   fetchQuickSearch,
@@ -107,7 +108,7 @@ export function SearchBar({
   suggestions: idleContent,
 }: SearchBarProps) {
   const router = useRouter();
-  const { country, locale, currency } = useStore();
+  const { country, locale, currency, companyRegistration } = useStore();
   const { user, loading: authLoading } = useAuth();
   // Who the search runs as: the request carries the session cookie. null
   // while auth is still loading and the session is unknown.
@@ -116,7 +117,15 @@ export function SearchBar({
   const cachesResults = sessionKey === "guest";
   const t = useTranslations("products");
   const ts = useTranslations("search");
+  const th = useTranslations("hiddenPrices");
   const formatMoney = useFormatMoney();
+  // Words only: the row is one link already.
+  const hiddenPriceLabel = (product: Product): string | null => {
+    const reason = hiddenPriceReason(product.pricing_access, {
+      companyRegistration,
+    });
+    return reason && th(`${reason}.label`);
+  };
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<QuickSearchResults>(
     EMPTY_QUICK_SEARCH_RESULTS,
@@ -530,6 +539,11 @@ export function SearchBar({
                             <p className="line-clamp-2 text-body font-light">
                               {s.item.name}
                             </p>
+                            {hiddenPriceLabel(s.item) && (
+                              <p className="text-sm font-light text-muted-foreground">
+                                {hiddenPriceLabel(s.item)}
+                              </p>
+                            )}
                             {s.item.price?.amount && (
                               <p className="text-body font-light">
                                 {formatMoney(

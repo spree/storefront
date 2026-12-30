@@ -355,7 +355,29 @@
     "iAgreeToThe": "J'accepte les",
     "policySeparatorComma": ", ",
     "policySeparatorAnd": " et ",
-    "deliveryDescription": "Saisissez vos informations de livraison pour voir les modes disponibles."
+    "deliveryDescription": "Saisissez vos informations de livraison pour voir les modes disponibles.",
+    "company": {
+      "register": {
+        "title": "Cette boutique vend aux entreprises",
+        "description": "Pour passer cette commande, vous devez acheter pour une entreprise active. Inscrivez votre entreprise, ou consultez son statut si vous en avez déjà une. Votre panier est conservé."
+      },
+      "company_only": {
+        "title": "Cette boutique vend aux entreprises",
+        "description": "Pour passer cette commande, vous devez acheter pour une entreprise active. Contactez la boutique pour y avoir accès."
+      },
+      "approval": {
+        "title": "Votre entreprise est en attente d'approbation",
+        "description": "Vous pourrez passer cette commande dès que la boutique aura approuvé votre entreprise. Votre panier est conservé."
+      },
+      "selection": {
+        "title": "Cette commande doit indiquer une entreprise",
+        "description": "Vous achetez pour plusieurs entreprises et vous ne pouvez pas encore choisir ici. Contactez la boutique pour passer cette commande. Votre panier est conservé."
+      },
+      "confirm_email": {
+        "title": "Confirmez votre adresse e-mail",
+        "description": "Votre entreprise ne peut pas commander tant que vous n'avez pas confirmé votre adresse e-mail. Ouvrez le lien que nous vous avons envoyé ou demandez-en un nouveau. Votre panier reste tel quel."
+      }
+    }
   },
   "customFields": {
     "optionalField": "{label} (facultatif)",
@@ -455,7 +477,10 @@
     "lastName": "Nom",
     "firstNamePlaceholder": "Jean",
     "lastNamePlaceholder": "Dupont",
-    "emailPlaceholder": "vous@exemple.com"
+    "emailPlaceholder": "vous@exemple.com",
+    "companyPrompt": "Vous achetez pour une entreprise ?",
+    "companyPromptLink": "Inscrivez aussi votre entreprise",
+    "companyNext": "Créez d'abord votre propre compte. Vous inscrirez votre entreprise à l'étape suivante."
   },
   "orders": {
     "orderHistory": "Historique des commandes",
@@ -785,7 +810,10 @@
       "forbidden": "Votre rôle ne permet pas cette action. Il a peut-être changé depuis l'ouverture de la page.",
       "not_found": "Cet élément n'existe plus. Quelqu'un l'a peut-être déjà modifié.",
       "invalid": "Enregistrement impossible. Vérifiez les informations saisies.",
-      "error": "Une erreur est survenue. Veuillez réessayer."
+      "error": "Une erreur est survenue. Veuillez réessayer.",
+      "registration_closed": "Cette boutique n'accepte pas d'inscriptions d'entreprises pour le moment.",
+      "too_many": "Trop de tentatives. Patientez une minute, puis réessayez.",
+      "email_unconfirmed": "Confirmez d'abord votre adresse e-mail. Vous pourrez ensuite inviter vos collègues."
     },
     "problems": {
       "forbidden": {
@@ -799,6 +827,56 @@
       "error": {
         "title": "Impossible de charger cette entreprise",
         "description": "Une erreur est survenue de notre côté. Rechargez la page dans un instant."
+      }
+    },
+    "cannotBuy": "Votre rôle ne permet pas d'acheter pour cette entreprise.",
+    "register": {
+      "promptTitle": "Vous achetez pour une entreprise ?",
+      "promptDescription": "Inscrivez votre entreprise pour acheter en son nom et inviter vos collègues.",
+      "title": "Inscrire votre entreprise",
+      "description": "Vous en serez l'administrateur : vous pourrez inviter des collègues et gérer ses adresses.",
+      "name": "Nom de l'entreprise",
+      "submit": "Inscrire l'entreprise",
+      "submitting": "Inscription…",
+      "closedTitle": "L'inscription d'entreprises n'est pas ouverte",
+      "closedDescription": "Cette boutique ne permet pas aux clients d'inscrire une entreprise. Si vous achetez pour une entreprise, contactez la boutique.",
+      "backToAccount": "Retour à votre compte"
+    },
+    "status": {
+      "contactStore": "Contacter la boutique",
+      "labels": {
+        "pending": "En attente d'approbation",
+        "suspended": "Suspendue",
+        "denied": "Non approuvée",
+        "closed": "Fermée"
+      },
+      "pending": {
+        "title": "{company} est en attente d'approbation",
+        "description": "La boutique vérifie chaque nouvelle entreprise avant qu'elle puisse acheter. D'ici là, vous ne pouvez pas acheter pour {company}.",
+        "nextTitle": "Et ensuite",
+        "next": "Quand la boutique approuve l'entreprise, la personne qui l'a inscrite reçoit un e-mail. Vous pouvez consulter le statut sur cette page à tout moment.",
+        "meanwhileTitle": "Ce que vous pouvez déjà faire",
+        "addAddresses": "Ajouter les adresses de l'entreprise",
+        "inviteColleagues": "Inviter vos collègues"
+      },
+      "suspended": {
+        "title": "{company} est suspendue",
+        "description": "Personne ne peut acheter pour elle pour le moment. Ses commandes, adresses et membres sont toujours là. Contactez la boutique pour en connaître la raison."
+      },
+      "denied": {
+        "title": "{company} n'a pas été approuvée",
+        "description": "La boutique a décidé de ne pas approuver cette entreprise : personne ne peut acheter pour elle. Si vous pensez qu'il s'agit d'une erreur, contactez la boutique."
+      },
+      "closed": {
+        "title": "{company} est fermée",
+        "description": "La boutique a fermé le compte de cette entreprise : personne ne peut acheter pour elle. Ses anciennes commandes sont toujours là. Contactez la boutique si vous en avez de nouveau besoin."
+      },
+      "parent": {
+        "title": "Vous ne pouvez pas acheter pour {company} pour le moment",
+        "pending": "Elle fait partie de {parent}, qui attend l'approbation de la boutique.",
+        "suspended": "Elle fait partie de {parent}, qui est suspendue. Contactez la boutique pour en connaître la raison.",
+        "denied": "Elle fait partie de {parent}, que la boutique n'a pas approuvée. Si vous pensez qu'il s'agit d'une erreur, contactez la boutique.",
+        "closed": "Elle fait partie de {parent}, dont la boutique a fermé le compte. Contactez la boutique si vous en avez de nouveau besoin."
       }
     }
   },
@@ -1054,5 +1132,62 @@
     "retry": "Réessayer",
     "genericError": "Un problème est survenu. Veuillez réessayer.",
     "backToStore": "Retour à la boutique"
+  },
+  "hiddenPrices": {
+    "sign_in": {
+      "label": "Connectez-vous pour voir les prix",
+      "description": "Cette boutique affiche les prix aux clients connectés.",
+      "action": "Se connecter"
+    },
+    "register": {
+      "label": "Prix pour les entreprises inscrites",
+      "description": "Cette boutique affiche les prix aux clients qui achètent pour une entreprise active. Inscrivez votre entreprise, ou consultez son statut si vous en avez déjà une.",
+      "action": "Accéder à votre entreprise"
+    },
+    "company_only": {
+      "label": "Prix pour les clients professionnels",
+      "description": "Cette boutique affiche les prix aux clients qui achètent pour une entreprise active. Contactez la boutique pour y avoir accès."
+    },
+    "approval": {
+      "label": "Prix après approbation",
+      "description": "Votre entreprise attend l'approbation de la boutique. Vous verrez les prix et pourrez commander dès qu'elle sera approuvée.",
+      "action": "Voir le statut de votre entreprise"
+    },
+    "other": {
+      "label": "Prix non affiché",
+      "description": "La boutique ne vous affiche pas ce prix. Contactez la boutique pour en savoir plus."
+    },
+    "confirm_email": {
+      "label": "Confirmez votre e-mail",
+      "description": "Ouvrez le lien reçu par e-mail pour confirmer votre adresse, ou demandez-en un nouveau. Vous verrez les prix une fois cela fait et votre entreprise approuvée."
+    }
+  },
+  "emailConfirmation": {
+    "loading": "Chargement…",
+    "title": "Confirmez votre adresse e-mail",
+    "description": "Appuyez sur le bouton pour confirmer que cette adresse est la vôtre. Si vous ne vous êtes pas inscrit dans cette boutique, fermez cette page et rien ne se passera.",
+    "confirm": "Confirmer l'e-mail",
+    "confirming": "Confirmation…",
+    "confirmedTitle": "Votre adresse e-mail est confirmée",
+    "confirmedDescription": "Si vous avez inscrit une entreprise, sa page indique si elle peut acheter dès maintenant ou si elle attend encore l'approbation de la boutique.",
+    "confirmedSignedOutDescription": "Vous pouvez maintenant vous connecter à votre compte.",
+    "signIn": "Se connecter",
+    "invalidTitle": "Ce lien ne fonctionne plus",
+    "invalidDescription": "Il a peut-être déjà été utilisé, date de plus de 24 heures ou correspond à une adresse que vous avez changée depuis. Vous pouvez en demander un nouveau.",
+    "requestTitle": "Confirmez votre adresse e-mail",
+    "requestDescription": "Ouvrez le lien de l'e-mail que nous vous avons envoyé. Si vous ne le trouvez pas, vous pouvez en demander un nouveau.",
+    "email": "E-mail",
+    "send": "M'envoyer un lien",
+    "resend": "Renvoyer le lien",
+    "sending": "Envoi…",
+    "requested": "Si {email} doit encore être confirmée, un nouveau lien est en route. Il est valable 24 heures.",
+    "tooMany": "Trop de tentatives. Réessayez dans {minutes, plural, one {# minute} other {# minutes}}.",
+    "failed": "Une erreur est survenue. Veuillez réessayer.",
+    "goToAccount": "Aller à mon compte",
+    "inboxTitle": "Consultez votre boîte de réception",
+    "changed": "Votre entreprise ne peut pas acheter tant que vous n'avez pas confirmé votre nouvelle adresse. Demandez un lien pour la confirmer.",
+    "signedUpDescription": "Ouvrez le lien envoyé à {email} pour confirmer votre adresse. Connectez-vous ensuite.",
+    "signInRefused": "Confirmez votre adresse e-mail avant de vous connecter. Si vous avez reçu un lien de notre part à {email}, ouvrez-le. Sinon, demandez-en un.",
+    "companyWaits": "Si vous avez reçu un lien de notre part à {email}, ouvrez-le. Sinon, demandez-en un. Tant que vous n'avez pas confirmé votre adresse, votre entreprise ne peut pas acheter et vous ne pouvez pas inviter de collègues."
   }
 }

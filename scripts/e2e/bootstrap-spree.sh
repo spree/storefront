@@ -453,6 +453,30 @@ if printf '%s\n' "$company_output" | grep -q '^OK: E2E Acme'; then
   company_roles=true
 fi
 
+# Customers register companies themselves only where the store lets them, a
+# setting Spree has from 6.2. An older image leaves it, and the spec skips itself.
+echo "==> Letting customers register companies"
+registration_output=$(docker compose exec -T web bin/rails runner - <<'RUBY'
+store = Spree::Store.default
+unless store.respond_to?(:preferred_company_registration=)
+  puts 'SKIPPED: this Spree has no company registration setting'
+  exit
+end
+
+store.update!(preferred_company_registration: true, preferred_auto_approve_companies: false)
+definition = Spree::CustomFieldDefinition.find_or_initialize_by(store: store, resource_type: 'Spree::Company', namespace: 'e2e', key: 'industry')
+definition.assign_attributes(label: 'Industry', storefront_visible: true, storefront_writable: true, validations: { required: true })
+definition.field_type = 'short_text' if definition.new_record?
+definition.save!
+puts "OK: company registration (#{definition.label})"
+RUBY
+)
+printf '%s\n' "$registration_output"
+company_registration=false
+if printf '%s\n' "$registration_output" | grep -q '^OK: company registration'; then
+  company_registration=true
+fi
+
 echo "==> Creating publishable API key bound to a public channel"
 api_key_output=$(docker compose exec -T web bin/rails runner - <<'RUBY'
 store = Spree::Store.default
@@ -483,6 +507,7 @@ SPREE_PUBLISHABLE_KEY=$publishable_key
 STRIPE_PUBLISHABLE_KEY=${STRIPE_PUBLISHABLE_KEY:-}
 SPREE_MARKETPLACE_ENABLED=true
 E2E_COMPANY_ROLES=$company_roles
+E2E_COMPANY_REGISTRATION=$company_registration
 EOF
 
 echo

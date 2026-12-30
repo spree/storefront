@@ -49,6 +49,7 @@ vi.mock("@/lib/spree", () => ({
   getCartId: vi.fn().mockResolvedValue(undefined),
   clearCartCookies: vi.fn(),
   clearAllCartCookies: vi.fn(),
+  renewSession: vi.fn(),
   cacheTagSuffix: (surface: string) =>
     surface === "wholesale" ? "-wholesale" : "",
   SURFACES: ["dtc", "wholesale"] as const,
@@ -80,6 +81,12 @@ vi.mock("@spree/sdk", () => ({
 vi.mock("next/cache", () => ({
   updateTag: vi.fn(),
 }));
+
+const companyAccess = vi.hoisted(() => ({
+  noteBlockedCompanies: vi.fn(),
+  renewAfterApproval: vi.fn(async () => false),
+}));
+vi.mock("@/lib/data/company-access", () => companyAccess);
 
 import { SpreeError } from "@spree/sdk";
 import {
@@ -211,6 +218,17 @@ describe("customer server actions", () => {
       expect(mockClient.customer.get).not.toHaveBeenCalled();
     });
 
+    // Catalog reads are cached for each JWT, so the page has to be read again.
+    it("flags a company approved meanwhile so the client can re-render", async () => {
+      mockClient.customer.get.mockResolvedValue(mockUser);
+      companyAccess.renewAfterApproval.mockResolvedValueOnce(true);
+
+      expect(await syncSession()).toMatchObject({
+        customer: mockUser,
+        refreshed: true,
+      });
+    });
+
     it("marks the session stale on a transient fetch failure, preserving it", async () => {
       const { ensureFreshSession, clearAuthCookies } = await import(
         "@/lib/spree"
@@ -304,9 +322,50 @@ describe("customer server actions", () => {
       );
       expect(result).toEqual({ success: true, user: mockUser });
     });
+
+    it("tells an unconfirmed email from a wrong password", async () => {
+      const refusal = (code: string, status: number) =>
+        new SpreeError({ error: { code, message: code } }, status);
+      mockClient.auth.login.mockRejectedValue(
+        refusal("email_confirmation_required", 403),
+      );
+      expect(await login("test@example.com", "right")).toMatchObject({
+        success: false,
+        confirmEmail: true,
+      });
+
+      mockClient.auth.login.mockRejectedValue(
+        refusal("authentication_failed", 401),
+      );
+      expect(await login("test@example.com", "wrong")).toEqual({
+        success: false,
+        error: "authentication_failed",
+      });
+      expect(setAccessToken).not.toHaveBeenCalled();
+    });
   });
 
   describe("register", () => {
+    it("signs nobody in while the store waits for a confirmed email", async () => {
+      mockClient.customers.create.mockResolvedValue({
+        token: null,
+        refresh_token: null,
+        user: mockUser,
+      });
+
+      expect(
+        await register({
+          email: "test@example.com",
+          password: "pass",
+          password_confirmation: "pass",
+        }),
+      ).toEqual({ success: true, confirmEmail: true });
+      expect(setAccessToken).not.toHaveBeenCalled();
+      expect(setRefreshToken).not.toHaveBeenCalled();
+      // The guest keeps their cart until they sign in.
+      expect(mockClient.carts.associate).not.toHaveBeenCalled();
+    });
+
     it("creates account and returns user", async () => {
       mockClient.customers.create.mockResolvedValue({
         token: "jwt",
@@ -551,11 +610,18 @@ describe("customer server actions", () => {
         { first_name: "Updated" },
         { token: "jwt-token", locale: "en" },
       );
-      expect(result).toEqual({ success: true, customer: mockUser });
+      expect(result).toEqual({
+        success: true,
+        customer: mockUser,
+        confirmEmail: false,
+      });
+      expect(companyAccess.noteBlockedCompanies).not.toHaveBeenCalled();
     });
 
     it("forwards current_password when changing email", async () => {
       mockClient.customer.update.mockResolvedValue(mockUser);
+      // They registered a company, which now waits for the new address.
+      companyAccess.noteBlockedCompanies.mockResolvedValue(true);
 
       const result = await updateCustomer({
         email: "new@example.com",
@@ -566,7 +632,11 @@ describe("customer server actions", () => {
         { email: "new@example.com", current_password: "secret" },
         { token: "jwt-token", locale: "en" },
       );
-      expect(result).toEqual({ success: true, customer: mockUser });
+      expect(result).toEqual({
+        success: true,
+        customer: mockUser,
+        confirmEmail: true,
+      });
     });
 
     it("returns error on failure", async () => {

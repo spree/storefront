@@ -35,10 +35,7 @@ export interface User {
 interface AuthContextType {
   user: User | null;
   loading: boolean;
-  login: (
-    email: string,
-    password: string,
-  ) => Promise<{ success: boolean; error?: string }>;
+  login: (email: string, password: string) => ReturnType<typeof loginAction>;
   register: (
     ...args: Parameters<typeof registerAction>
   ) => ReturnType<typeof registerAction>;

@@ -10,7 +10,7 @@ import {
 /** The custom fields of a resource that shoppers fill in, in the store's order. */
 export async function listFillableFields(
   client: Client,
-  resourceType: "order" | "customer",
+  resourceType: "order" | "customer" | "company",
   options: RequestOptions,
 ): Promise<CustomFieldDefinition[]> {
   const all: CustomFieldDefinition[] = [];

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import {
+  AccountPill,
   AccountSurface,
   accountEyebrowClassName,
 } from "@/components/account/AccountUi";
@@ -11,6 +12,7 @@ import {
   companyPath,
   companySections,
   companyTree,
+  tradingBlock,
 } from "@/lib/companies";
 import type { CompanyRead, CompanyStanding } from "@/lib/data/companies";
 import { cn } from "@/lib/utils";
@@ -53,6 +55,7 @@ export async function CompanyFrame({
   });
   const parent = company.ancestors.at(-1);
   const Name = section ? "p" : "h1";
+  const block = tradingBlock(company, companies);
   const tabs = [
     { label: t("overview"), section: undefined },
     ...companySections(company).map((name) => ({
@@ -72,6 +75,12 @@ export async function CompanyFrame({
             <Name className="mt-3 text-2xl leading-tight font-light tracking-tight break-words text-foreground">
               {company.name}
             </Name>
+            {/* Its own status; the overview explains one above it. */}
+            {block && !block.parent && (
+              <AccountPill className="mt-3">
+                {t(`status.labels.${block.status}`)}
+              </AccountPill>
+            )}
           </div>
           {companies.length > 1 && (
             <CompanySwitcher

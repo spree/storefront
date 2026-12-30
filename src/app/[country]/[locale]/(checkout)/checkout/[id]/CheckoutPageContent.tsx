@@ -23,6 +23,7 @@ import {
   AddressSection,
   type AddressSectionHandle,
 } from "@/components/checkout/AddressSection";
+import { CompanyObstacleNotice } from "@/components/checkout/CompanyObstacleNotice";
 import { DeliveryMethodSection } from "@/components/checkout/DeliveryMethodSection";
 import { ExpressCheckoutButton } from "@/components/checkout/ExpressCheckoutButton";
 import {
@@ -46,6 +47,7 @@ import { CircleAlert, Loader2 } from "@/components/ui/icons";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCart } from "@/contexts/CartContext";
 import { useCheckout } from "@/contexts/CheckoutContext";
+import { useStore } from "@/contexts/StoreContext";
 import { track } from "@/lib/analytics";
 import {
   asksForPurchaseOrder,
@@ -53,8 +55,10 @@ import {
   type CheckoutOrderFields,
   canPlaceOrder,
   cartItemsFingerprint,
+  companyObstacle,
   deliveryChanged,
   isCheckoutComplete,
+  isCompanyRefusal,
   isDigitalOnly,
   requirementMessages,
 } from "@/lib/checkout";
@@ -99,6 +103,11 @@ interface CheckoutPageContentProps {
   cartId: string;
   urlCountry: RouteCountry;
   initialData: CheckoutInitialData | null;
+}
+
+/** Brings a message above the form into view, when it is out of it. */
+function scrollToNotice(notice: HTMLElement | null): void {
+  notice?.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
 function CheckoutPageContentInner({
@@ -157,6 +166,18 @@ function CheckoutPageContentInner({
   const [policyError, setPolicyError] = useState(false);
   const [isSessionPayment, setIsSessionPayment] = useState(true);
   const [errorSection, setErrorSection] = useState<string | null>(null);
+  // The code of the last payment or order Spree refused.
+  const [refusal, setRefusal] = useState<string | null>(null);
+  const { companyRegistration } = useStore();
+  const obstacle = cart
+    ? companyObstacle(cart, { companyRegistration, refusal })
+    : null;
+  const obstacleRef = useRef<HTMLDivElement>(null);
+  // It sits above the form, out of sight of Place Order, which can be what
+  // brought it.
+  useEffect(() => {
+    if (obstacle) scrollToNotice(obstacleRef.current);
+  }, [obstacle]);
 
   const fulfillments = cart?.fulfillments ?? [];
   // Digital deliveries need no address and no choice of method, so their
@@ -223,10 +244,7 @@ function CheckoutPageContentInner({
   // checkbox scrolls to its own error instead.
   useEffect(() => {
     if (!error || policyErrorRef.current) return;
-    errorBannerRef.current?.scrollIntoView({
-      behavior: "smooth",
-      block: "nearest",
-    });
+    scrollToNotice(errorBannerRef.current);
   }, [error]);
   // What was on screen when Place Order was pressed. Taken on pointerdown,
   // which fires before the address block's blur save can re-render the cart.
@@ -721,9 +739,17 @@ function CheckoutPageContentInner({
         // session completion, completeCheckoutOrder handles 403/422 gracefully.
         const completeResult = await completeCheckoutOrder(currentOrder.id);
         if (!completeResult.success) {
-          setError(
-            completeResult.error || tRef.current("failedToCompleteOrder"),
-          );
+          const code = "code" in completeResult ? completeResult.code : null;
+          setRefusal(code);
+          // The notice about a missing company says more than Spree's message.
+          // One already there is scrolled to, because it does not change.
+          if (isCompanyRefusal(code)) {
+            scrollToNotice(obstacleRef.current);
+          } else {
+            setError(
+              completeResult.error || tRef.current("failedToCompleteOrder"),
+            );
+          }
           await showCurrentCart();
           setProcessing(false);
           return false;
@@ -796,6 +822,14 @@ function CheckoutPageContentInner({
     setSectionErrors({});
     setOrderFieldErrors({});
     setError(null);
+
+    // Spree would refuse the payment, unless the obstacle went away since the
+    // cart was read: the store approved the company, or the shopper confirmed
+    // their email in another tab.
+    if (companyObstacle(cart, { companyRegistration })) {
+      await recheckCompany(cart.id);
+      return;
+    }
 
     if (!isAuthenticated && !policyConsent) {
       setPolicyError(true);
@@ -966,6 +1000,41 @@ function CheckoutPageContentInner({
     setProcessing(true);
     await paymentRef.current.submit();
     // PaymentSection handles setProcessing(false) on error internally
+
+    // Without a company Spree opens no payment session, so the press ends here
+    // with nothing new to show. No notice, no scroll.
+    scrollToNotice(obstacleRef.current);
+  };
+
+  // Reads the cart again for a shopper a missing company held back. It never
+  // goes on to pay: the cart hid its prices until now, so they come first.
+  const recheckCompany = async (id: string): Promise<void> => {
+    setProcessing(true);
+    try {
+      const read = await getCheckoutOrder(id);
+      if (!read) {
+        scrollToNotice(obstacleRef.current);
+        return;
+      }
+      if (isCheckoutComplete(read)) {
+        routerRef.current.push(`${basePath}/order-placed/${id}`);
+        return;
+      }
+      // Only an active company can be named, so loading checkout could not.
+      const fresh =
+        (isAuthenticated ? await adoptSoleStandingCompany(read) : null) ?? read;
+      setCart(fresh);
+      // It answered the cart as it was: an email confirmed since can leave the
+      // company waiting for approval.
+      setRefusal(null);
+      if (companyObstacle(fresh, { companyRegistration })) {
+        scrollToNotice(obstacleRef.current);
+      }
+    } catch {
+      scrollToNotice(obstacleRef.current);
+    } finally {
+      setProcessing(false);
+    }
   };
 
   function scrollToSection(sectionId: string | undefined): void {
@@ -1045,6 +1114,14 @@ function CheckoutPageContentInner({
             {error}
           </p>
         </div>
+      )}
+
+      {obstacle && (
+        <CompanyObstacleNotice
+          ref={obstacleRef}
+          obstacle={obstacle}
+          basePath={basePath}
+        />
       )}
 
       {/* Express checkout for guests */}
@@ -1174,6 +1251,7 @@ function CheckoutPageContentInner({
             onUpdateBillingAddress={handleUpdateBillingAddress}
             onPaymentComplete={handlePaymentComplete}
             onCartChange={setCart}
+            onPaymentRefused={setRefusal}
             processing={processing}
             setProcessing={setProcessing}
             onSessionMethodChange={setIsSessionPayment}

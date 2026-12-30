@@ -355,7 +355,29 @@
     "iAgreeToThe": "Ik ga akkoord met",
     "policySeparatorComma": ", ",
     "policySeparatorAnd": " en ",
-    "deliveryDescription": "Vul je verzendgegevens in om de beschikbare methoden te zien."
+    "deliveryDescription": "Vul je verzendgegevens in om de beschikbare methoden te zien.",
+    "company": {
+      "register": {
+        "title": "Deze winkel verkoopt aan bedrijven",
+        "description": "Om deze bestelling te plaatsen moet je voor een actief bedrijf inkopen. Registreer je bedrijf, of bekijk de status als je er al een hebt. Je winkelwagen blijft bewaard."
+      },
+      "company_only": {
+        "title": "Deze winkel verkoopt aan bedrijven",
+        "description": "Om deze bestelling te plaatsen moet je voor een actief bedrijf inkopen. Neem contact op met de winkel om toegang te krijgen."
+      },
+      "approval": {
+        "title": "Je bedrijf wacht op goedkeuring",
+        "description": "Je kunt deze bestelling plaatsen zodra de winkel je bedrijf goedkeurt. Je winkelwagen blijft bewaard."
+      },
+      "selection": {
+        "title": "Deze bestelling moet een bedrijf noemen",
+        "description": "Je koopt in voor meer dan één bedrijf en kunt hier nog niet kiezen. Neem contact op met de winkel om deze bestelling te plaatsen. Je winkelwagen blijft bewaard."
+      },
+      "confirm_email": {
+        "title": "Bevestig je e-mailadres",
+        "description": "Je bedrijf kan pas bestellen als je je e-mailadres hebt bevestigd. Open de link die we je stuurden of vraag een nieuwe aan. Je winkelwagen blijft zoals die is."
+      }
+    }
   },
   "customFields": {
     "optionalField": "{label} (optioneel)",
@@ -455,7 +477,10 @@
     "lastName": "Achternaam",
     "firstNamePlaceholder": "Jan",
     "lastNamePlaceholder": "Jansen",
-    "emailPlaceholder": "jij@example.com"
+    "emailPlaceholder": "jij@example.com",
+    "companyPrompt": "Koop je in voor een bedrijf?",
+    "companyPromptLink": "Registreer ook je bedrijf",
+    "companyNext": "Maak eerst je eigen account aan. In de volgende stap registreer je je bedrijf."
   },
   "orders": {
     "orderHistory": "Bestelgeschiedenis",
@@ -785,7 +810,10 @@
       "forbidden": "Je rol staat dit niet toe. Mogelijk is die gewijzigd sinds je de pagina opende.",
       "not_found": "Dit bestaat niet meer. Mogelijk heeft iemand het al gewijzigd.",
       "invalid": "Dit kon niet worden opgeslagen. Controleer wat je hebt ingevuld.",
-      "error": "Er is iets misgegaan. Probeer het opnieuw."
+      "error": "Er is iets misgegaan. Probeer het opnieuw.",
+      "registration_closed": "Deze winkel neemt op dit moment geen bedrijfsregistraties aan.",
+      "too_many": "Te veel pogingen. Wacht een minuut en probeer het opnieuw.",
+      "email_unconfirmed": "Bevestig eerst je e-mailadres. Daarna kun je collega's uitnodigen."
     },
     "problems": {
       "forbidden": {
@@ -799,6 +827,56 @@
       "error": {
         "title": "We konden dit bedrijf niet laden",
         "description": "Er ging iets mis aan onze kant. Laad de pagina zo opnieuw."
+      }
+    },
+    "cannotBuy": "Met je rol kun je niet voor dit bedrijf inkopen.",
+    "register": {
+      "promptTitle": "Koop je in voor een bedrijf?",
+      "promptDescription": "Registreer je bedrijf om ervoor in te kopen en collega's uit te nodigen.",
+      "title": "Je bedrijf registreren",
+      "description": "Je wordt beheerder, zodat je collega's kunt uitnodigen en adressen kunt beheren.",
+      "name": "Bedrijfsnaam",
+      "submit": "Bedrijf registreren",
+      "submitting": "Registreren…",
+      "closedTitle": "Bedrijfsregistratie is niet mogelijk",
+      "closedDescription": "In deze winkel kunnen klanten geen bedrijf registreren. Koop je in voor een bedrijf, neem dan contact op met de winkel.",
+      "backToAccount": "Terug naar je account"
+    },
+    "status": {
+      "contactStore": "Neem contact op met de winkel",
+      "labels": {
+        "pending": "Wacht op goedkeuring",
+        "suspended": "Opgeschort",
+        "denied": "Niet goedgekeurd",
+        "closed": "Gesloten"
+      },
+      "pending": {
+        "title": "{company} wacht op goedkeuring",
+        "description": "De winkel controleert elk nieuw bedrijf voordat het kan inkopen. Tot die tijd kun je niet voor {company} inkopen.",
+        "nextTitle": "Wat er nu gebeurt",
+        "next": "Als de winkel het bedrijf goedkeurt, krijgt de persoon die het heeft geregistreerd een e-mail. Je kunt de status altijd op deze pagina bekijken.",
+        "meanwhileTitle": "Wat je nu al kunt doen",
+        "addAddresses": "Adressen van het bedrijf toevoegen",
+        "inviteColleagues": "Je collega's uitnodigen"
+      },
+      "suspended": {
+        "title": "{company} is opgeschort",
+        "description": "Niemand kan er op dit moment voor inkopen. De bestellingen, adressen en leden zijn er nog. Neem contact op met de winkel om te vragen waarom."
+      },
+      "denied": {
+        "title": "{company} is niet goedgekeurd",
+        "description": "De winkel heeft dit bedrijf niet goedgekeurd, dus niemand kan ervoor inkopen. Denk je dat dit niet klopt, neem dan contact op met de winkel."
+      },
+      "closed": {
+        "title": "{company} is gesloten",
+        "description": "De winkel heeft het account van dit bedrijf gesloten, dus niemand kan ervoor inkopen. Eerdere bestellingen zijn er nog. Neem contact op met de winkel als je het weer nodig hebt."
+      },
+      "parent": {
+        "title": "Je kunt nu niet voor {company} inkopen",
+        "pending": "Het hoort bij {parent}, dat nog op goedkeuring van de winkel wacht.",
+        "suspended": "Het hoort bij {parent}, dat is opgeschort. Neem contact op met de winkel om te vragen waarom.",
+        "denied": "Het hoort bij {parent}, dat de winkel niet heeft goedgekeurd. Denk je dat dit niet klopt, neem dan contact op met de winkel.",
+        "closed": "Het hoort bij {parent}, waarvan de winkel het account heeft gesloten. Neem contact op met de winkel als je het weer nodig hebt."
       }
     }
   },
@@ -1054,5 +1132,62 @@
     "retry": "Opnieuw proberen",
     "genericError": "Er ging iets mis. Probeer het opnieuw.",
     "backToStore": "Terug naar de winkel"
+  },
+  "hiddenPrices": {
+    "sign_in": {
+      "label": "Log in om prijzen te zien",
+      "description": "Deze winkel toont prijzen aan ingelogde klanten.",
+      "action": "Inloggen"
+    },
+    "register": {
+      "label": "Prijzen voor geregistreerde bedrijven",
+      "description": "Deze winkel toont prijzen aan klanten die voor een actief bedrijf inkopen. Registreer je bedrijf, of bekijk de status als je er al een hebt.",
+      "action": "Naar je bedrijf"
+    },
+    "company_only": {
+      "label": "Prijzen voor zakelijke klanten",
+      "description": "Deze winkel toont prijzen aan klanten die voor een actief bedrijf inkopen. Neem contact op met de winkel om toegang te krijgen."
+    },
+    "approval": {
+      "label": "Prijzen na goedkeuring",
+      "description": "Je bedrijf wacht op goedkeuring van de winkel. Daarna zie je prijzen en kun je bestellen.",
+      "action": "Status van je bedrijf bekijken"
+    },
+    "other": {
+      "label": "Prijs niet zichtbaar",
+      "description": "De winkel toont je deze prijs niet. Neem contact op met de winkel voor meer informatie."
+    },
+    "confirm_email": {
+      "label": "Bevestig je e-mail",
+      "description": "Open de link in onze e-mail om je adres te bevestigen, of vraag een nieuwe aan. Je ziet prijzen zodra dat is gedaan en je bedrijf is goedgekeurd."
+    }
+  },
+  "emailConfirmation": {
+    "loading": "Laden…",
+    "title": "Bevestig je e-mailadres",
+    "description": "Druk op de knop om te bevestigen dat dit adres van jou is. Heb je je niet aangemeld bij deze winkel? Sluit dan deze pagina, er gebeurt niets.",
+    "confirm": "E-mail bevestigen",
+    "confirming": "Bevestigen…",
+    "confirmedTitle": "Je e-mailadres is bevestigd",
+    "confirmedDescription": "Heb je een bedrijf geregistreerd? Op de pagina daarvan zie je of het nu kan inkopen of nog wacht op goedkeuring van de winkel.",
+    "confirmedSignedOutDescription": "Je kunt nu inloggen op je account.",
+    "signIn": "Inloggen",
+    "invalidTitle": "Deze link werkt niet meer",
+    "invalidDescription": "Misschien is hij al gebruikt, ouder dan 24 uur of hoort hij bij een adres dat je hebt gewijzigd. Je kunt een nieuwe aanvragen.",
+    "requestTitle": "Bevestig je e-mailadres",
+    "requestDescription": "Open de link in de e-mail die we je stuurden. Kun je die niet vinden? Vraag dan een nieuwe aan.",
+    "email": "E-mail",
+    "send": "Stuur me een link",
+    "resend": "Stuur de link opnieuw",
+    "sending": "Versturen…",
+    "requested": "Als {email} nog bevestigd moet worden, is er een nieuwe link onderweg. Die werkt 24 uur.",
+    "tooMany": "Te veel pogingen. Probeer het over {minutes, plural, one {# minuut} other {# minuten}} opnieuw.",
+    "failed": "Er is iets misgegaan. Probeer het opnieuw.",
+    "goToAccount": "Naar mijn account",
+    "inboxTitle": "Kijk in je inbox",
+    "changed": "Je bedrijf kan niet inkopen totdat je je nieuwe adres bevestigt. Vraag een link aan om dat te doen.",
+    "signedUpDescription": "Open de link die we naar {email} hebben gestuurd om je adres te bevestigen. Log daarna in.",
+    "signInRefused": "Bevestig je e-mailadres voordat je inlogt. Heb je op {email} een link van ons ontvangen? Open die dan. Zo niet, vraag er een aan.",
+    "companyWaits": "Heb je op {email} een link van ons ontvangen? Open die dan. Zo niet, vraag er een aan. Tot je je adres bevestigt, kan je bedrijf niet inkopen en kun je geen collega's uitnodigen."
   }
 }

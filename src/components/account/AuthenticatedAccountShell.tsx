@@ -3,14 +3,15 @@
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
+import type { CompanyEntry } from "@/lib/data/companies";
 import { AccountShellLoading } from "./AccountSectionLoading";
 import { AccountShell } from "./AccountShell";
 
 interface AuthenticatedAccountShellProps {
   children: React.ReactNode;
   loginHref: string;
-  /** Whether the customer belongs to a company, still being asked. */
-  companyMember: Promise<boolean>;
+  /** What to show about companies, still being asked. */
+  companyEntry: Promise<CompanyEntry>;
 }
 
 /**
@@ -21,7 +22,7 @@ interface AuthenticatedAccountShellProps {
 export function AuthenticatedAccountShell({
   children,
   loginHref,
-  companyMember,
+  companyEntry,
 }: AuthenticatedAccountShellProps) {
   const router = useRouter();
   const { isAuthenticated, loading } = useAuth();
@@ -41,7 +42,7 @@ export function AuthenticatedAccountShell({
     <>
       {loading && <AccountShellLoading />}
       <div hidden={loading}>
-        <AccountShell companyMember={companyMember}>{children}</AccountShell>
+        <AccountShell companyEntry={companyEntry}>{children}</AccountShell>
       </div>
     </>
   );

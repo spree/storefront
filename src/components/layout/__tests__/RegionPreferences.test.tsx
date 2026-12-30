@@ -61,6 +61,8 @@ describe("RegionPreferences", () => {
       currency: "USD",
       locale: "en",
       loading: false,
+      companyRegistration: false,
+      supportEmail: null,
       storeName: "Spree Store",
     });
   });
