@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { Lock } from "@/components/ui/icons";
-import { useHiddenPricing } from "@/contexts/HiddenPricingContext";
 import { useHiddenPriceReason } from "@/hooks/useHiddenPriceReason";
 import { cn } from "@/lib/utils";
 
@@ -19,24 +18,11 @@ interface HiddenPricePromptProps {
  * Rendered in place of a price the store withholds: the reason in a few words,
  * linked to the page that can change it. Renders nothing when a price is
  * absent without a reason, because then it is missing, not hidden.
- *
- * The wholesale portal signs its guests in on a page of its own, which its
- * HiddenPricingProvider names.
  */
 export function HiddenPricePrompt({
   access,
   className,
 }: HiddenPricePromptProps) {
-  const hiddenPricing = useHiddenPricing();
-  const t = useTranslations("wholesale");
-
-  if (hiddenPricing) {
-    return (
-      <Prompt href={hiddenPricing.signInHref} className={className}>
-        {t("hiddenPrice.signInForPricing")}
-      </Prompt>
-    );
-  }
   return access ? <ReasonPrompt access={access} className={className} /> : null;
 }
 

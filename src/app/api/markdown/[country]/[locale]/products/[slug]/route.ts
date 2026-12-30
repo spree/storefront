@@ -13,7 +13,7 @@ import {
   resolveMarkdownMarket,
 } from "@/lib/markdown/response";
 import { VARIANT_SEARCH_PARAM } from "@/lib/seo";
-import { DEFAULT_SURFACE, isMarketplaceEnabled } from "@/lib/spree";
+import { isMarketplaceEnabled } from "@/lib/spree";
 
 interface RouteContext {
   params: Promise<{ country: string; locale: string; slug: string }>;
@@ -43,7 +43,6 @@ export async function GET(
         ? MARKETPLACE_PRODUCT_PAGE_EXPAND
         : PRODUCT_PAGE_EXPAND,
       storeApiOptions(market),
-      DEFAULT_SURFACE,
       // A guest's token, as the page passes it, so both use one cache entry.
       undefined,
     );

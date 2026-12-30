@@ -1,3 +1,4 @@
+import { SpreeError } from "@spree/sdk";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockClient = {
@@ -23,10 +24,6 @@ const mockClient = {
 
 vi.mock("@/lib/spree", () => ({
   getClient: () => mockClient,
-  getClientForSurface: () => mockClient,
-  cacheTagSuffix: () => "",
-  DEFAULT_SURFACE: "dtc",
-  isWholesaleEnabled: vi.fn().mockReturnValue(false),
   getCartToken: vi.fn().mockResolvedValue("order-token-123"),
   getCartId: vi.fn().mockResolvedValue("cart-1"),
   getAccessToken: vi.fn().mockResolvedValue(undefined),
@@ -281,7 +278,7 @@ describe("payment server actions", () => {
       await completeCheckoutOrder("cart-1");
 
       // Naming the cart is what asks for a replaced cart's token.
-      expect(vi.mocked(getCartOptions).mock.calls).toEqual([["dtc"]]);
+      expect(vi.mocked(getCartOptions).mock.calls).toEqual([[]]);
     });
 
     it("does not read a refusal as placed when the browser holds another cart", async () => {
@@ -484,11 +481,17 @@ describe("payment server actions", () => {
     });
 
     it("returns success when cart is not found (already completed by webhook)", async () => {
-      mockClient.carts.get.mockRejectedValue(new Error("Not found"));
+      mockClient.carts.get.mockRejectedValue(
+        new SpreeError(
+          { error: { code: "record_not_found", message: "Not found" } },
+          404,
+        ),
+      );
+      mockClient.request.mockRejectedValue(new Error("Not found"));
 
       const result = await confirmPaymentAndCompleteCart("cart-1", "session-1");
 
-      expect(mockClient.request).not.toHaveBeenCalled();
+      expect(mockClient.carts.paymentSessions.complete).not.toHaveBeenCalled();
       expect(result).toEqual({ success: true, order: null });
     });
 
@@ -557,14 +560,25 @@ describe("payment server actions", () => {
       expect(result).toEqual({ success: true, order: null });
     });
 
-    it("returns success when getCart throws (cart may have been completed)", async () => {
-      mockClient.carts.get.mockRejectedValue("unexpected");
+    it("does not take a cart it could not read for a placed order", async () => {
+      mockClient.carts.get.mockRejectedValue(new Error("fetch failed"));
 
-      const result = await confirmPaymentAndCompleteCart("cart-1");
+      const result = await confirmPaymentAndCompleteCart("cart-1", "session-1");
 
-      // getCart() returns null on error (clears stale cookies),
-      // so confirmPaymentAndCompleteCart treats it as already completed
-      expect(result).toEqual({ success: true, order: null });
+      expect(result).toEqual({
+        success: false,
+        error: "Couldn't confirm your order yet. Please try again in a moment.",
+      });
+      expect(mockClient.request).not.toHaveBeenCalled();
+    });
+
+    it("finds the placed order also when the cart can't be read", async () => {
+      mockClient.carts.get.mockRejectedValue(new Error("fetch failed"));
+      mockClient.orders.get.mockResolvedValue(mockOrder);
+
+      const result = await confirmPaymentAndCompleteCart("cart-1", "session-1");
+
+      expect(result).toEqual({ success: true, order: mockOrder });
     });
   });
 });

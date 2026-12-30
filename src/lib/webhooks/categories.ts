@@ -1,6 +1,5 @@
 import type { Category } from "@spree/sdk";
 import { revalidateTag } from "next/cache";
-import { cacheTagSuffix, SURFACES } from "@/lib/spree/surface";
 
 /**
  * Category events that change what the storefront shows: the navigation,
@@ -28,11 +27,7 @@ const EXPIRE_NOW = { expire: 0 };
  * no product slug to target one page, so every product list and page goes,
  * with the filters that list categories.
  */
-const productTags = () =>
-  SURFACES.flatMap((surface) => {
-    const suffix = cacheTagSuffix(surface);
-    return [`products${suffix}`, `product-filters${suffix}`];
-  });
+const PRODUCT_TAGS = ["products", "product-filters"];
 
 /**
  * A category was created, changed, deleted, published or unpublished: expire
@@ -47,7 +42,7 @@ export async function handleCategoryChanged(event: {
     "category",
     "category-banner",
     `category-products:${event.data.id}`,
-    ...productTags(),
+    ...PRODUCT_TAGS,
   ]) {
     revalidateTag(tag, EXPIRE_NOW);
   }
@@ -62,7 +57,7 @@ export async function handleCategoryProductsChanged(event: {
 }): Promise<void> {
   for (const tag of [
     `category-products:${event.data.category_id}`,
-    ...productTags(),
+    ...PRODUCT_TAGS,
   ]) {
     revalidateTag(tag, EXPIRE_NOW);
   }

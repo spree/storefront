@@ -363,7 +363,7 @@ function CheckoutPageContentInner({
         authStatus && cartData
           ? await Promise.all([
               getCartAddresses(cartData.id),
-              getBuyingChoices(cartData.id),
+              getBuyingChoices(),
             ])
           : [[], null];
 
@@ -1115,7 +1115,7 @@ function CheckoutPageContentInner({
       });
       // It offered what it no longer should.
       if (result.unavailable) {
-        const choices = await getBuyingChoices(cart.id);
+        const choices = await getBuyingChoices();
         if (choices) setBuyingChoices(choices);
       }
     } catch {
@@ -1145,7 +1145,7 @@ function CheckoutPageContentInner({
       // A failed read keeps the choices on screen: without them the shopper
       // could not name the company the order waits for.
       const choices =
-        (isAuthenticated ? await getBuyingChoices(id) : null) ?? buyingChoices;
+        (isAuthenticated ? await getBuyingChoices() : null) ?? buyingChoices;
       setBuyingChoices(choices);
       if (fresh.company_id !== shownCompanyRef.current) {
         await showForNewBuyer(fresh);

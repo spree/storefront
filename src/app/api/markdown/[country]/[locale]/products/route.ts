@@ -12,7 +12,6 @@ import {
   resolveMarkdownMarket,
 } from "@/lib/markdown/response";
 import { markdownUrl } from "@/lib/markdown/rewrites";
-import { DEFAULT_SURFACE } from "@/lib/spree";
 import {
   LISTING_PARAM_KEYS,
   parseListingSearchParams,
@@ -60,7 +59,6 @@ export async function GET(
           page,
         },
         storeApiOptions(market),
-        DEFAULT_SURFACE,
         // A guest's token, as the page passes it.
         undefined,
       );

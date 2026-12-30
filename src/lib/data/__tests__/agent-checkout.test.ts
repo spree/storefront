@@ -60,7 +60,7 @@ describe("agent checkout links", () => {
     expect(setCartCookies).not.toHaveBeenCalled();
   });
 
-  it("does not show a cart of another channel, such as wholesale", async () => {
+  it("does not show a cart of another channel", async () => {
     mockClient.carts.get.mockResolvedValue({ ...cart, channel_id: "ch_b2b" });
     mockClient.channel.get.mockResolvedValue({ id: "ch_online" });
 

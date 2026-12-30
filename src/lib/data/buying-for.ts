@@ -5,28 +5,21 @@ import { updateTag } from "next/cache";
 import { unstable_rethrow } from "next/navigation";
 import { type BuyingChoices, buyingChoices } from "@/lib/companies";
 import {
-  cacheTagSuffix,
   getAccessToken,
   getCartOptions,
-  getClientForSurface,
+  getClient,
   requireCartId,
   withAuthRefresh,
 } from "@/lib/spree";
 import { getCart } from "./cart";
-import { resolveSurfaceForCart } from "./checkout";
 import { getActableCompanies, getCompanyMemberships } from "./companies";
 import { getCartQuantityRules, type QuantityRules } from "./quantity-rules";
 
 /**
  * Who the signed-in customer may buy for, or null for a guest and when it
  * could not be read. A customer in no company costs one request.
- *
- * @param cartId a cart open in checkout, which can be a wholesale one. The
- *   storefront's own cart needs none.
  */
-export async function getBuyingChoices(
-  cartId?: string,
-): Promise<BuyingChoices | null> {
+export async function getBuyingChoices(): Promise<BuyingChoices | null> {
   if (!(await getAccessToken())) return null;
   const own = await getCompanyMemberships();
   if (!own.success) return null;
@@ -37,11 +30,10 @@ export async function getBuyingChoices(
     );
   }
 
-  const surface = cartId ? await resolveSurfaceForCart(cartId) : "dtc";
   try {
     const [companies, channel] = await Promise.all([
       getActableCompanies(),
-      getClientForSurface(surface).channel.get(),
+      getClient().channel.get(),
     ]);
     if (!companies.success) return null;
     return buyingChoices(
@@ -75,23 +67,22 @@ export async function setCartCompany(
   cartId: string,
   companyId: string | null,
 ): Promise<CartCompanyResult> {
-  const surface = await resolveSurfaceForCart(cartId);
   try {
-    const id = await requireCartId(surface, cartId);
-    const cartOptions = await getCartOptions(surface);
+    const id = await requireCartId(cartId);
+    const cartOptions = await getCartOptions();
     const cart = await withAuthRefresh((options) =>
-      getClientForSurface(surface).carts.update(
+      getClient().carts.update(
         id,
         { company_id: companyId, po_number: null },
         { ...cartOptions, ...options },
       ),
     );
-    updateTag(`cart${cacheTagSuffix(surface)}`);
-    updateTag(`checkout${cacheTagSuffix(surface)}`);
+    updateTag("cart");
+    updateTag("checkout");
     return {
       success: true,
       cart,
-      quantityRules: await getCartQuantityRules(cart, surface),
+      quantityRules: await getCartQuantityRules(cart),
     };
   } catch (error) {
     unstable_rethrow(error);
@@ -101,7 +92,7 @@ export async function setCartCompany(
         error instanceof SpreeError &&
         (Boolean(error.details?.company) ||
           // Spree answers a company and a cart that are gone the same way.
-          (error.status === 404 && (await getCart(cartId, surface)) !== null)),
+          (error.status === 404 && (await getCart(cartId)) !== null)),
       error: error instanceof Error ? error.message : "",
     };
   }

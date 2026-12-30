@@ -17,7 +17,7 @@ import { WishlistLink } from "@/components/layout/WishlistLink";
 import { IntentLink } from "@/components/navigation/IntentLink";
 import { User } from "@/components/ui/icons";
 import { getStore } from "@/lib/data/store";
-import { isMarketplaceEnabled, isWholesaleEnabled } from "@/lib/spree";
+import { isMarketplaceEnabled } from "@/lib/spree";
 import { cn } from "@/lib/utils";
 
 const LazyMobileMenu = dynamic(
@@ -71,15 +71,6 @@ export async function HeaderDesktopNavigation({
     ...(isMarketplaceEnabled()
       ? [{ key: "sellers", href: `${basePath}/sellers`, label: t("sellers") }]
       : []),
-    ...(isWholesaleEnabled()
-      ? [
-          {
-            key: "wholesale",
-            href: `${basePath}/wholesale`,
-            label: t("wholesale"),
-          },
-        ]
-      : []),
   ];
 
   return (
@@ -107,7 +98,6 @@ export function HeaderMobileMenu({
       rootCategories={toNavCategories(rootCategories)}
       collections={collections}
       basePath={basePath}
-      wholesaleEnabled={isWholesaleEnabled()}
       marketplaceEnabled={isMarketplaceEnabled()}
     />
   );

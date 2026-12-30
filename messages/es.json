@@ -44,7 +44,6 @@
     "openSearch": "Abrir busqueda",
     "closeSearch": "Cerrar busqueda",
     "myAccount": "Mi cuenta",
-    "wholesale": "Mayorista",
     "sellers": "Vendedores",
     "search": "Buscar",
     "cart": "Carrito",
@@ -101,7 +100,6 @@
     "poweredBy": "Impulsado por",
     "resources": "Recursos",
     "copyright": "© {year} {storeName}. Impulsado por Spree Commerce.",
-    "wholesale": "Comercio y venta al por mayor",
     "sellers": "Vendedores"
   },
   "home": {
@@ -120,18 +118,7 @@
     "noCategories": "Aún no hay categorías destacadas",
     "noCategoriesDescription": "Explora todos los productos mientras preparamos esta selección.",
     "categoriesLoadFailed": "No se pudieron cargar las categorías destacadas",
-    "categoriesLoadFailedDescription": "Las categorías destacadas no están disponibles en este momento. Vuelve a intentarlo más tarde.",
-    "wholesaleBadge": "Comercio y venta al por mayor",
-    "wholesaleTitle": "¿Compras para tu empresa?",
-    "wholesaleDescription": "Los compradores mayoristas aprobados obtienen precios al por mayor en todo el catálogo, pedidos rápidos por lotes mediante SKU y su propio historial de pedidos. Solicítalo una vez: lo revisaremos y activaremos tu cuenta.",
-    "wholesaleCtaPrimary": "Entrar al portal mayorista",
-    "wholesaleCtaSecondary": "Solicitar una cuenta",
-    "wholesaleBenefitPricingTitle": "Precios comerciales",
-    "wholesaleBenefitPricingDescription": "Tus tarifas negociadas se aplican automáticamente en todo el catálogo.",
-    "wholesaleBenefitQuickOrderTitle": "Pedido rápido por lotes",
-    "wholesaleBenefitQuickOrderDescription": "Introduce SKUs y cantidades para crear un pedido grande en segundos.",
-    "wholesaleBenefitOrdersTitle": "Historial de pedidos",
-    "wholesaleBenefitOrdersDescription": "Consulta pedidos anteriores y vuelve a pedir tus líneas habituales con un par de clics."
+    "categoriesLoadFailedDescription": "Las categorías destacadas no están disponibles en este momento. Vuelve a intentarlo más tarde."
   },
   "cart": {
     "cart": "Carrito",
@@ -1002,86 +989,6 @@
     "finalizingPayment": "Finalizando tu pago…",
     "or": "o",
     "totalChanged": "Tu envío o tu total cambió después de mostrarse, así que no se te ha cobrado. Cierra la ventana de pago y vuelve a finalizar la compra para ver el nuevo total."
-  },
-  "wholesale": {
-    "portalTitle": "Portal mayorista",
-    "portalName": "Portal mayorista",
-    "badge": "Mayorista",
-    "nav": {
-      "catalog": "Catálogo",
-      "quickOrder": "Pedido rápido",
-      "cart": "Carrito",
-      "backToStore": "Volver a la tienda",
-      "signOut": "Cerrar sesión",
-      "signIn": "Iniciar sesión"
-    },
-    "signInWall": {
-      "title": "Precios comerciales para compradores aprobados",
-      "description": "Inicia sesión en tu cuenta mayorista para explorar todo el catálogo con tus precios comerciales negociados y realizar pedidos por lotes.",
-      "gatedNotice": "Este portal está disponible solo para compradores mayoristas aprobados. Los precios y productos son visibles después de iniciar sesión.",
-      "noAccount": "¿No tienes una cuenta mayorista?",
-      "applyLink": "Solicitar acceso",
-      "formTitle": "Iniciar sesión",
-      "formDescription": "Usa el correo electrónico y la contraseña de tu cuenta mayorista.",
-      "submit": "Iniciar sesión"
-    },
-    "pending": {
-      "title": "Tu solicitud está en revisión",
-      "description": "Gracias por tu solicitud. Tu cuenta está creada, pero el acceso mayorista aún está pendiente de aprobación.",
-      "nameLabel": "Nombre",
-      "emailLabel": "Correo electrónico",
-      "whatNext": "Nuestro equipo revisa las nuevas solicitudes mayoristas y activa los precios comerciales una vez aprobadas. Podrás iniciar sesión aquí en cuanto se active tu cuenta.",
-      "support": "¿Preguntas? Contacta con wholesale@example.com"
-    },
-    "plp": {
-      "title": "Catálogo mayorista",
-      "subtitle": "Tus precios comerciales se aplican automáticamente al finalizar la compra.",
-      "empty": "Aún no hay productos disponibles en el catálogo mayorista.",
-      "noMatchingProducts": "Ningún producto coincide con \"{query}\".",
-      "tradePriceNote": "Todos los precios del catálogo que se muestran son precios comerciales, aplicables a pedidos de {min}+ por artículo."
-    },
-    "pdp": {
-      "tradePriceHint": "El precio comercial se aplica a pedidos de {min}+"
-    },
-    "cart": {
-      "title": "Carrito mayorista",
-      "emptyDescription": "Añade productos del catálogo o usa el pedido rápido para empezar.",
-      "browseCatalog": "Explorar catálogo",
-      "unlockNudge": "Añade {count} más para desbloquear los precios comerciales",
-      "tradePriceApplied": "Precio comercial aplicado"
-    },
-    "quickOrder": {
-      "title": "Pedido rápido",
-      "subtitle": "Introduce SKUs y cantidades para añadir varios productos a tu carrito a la vez.",
-      "skuHeader": "SKU",
-      "qtyHeader": "Cant.",
-      "actionsHeader": "Acciones",
-      "addRow": "Añadir fila",
-      "removeRow": "Eliminar fila",
-      "addAll": "Añadir todo al carrito",
-      "adding": "Añadiendo…",
-      "added": "{name} añadido",
-      "skuNotFound": "No se encontró ningún producto para este SKU.",
-      "notPurchasable": "Este artículo no está disponible para comprar.",
-      "addFailed": "No se pudo añadir este artículo. Inténtalo de nuevo."
-    },
-    "apply": {
-      "title": "Solicitar acceso mayorista",
-      "description": "Cuéntanos sobre tu empresa. Revisaremos tu solicitud y activaremos los precios comerciales una vez aprobada.",
-      "companyLabel": "Nombre de la empresa",
-      "companyPlaceholder": "Acme Trading Co.",
-      "phoneLabel": "Teléfono",
-      "phonePlaceholder": "+1 (555) 000-0000",
-      "submit": "Enviar solicitud",
-      "alreadyMember": "¿Ya tienes una cuenta mayorista?",
-      "receivedTitle": "Solicitud recibida",
-      "receivedDescription": "Gracias por tu solicitud. Revisaremos tu cuenta y aprobaremos el acceso mayorista en breve.",
-      "goToPortal": "Ir al portal"
-    },
-    "hiddenPrice": {
-      "signInForPricing": "Inicia sesión para ver precios",
-      "signInToOrder": "Inicia sesión para pedir"
-    }
   },
   "notFound": {
     "title": "Página no encontrada",

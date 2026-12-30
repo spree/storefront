@@ -49,7 +49,7 @@ export async function getAgentCart(
       { ...(await getBuyerIpOptions()), spreeToken: token },
     );
     // Spree reads a cart of any channel. Agents build theirs in this one, so
-    // a wholesale cart has no place here. A failed lookup is an "error".
+    // another channel's has no place here. A failed lookup is an "error".
     if (cart.channel_id) {
       const channel = await getClient().channel.get();
       if (channel.id !== cart.channel_id) {

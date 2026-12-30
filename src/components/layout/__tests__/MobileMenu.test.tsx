@@ -15,7 +15,6 @@ vi.mock("next-intl", () => ({
       allProducts: "All Products",
       contact: "Contact",
       myAccount: "My Account",
-      wholesale: "Wholesale",
       sellers: "Sellers",
       collections: "Collections",
       categories: "Categories",
@@ -40,23 +39,23 @@ describe("MobileMenu", () => {
     vi.clearAllMocks();
   });
 
-  it("places My Account below Wholesale and Region and language at the foot", async () => {
+  it("places My Account below All Products and Region and language at the foot", async () => {
     const user = userEvent.setup();
 
-    render(
-      <MobileMenu rootCategories={[]} basePath="/us/en" wholesaleEnabled />,
-    );
+    render(<MobileMenu rootCategories={[]} basePath="/us/en" />);
     await user.click(screen.getByRole("button", { name: "Open menu" }));
 
     const menu = await screen.findByRole("dialog", { name: "Menu" });
-    const wholesale = within(menu).getByRole("link", { name: "Wholesale" });
+    const allProducts = within(menu).getByRole("link", {
+      name: "All Products",
+    });
     const myAccount = within(menu).getByRole("link", { name: "My Account" });
     const regionPreferences = within(menu).getByRole("button", {
       name: "Region and language",
     });
 
     expect(
-      wholesale.compareDocumentPosition(myAccount) &
+      allProducts.compareDocumentPosition(myAccount) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(
@@ -65,37 +64,11 @@ describe("MobileMenu", () => {
     ).toBeTruthy();
   });
 
-  it("keeps the wholesale entry hidden when the addon is disabled", async () => {
-    const user = userEvent.setup();
-
-    render(
-      <MobileMenu
-        rootCategories={[]}
-        basePath="/us/en"
-        wholesaleEnabled={false}
-      />,
-    );
-    await user.click(screen.getByRole("button", { name: "Open menu" }));
-
-    const menu = await screen.findByRole("dialog", { name: "Menu" });
-    expect(
-      within(menu).queryByRole("link", { name: "Wholesale" }),
-    ).not.toBeInTheDocument();
-    expect(
-      within(menu).getByRole("link", { name: "My Account" }),
-    ).toHaveAttribute("href", "/us/en/account");
-  });
-
   it("links to the seller directory only when the marketplace is enabled", async () => {
     const user = userEvent.setup();
 
     const { unmount } = render(
-      <MobileMenu
-        rootCategories={[]}
-        basePath="/us/en"
-        wholesaleEnabled={false}
-        marketplaceEnabled
-      />,
+      <MobileMenu rootCategories={[]} basePath="/us/en" marketplaceEnabled />,
     );
     await user.click(screen.getByRole("button", { name: "Open menu" }));
     expect(
@@ -108,13 +81,7 @@ describe("MobileMenu", () => {
     ).toHaveAttribute("href", "/us/en/sellers");
     unmount();
 
-    render(
-      <MobileMenu
-        rootCategories={[]}
-        basePath="/us/en"
-        wholesaleEnabled={false}
-      />,
-    );
+    render(<MobileMenu rootCategories={[]} basePath="/us/en" />);
     await user.click(screen.getByRole("button", { name: "Open menu" }));
     expect(
       within(await screen.findByRole("dialog", { name: "Menu" })).queryByRole(
@@ -137,7 +104,6 @@ describe("MobileMenu", () => {
           { id: "coll_2", name: "New Arrivals", permalink: "new-arrivals" },
         ]}
         basePath="/us/en"
-        wholesaleEnabled={false}
       />,
     );
     await user.click(screen.getByRole("button", { name: "Open menu" }));
@@ -159,13 +125,7 @@ describe("MobileMenu", () => {
   it("falls back to a plain Collections link when none were loaded", async () => {
     const user = userEvent.setup();
 
-    render(
-      <MobileMenu
-        rootCategories={[]}
-        basePath="/us/en"
-        wholesaleEnabled={false}
-      />,
-    );
+    render(<MobileMenu rootCategories={[]} basePath="/us/en" />);
     await user.click(screen.getByRole("button", { name: "Open menu" }));
 
     expect(
@@ -203,7 +163,6 @@ describe("MobileMenu category panels", () => {
           },
         ]}
         basePath="/us/en"
-        wholesaleEnabled={false}
       />,
     );
     await user.click(screen.getByRole("button", { name: "Open menu" }));

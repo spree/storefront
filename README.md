@@ -14,7 +14,7 @@ A production-ready, headless ecommerce storefront for [Spree Commerce](https://s
 
 **TypeScript SDK.** [@spree/sdk](https://www.npmjs.com/package/@spree/sdk) is an official typed client for every Store API endpoint (OpenAPI 3.0 documented). Autocomplete and type safety in your editor, no codegen step to maintain.
 
-**DTC and B2B out of the box** run both DTC and B2B (wholesale portal) from a single instance powered by [Spree Channels](https://spreecommerce.org/docs/developer/core-concepts/channels), with exclusive customer group pricing and product gating.
+**DTC and B2B in one store.** Businesses register their company on the storefront, invite colleagues and buy at their own prices, beside the shoppers of the same store. Powered by Spree companies, with prices and products set per company, customer group or [channel](https://spreecommerce.org/docs/developer/core-concepts/channels).
 
 **Multi-region out of the box.** Country, currency, and language switching via URL segments (`/us/en/`, `/de/de/`, `/uk/en/`), powered by [Spree Markets](https://spreecommerce.org/docs/developer/core-concepts/markets). Distinct selling regions bundling geography, currency, and locale in a single store.
 
@@ -52,7 +52,7 @@ No external performance plugins. No edge-side rendering hacks. The architecture 
 | **Stripe/Adyen/PayPal payments** | native Stripe/Adyen/Paypal payment support with their SDKs, PCI-Compliant, 3DS-Secure, use Credit Cards, Apple Pay, Google Pay, Klarna, Affirm, SEPA, iDEAL, BLIK, Przelewy24 and other local payment methods. Payment fields are styled to match the storefront, and orders show the method a customer paid with, with its logo |
 | **Customer Account** | Full account management: Profile management, Order history with detailed order view, Address book (create, edit, delete), Gift Cards and Store Credit, Saved payment methods, Wishlist |
 | **Wishlist** | Customers save products from product cards and product pages; guests are asked to sign in or create an account and come back to the product |
-| **Wholesale portal** | Storefront gating, per-customer pricing and product availability, account approval workflows |
+| **B2B** | Company registration with approval, a company area in the account (members and roles, address book, orders), prices per company or customer group, prices hidden until sign-in or approval, order minimums and multiples |
 | **Multi-Region Support** | Country, currency, and language switching via URL segments, powered by [Spree Markets](https://spreecommerce.org/docs/developer/core-concepts/markets) |
 | **Responsive Design** | Mobile-first Tailwind CSS styling |
 | **Google Tag Manager** and **Google Analytics 4 Ecommerce events** | tracking supported natively |
@@ -129,7 +129,7 @@ The storefront lands in `apps/storefront/`.
 
 > Note: These are server-side only variables (no `NEXT_PUBLIC_` prefix needed).
 
-These two are all you need to boot. Optional variables cover analytics, error tracking, the wholesale portal, transactional emails, and SEO — see the [Environment Variables reference](https://spreecommerce.org/docs/developer/storefront/nextjs/environment-variables), or copy `.env.example`, which lists them all with inline comments.
+These two are all you need to boot. Optional variables cover analytics, error tracking, transactional emails, and SEO — see the [Environment Variables reference](https://spreecommerce.org/docs/developer/storefront/nextjs/environment-variables), or copy `.env.example`, which lists them all with inline comments.
 
 ### Development
 
@@ -203,13 +203,13 @@ Shoppers increasingly send an AI agent to look at a shop for them. The storefron
 | **Structured data** | JSON-LD on every page | schema.org `Product` with its brand (from a product custom field keyed `brand`) and one `Offer` per priced variant (SKU, price, availability), `BreadcrumbList` on product and category pages, `ItemList` on category and collection pages, `WebSite` with a `SearchAction` on the home page, and `Organization` site-wide |
 | **Sitemaps and robots** | `/robots.txt`, `/sitemap/*.xml` | Every product, category and collection page in each market, with account, cart and checkout pages kept out of crawling. Allow or block specific crawlers in `src/app/robots.ts` |
 
-Agents see what a guest sees: prices and stock for the country and language in the URL, never a signed-in customer's prices or the wholesale portal. Store-provided text is escaped in the Markdown pages and in JSON-LD, so a product name or description cannot inject markup. Markdown responses name the HTML page as canonical in a `Link` header, which tells search engines to prefer the HTML page over the Markdown copy.
+Agents see what a guest sees: prices and stock for the country and language in the URL, never a signed-in customer's prices. Store-provided text is escaped in the Markdown pages and in JSON-LD, so a product name or description cannot inject markup. Markdown responses name the HTML page as canonical in a `Link` header, which tells search engines to prefer the HTML page over the Markdown copy.
 
 **Browser agents.** A shopper's own browser agent works in their session, signed in or not. In a browser that supports [WebMCP](https://developer.chrome.com/docs/ai/webmcp), the storefront registers UI SDK's agent tools (`snapshot`, `query` and `act`), so the browser's built-in agent reads and uses the page's controls directly instead of clicking through screenshots. Every control has an accessible name. Actions that spend money or delete data (placing an order, paying, deleting an address, removing a saved card, confirming a request to export or erase personal data) are marked with `data-agent-confirm`, and the agent leaves them to the shopper. In other browsers nothing is registered. The bridge lives in `src/components/agent/`.
 
 **MCP server.** A shopper's AI agent reaches the store's [MCP](https://modelcontextprotocol.io) server at `/mcp` on the storefront's own domain, such as `https://shop.example/mcp`. The storefront serves it with [`@spree/mcp`](https://www.npmjs.com/package/@spree/mcp), which offers the [Universal Commerce Protocol](https://ucp.dev) catalog tools and Spree's read tools over the Store API, so agents never hold a Spree key and never see the API's address. `/.well-known/ucp` serves the store's UCP profile, which names `/mcp`, and `/llms.txt` links both. The routes are `src/app/mcp/route.ts` and `src/app/.well-known/ucp/route.ts`, set up in `src/lib/mcp/store-mcp.ts`.
 
-- It calls the Store API with `SPREE_PUBLISHABLE_KEY`, the key a guest uses on the public storefront (never the wholesale portal's), and the agent's IP address in `X-Spree-Buyer-IP`, read as for a shopper (see [Rate Limits per Shopper](#rate-limits-per-shopper)). The key must be a server-side key: otherwise `/mcp` answers `502`, `/.well-known/ucp` answers `404`, and the server log says what to fix.
+- It calls the Store API with `SPREE_PUBLISHABLE_KEY`, the key a guest uses on the public storefront, and the agent's IP address in `X-Spree-Buyer-IP`, read as for a shopper (see [Rate Limits per Shopper](#rate-limits-per-shopper)). The key must be a server-side key: otherwise `/mcp` answers `502`, `/.well-known/ucp` answers `404`, and the server log says what to fix.
 - It never passes on an `X-Spree-*` header, a cookie or a credential the agent sent.
 - Agents are rate limited by the Store API, per call a tool makes. A Store API `429` goes back to the agent with its `Retry-After`, on `/mcp` and on `/.well-known/ucp` alike.
 - Every method other than `POST` answers `405`.

@@ -72,13 +72,9 @@ describe("POST /api/webhooks/spree — product events", () => {
       expect(tags).toEqual(
         expect.arrayContaining([
           "products",
-          "products-wholesale",
           "product-filters",
-          "product-filters-wholesale",
           "product:prod_86Rf07xd4z",
           "product:dual-basket-air-fryer",
-          "product:prod_86Rf07xd4z-wholesale",
-          "product:dual-basket-air-fryer-wholesale",
         ]),
       );
       for (const [, profile] of mockRevalidateTag.mock.calls) {
@@ -269,8 +265,6 @@ describe("POST /api/webhooks/spree — category events", () => {
       "category-products:ctg_9sLq2wXa",
       "products",
       "product-filters",
-      "products-wholesale",
-      "product-filters-wholesale",
     ]);
     for (const [, profile] of mockRevalidateTag.mock.calls) {
       expect(profile).toEqual({ expire: 0 });
@@ -293,8 +287,6 @@ describe("POST /api/webhooks/spree — category events", () => {
         "category-products:ctg_9sLq2wXa",
         "products",
         "product-filters",
-        "products-wholesale",
-        "product-filters-wholesale",
       ]);
     },
   );
@@ -341,8 +333,6 @@ describe("POST /api/webhooks/spree — seller events", () => {
       ...sellerTags,
       "products",
       "product-filters",
-      "products-wholesale",
-      "product-filters-wholesale",
     ]);
     for (const [, profile] of mockRevalidateTag.mock.calls) {
       expect(profile).toEqual({ expire: 0 });

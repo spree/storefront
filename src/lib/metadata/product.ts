@@ -11,7 +11,6 @@ import {
   translationFingerprint,
 } from "@/lib/metadata/alternates";
 import { stripHtml } from "@/lib/seo";
-import { DEFAULT_SURFACE } from "@/lib/spree";
 import { getStoreUrl } from "@/lib/store";
 
 interface ProductMetadataParams {
@@ -49,12 +48,10 @@ export async function generateProductMetadata({
         path: `/products/${product.slug}`,
         currentResourceFingerprint: productTranslationFingerprint(product),
         resolvePath: async (target) => {
-          const localizedProduct = await cachedGetProduct(
-            product.id,
-            [],
-            { locale: target.locale, country: countryCodeOf(target.country) },
-            DEFAULT_SURFACE,
-          );
+          const localizedProduct = await cachedGetProduct(product.id, [], {
+            locale: target.locale,
+            country: countryCodeOf(target.country),
+          });
           return {
             path: `/products/${localizedProduct.slug}`,
             fingerprint: productTranslationFingerprint(localizedProduct),

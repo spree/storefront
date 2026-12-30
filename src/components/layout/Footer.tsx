@@ -9,7 +9,7 @@ import { IntentLink } from "@/components/navigation/IntentLink";
 import { BUSINESS_REGISTRATION_PATH } from "@/lib/companies";
 import type { PolicyLink } from "@/lib/data/policy-links";
 import { getStore } from "@/lib/data/store";
-import { isMarketplaceEnabled, isWholesaleEnabled } from "@/lib/spree";
+import { isMarketplaceEnabled } from "@/lib/spree";
 import { CurrentYear } from "./CurrentYear";
 
 // Demo-only: Remove for production.
@@ -142,7 +142,6 @@ export async function Footer({
       getTranslations({ locale, namespace: "company.register" }),
       getStore(locale),
     ]);
-  const wholesaleEnabled = isWholesaleEnabled();
   const marketplaceEnabled = isMarketplaceEnabled();
 
   return (
@@ -189,13 +188,6 @@ export async function Footer({
                 <li>
                   <FooterLink href={`${basePath}${BUSINESS_REGISTRATION_PATH}`}>
                     {tc("title")}
-                  </FooterLink>
-                </li>
-              )}
-              {wholesaleEnabled && (
-                <li>
-                  <FooterLink href={`${basePath}/wholesale`}>
-                    {t("wholesale")}
                   </FooterLink>
                 </li>
               )}

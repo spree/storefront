@@ -18,7 +18,6 @@ vi.mock("@/lib/store", async (importOriginal) => ({
 }));
 
 import { PRODUCT_CARD_FIELDS } from "@/lib/data/cached";
-import { DEFAULT_SURFACE } from "@/lib/spree";
 import { GET } from "./route";
 
 const MARKETS = {
@@ -63,7 +62,6 @@ describe("GET product listing Markdown", () => {
     expect(api.listProducts.mock.calls[0]).toStrictEqual([
       { limit: 12, fields: PRODUCT_CARD_FIELDS, page: 1 },
       { locale: "en", country: "US" },
-      DEFAULT_SURFACE,
       undefined,
     ]);
     expect(response.status).toBe(200);

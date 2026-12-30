@@ -1,33 +1,20 @@
 "use server";
 
-import type { Order, OrderGroup } from "@spree/sdk";
+import type { Cart, Order, OrderGroup } from "@spree/sdk";
 import { updateTag } from "next/cache";
 import { isCheckoutComplete, refusalCode } from "@/lib/checkout";
 import {
   CART_MISMATCH_MESSAGE,
-  cacheTagSuffix,
   getCartOptions,
-  getClientForSurface,
+  getClient,
   holdsAnotherCart,
   requireCartId,
-  type Surface,
 } from "@/lib/spree";
+import { isCartGone } from "@/lib/utils/cart-gone";
 import { getCart } from "./cart";
-import {
-  getCompletedOrder,
-  resolveSurfaceForCart,
-  resolveSurfaceForCartVerified,
-} from "./checkout";
+import { getCompletedOrder } from "./checkout";
 import { requestCartCompletion } from "./complete-cart";
 import { actionResult } from "./utils";
-
-function checkoutTag(surface: Surface): string {
-  return `checkout${cacheTagSuffix(surface)}`;
-}
-
-function cartTag(surface: Surface): string {
-  return `cart${cacheTagSuffix(surface)}`;
-}
 
 export async function createCheckoutPaymentSession(
   cartId: string,
@@ -35,12 +22,9 @@ export async function createCheckoutPaymentSession(
   externalData?: Record<string, unknown>,
 ) {
   return actionResult(async () => {
-    const surface = await resolveSurfaceForCart(cartId);
-    const options = await getCartOptions(surface);
-    const id = await requireCartId(surface, cartId);
-    const session = await getClientForSurface(
-      surface,
-    ).carts.paymentSessions.create(
+    const options = await getCartOptions();
+    const id = await requireCartId(cartId);
+    const session = await getClient().carts.paymentSessions.create(
       id,
       {
         payment_method_id: paymentMethodId,
@@ -49,8 +33,8 @@ export async function createCheckoutPaymentSession(
       options,
     );
     // Read back the cart the write went to, not the one the client named.
-    const cart = await getCart(id, surface);
-    updateTag(checkoutTag(surface));
+    const cart = await getCart(id);
+    updateTag("checkout");
     return { session, cart };
   }, "Failed to create payment session");
 }
@@ -66,15 +50,17 @@ export async function updateCheckoutPaymentSession(
   params: { amount?: string; external_data?: Record<string, unknown> } = {},
 ) {
   return actionResult(async () => {
-    const surface = await resolveSurfaceForCart(cartId);
-    const options = await getCartOptions(surface);
-    const id = await requireCartId(surface, cartId);
-    const session = await getClientForSurface(
-      surface,
-    ).carts.paymentSessions.update(id, sessionId, params, options);
+    const options = await getCartOptions();
+    const id = await requireCartId(cartId);
+    const session = await getClient().carts.paymentSessions.update(
+      id,
+      sessionId,
+      params,
+      options,
+    );
     // Read back the cart the write went to, not the one the client named.
-    const cart = await getCart(id, surface);
-    updateTag(checkoutTag(surface));
+    const cart = await getCart(id);
+    updateTag("checkout");
     return { session, cart };
   }, "Failed to update payment session");
 }
@@ -88,17 +74,16 @@ export async function createDirectPayment(
   paymentMethodId: string,
 ) {
   return actionResult(async () => {
-    const surface = await resolveSurfaceForCart(cartId);
-    const options = await getCartOptions(surface);
-    const id = await requireCartId(surface, cartId);
-    const payment = await getClientForSurface(surface).carts.payments.create(
+    const options = await getCartOptions();
+    const id = await requireCartId(cartId);
+    const payment = await getClient().carts.payments.create(
       id,
       { payment_method_id: paymentMethodId },
       options,
     );
     // Read back the cart the write went to, not the one the client named.
-    const cart = await getCart(id, surface);
-    updateTag(checkoutTag(surface));
+    const cart = await getCart(id);
+    updateTag("checkout");
     return { payment, cart };
   }, "Failed to create payment");
 }
@@ -109,12 +94,13 @@ export async function getCheckoutPaymentSession(
   sessionId: string,
 ) {
   return actionResult(async () => {
-    const surface = await resolveSurfaceForCart(cartId);
-    const options = await getCartOptions(surface);
-    const id = await requireCartId(surface, cartId);
-    const session = await getClientForSurface(
-      surface,
-    ).carts.paymentSessions.get(id, sessionId, options);
+    const options = await getCartOptions();
+    const id = await requireCartId(cartId);
+    const session = await getClient().carts.paymentSessions.get(
+      id,
+      sessionId,
+      options,
+    );
     return { session };
   }, "Failed to load payment session");
 }
@@ -125,13 +111,15 @@ export async function completeCheckoutPaymentSession(
   params?: { session_result?: string; external_data?: Record<string, unknown> },
 ) {
   return actionResult(async () => {
-    const surface = await resolveSurfaceForCart(cartId);
-    const options = await getCartOptions(surface);
-    const id = await requireCartId(surface, cartId);
-    const session = await getClientForSurface(
-      surface,
-    ).carts.paymentSessions.complete(id, sessionId, params, options);
-    updateTag(checkoutTag(surface));
+    const options = await getCartOptions();
+    const id = await requireCartId(cartId);
+    const session = await getClient().carts.paymentSessions.complete(
+      id,
+      sessionId,
+      params,
+      options,
+    );
+    updateTag("checkout");
     return { session };
   }, "Failed to complete payment session");
 }
@@ -154,33 +142,28 @@ export async function completeCheckoutPaymentSession(
  * Either way the order is fetched so the caller has it to cache for the
  * thank-you page.
  */
-export async function completeCheckoutOrder(
-  cartId: string,
-  knownSurface?: Surface,
-) {
-  const surface = knownSurface ?? (await resolveSurfaceForCart(cartId));
+export async function completeCheckoutOrder(cartId: string) {
   // A tab left open on a cart the shopper has replaced places no order.
-  if (await holdsAnotherCart(surface, cartId)) {
+  if (await holdsAnotherCart(cartId)) {
     return { success: false as const, error: CART_MISMATCH_MESSAGE };
   }
   // Never the token of a replaced cart, also once this browser holds none.
-  return completeCart(cartId, surface, await getCartOptions(surface));
+  return completeCart(cartId, await getCartOptions());
 }
 
 /** Completes the cart as whoever `options` says, whichever cart this browser holds. */
 async function completeCart(
   cartId: string,
-  surface: Surface,
   options: Awaited<ReturnType<typeof getCartOptions>>,
 ) {
   try {
     const order: Order | OrderGroup = await requestCartCompletion(
-      getClientForSurface(surface),
+      getClient(),
       cartId,
       options,
     );
-    updateTag(checkoutTag(surface));
-    updateTag(cartTag(surface));
+    updateTag("checkout");
+    updateTag("cart");
     return { success: true as const, order };
   } catch (error: unknown) {
     if (error && typeof error === "object" && "status" in error) {
@@ -188,11 +171,11 @@ async function completeCart(
       if (status === 403 || status === 422) {
         // Order already completed — try to fetch it so the thank-you page
         // can cache and display it without a second round-trip.
-        const completedOrder = await getCompletedOrder(cartId, surface).catch(
+        const completedOrder = await getCompletedOrder(cartId).catch(
           () => null,
         );
-        updateTag(checkoutTag(surface));
-        updateTag(cartTag(surface));
+        updateTag("checkout");
+        updateTag("cart");
         if (status === 422 && !completedOrder) {
           return {
             success: false as const,
@@ -205,7 +188,7 @@ async function completeCart(
         }
         // A 403 can also refuse the token of another cart this browser holds,
         // which is no sign that the order was placed.
-        if (!completedOrder && (await holdsAnotherCart(surface, cartId))) {
+        if (!completedOrder && (await holdsAnotherCart(cartId))) {
           return { success: false as const, error: CART_MISMATCH_MESSAGE };
         }
         return { success: true as const, order: completedOrder };
@@ -233,33 +216,30 @@ export async function confirmPaymentAndCompleteCart(
   | { success: true; order: Order | OrderGroup | null }
   | { success: false; error: string }
 > {
-  // Cookies may have been cleared during the offsite redirect, so verify the
-  // surface against the cart's own channel rather than trusting the cookie.
-  const verifiedSurface = await resolveSurfaceForCartVerified(cartId);
-  if (verifiedSurface === "unverified") {
-    // The wholesale check couldn't run to completion (transient fetch/channel
-    // failure). Fail closed rather than defaulting to DTC: completing a
-    // possibly-wholesale checkout through the DTC client, or reporting success
-    // for a cart we couldn't fetch, would be worse than asking the caller to
-    // retry once the backend recovers.
-    return {
-      success: false,
-      error: "Couldn't confirm your order yet. Please try again in a moment.",
-    };
-  }
-  const surface = verifiedSurface;
   try {
-    const cart = await getCart(cartId, surface);
+    let cart: Cart | null = null;
+    let unreadable = false;
+    try {
+      cart = await getClient().carts.get(cartId, await getCartOptions(cartId));
+    } catch (error) {
+      unreadable = !isCartGone(error);
+    }
     if (!cart) {
       // Cart not found — the order may already be completed (e.g. by webhook).
       // Try fetching it as a completed order before giving up.
-      const completedOrder = await getCompletedOrder(cartId, surface).catch(
-        () => null,
-      );
+      const completedOrder = await getCompletedOrder(cartId).catch(() => null);
       // Another cart's token cannot read this one, so nothing found here is
       // no sign that the order was placed.
-      if (!completedOrder && (await holdsAnotherCart(surface, cartId))) {
+      if (!completedOrder && (await holdsAnotherCart(cartId))) {
         return { success: false, error: CART_MISMATCH_MESSAGE };
+      }
+      // Nor is a cart that could not be read, such as while Spree is down.
+      if (!completedOrder && unreadable) {
+        return {
+          success: false,
+          error:
+            "Couldn't confirm your order yet. Please try again in a moment.",
+        };
       }
       return { success: true, order: completedOrder };
     }
@@ -272,10 +252,8 @@ export async function confirmPaymentAndCompleteCart(
     // The payment belongs to the cart just read, whichever cart the browser
     // holds now: a signed-in shopper can finish one after opening another.
     if (sessionId) {
-      const options = await getCartOptions(surface, cartId);
-      const completeResult = await getClientForSurface(
-        surface,
-      ).carts.paymentSessions.complete(
+      const options = await getCartOptions(cartId);
+      const completeResult = await getClient().carts.paymentSessions.complete(
         cart.id,
         sessionId,
         sessionResult ? { session_result: sessionResult } : undefined,
@@ -290,10 +268,8 @@ export async function confirmPaymentAndCompleteCart(
     } else if (redirectResult) {
       // Adyen redirect flow: redirectResult is appended by Adyen to the return URL.
       // Pass it to the backend which resolves the session and processes the redirect.
-      const options = await getCartOptions(surface, cartId);
-      const completeResult = await getClientForSurface(
-        surface,
-      ).carts.paymentSessions.complete(
+      const options = await getCartOptions(cartId);
+      const completeResult = await getClient().carts.paymentSessions.complete(
         cart.id,
         adyenSessionId ?? "",
         {
@@ -311,17 +287,12 @@ export async function confirmPaymentAndCompleteCart(
       }
     }
 
-    // Pass the verified surface so completion doesn't re-resolve from the
-    // (possibly cleared) cookie. Only a payment made for this cart completes
-    // it after another one replaced it.
+    // Only a payment made for this cart completes it after another one
+    // replaced it.
     const result =
       sessionId || redirectResult
-        ? await completeCart(
-            cartId,
-            surface,
-            await getCartOptions(surface, cartId),
-          )
-        : await completeCheckoutOrder(cartId, surface);
+        ? await completeCart(cartId, await getCartOptions(cartId))
+        : await completeCheckoutOrder(cartId);
     if (result.success) {
       return { success: true, order: result.order };
     }

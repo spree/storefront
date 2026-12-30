@@ -18,7 +18,6 @@ vi.mock("@/lib/data/markets", () => ({
   getStorefrontMarkets: api.listMarkets,
 }));
 vi.mock("@/lib/spree", () => ({
-  DEFAULT_SURFACE: "dtc",
   isMarketplaceEnabled: () => api.marketplace,
 }));
 vi.mock("@/lib/store", async (importOriginal) => ({
@@ -84,7 +83,6 @@ describe("GET product Markdown", () => {
       "trail-tee",
       PRODUCT_PAGE_EXPAND,
       { locale: "de", country: "DE" },
-      "dtc",
       undefined,
     ]);
     expect(response.status).toBe(200);

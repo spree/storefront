@@ -13,7 +13,6 @@ export interface LocaleAlternate {
 const TRANSLATED_SLUG_FALLBACKS: ReadonlyArray<
   [section: string, path: string]
 > = [
-  ["/wholesale/products/", "/wholesale"],
   ["/products/", "/products"],
   ["/c/", "/products"],
   ["/collections/", "/collections"],

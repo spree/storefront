@@ -1,5 +1,3 @@
-import { cn } from "@/lib/utils";
-
 /**
  * Shared classes for the storefront chrome: light sentence-case links whose
  * thin underline draws in from the left on hover and keyboard focus, and
@@ -27,12 +25,3 @@ export const headerIconActionClass =
 /** The small black count on the cart and wishlist icons. */
 export const headerCountBadgeClass =
   "pointer-events-none absolute -top-1 -right-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-foreground px-1 text-[0.625rem] leading-none font-normal text-background tabular-nums";
-
-/** A header text action, shown from `xl` (the wholesale portal's header). */
-export const headerDesktopActionClass = cn(
-  headerLinkClass,
-  "hidden text-foreground xl:inline-flex",
-);
-
-/** A header icon action shown only below `xl`, beside a text twin. */
-export const headerMobileActionClass = cn(headerIconActionClass, "xl:hidden");

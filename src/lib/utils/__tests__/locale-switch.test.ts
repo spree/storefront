@@ -98,7 +98,6 @@ describe("resolveLocaleSwitchPath", () => {
     ["/fr/fr/c/cuisine/friteuses", "/de/de/products"],
     ["/fr/fr/collections/soldes", "/de/de/collections"],
     ["/fr/fr/policies/confidentialite", "/de/de"],
-    ["/fr/fr/wholesale/products/friteuse", "/de/de/wholesale"],
   ])(
     "never reuses a translated slug without alternates: %s",
     (pathname, expected) => {

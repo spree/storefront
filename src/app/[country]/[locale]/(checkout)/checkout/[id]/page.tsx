@@ -49,7 +49,7 @@ async function CheckoutDataLoader({ params }: CheckoutPageProps) {
   const [loadedCart, market, buyingChoices] = await Promise.all([
     getCheckoutOrder(cartId),
     resolveMarket(urlCountry).catch(() => null),
-    authStatus ? getBuyingChoices(cartId) : null,
+    authStatus ? getBuyingChoices() : null,
   ]);
 
   // Redirect to order-placed if already complete

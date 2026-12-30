@@ -9,7 +9,7 @@ let handler: ((request: Request) => Promise<Response>) | null = null;
 
 /**
  * The Store API client for shoppers' agents: the key a guest uses on the
- * public storefront (never the wholesale portal's), which must be a
+ * public storefront, which must be a
  * server-side key. Retries are off because `@spree/mcp` sends a Store
  * API 429 straight back to the agent with its Retry-After.
  */

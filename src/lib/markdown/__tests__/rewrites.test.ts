@@ -82,7 +82,7 @@ describe("MARKDOWN_REWRITES", () => {
     "/us/en/policies.md",
     "/us/en/products/trail-tee",
     "/us/en/c/men",
-    "/us/en/wholesale/products/trail-tee.md",
+    "/us/en/account/products/trail-tee.md",
     "/us/en/products/trail-tee.md/reviews",
     "/products/trail-tee.md",
     "/llms.txt",
