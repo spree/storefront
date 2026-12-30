@@ -120,6 +120,7 @@ export function CartPageContent({
               {cart.items.map((item) => (
                 <CartPageLineItem
                   key={item.id}
+                  cart={cart}
                   item={item}
                   basePath={basePath}
                   disabled={updating}

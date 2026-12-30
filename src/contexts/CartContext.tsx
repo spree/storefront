@@ -14,6 +14,7 @@ import {
   useState,
 } from "react";
 import { toast } from "sonner";
+import { removedItemMessages } from "@/lib/checkout";
 import { setCartCompany } from "@/lib/data/buying-for";
 import {
   addToCart as addToCartAction,
@@ -203,12 +204,19 @@ export function CartProvider({
   const buyFor = useCallback(
     async (companyId: string | null) => {
       if (!cartId) return false;
-      return mutateCart(async () => {
-        const result = await setCartCompany(cartId, companyId);
-        return !result.success && result.unavailable
-          ? { success: false, error: tb("unavailable") }
-          : result;
-      }, tb("failed"));
+      return mutateCart(
+        async () => {
+          const result = await setCartCompany(cartId, companyId);
+          return !result.success && result.unavailable
+            ? { success: false, error: tb("unavailable") }
+            : result;
+        },
+        tb("failed"),
+        (updated) => {
+          const removed = updated ? removedItemMessages(updated) : [];
+          if (removed.length > 0) toast.error(removed.join(" "));
+        },
+      );
     },
     [mutateCart, cartId, tb],
   );

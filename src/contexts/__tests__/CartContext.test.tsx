@@ -362,6 +362,7 @@ describe("CartContext", () => {
       vi.mocked(setCartCompany).mockResolvedValue({
         success: true,
         cart: updatedCart,
+        quantityRules: { "variant-1": { minimum: 48, multiple: 24 } },
       });
       const result = await loaded();
 
@@ -370,7 +371,30 @@ describe("CartContext", () => {
       });
 
       expect(setCartCompany).toHaveBeenCalledWith("cart-1", "comp_1");
+      expect(result.current.quantityRules).toEqual({
+        "variant-1": { minimum: 48, multiple: 24 },
+      });
       expect(result.current.cart).toBe(updatedCart);
+    });
+
+    it("names the items the company has no price for", async () => {
+      vi.mocked(setCartCompany).mockResolvedValue({
+        success: true,
+        cart: {
+          ...(updatedCart as object),
+          warnings: [
+            { code: "line_item_removed", message: "Mug is not available" },
+          ],
+        } as never,
+        quantityRules: {},
+      });
+      const result = await loaded();
+
+      await act(async () => {
+        await result.current.buyFor("comp_1");
+      });
+
+      expect(mockToastError).toHaveBeenCalledWith("Mug is not available");
     });
 
     it("keeps the cart and explains a company that is out of reach", async () => {

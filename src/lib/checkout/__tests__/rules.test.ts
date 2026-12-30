@@ -10,6 +10,7 @@ import {
   hasPayableTotal,
   isCheckoutComplete,
   isDigitalOnly,
+  lineItemProblems,
   missingRequirements,
   refusalCode,
   requirementMessages,
@@ -564,6 +565,40 @@ describe("companyObstacle", () => {
         { ...open, refusal: "company_activation_required" },
       ),
     ).toBe("register");
+  });
+});
+
+describe("lineItemProblems", () => {
+  const line = (code: string, line_item_id = "li_1") =>
+    ({
+      step: "cart",
+      field: "line_items",
+      code,
+      line_item_id,
+      message: code,
+    }) as Requirement;
+  const cart = {
+    requirements: [
+      line("not_orderable"),
+      line("quantity_rule_violated"),
+      line("not_orderable", "li_2"),
+      line("some_other_rule"),
+      address,
+    ],
+  };
+
+  it("says what holds back this line", () => {
+    expect(lineItemProblems(cart, "li_1", { ruleShown: false })).toEqual([
+      "not_orderable",
+      "quantity_rule_violated",
+    ]);
+    expect(lineItemProblems(cart, "li_3", { ruleShown: false })).toEqual([]);
+  });
+
+  it("leaves the quantity to a stepper that explains its rule", () => {
+    expect(lineItemProblems(cart, "li_1", { ruleShown: true })).toEqual([
+      "not_orderable",
+    ]);
   });
 });
 

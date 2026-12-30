@@ -29,6 +29,12 @@ vi.mock("../companies", () => ({
   getCompanyStanding: mocks.standing,
 }));
 
+vi.mock("../quantity-rules", () => ({
+  getCartQuantityRules: async (cart: { id: string }) => ({
+    [`variant_of_${cart.id}`]: { minimum: 48, multiple: 24 },
+  }),
+}));
+
 import { getBuyingChoices, setCartCompany } from "../buying-for";
 
 const acme = {
@@ -89,6 +95,7 @@ describe("setCartCompany", () => {
     expect(await setCartCompany("cart_1", "comp_2")).toEqual({
       success: true,
       cart: { id: "cart_1" },
+      quantityRules: { variant_of_cart_1: { minimum: 48, multiple: 24 } },
     });
     expect(mocks.update).toHaveBeenCalledWith(
       "cart_1",

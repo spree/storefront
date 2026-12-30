@@ -173,6 +173,7 @@ describe("CheckoutPageContent, who the order is for", () => {
   it("starts over with the chosen company's addresses and purchase order", async () => {
     vi.mocked(setCartCompany).mockResolvedValue({
       success: true,
+      quantityRules: {},
       cart: cartFor("comp_cafe"),
     });
     vi.mocked(getCartAddresses).mockResolvedValue([site("2 Espresso Lane")]);
@@ -189,9 +190,30 @@ describe("CheckoutPageContent, who the order is for", () => {
     expect(screen.getByRole("textbox")).toHaveValue("");
   });
 
+  it("names the items the new company has no price for", async () => {
+    vi.mocked(setCartCompany).mockResolvedValue({
+      success: true,
+      quantityRules: {},
+      cart: cartFor("comp_cafe", {
+        warnings: [
+          { code: "line_item_removed", message: "Mug is not available in USD" },
+        ],
+      } as Partial<Cart>),
+    });
+    vi.mocked(getCartAddresses).mockResolvedValue([]);
+    renderCheckout(cartFor("comp_bakery"));
+
+    await userEvent.selectOptions(picker(), "Cafe");
+
+    expect(
+      await screen.findByText("Mug is not available in USD"),
+    ).toBeVisible();
+  });
+
   it("names no company for a personal purchase, which has no purchase order", async () => {
     vi.mocked(setCartCompany).mockResolvedValue({
       success: true,
+      quantityRules: {},
       cart: cartFor(null),
     });
     vi.mocked(getCartAddresses).mockResolvedValue([]);
@@ -326,6 +348,7 @@ describe("CheckoutPageContent, who the order is for", () => {
   it("shows the new company also when its addresses can't be read", async () => {
     vi.mocked(setCartCompany).mockResolvedValue({
       success: true,
+      quantityRules: {},
       cart: cartFor("comp_cafe"),
     });
     vi.mocked(getCartAddresses).mockRejectedValue(new Error("offline"));

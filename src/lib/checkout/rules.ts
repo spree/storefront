@@ -83,6 +83,37 @@ export function walletCanMeetRequirements(
   );
 }
 
+/**
+ * What keeps one line of the cart from being ordered, in Spree's words. A
+ * company change keeps items the new company can't buy, or not in that number.
+ *
+ * @param ruleShown the page already explains the line's quantity rule
+ */
+export function lineItemProblems(
+  cart: Pick<Cart, "requirements">,
+  lineItemId: string,
+  { ruleShown }: { ruleShown: boolean },
+): string[] {
+  return missingRequirements(cart)
+    .filter(
+      ({ code, line_item_id }) =>
+        line_item_id === lineItemId &&
+        (code === "not_orderable" ||
+          (code === "quantity_rule_violated" && !ruleShown)),
+    )
+    .map(({ message }) => message);
+}
+
+/**
+ * What Spree took out of the cart in answering a change, in its words. A
+ * company change removes items the new company has no price for.
+ */
+export function removedItemMessages(cart: Pick<Cart, "warnings">): string[] {
+  return (cart.warnings ?? [])
+    .filter(({ code }) => code === "line_item_removed")
+    .map(({ message }) => message);
+}
+
 /** Requirement messages, grouped where checkout shows them. */
 interface RequirementMessages {
   /**

@@ -15,6 +15,7 @@ import {
 import { getCart } from "./cart";
 import { resolveSurfaceForCart } from "./checkout";
 import { getCompanyMemberships, getCompanyStanding } from "./companies";
+import { getCartQuantityRules, type QuantityRules } from "./quantity-rules";
 
 /**
  * Who the signed-in customer may buy for, or null for a guest and when it
@@ -54,7 +55,7 @@ export async function getBuyingChoices(
 }
 
 export type CartCompanyResult =
-  | { success: true; cart: Cart }
+  | { success: true; cart: Cart; quantityRules: QuantityRules }
   | {
       success: false;
       /** The customer can't buy for that company, or no longer can. */
@@ -67,7 +68,7 @@ export type CartCompanyResult =
  * purchase. The purchase order number goes with the company that issued it, so
  * the next one doesn't get an order under someone else's reference.
  *
- * @returns the cart as Spree priced it for the new buyer
+ * @returns the cart as Spree priced it for the new buyer, with their rules
  */
 export async function setCartCompany(
   cartId: string,
@@ -86,7 +87,11 @@ export async function setCartCompany(
     );
     updateTag(`cart${cacheTagSuffix(surface)}`);
     updateTag(`checkout${cacheTagSuffix(surface)}`);
-    return { success: true, cart };
+    return {
+      success: true,
+      cart,
+      quantityRules: await getCartQuantityRules(cart, surface),
+    };
   } catch (error) {
     unstable_rethrow(error);
     return {

@@ -62,6 +62,7 @@ import {
   isCheckoutComplete,
   isCompanyRefusal,
   isDigitalOnly,
+  removedItemMessages,
   requirementMessages,
 } from "@/lib/checkout";
 import type { RouteCountry } from "@/lib/codes";
@@ -1103,6 +1104,8 @@ function CheckoutPageContentInner({
       const result = await setCartCompany(cart.id, companyId);
       if (result.success) {
         await showForNewBuyer(result.cart);
+        const removed = removedItemMessages(result.cart);
+        if (removed.length > 0) setError(removed.join(" "));
         return;
       }
       setSectionErrors({

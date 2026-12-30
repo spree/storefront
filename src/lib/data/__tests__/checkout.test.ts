@@ -45,6 +45,10 @@ vi.mock("@/lib/spree", () => ({
   ),
 }));
 
+vi.mock("../quantity-rules", () => ({
+  getCartQuantityRules: vi.fn().mockResolvedValue({}),
+}));
+
 vi.mock("@spree/sdk", () => ({
   SpreeError: class SpreeError extends Error {
     code: string;
