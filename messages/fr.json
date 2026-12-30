@@ -1250,7 +1250,6 @@
     "addAll": "Tout ajouter au panier",
     "adding": "Ajout…",
     "checking": "Vérification…",
-    "rule": "Minimum {minimum}, par multiples de {multiple}",
     "pasteLabel": "Coller une liste",
     "pasteHint": "Copiez deux colonnes d'un tableur : le SKU et la quantité. Un article par ligne, jusqu'à {max} articles.",
     "addToList": "Vérifier et ajouter à la liste",

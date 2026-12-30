@@ -10,6 +10,7 @@ import { updateTag } from "next/cache";
 import { unstable_rethrow } from "next/navigation";
 import { getCartOptions, getClient } from "@/lib/spree";
 import { getOrCreateCart } from "./cart";
+import { getCartQuantityRules } from "./quantity-rules";
 import { actionResult } from "./utils";
 
 export interface CartItemInput {
@@ -109,9 +110,14 @@ function needsOwnRequest(lines: LineItem[]): boolean {
  */
 export async function addItemsToCart(items: CartItemInput[]) {
   return actionResult(async () => {
+    const answer = async (cart: Cart, refused: RefusedCartItem[]) => ({
+      cart,
+      refused,
+      quantityRules: await getCartQuantityRules(cart, "dtc"),
+    });
     const wanted = mergeItems(items);
     let cart: Cart = await getOrCreateCart();
-    if (wanted.length === 0) return { cart, refused: [] };
+    if (wanted.length === 0) return answer(cart, []);
 
     const client = getClient();
     const options: RequestOptions = await getCartOptions();
@@ -207,6 +213,6 @@ export async function addItemsToCart(items: CartItemInput[]) {
     }
 
     updateTag("cart");
-    return { cart, refused };
+    return answer(cart, refused);
   }, "Failed to add items to cart");
 }

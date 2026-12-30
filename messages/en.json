@@ -1250,7 +1250,6 @@
     "addAll": "Add all to cart",
     "adding": "Adding…",
     "checking": "Checking…",
-    "rule": "Minimum {minimum}, in multiples of {multiple}",
     "pasteLabel": "Paste a list",
     "pasteHint": "Copy two columns from a spreadsheet: the SKU and the quantity. One item per line, up to {max} items.",
     "addToList": "Check and add to the list",

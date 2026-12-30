@@ -1250,7 +1250,6 @@
     "addAll": "Dodaj wszystko do koszyka",
     "adding": "Dodawanie…",
     "checking": "Sprawdzanie…",
-    "rule": "Minimum {minimum}, w wielokrotnościach {multiple}",
     "pasteLabel": "Wklej listę",
     "pasteHint": "Skopiuj dwie kolumny z arkusza: SKU i ilość. Jeden produkt w wierszu, maksymalnie {max}.",
     "addToList": "Sprawdź i dodaj do listy",

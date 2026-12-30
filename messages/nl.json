@@ -1250,7 +1250,6 @@
     "addAll": "Alles in winkelwagen",
     "adding": "Toevoegen…",
     "checking": "Controleren…",
-    "rule": "Minimaal {minimum}, in veelvouden van {multiple}",
     "pasteLabel": "Een lijst plakken",
     "pasteHint": "Kopieer twee kolommen uit een spreadsheet: de SKU en het aantal. Eén artikel per regel, maximaal {max} artikelen.",
     "addToList": "Controleren en aan de lijst toevoegen",

@@ -1250,7 +1250,6 @@
     "addAll": "Añadir todo al carrito",
     "adding": "Añadiendo…",
     "checking": "Comprobando…",
-    "rule": "Mínimo {minimum}, en múltiplos de {multiple}",
     "pasteLabel": "Pegar una lista",
     "pasteHint": "Copia dos columnas de una hoja de cálculo: el SKU y la cantidad. Un artículo por línea, hasta {max} artículos.",
     "addToList": "Comprobar y añadir a la lista",

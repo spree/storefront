@@ -27,7 +27,7 @@ test.describe("quick order", () => {
     const list = page.getByRole("textbox", { name: "Paste a list" });
     await waitForHydration(list);
     await list.fill(
-      "SKU\tQuantity\ne2e-tee-black-s\t2\nE2E-NO-SUCH-SKU\t1\nE2E-TEE-BLACK-M\t3",
+      "SKU\tQuantity\ne2e-tee-black-s\t2\nE2E-NO-SUCH-SKU\t1\nE2E-TEE-BLACK-M\t3\nE2E-CASE-PACK-S\t10",
     );
     await page
       .getByRole("button", { name: "Check and add to the list" })
@@ -35,8 +35,9 @@ test.describe("quick order", () => {
     await expect(page.getByText("This SKU doesn't exist")).toBeVisible({
       timeout: 30_000,
     });
+    await expect(page.getByText("Order at least 48.")).toBeVisible();
     await expect(page.getByRole("combobox", { name: /^SKU, row/ })).toHaveCount(
-      3,
+      4,
     );
 
     await page.getByRole("button", { name: "Add all to cart" }).click();
@@ -44,8 +45,9 @@ test.describe("quick order", () => {
       page.getByText("2 items were added to your cart."),
     ).toBeVisible({ timeout: 30_000 });
     const left = page.getByRole("combobox", { name: /^SKU, row/ });
-    await expect(left).toHaveCount(1);
-    await expect(left).toHaveValue("E2E-NO-SUCH-SKU");
+    await expect(left).toHaveCount(2);
+    await expect(left.first()).toHaveValue("E2E-NO-SUCH-SKU");
+    await expect(left.last()).toHaveValue("E2E-CASE-PACK-S");
 
     await page.goto(`${BASE_PATH}/cart`);
     // The customer's cart outlives a run, so it may hold other items too.

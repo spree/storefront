@@ -21,6 +21,29 @@ interface QuantityRuleNoteProps {
   className?: string;
 }
 
+/** The rule itself in words. Renders nothing for a variant without one. */
+export function QuantityRuleText({
+  rule,
+  className,
+}: {
+  rule: QuantityRule;
+  className?: string;
+}) {
+  const t = useTranslations("quantityRules");
+  if (!isRestricted(rule)) return null;
+
+  const { minimum, multiple } = rule;
+  return (
+    <p className={className}>
+      {multiple === 1
+        ? t("minimum", { minimum })
+        : minimum === 1
+          ? t("multiple", { multiple })
+          : t("minimumAndMultiple", { minimum, multiple })}
+    </p>
+  );
+}
+
 /**
  * Says in words which quantities can be ordered, and what became of a typed one
  * that can't be. Renders nothing for a variant without a rule.
@@ -36,20 +59,13 @@ export function QuantityRuleNote({
   const t = useTranslations("quantityRules");
   if (!isRestricted(rule)) return null;
 
-  const { minimum, multiple } = rule;
   const lower = quantityAtMost(rule, quantity, alreadyInCart);
   const higher = quantityAtLeast(rule, quantity, alreadyInCart);
 
   return (
     <div className={cn("text-sm font-light text-muted-foreground", className)}>
       <div id={id}>
-        <p>
-          {multiple === 1
-            ? t("minimum", { minimum })
-            : minimum === 1
-              ? t("multiple", { multiple })
-              : t("minimumAndMultiple", { minimum, multiple })}
-        </p>
+        <QuantityRuleText rule={rule} />
         {alreadyInCart > 0 && <p>{t("inCart", { count: alreadyInCart })}</p>}
         {/* The store changed its terms after the item went into the cart. */}
         {!isQuantityAllowed(rule, quantity, alreadyInCart) && (

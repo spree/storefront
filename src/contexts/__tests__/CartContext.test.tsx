@@ -216,6 +216,7 @@ describe("CartContext", () => {
         {
           success: true as const,
           cart: mockCart,
+          quantityRules: {},
           refused: [{ variantId: "variant-3", reason: "failed" as const }],
         },
       ],
@@ -224,7 +225,11 @@ describe("CartContext", () => {
       vi.mocked(addItemsToCart).mockResolvedValue(answer);
       const { result } = renderHook(() => useCart(), { wrapper });
       await waitFor(() => expect(result.current.loading).toBe(false));
-      mockLookUpCart.mockResolvedValue({ success: true, cart: updatedCart });
+      mockLookUpCart.mockResolvedValue({
+        success: true,
+        cart: updatedCart,
+        quantityRules: {},
+      });
 
       await act(async () => {
         await result.current.addItems([

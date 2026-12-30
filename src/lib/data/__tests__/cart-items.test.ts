@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   carts: { get: vi.fn(), update: vi.fn(), items: { create: vi.fn() } },
   getOrCreateCart: vi.fn(),
   updateTag: vi.fn(),
+  getCartQuantityRules: vi.fn(),
 }));
 const { carts, getOrCreateCart } = mocks;
 
@@ -13,6 +14,9 @@ vi.mock("@/lib/spree", () => ({
   getCartOptions: async () => ({ spreeToken: "cart-token", token: "jwt" }),
 }));
 vi.mock("../cart", () => ({ getOrCreateCart: mocks.getOrCreateCart }));
+vi.mock("../quantity-rules", () => ({
+  getCartQuantityRules: mocks.getCartQuantityRules,
+}));
 vi.mock("next/cache", () => ({ updateTag: mocks.updateTag }));
 
 import { addItemsToCart } from "../cart-items";
@@ -30,12 +34,15 @@ const sentItems = () =>
 beforeEach(() => {
   vi.resetAllMocks();
   getOrCreateCart.mockResolvedValue(cart());
+  mocks.getCartQuantityRules.mockResolvedValue({});
   vi.spyOn(console, "error").mockImplementation(() => undefined);
 });
 
 describe("addItemsToCart", () => {
   it("sends every item in one request, one entry per variant", async () => {
     const updated = cart({ total_quantity: 6 });
+    const quantityRules = { variant_1: { minimum: 5, multiple: 1 } };
+    mocks.getCartQuantityRules.mockResolvedValue(quantityRules);
     carts.update.mockResolvedValue(updated);
 
     const result = await addItemsToCart([
@@ -55,7 +62,13 @@ describe("addItemsToCart", () => {
       OPTIONS,
     );
     expect(carts.get).not.toHaveBeenCalled();
-    expect(result).toEqual({ success: true, cart: updated, refused: [] });
+    expect(result).toEqual({
+      success: true,
+      cart: updated,
+      quantityRules,
+      refused: [],
+    });
+    expect(mocks.getCartQuantityRules).toHaveBeenCalledWith(updated, "dtc");
   });
 
   it("adds to what the cart holds, as the request sets quantities", async () => {

@@ -8,6 +8,7 @@ import {
   AccountSurface,
   accountIconButtonClassName,
 } from "@/components/account/AccountUi";
+import { QuantityRuleText } from "@/components/cart/QuantityRuleNote";
 import { Button } from "@/components/ui/button";
 import {
   CheckCircle2,
@@ -27,7 +28,6 @@ import {
 } from "@/lib/data/quick-order";
 import {
   isQuantityAllowed,
-  isRestricted,
   quantityAtLeast,
   quantityAtMost,
   quantityInCart,
@@ -238,7 +238,6 @@ export function QuickOrderForm() {
                 : undefined;
               // Once the SKU names something on sale, what is left is how many.
               const isAboutQuantity = !!row.variant?.purchasable;
-              const rule = quantityRule(row.variant);
               return (
                 <li key={row.id} className="px-5 py-3 sm:px-8">
                   <div className="grid grid-cols-[minmax(0,1fr)_6rem_1.5rem] items-start gap-3 sm:grid-cols-[minmax(0,1fr)_7rem_1.5rem]">
@@ -337,11 +336,10 @@ export function QuickOrderForm() {
                     </div>
                   </div>
 
-                  {isRestricted(rule) && (
-                    <p className="mt-1 text-sm font-light text-muted-foreground">
-                      {t("rule", { ...rule })}
-                    </p>
-                  )}
+                  <QuantityRuleText
+                    rule={quantityRule(row.variant)}
+                    className="mt-1 text-sm font-light text-muted-foreground"
+                  />
                   {row.problem && (
                     <p
                       id={problemId}

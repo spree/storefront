@@ -1250,7 +1250,6 @@
     "addAll": "Alle in den Warenkorb",
     "adding": "Wird hinzugefügt…",
     "checking": "Wird geprüft…",
-    "rule": "Mindestens {minimum}, in Vielfachen von {multiple}",
     "pasteLabel": "Liste einfügen",
     "pasteHint": "Kopieren Sie zwei Spalten aus einer Tabelle: die SKU und die Menge. Ein Artikel pro Zeile, höchstens {max} Artikel.",
     "addToList": "Prüfen und zur Liste hinzufügen",
