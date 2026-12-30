@@ -1,4 +1,4 @@
-import type { Category } from "@spree/sdk";
+import type { Category, Product } from "@spree/sdk";
 import type { Metadata } from "next";
 import { notFound, unstable_rethrow } from "next/navigation";
 import { getTranslations } from "next-intl/server";
@@ -6,12 +6,14 @@ import { Suspense } from "react";
 import { IntentLink } from "@/components/navigation/IntentLink";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { routeParams } from "@/i18n/route-params";
+import { soleBuyingCompany } from "@/lib/companies";
 import {
   getCachedProduct,
   MARKETPLACE_PRODUCT_PAGE_EXPAND,
   PRICE_BREAKS_EXPAND,
   PRODUCT_PAGE_EXPAND,
 } from "@/lib/data/cached";
+import { getCompanyMemberships } from "@/lib/data/companies";
 import { generateProductMetadata } from "@/lib/metadata/product";
 import {
   buildBreadcrumbJsonLd,
@@ -55,6 +57,23 @@ function findBreadcrumbCategory(
     if (match) return match;
   }
   return categories[0];
+}
+
+/**
+ * The company the product's price breaks are for: the only one the customer has.
+ * Asked only when there are breaks, so nobody else waits for it.
+ */
+async function priceBreaksCompanyId(
+  product: Pick<Product, "default_variant" | "variants">,
+): Promise<string | null> {
+  const hasBreaks = [product.default_variant, ...(product.variants ?? [])].some(
+    (variant) => variant?.price_breaks?.length,
+  );
+  if (!hasBreaks) return null;
+  const memberships = await getCompanyMemberships();
+  return memberships.success
+    ? (soleBuyingCompany(memberships.data)?.id ?? null)
+    : null;
 }
 
 async function ProductBreadcrumbs({
@@ -182,6 +201,7 @@ export default async function ProductPage({
         key={requestedVariantId ?? undefined}
         product={clientProduct}
         initialVariantId={preselected?.id}
+        priceBreaksCompanyId={await priceBreaksCompanyId(product)}
         basePath={basePath}
         seller={seller ? { name: seller.name, slug: seller.slug } : null}
         breadcrumbs={

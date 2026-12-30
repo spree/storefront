@@ -35,6 +35,7 @@ vi.mock("@/components/wishlist/WishlistButton", () => ({
 const cart = vi.hoisted(() => ({
   addItem: vi.fn(),
   cart: null as {
+    company_id?: string | null;
     items: { id: string; variant_id: string; quantity: number }[];
   } | null,
 }));
@@ -549,6 +550,22 @@ describe("ProductDetails", () => {
       choose("4");
       expect(marked()).toEqual([rows()[0]]);
       expect(screen.getByText('inCart {"count":20}')).toBeVisible();
+    });
+
+    it.each([
+      [null, 2],
+      ["co_own", 2],
+      ["co_division", 0],
+    ])("in a cart for company %s lists %i", (company_id, count) => {
+      cart.cart = { company_id, items: [] };
+      render(
+        <ProductDetails
+          product={priced()}
+          basePath="/us/en"
+          priceBreaksCompanyId="co_own"
+        />,
+      );
+      expect(screen.queryAllByRole("row")).toHaveLength(count);
     });
 
     it("leaves other gift cards out: each recipient has a line", () => {
