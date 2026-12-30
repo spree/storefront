@@ -42,6 +42,10 @@ import {
   listFillableFields,
   savedFieldValues,
 } from "./shopper-fields";
+import {
+  applyStorefrontAccessChange,
+  isSignInRequired,
+} from "./storefront-access";
 
 /**
  * Fetch the current customer with automatic token refresh. Throws on any
@@ -104,7 +108,8 @@ export async function getCustomer(): Promise<Customer | null> {
  * Reconcile the customer session on the client: refresh an expired JWT when
  * possible, then return the current customer. `refreshed` is true when a
  * transparent token refresh occurred, or the store approved a company of the
- * customer's meanwhile, signalling the client to re-render server components so
+ * customer's meanwhile, or the store changed who it shows its catalog or
+ * prices to, signalling the client to re-render server components so
  * their data reflects the renewed session. `stale` is true
  * when the customer fetch failed transiently — the caller should keep its
  * current session rather than treat it as logged out.
@@ -114,18 +119,21 @@ export async function syncSession(): Promise<{
   refreshed: boolean;
   stale?: boolean;
 }> {
-  const state = await ensureFreshSession();
+  const [state, accessChanged] = await Promise.all([
+    ensureFreshSession(),
+    applyStorefrontAccessChange(),
+  ]);
   if (state === "anonymous" || state === "expired") {
-    return { customer: null, refreshed: false };
+    return { customer: null, refreshed: accessChanged };
   }
   if (state === "stale") {
     // The expired JWT couldn't be refreshed due to a transient failure — keep
     // the current client session rather than logging out on a blip.
-    return { customer: null, refreshed: false, stale: true };
+    return { customer: null, refreshed: accessChanged, stale: true };
   }
 
   const approved = await renewAfterApproval();
-  const refreshed = state === "refreshed" || approved;
+  const refreshed = state === "refreshed" || approved || accessChanged;
 
   try {
     const customer = await fetchCustomer();
@@ -383,6 +391,12 @@ export async function getRegistrationFields(): Promise<ShopperFields> {
     return { definitions, values: {}, failed: false };
   } catch (error) {
     unstable_rethrow(error);
+    // Spree refuses the list to a guest of a store that requires sign-in, and
+    // trying again would not help. It names a required field when it refuses
+    // the registration.
+    if (isAuthError(error) && (await isSignInRequired())) {
+      return { definitions: [], values: {}, failed: false };
+    }
     console.error(error);
     return { definitions: [], values: {}, failed: true };
   }

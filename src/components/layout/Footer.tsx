@@ -3,6 +3,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
+import { CatalogOnly } from "@/components/layout/CatalogOnly";
 import { chromeLinkClass } from "@/components/layout/link-styles";
 import { NewsletterSignup } from "@/components/layout/NewsletterSignup";
 import { IntentLink } from "@/components/navigation/IntentLink";
@@ -149,26 +150,28 @@ export async function Footer({
       <div className="w-full px-5 pt-16 pb-10 md:px-8 lg:pt-20 lg:pb-12">
         <div className="space-y-10 lg:grid lg:grid-cols-[minmax(0,4fr)_minmax(24rem,1.2fr)] lg:gap-x-10 lg:gap-y-10 lg:space-y-0 xl:gap-x-16">
           <div className="grid grid-cols-2 gap-x-8 gap-y-10 lg:grid-cols-3 lg:gap-x-10 xl:gap-x-16">
-            <FooterColumn title={t("shop")}>
-              <li>
-                <FooterLink href={`${basePath}/products`} catalog>
-                  {t("allProducts")}
-                </FooterLink>
-              </li>
-              <li>
-                <FooterLink href={`${basePath}/collections`} catalog>
-                  {t("collections")}
-                </FooterLink>
-              </li>
-              {marketplaceEnabled && (
+            <CatalogOnly>
+              <FooterColumn title={t("shop")}>
                 <li>
-                  <FooterLink href={`${basePath}/sellers`} catalog>
-                    {t("sellers")}
+                  <FooterLink href={`${basePath}/products`} catalog>
+                    {t("allProducts")}
                   </FooterLink>
                 </li>
-              )}
-              {categoryLinks}
-            </FooterColumn>
+                <li>
+                  <FooterLink href={`${basePath}/collections`} catalog>
+                    {t("collections")}
+                  </FooterLink>
+                </li>
+                {marketplaceEnabled && (
+                  <li>
+                    <FooterLink href={`${basePath}/sellers`} catalog>
+                      {t("sellers")}
+                    </FooterLink>
+                  </li>
+                )}
+                {categoryLinks}
+              </FooterColumn>
+            </CatalogOnly>
 
             <FooterColumn title={t("account")}>
               <li>
@@ -181,9 +184,11 @@ export async function Footer({
                   {t("orderHistory")}
                 </FooterLink>
               </li>
-              <li>
-                <FooterLink href={`${basePath}/cart`}>{t("cart")}</FooterLink>
-              </li>
+              <CatalogOnly>
+                <li>
+                  <FooterLink href={`${basePath}/cart`}>{t("cart")}</FooterLink>
+                </li>
+              </CatalogOnly>
               {company_registration && (
                 <li>
                   <FooterLink href={`${basePath}${BUSINESS_REGISTRATION_PATH}`}>

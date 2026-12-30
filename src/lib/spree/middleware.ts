@@ -49,13 +49,20 @@ const PUBLIC_ACCOUNT_PATHS = new Set([
   EMAIL_CONFIRMATION_PATH,
 ]);
 
+/**
+ * Whether a page (its path after `/{country}/{locale}`) serves people without
+ * a session: signing in, signing up and the pages Spree's emails lead to.
+ */
+export function isPublicAccountPath(localizedPath: string): boolean {
+  return PUBLIC_ACCOUNT_PATHS.has(localizedPath.replace(/\/+$/, "") || "/");
+}
+
 function isProtectedAccountPath(pathname: string, localizedPrefix: string) {
   const localizedPath = pathname.slice(localizedPrefix.length);
-  const normalizedPath = localizedPath.replace(/\/+$/, "") || "/";
 
   return (
-    normalizedPath.startsWith("/account/") &&
-    !PUBLIC_ACCOUNT_PATHS.has(normalizedPath)
+    localizedPath.replace(/\/+$/, "").startsWith("/account/") &&
+    !isPublicAccountPath(localizedPath)
   );
 }
 

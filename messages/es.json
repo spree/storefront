@@ -435,6 +435,7 @@
   "account": {
     "myAccount": "Mi cuenta",
     "signInDescription": "Inicia sesion para acceder a tu cuenta e historial de pedidos.",
+    "signInRequired": "Inicia sesión para ver los productos y precios de esta tienda.",
     "email": "Correo electronico",
     "password": "Contrasena",
     "signIn": "Iniciar sesion",

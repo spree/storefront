@@ -7,16 +7,21 @@ import type {
   ProductListParams,
 } from "@spree/sdk";
 import { cacheLife, cacheTag } from "next/cache";
+import { getSharedReadToken } from "@/lib/data/storefront-access";
 import { getClient, getLiveAccessToken, getLocaleOptions } from "@/lib/spree";
 
 async function cachedListCategories(
   params: CategoryListParams | undefined,
   options: { locale?: LocaleCode; country?: CountryCode },
+  userToken?: string,
 ) {
   "use cache: remote";
   cacheLife("hours");
   cacheTag("categories");
-  return getClient().categories.list(params, options);
+  return getClient().categories.list(params, {
+    ...options,
+    ...(userToken ? { token: userToken } : undefined),
+  });
 }
 
 export async function getCategories(
@@ -24,18 +29,26 @@ export async function getCategories(
   options?: { locale?: LocaleCode; country?: CountryCode },
 ) {
   const localeOptions = options ?? (await getLocaleOptions());
-  return cachedListCategories(params, localeOptions);
+  return cachedListCategories(
+    params,
+    localeOptions,
+    await getSharedReadToken(),
+  );
 }
 
 export async function cachedGetCategory(
   idOrPermalink: string,
   params: { expand?: string[] } | undefined,
   options: { locale?: LocaleCode; country?: CountryCode },
+  userToken?: string,
 ) {
   "use cache: remote";
   cacheLife("tenMinutes");
   cacheTag("category");
-  return getClient().categories.get(idOrPermalink, params, options);
+  return getClient().categories.get(idOrPermalink, params, {
+    ...options,
+    ...(userToken ? { token: userToken } : undefined),
+  });
 }
 
 export async function getCategory(
@@ -43,7 +56,12 @@ export async function getCategory(
   params?: { expand?: string[] },
 ) {
   const options = await getLocaleOptions();
-  return cachedGetCategory(idOrPermalink, params, options);
+  return cachedGetCategory(
+    idOrPermalink,
+    params,
+    options,
+    await getSharedReadToken(),
+  );
 }
 
 /**

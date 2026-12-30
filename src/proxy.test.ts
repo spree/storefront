@@ -1,14 +1,17 @@
 import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
 import { NextRequest } from "next/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { isMissingStorefrontResource } = vi.hoisted(() => ({
+const { isMissingStorefrontResource, storeRequiresSignIn } = vi.hoisted(() => ({
+  storeRequiresSignIn: vi.fn(async () => false),
   isMissingStorefrontResource: vi.fn(),
 }));
 
 vi.mock("@/lib/spree/missing-resource", () => ({
   isMissingStorefrontResource,
 }));
+
+vi.mock("@/lib/spree/storefront-access", () => ({ storeRequiresSignIn }));
 
 vi.mock("@/lib/store", () => ({
   getDefaultCountry: () => "us",
@@ -423,4 +426,109 @@ describe("proxy Accept negotiation", () => {
 
     expect(response.headers.get(REWRITE_HEADER)).toBeNull();
   });
+});
+
+describe("proxy in a store that requires sign-in", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    isMissingStorefrontResource.mockResolvedValue(false);
+    storeRequiresSignIn.mockResolvedValue(true);
+  });
+  afterEach(() => {
+    storeRequiresSignIn.mockResolvedValue(false);
+  });
+
+  function jwt(expiresIn: number): string {
+    const claims = {
+      user_id: 7,
+      exp: Math.floor(Date.now() / 1000) + expiresIn,
+    };
+    return `h.${btoa(JSON.stringify(claims))}.s`;
+  }
+
+  function visit(
+    path: string,
+    init: { cookie?: string; method?: string } = {},
+  ) {
+    return proxy(
+      new NextRequest(`https://store.example${path}`, {
+        method: init.method,
+        headers: init.cookie ? { cookie: init.cookie } : undefined,
+      }),
+    );
+  }
+
+  it.each([
+    ["/us/en", "/us/en"],
+    ["/us/en/products/tee?variant=v1", "/us/en/products/tee?variant=v1"],
+    ["/us/en/c/men/shirts", "/us/en/c/men/shirts"],
+    ["/us/en/cart", "/us/en/cart"],
+    ["/de/de/policies/agb", "/de/de/policies/agb"],
+  ])("sends a guest from %s to sign in and back", async (path, returnTo) => {
+    const response = await visit(path);
+
+    const location = new URL(response.headers.get("location") ?? "");
+    expect(location.pathname).toBe(
+      `/${path.split("/").slice(1, 3).join("/")}/account`,
+    );
+    expect(location.searchParams.get("redirect")).toBe(returnTo);
+    // The market of the page they wanted is remembered.
+    expect(response.cookies.get("spree_country")?.value).toBe(
+      path.split("/")[1],
+    );
+  });
+
+  it.each([
+    "/us/en/account",
+    "/us/en/account?redirect=%2Fus%2Fen",
+    "/us/en/account/register",
+    "/us/en/account/register/business",
+    "/us/en/account/forgot-password",
+    "/us/en/account/reset-password",
+    "/us/en/account/confirm-email",
+    "/us/en/account/company-invitation",
+  ])("lets a guest open %s", async (path) => {
+    const response = await visit(path);
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("location")).toBeNull();
+  });
+
+  it("lets a signed-in customer in, and checks each record as them", async () => {
+    const token = jwt(3600);
+    const response = await visit("/us/en/c/men", {
+      cookie: `_spree_jwt=${token}`,
+    });
+
+    expect(response.status).toBe(200);
+    expect(isMissingStorefrontResource).toHaveBeenCalledWith("/c/men", {
+      country: "US",
+      locale: "en",
+      token,
+      signInRequired: true,
+    });
+  });
+
+  it("sends an expired session to the page that renews it", async () => {
+    const response = await visit("/us/en/products", {
+      cookie: `_spree_jwt=${jwt(-60)}; _spree_refresh_token=r`,
+    });
+
+    expect(response.headers.get("location")).toBe(
+      "https://store.example/us/en/account?redirect=%2Fus%2Fen%2Fproducts",
+    );
+  });
+
+  it("leaves Server Actions alone, such as the one that renews a session", async () => {
+    const response = await visit("/us/en/products", { method: "POST" });
+
+    expect(response.headers.get("location")).toBeNull();
+  });
+
+  it.each(["/us/en/products.md", "/api/markdown/us/en/products"])(
+    "refuses the Markdown of %s",
+    async (path) => {
+      expect((await visit(path)).status).toBe(401);
+    },
+  );
 });

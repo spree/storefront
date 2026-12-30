@@ -192,6 +192,17 @@ The easiest way to connect it is **storefront sync**: save the storefront URL in
 
 You can use the same endpoint as for emails.
 
+## Who Can Browse
+
+Spree decides who may browse a channel and who sees its prices, under the channel's **Storefront access**. The storefront supports every setting and needs no configuration of its own:
+
+- **Public:** everyone browses, sees prices and buys.
+- **Prices hidden:** everyone browses; prices and the cart need an account.
+- **Login required:** guests get the sign-in page, whatever link they followed, and return to that link once they signed in. They can still create an account, register a company, accept a company invitation and reset their password. The sitemap, `/llms.txt`, search and Markdown pages list no products.
+- **Company members only:** everyone browses; prices and checkout need an active company.
+
+A change shows up within about a minute, without a webhook.
+
 ## AI Agents
 
 Shoppers increasingly send an AI agent to look at a shop for them. The storefront gives agents and AI search engines the same catalog a browser gets, in formats that are cheap to read. It works out of the box; set `NEXT_PUBLIC_SITE_URL` so the links it publishes are absolute.

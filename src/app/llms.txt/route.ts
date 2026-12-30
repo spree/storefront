@@ -11,6 +11,7 @@ import { getCategories } from "@/lib/data/categories";
 import { getStorefrontMarkets } from "@/lib/data/markets";
 import { listPolicies } from "@/lib/data/policies";
 import { getStore } from "@/lib/data/store";
+import { isSignInRequired } from "@/lib/data/storefront-access";
 import { buildLlmsTxt, type LlmsTxtMarket } from "@/lib/llms-txt";
 import { AGENT_DOCUMENT_CACHE_CONTROL } from "@/lib/markdown/response";
 import { currentRequestHeaders, logAgentRequest } from "@/lib/markdown/traffic";
@@ -79,23 +80,29 @@ export async function GET(): Promise<Response> {
     storeUrl ? buildCanonicalUrl(storeUrl, path) : path;
   const homeUrl = linkFor(homePath);
 
+  const signInRequired = await isSignInRequired();
   const [store, categories, policies, sitemaps] = await Promise.all([
     getStore(target.locale),
     // The root categories the storefront's footer links to, up to the Store
     // API's page maximum of 100.
-    getCategories(
-      { depth_eq: 0, limit: 100, fields: ["name", "permalink"] },
-      options,
-    )
-      .then((res) => res.data)
-      .catch(logAndSkip("categories", [])),
-    listPolicies(options).catch(logAndSkip("policies", [])),
-    storeUrl ? generateSitemaps() : [],
+    signInRequired
+      ? []
+      : getCategories(
+          { depth_eq: 0, limit: 100, fields: ["name", "permalink"] },
+          options,
+        )
+          .then((res) => res.data)
+          .catch(logAndSkip("categories", [])),
+    signInRequired
+      ? []
+      : listPolicies(options).catch(logAndSkip("policies", [])),
+    storeUrl && !signInRequired ? generateSitemaps() : [],
   ]);
 
   const body = buildLlmsTxt({
     store,
     homeUrl,
+    signInRequired,
     marketplace: isMarketplaceEnabled(),
     categories,
     policies,

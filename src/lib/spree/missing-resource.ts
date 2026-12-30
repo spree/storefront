@@ -88,21 +88,36 @@ interface LookupOptions {
    * product lookup sends it too. The other pages read as a guest.
    */
   token?: string;
+  /**
+   * The store shows its catalog to signed-in customers only, so every page
+   * reads its record as the customer.
+   */
+  signInRequired?: boolean;
 }
 
 interface ResourceLookup {
-  request: (options: LookupOptions) => Promise<unknown>;
+  request: (options: RequestOptions) => Promise<unknown>;
   /** Whether the answer depends on the signed-in customer (their catalogs). */
   perCustomer: boolean;
 }
 
-function localeOnly({ country, locale }: LookupOptions): LookupOptions {
-  return { country, locale };
-}
+/** What a lookup sends the Store API. */
+type RequestOptions = Omit<LookupOptions, "signInRequired">;
 
-/** A lookup its page makes as a guest, so one answer serves everyone. */
-function asGuest(request: ResourceLookup["request"]): ResourceLookup {
-  return { request, perCustomer: false };
+/**
+ * A lookup its page makes as a guest, so one answer serves everyone, unless
+ * the store refuses guests.
+ */
+function shared(
+  request: ResourceLookup["request"],
+  signInRequired: boolean,
+): ResourceLookup {
+  return signInRequired
+    ? { request, perCustomer: true }
+    : {
+        request: ({ country, locale }) => request({ country, locale }),
+        perCustomer: false,
+      };
 }
 
 /**
@@ -117,7 +132,7 @@ function asGuest(request: ResourceLookup["request"]): ResourceLookup {
 function answerKey(
   path: string,
   lookup: ResourceLookup,
-  { country, locale, token }: LookupOptions,
+  { country, locale, token }: RequestOptions,
 ): string | null {
   const base = `${country}|${locale}|${path}`;
   if (!lookup.perCustomer || !token) return `guest|${base}`;
@@ -145,7 +160,10 @@ function decodeSegment(segment: string): string | null {
  * the proxy and the page always agree on whether it exists. Only the id is
  * requested to keep the response small.
  */
-function resourceLookup(path: string): ResourceLookup | null {
+function resourceLookup(
+  path: string,
+  signInRequired: boolean,
+): ResourceLookup | null {
   const segments = path.split("/").filter(Boolean).map(decodeSegment);
   if (segments.some((segment) => !segment)) return null;
 
@@ -161,35 +179,34 @@ function resourceLookup(path: string): ResourceLookup | null {
     };
   }
   if (section === "c" && rest.length > 0) {
-    return asGuest((options) =>
-      getLookupClient().categories.get(
-        rest.join("/"),
-        { fields: ["id"] },
-        localeOnly(options),
-      ),
+    return shared(
+      (options) =>
+        getLookupClient().categories.get(
+          rest.join("/"),
+          { fields: ["id"] },
+          options,
+        ),
+      signInRequired,
     );
   }
   if (section === "collections" && rest.length === 1) {
-    return asGuest((options) =>
-      getLookupClient().collections.get(
-        rest[0],
-        { fields: ["id"] },
-        localeOnly(options),
-      ),
+    return shared(
+      (options) =>
+        getLookupClient().collections.get(rest[0], { fields: ["id"] }, options),
+      signInRequired,
     );
   }
   if (section === "policies" && rest.length === 1) {
-    return asGuest((options) =>
-      getLookupClient().policies.get(rest[0], localeOnly(options)),
+    return shared(
+      (options) => getLookupClient().policies.get(rest[0], options),
+      signInRequired,
     );
   }
   if (section === "sellers" && rest.length === 1) {
-    return asGuest((options) =>
-      getLookupClient().sellers.get(
-        rest[0],
-        { fields: ["id"] },
-        localeOnly(options),
-      ),
+    return shared(
+      (options) =>
+        getLookupClient().sellers.get(rest[0], { fields: ["id"] }, options),
+      signInRequired,
     );
   }
   return null;
@@ -208,7 +225,7 @@ function resourceLookup(path: string): ResourceLookup | null {
  */
 export async function isMissingStorefrontResource(
   path: string,
-  options: LookupOptions,
+  { signInRequired = false, ...options }: LookupOptions,
   {
     fresh = false,
   }: {
@@ -223,7 +240,7 @@ export async function isMissingStorefrontResource(
   // URL is missing without asking the Store API.
   if (!isMarketplaceEnabled() && /^\/sellers(\/|$)/.test(path)) return true;
 
-  const lookup = resourceLookup(path);
+  const lookup = resourceLookup(path, signInRequired);
   if (!lookup) return false;
 
   const key = answerKey(path, lookup, options);

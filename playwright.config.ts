@@ -37,6 +37,14 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
+      testIgnore: "storefront-access.spec.ts",
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      // Closes the store to guests, so it waits for every other spec.
+      name: "storefront-access",
+      testMatch: "storefront-access.spec.ts",
+      dependencies: ["chromium"],
       use: { ...devices["Desktop Chrome"] },
     },
   ],

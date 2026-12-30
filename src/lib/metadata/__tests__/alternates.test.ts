@@ -9,6 +9,9 @@ import {
 } from "@/lib/metadata/alternates";
 import { resolveLocaleSwitchPath } from "@/lib/utils/locale-switch";
 
+vi.mock("@/lib/data/storefront-access", () => ({
+  isSignInRequired: async () => false,
+}));
 vi.mock("@/lib/data/markets", () => ({
   getStorefrontMarkets: vi.fn(),
 }));
@@ -325,11 +328,11 @@ describe("buildHreflangLanguages", () => {
       currentResourceFingerprint: translationFingerprint("Tasse"),
       resolvePath,
     });
-    await Promise.resolve();
-    await Promise.resolve();
-
-    expect(resolvePath).toHaveBeenCalledWith(
-      expect.objectContaining({ locale: "fr" }),
+    // Asked for while the default language is still pending.
+    await vi.waitFor(() =>
+      expect(resolvePath).toHaveBeenCalledWith(
+        expect.objectContaining({ locale: "fr" }),
+      ),
     );
     resolveDefault?.({
       path: "/products/coffee-mug",

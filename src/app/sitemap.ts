@@ -22,6 +22,7 @@ import {
   type SitemapResource,
   type SitemapSeller,
 } from "@/lib/data/sitemap";
+import { isSignInRequired } from "@/lib/data/storefront-access";
 import { buildHreflangLanguages } from "@/lib/metadata/alternates";
 import { isMarketplaceEnabled } from "@/lib/spree";
 import { getDefaultCountry, getDefaultLocale, getStoreUrl } from "@/lib/store";
@@ -222,6 +223,9 @@ export async function generateSitemaps(): Promise<Array<{ id: number }>> {
  * an outage from a small catalog.
  */
 export async function countSitemaps(): Promise<Array<{ id: number }>> {
+  // Empty, but still there: the route needs at least one file.
+  if (await isSignInRequired()) return [{ id: 0 }];
+
   const countryLocales = await resolveCountryLocales();
   const catalogs = await resolveLocaleCatalogs(countryLocales);
   const totalUrls = countryLocales.reduce((total, target) => {
@@ -242,6 +246,9 @@ export default async function sitemap(props: {
 
   const baseUrl = resolveBaseUrl();
   if (!baseUrl) return [];
+
+  // Search engines can't open a page of a store that requires sign-in.
+  if (await isSignInRequired()) return [];
 
   let countryLocales: CountryLocale[];
   let catalogs: Map<string, LocaleCatalog>;

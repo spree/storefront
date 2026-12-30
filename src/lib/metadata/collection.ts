@@ -2,7 +2,7 @@ import type { Collection, LocaleCode } from "@spree/sdk";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { countryCodeOf, type RouteCountry } from "@/lib/codes";
-import { cachedGetCollection } from "@/lib/data/collections";
+import { cachedGetCollection, getCollection } from "@/lib/data/collections";
 import { markdownUrl } from "@/lib/markdown/rewrites";
 import {
   buildLocalizedAlternates,
@@ -26,7 +26,7 @@ export async function generateCollectionMetadata({
     locale: locale as Locale,
     namespace: "collections",
   });
-  const collection = await cachedGetCollection(permalink, {
+  const collection = await getCollection(permalink, {
     locale,
     country: countryCodeOf(country),
   });

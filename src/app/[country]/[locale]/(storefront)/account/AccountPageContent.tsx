@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Suspense, useId, useState } from "react";
+import { Suspense, useEffect, useId, useRef, useState } from "react";
 import { AccountShell } from "@/components/account/AccountShell";
 import { AuthShellSkeleton } from "@/components/account/AccountSkeletons";
 import {
@@ -47,9 +47,14 @@ import { extractBasePath } from "@/lib/utils/path";
 interface AccountPageContentProps {
   /** What to show about companies, still being asked. */
   companyEntry: Promise<CompanyEntry>;
+  /** The store shows its catalog to signed-in customers only. */
+  signInRequired?: boolean;
 }
 
-export function AccountPageContent({ companyEntry }: AccountPageContentProps) {
+export function AccountPageContent({
+  companyEntry,
+  signInRequired = false,
+}: AccountPageContentProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -85,8 +90,19 @@ export function AccountPageContent({ companyEntry }: AccountPageContentProps) {
   const [error, setError] = useState<string | null>(null);
   const [unconfirmed, setUnconfirmed] = useState<string | null>(null);
 
+  // Someone sent here with a session after all, such as one whose token had
+  // expired and was renewed just now, goes on to the page they wanted. Once:
+  // should that page send them back, they stay here.
+  const signedInHere = useRef(false);
+  useEffect(() => {
+    if (!isAuthenticated || !redirectUrl || signedInHere.current) return;
+    signedInHere.current = true;
+    router.replace(redirectUrl);
+  }, [isAuthenticated, redirectUrl, router]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    signedInHere.current = true;
     setError(null);
     setUnconfirmed(null);
     setLoading(true);
@@ -97,10 +113,13 @@ export function AccountPageContent({ companyEntry }: AccountPageContentProps) {
       if (redirectUrl) {
         router.push(redirectUrl);
       }
-    } else if (result.confirmEmail) {
-      setUnconfirmed(email);
     } else {
-      setError(result.error || t("invalidCredentials"));
+      signedInHere.current = false;
+      if (result.confirmEmail) {
+        setUnconfirmed(email);
+      } else {
+        setError(result.error || t("invalidCredentials"));
+      }
     }
     setLoading(false);
   };
@@ -115,6 +134,7 @@ export function AccountPageContent({ companyEntry }: AccountPageContentProps) {
     return (
       <AuthShell
         title={t("signIn")}
+        description={signInRequired ? t("signInRequired") : undefined}
         supportingContent={
           <div className="space-y-2">
             <p>

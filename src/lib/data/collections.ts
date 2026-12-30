@@ -13,6 +13,7 @@ import {
 import { cacheLife, cacheTag } from "next/cache";
 import { unstable_rethrow } from "next/navigation";
 import { getProductFilters } from "@/lib/data/products";
+import { getSharedReadToken } from "@/lib/data/storefront-access";
 import { getClient, getLiveAccessToken, getLocaleOptions } from "@/lib/spree";
 
 type LocaleOptions = { locale?: LocaleCode; country?: CountryCode };
@@ -33,13 +34,14 @@ const COLLECTION_CARD_FIELDS = [
 export async function cachedListCollections(
   params: CollectionListParams,
   options: LocaleOptions,
+  userToken?: string,
 ): Promise<PaginatedResponse<Collection>> {
   "use cache: remote";
   cacheLife("catalog");
   cacheTag("collections");
   return getClient().collections.list(
     { fields: COLLECTION_CARD_FIELDS, ...params },
-    options,
+    { ...options, ...(userToken ? { token: userToken } : undefined) },
   );
 }
 
@@ -48,7 +50,11 @@ export async function getCollections(
   params: CollectionListParams = {},
   options?: LocaleOptions,
 ): Promise<PaginatedResponse<Collection>> {
-  return cachedListCollections(params, options ?? (await getLocaleOptions()));
+  return cachedListCollections(
+    params,
+    options ?? (await getLocaleOptions()),
+    await getSharedReadToken(),
+  );
 }
 
 /**
@@ -63,6 +69,7 @@ export async function getHeroCollection(
     const { data } = await cachedListCollections(
       { limit: 1, sort: "position", expand: ["custom_fields"] },
       options,
+      await getSharedReadToken(),
     );
     return data[0] ?? null;
   } catch (error) {
@@ -81,6 +88,7 @@ export async function getHeroCollection(
 export async function cachedGetCollection(
   idOrPermalink: string,
   options: LocaleOptions,
+  userToken?: string,
 ): Promise<Collection | null> {
   "use cache: remote";
   cacheTag("collections", `collection:${idOrPermalink}`);
@@ -88,7 +96,7 @@ export async function cachedGetCollection(
     const collection = await getClient().collections.get(
       idOrPermalink,
       {},
-      options,
+      { ...options, ...(userToken ? { token: userToken } : undefined) },
     );
     cacheLife("catalog");
     return collection;
@@ -109,6 +117,7 @@ export async function getCollection(
   return cachedGetCollection(
     idOrPermalink,
     options ?? (await getLocaleOptions()),
+    await getSharedReadToken(),
   );
 }
 
