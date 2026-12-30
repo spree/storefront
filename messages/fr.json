@@ -848,7 +848,7 @@
       "closedTitle": "L'inscription d'entreprises n'est pas ouverte",
       "closedDescription": "Cette boutique ne permet pas aux clients d'inscrire une entreprise. Si vous achetez pour une entreprise, contactez la boutique.",
       "backToAccount": "Retour à votre compte",
-      "enteredDescription": "Nous avons conservé ce que vous avez saisi en créant votre compte. Vérifiez-le, puis inscrivez votre entreprise. Vous en serez l'administrateur."
+      "enteredDescription": "Voici ce que vous avez saisi en créant votre compte. Jetez-y un œil, puis inscrivez votre entreprise."
     },
     "status": {
       "contactStore": "Contacter la boutique",
@@ -1200,16 +1200,16 @@
     "confirmedCompanyNext": "Connectez-vous maintenant pour terminer l'inscription de votre entreprise."
   },
   "businessRegistration": {
-    "metaDescription": "Inscrivez votre entreprise chez {store} : créez votre compte et ajoutez votre entreprise avec un seul formulaire.",
+    "metaDescription": "Vous achetez pour une entreprise ? Créez votre compte chez {store} et ajoutez votre entreprise en une seule fois.",
     "description": "Créez votre compte et ajoutez votre entreprise en une seule fois. Vous pourrez inviter votre équipe plus tard.",
-    "personTitle": "Vos informations",
-    "companyTitle": "Votre entreprise",
-    "submit": "Créer le compte et inscrire l'entreprise",
-    "emailRefused": "Si vous avez déjà un compte, connectez-vous et inscrivez-y votre entreprise.",
+    "personTitle": "À propos de vous",
+    "companyTitle": "À propos de votre entreprise",
+    "submit": "Créer un compte professionnel",
+    "emailRefused": "Vous avez déjà un compte ? Vous pouvez y ajouter votre entreprise.",
     "accountReadyTitle": "Votre compte est prêt",
-    "accountReady": "Votre compte pour {email} est créé et votre session est ouverte. Votre entreprise n'est pas encore inscrite. Vérifiez les informations saisies, puis réessayez.",
-    "inbox": "Votre compte est créé, mais {company} n'est pas encore inscrite. Ouvrez le lien envoyé à {email} pour confirmer votre adresse. Connectez-vous ensuite pour inscrire votre entreprise.",
-    "companyKept": "Ce navigateur conserve pendant deux jours ce que vous avez saisi sur votre entreprise, pour vous éviter de le ressaisir.",
-    "companyNotKept": "Les informations sur votre entreprise vous seront redemandées après la connexion."
+    "accountReady": "Votre session est ouverte avec {email}, mais nous n'avons pas encore pu inscrire votre entreprise. Vérifiez les informations ci-dessous et réessayez.",
+    "inbox": "Votre compte est créé, mais {company} n'est pas encore inscrite. Ouvrez le lien envoyé à {email}, puis connectez-vous pour terminer.",
+    "companyKept": "Nous gardons les informations de votre entreprise dans ce navigateur pendant deux jours, pour vous éviter de tout ressaisir.",
+    "companyNotKept": "Après la connexion, il faudra saisir à nouveau les informations de votre entreprise."
   }
 }

@@ -25,9 +25,7 @@ async function fillInBusiness(
 }
 
 const submitBusiness = (form: Locator) =>
-  form
-    .getByRole("button", { name: "Create account and register company" })
-    .click();
+  form.getByRole("button", { name: "Create business account" }).click();
 
 test.describe("company registration", () => {
   test.skip(
@@ -51,7 +49,7 @@ test.describe("company registration", () => {
       timeout: 30_000,
     });
 
-    const form = formWithButton(page, "Create account and register company");
+    const form = formWithButton(page, "Create business account");
     await fillInBusiness(form, {
       email: `e2e-${crypto.randomUUID()}@example.com`,
       company,
@@ -87,7 +85,7 @@ test.describe("company registration", () => {
     page,
   }) => {
     await page.goto(`${BASE_PATH}/account/register/business`);
-    const form = formWithButton(page, "Create account and register company");
+    const form = formWithButton(page, "Create business account");
     await fillInBusiness(form, {
       email: "e2e-paperwork@example.com",
       company: "E2E Harbor",

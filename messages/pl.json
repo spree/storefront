@@ -848,7 +848,7 @@
       "closedTitle": "Rejestracja firm jest niedostępna",
       "closedDescription": "W tym sklepie klienci nie mogą zarejestrować firmy. Jeśli kupujesz dla firmy, skontaktuj się ze sklepem.",
       "backToAccount": "Wróć do konta",
-      "enteredDescription": "Zachowaliśmy dane podane przy tworzeniu konta. Sprawdź je i zarejestruj firmę. Zostaniesz jej administratorem."
+      "enteredDescription": "Oto dane podane przy zakładaniu konta. Rzuć na nie okiem i zarejestruj firmę."
     },
     "status": {
       "contactStore": "Skontaktuj się ze sklepem",
@@ -1200,16 +1200,16 @@
     "confirmedCompanyNext": "Teraz zaloguj się, aby dokończyć rejestrację firmy."
   },
   "businessRegistration": {
-    "metaDescription": "Zarejestruj firmę w {store}: utwórz konto i dodaj firmę w jednym formularzu.",
+    "metaDescription": "Kupujesz dla firmy? Załóż konto w {store} i od razu dodaj swoją firmę.",
     "description": "Załóż konto i od razu dodaj swoją firmę. Zespół możesz zaprosić później.",
-    "personTitle": "Twoje dane",
-    "companyTitle": "Twoja firma",
-    "submit": "Utwórz konto i zarejestruj firmę",
-    "emailRefused": "Jeśli masz już konto, zaloguj się i zarejestruj firmę z jego poziomu.",
+    "personTitle": "O Tobie",
+    "companyTitle": "O Twojej firmie",
+    "submit": "Załóż konto firmowe",
+    "emailRefused": "Masz już konto? Możesz dodać do niego swoją firmę.",
     "accountReadyTitle": "Twoje konto jest gotowe",
-    "accountReady": "Konto dla adresu {email} jest utworzone i trwa już Twoja sesja. Firma nie jest jeszcze zarejestrowana. Sprawdź wprowadzone dane i spróbuj ponownie.",
-    "inbox": "Twoje konto jest utworzone, ale firma {company} nie jest jeszcze zarejestrowana. Otwórz link wysłany na adres {email}, aby potwierdzić adres. Potem zaloguj się, aby zarejestrować firmę.",
-    "companyKept": "Ta przeglądarka przez dwa dni przechowuje dane firmy, więc nie trzeba będzie wpisywać ich ponownie.",
-    "companyNotKept": "Po zalogowaniu poprosimy ponownie o dane firmy."
+    "accountReady": "Konto {email} już działa, ale nie udało się jeszcze zarejestrować firmy. Sprawdź dane poniżej i spróbuj ponownie.",
+    "inbox": "Twoje konto jest już założone, ale firma {company} nie jest jeszcze zarejestrowana. Otwórz link, który wysłaliśmy na adres {email}, a potem zaloguj się, aby dokończyć.",
+    "companyKept": "Zapamiętamy dane firmy w tej przeglądarce przez dwa dni, więc nie trzeba będzie wpisywać ich ponownie.",
+    "companyNotKept": "Po zalogowaniu trzeba będzie ponownie wpisać dane firmy."
   }
 }

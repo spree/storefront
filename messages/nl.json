@@ -848,7 +848,7 @@
       "closedTitle": "Bedrijfsregistratie is niet mogelijk",
       "closedDescription": "In deze winkel kunnen klanten geen bedrijf registreren. Koop je in voor een bedrijf, neem dan contact op met de winkel.",
       "backToAccount": "Terug naar je account",
-      "enteredDescription": "We hebben bewaard wat je invulde toen je je account aanmaakte. Controleer het en registreer je bedrijf. Je wordt beheerder."
+      "enteredDescription": "Dit vulde je in toen je je account aanmaakte. Kijk het even na en registreer dan je bedrijf."
     },
     "status": {
       "contactStore": "Neem contact op met de winkel",
@@ -1200,16 +1200,16 @@
     "confirmedCompanyNext": "Log nu in om de registratie van je bedrijf af te ronden."
   },
   "businessRegistration": {
-    "metaDescription": "Registreer je bedrijf bij {store}: maak je account aan en voeg je bedrijf toe met één formulier.",
+    "metaDescription": "Koop je in voor een bedrijf? Maak je account aan bij {store} en voeg meteen je bedrijf toe.",
     "description": "Maak je account aan en voeg meteen je bedrijf toe. Je team uitnodigen kan later.",
-    "personTitle": "Je gegevens",
-    "companyTitle": "Je bedrijf",
-    "submit": "Account aanmaken en bedrijf registreren",
-    "emailRefused": "Heb je al een account, log dan in en registreer je bedrijf daar.",
+    "personTitle": "Over jou",
+    "companyTitle": "Over je bedrijf",
+    "submit": "Zakelijk account aanmaken",
+    "emailRefused": "Heb je al een account? Dan kun je je bedrijf daar toevoegen.",
     "accountReadyTitle": "Je account is klaar",
-    "accountReady": "We hebben je account voor {email} aangemaakt en je bent ingelogd. Je bedrijf is nog niet geregistreerd. Controleer wat je hebt ingevuld en probeer het opnieuw.",
-    "inbox": "Je account is aangemaakt, maar {company} is nog niet geregistreerd. Open de link die we naar {email} hebben gestuurd om je adres te bevestigen. Log daarna in om je bedrijf te registreren.",
-    "companyKept": "Deze browser bewaart twee dagen wat je over je bedrijf hebt ingevuld, zodat je het niet opnieuw hoeft te typen.",
-    "companyNotKept": "Na het inloggen vragen we je opnieuw om de gegevens van je bedrijf."
+    "accountReady": "Je bent ingelogd als {email}, maar we konden je bedrijf nog niet registreren. Controleer de gegevens hieronder en probeer het opnieuw.",
+    "inbox": "Je account is aangemaakt, maar {company} is nog niet geregistreerd. Open de link die we naar {email} hebben gestuurd en log daarna in om het af te ronden.",
+    "companyKept": "We onthouden je bedrijfsgegevens twee dagen in deze browser, zodat je ze niet opnieuw hoeft te typen.",
+    "companyNotKept": "Na het inloggen moet je je bedrijfsgegevens opnieuw invullen."
   }
 }
