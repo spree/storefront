@@ -112,8 +112,9 @@ export function isBuyingRefusal(error: unknown): boolean {
  * What is worth remembering of the choices between two visits:
  *
  * - `choice`: there is something to choose, so the header offers it.
- * - a company's id: the only one, which Spree implies without being told.
- * - `none`: they buy only for themselves.
+ * - a company's id: the only one, which Spree implies without being told. The
+ *   header shows its name.
+ * - `none`: they buy only for themselves, and the header shows nothing.
  */
 export function buyingNote(choices: BuyingChoices): string {
   const count = choices.companies.length + (choices.personal ? 1 : 0);
@@ -123,6 +124,19 @@ export function buyingNote(choices: BuyingChoices): string {
 
 export const BUYING_CHOICE = "choice";
 export const NO_BUYING_CHOICE = "none";
+/**
+ * Stands for `none` with someone in a company who can't buy for any. Unlike
+ * someone in none, they are looked at again: a new role can let them.
+ */
+export const MEMBER_WITHOUT_CHOICE = "member";
+
+/** Whether a note is the id of the only company the customer can buy for. */
+export function isCompanyNote(note: string | undefined): note is string {
+  return (
+    !!note &&
+    ![BUYING_CHOICE, NO_BUYING_CHOICE, MEMBER_WITHOUT_CHOICE].includes(note)
+  );
+}
 
 /** The company the storefront is browsed for, as the browser remembers it. */
 export interface BuyingCompany {

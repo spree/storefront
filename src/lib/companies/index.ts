@@ -13,6 +13,8 @@ export {
   cartBuyer,
   companyToRemember,
   isBuyingRefusal,
+  isCompanyNote,
+  MEMBER_WITHOUT_CHOICE,
   NO_BUYING_CHOICE,
 } from "./buying-for";
 export type { CompanyDetails } from "./details";

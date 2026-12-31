@@ -20,6 +20,7 @@ import {
 import { followCart, isCompanyRefused } from "./buying-company";
 import { getCart, lookUpCart } from "./cart";
 import { getActableCompanies, getCompanyMemberships } from "./companies";
+import { renewAfterApproval } from "./company-access";
 import { getCartQuantityRules, type QuantityRules } from "./quantity-rules";
 
 /**
@@ -52,6 +53,16 @@ export async function getBuyingChoices(): Promise<BuyingChoices | null> {
     console.error(error);
     return null;
   }
+}
+
+/**
+ * Looks at the customer's companies again, for a page that found a choice
+ * where one company was noted. Until the note says so, the pages name no
+ * company, which Spree takes for the customer themselves once there are two.
+ * Writing the note renders the page again.
+ */
+export async function noteNewChoice(): Promise<void> {
+  await renewAfterApproval({ sessionRenewed: true });
 }
 
 export type CartCompanyResult =

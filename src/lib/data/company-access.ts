@@ -5,6 +5,7 @@ import {
   blockedCompanyIds,
   buyingChoices,
   buyingNote,
+  MEMBER_WITHOUT_CHOICE,
   NO_BUYING_CHOICE,
 } from "@/lib/companies";
 import {
@@ -30,11 +31,6 @@ import { everyPage } from "./utils";
 const UNCONFIRMED_EMAIL = "email";
 /** Stands for a company above the customer's own that can't trade. */
 const BLOCKED_ABOVE = "parent";
-/**
- * The note of someone in a company who can't buy for any. Unlike someone in
- * none, they are looked at again: a new role can let them.
- */
-const MEMBER_WITHOUT_CHOICE = "member";
 
 /**
  * Whether Spree withholds prices from a customer. Spree sends a company's
@@ -48,8 +44,8 @@ async function pricesWithheld(auth: RequestOptions): Promise<boolean> {
 }
 
 /**
- * Notes whether the customer has a choice of whom to buy for, which the header
- * then offers without asking about anyone else. Someone in no company costs no
+ * Notes whom the customer can buy for: several, one company or only
+ * themselves. The header then asks about nobody who has no company to show. Someone in no company costs no
  * request. A failure leaves the note as it was.
  */
 async function noteBuyingChoices(

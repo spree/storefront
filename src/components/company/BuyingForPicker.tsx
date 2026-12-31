@@ -2,16 +2,21 @@
 
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useId } from "react";
+import { useEffect, useId } from "react";
+import { BuyingForName } from "@/components/company/BuyingForName";
 import { BuyingForSelect } from "@/components/company/BuyingForSelect";
 import { useCart } from "@/contexts/CartContext";
 import { type BuyingChoices, buyingForView, cartBuyer } from "@/lib/companies";
+import { noteNewChoice } from "@/lib/data/buying-for";
 import { cn } from "@/lib/utils";
+import { whileUsingCart } from "@/lib/utils/cart-lock";
 
 interface BuyingForPickerProps {
   choices: BuyingChoices;
   /** The company the page was rendered for, shown until the cart is known. */
   companyId: string | null;
+  /** The customer got this choice after it was last noted (`noteNewChoice`). */
+  outdated: boolean;
   /** `header`: one line in the bar above the header. `menu`: a block. */
   variant: "header" | "menu";
 }
@@ -20,6 +25,7 @@ interface BuyingForPickerProps {
 export function BuyingForPicker({
   choices,
   companyId,
+  outdated,
   variant,
 }: BuyingForPickerProps) {
   const t = useTranslations("buyingFor");
@@ -30,8 +36,19 @@ export function BuyingForPicker({
     company_id: cartKnown ? buyingCompanyId : companyId,
     company_name: null,
   };
-  if (buyingForView(cartBuyer(purchase, choices), choices) !== "choice") {
-    return null;
+
+  // Only a Server Action can write the note, and a page can't call one itself.
+  // The bar is on every page, the menu only once it was opened.
+  const mustNote = outdated && variant === "header";
+  useEffect(() => {
+    if (mustNote) whileUsingCart(noteNewChoice).catch(() => undefined);
+  }, [mustNote]);
+
+  const view = buyingForView(cartBuyer(purchase, choices), choices);
+  if (!view) return null;
+  // The cart let go of a company they lost, and one is left.
+  if (view === "name") {
+    return <BuyingForName name={choices.companies[0].name} variant={variant} />;
   }
 
   const choose = async (chosen: string | null) => {

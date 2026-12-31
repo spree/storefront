@@ -7,6 +7,8 @@ import {
   cartBuyer,
   companyToRemember,
   isBuyingRefusal,
+  isCompanyNote,
+  MEMBER_WITHOUT_CHOICE,
 } from "..";
 
 function company(
@@ -143,6 +145,13 @@ describe("buyingNote", () => {
     expect(buyingNote(choices(two, ["bakery", "cafe"]))).toBe("choice");
     expect(buyingNote(choices([two[0]], ["bakery"]))).toBe("bakery");
     expect(buyingNote(choices([], []))).toBe("none");
+  });
+
+  it("is a company's id only when there is one to name", () => {
+    expect(isCompanyNote("comp_1")).toBe(true);
+    for (const note of [undefined, "choice", "none", MEMBER_WITHOUT_CHOICE]) {
+      expect(isCompanyNote(note)).toBe(false);
+    }
   });
 });
 
