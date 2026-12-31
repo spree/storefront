@@ -125,15 +125,17 @@ test.describe("browsing as a company", () => {
     const menu = page.getByRole("dialog", { name: "Menu" });
     await expect(menu.getByText("Buying for E2E Cafe")).toBeVisible();
 
-    // Signed out on the same page, nobody is bought for any more.
+    // Signed out on the same page, nobody is bought for any more. The full name,
+    // because the sign-in page asks "Buying for a business?".
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`${BASE_PATH}/account`);
     const signOut = page.getByRole("button", { name: "Sign Out" });
     await waitForHydration(signOut);
     await signOut.click();
-    await expect(page.getByText("Buying for")).toHaveCount(0, {
-      timeout: 30_000,
-    });
+    await expect(
+      page.getByRole("heading", { name: "Sign In", exact: true }),
+    ).toBeVisible({ timeout: 30_000 });
+    await expect(name).toHaveCount(0, { timeout: 30_000 });
   });
 
   test("a guest is offered no choice", async ({ page }) => {

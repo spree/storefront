@@ -1,9 +1,10 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   cart: null as { company_id: string | null; company_name: null } | null,
   noteNewChoice: vi.fn(),
+  refreshCart: vi.fn(),
 }));
 
 vi.mock("next-intl", () => ({
@@ -20,6 +21,7 @@ vi.mock("@/contexts/CartContext", () => ({
     buyingCompanyId: null,
     updating: false,
     buyFor: vi.fn(),
+    refreshCart: mocks.refreshCart,
   }),
 }));
 
@@ -40,7 +42,7 @@ beforeEach(() => {
 });
 
 describe("BuyingForPicker", () => {
-  it("has the note brought up to date once, by the bar and not the menu", () => {
+  it("has the note brought up to date once, by the bar and not the menu", async () => {
     const { rerender } = render(<BuyingForPicker {...props} choices={two} />);
     expect(mocks.noteNewChoice).not.toHaveBeenCalled();
     rerender(
@@ -50,6 +52,11 @@ describe("BuyingForPicker", () => {
     rerender(<BuyingForPicker {...props} choices={two} outdated />);
     rerender(<BuyingForPicker {...props} choices={{ ...two }} outdated />);
     expect(mocks.noteNewChoice).toHaveBeenCalledOnce();
+    // The note can name the company for the next cart, so it is read after.
+    await waitFor(() => expect(mocks.refreshCart).toHaveBeenCalledOnce());
+    expect(mocks.noteNewChoice.mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.refreshCart.mock.invocationCallOrder[0],
+    );
   });
 
   it("becomes the name once the cart lets go of a lost company", () => {

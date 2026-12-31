@@ -31,18 +31,23 @@ export function BuyingForPicker({
   const t = useTranslations("buyingFor");
   const router = useRouter();
   const labelId = useId();
-  const { cart, cartKnown, buyingCompanyId, updating, buyFor } = useCart();
+  const { cart, cartKnown, buyingCompanyId, updating, buyFor, refreshCart } =
+    useCart();
   const purchase = cart ?? {
     company_id: cartKnown ? buyingCompanyId : companyId,
     company_name: null,
   };
 
   // Only a Server Action can write the note, and a page can't call one itself.
-  // The bar is on every page, the menu only once it was opened.
+  // The bar is on every page, the menu only once it was opened. It can name the
+  // company the pages are for from then on, which the cart is read again to show.
   const mustNote = outdated && variant === "header";
   useEffect(() => {
-    if (mustNote) whileUsingCart(noteNewChoice).catch(() => undefined);
-  }, [mustNote]);
+    if (!mustNote) return;
+    whileUsingCart(noteNewChoice)
+      .then(refreshCart)
+      .catch(() => undefined);
+  }, [mustNote, refreshCart]);
 
   const view = buyingForView(cartBuyer(purchase, choices), choices);
   if (!view) return null;
