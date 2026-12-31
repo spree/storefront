@@ -81,8 +81,8 @@ interface CartContextType {
   buyFor: (companyId: string | null) => Promise<boolean>;
   /**
    * Resolves the cart this browser holds now, which another tab may have
-   * changed. When it could not be read, the cart shown stays, or becomes
-   * `newer`, the same cart as Spree just answered with it.
+   * changed. When it could not be read, the cart shown stays. `newer` is the
+   * same cart as Spree just answered with it, shown until the read is done.
    */
   refreshCart: (newer?: Cart) => Promise<CartLookup>;
 }
@@ -137,6 +137,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const refreshCart = useCallback(
     async (newer?: Cart) => {
+      // Shown before the read, so a change made while it runs is never undone.
+      if (newer) setCart((shown) => (shown?.id === newer.id ? newer : shown));
       const lookup = await whileUsingCart(() => lookUpCart()).catch(
         (): CartLookup => ({ success: false, error: "" }),
       );
@@ -147,8 +149,6 @@ export function CartProvider({ children }: { children: ReactNode }) {
         setNextCompanyId(lookup.nextCompanyId ?? null);
         // Said once: the choice is dropped by now.
         if (lookup.companyRefused) toast.error(tb("dropped"));
-      } else if (newer) {
-        setCart((shown) => (shown?.id === newer.id ? newer : shown));
       }
       setLoading(false);
       return lookup;
