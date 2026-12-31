@@ -76,7 +76,7 @@ import {
   updateCartPoNumber,
   updateOrderAddresses,
 } from "@/lib/data/checkout";
-import { withAuthRefresh } from "@/lib/spree";
+import { getAccessToken, withAuthRefresh } from "@/lib/spree";
 
 const mockOrder = {
   id: "order-1",
@@ -278,6 +278,18 @@ describe("checkout server actions", () => {
 
     it("reads them as the customer in a store that requires sign-in", async () => {
       storefrontAccess.isSignInRequired.mockResolvedValueOnce(true);
+      listDefinitions.mockResolvedValue({ data: [] });
+
+      await getCheckoutOrderFields("order-1");
+
+      expect(listDefinitions).toHaveBeenCalledWith(
+        expect.objectContaining({ resource_type_eq: "order" }),
+        expect.objectContaining({ token: "jwt-token" }),
+      );
+    });
+
+    it("sends the session also where the store seems open", async () => {
+      vi.mocked(getAccessToken).mockResolvedValueOnce("jwt-token");
       listDefinitions.mockResolvedValue({ data: [] });
 
       await getCheckoutOrderFields("order-1");

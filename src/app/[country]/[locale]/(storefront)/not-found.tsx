@@ -1,7 +1,6 @@
-"use client";
-
-import { useParams } from "next/navigation";
-import { NotFoundContent } from "@/components/layout/NotFoundContent";
+import { Suspense } from "react";
+import { isCatalogClosedToVisitor } from "@/lib/data/storefront-access";
+import { StorefrontNotFoundContent } from "./StorefrontNotFoundContent";
 
 /**
  * Shown when a page calls notFound() during an in-app navigation, or when the
@@ -9,6 +8,17 @@ import { NotFoundContent } from "@/components/layout/NotFoundContent";
  * record get app/global-not-found.tsx with a real 404 status instead.
  */
 export default function StorefrontNotFound(): React.JSX.Element {
-  const { country, locale } = useParams<{ country: string; locale: string }>();
-  return <NotFoundContent basePath={`/${country}/${locale}`} />;
+  return (
+    <Suspense fallback={<StorefrontNotFoundContent browsable={false} />}>
+      <NotFoundForVisitor />
+    </Suspense>
+  );
+}
+
+async function NotFoundForVisitor(): Promise<React.JSX.Element> {
+  return (
+    <StorefrontNotFoundContent
+      browsable={!(await isCatalogClosedToVisitor())}
+    />
+  );
 }

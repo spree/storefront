@@ -34,6 +34,8 @@ interface BuildHreflangLanguagesParams {
   path: string;
   currentResourceFingerprint?: string;
   resolvePath?: LocalizedPathResolver;
+  /** The page opens for guests of a store that requires sign-in too. */
+  openToGuests?: boolean;
 }
 
 export interface LocalizedAlternates {
@@ -181,16 +183,17 @@ export async function buildLocalizedAlternates({
   path,
   currentResourceFingerprint,
   resolvePath,
+  openToGuests = false,
 }: BuildHreflangLanguagesParams): Promise<LocalizedAlternates> {
   const currentLocale = resolveSupportedLocale(locale);
   const currentUrl = localizedPageUrl(storeUrl, country, locale, path);
   let cluster: StoreHreflangCluster | undefined;
 
   try {
-    // Search engines can't open the pages of a store that requires sign-in,
+    // Search engines can't open most pages of a store that requires sign-in,
     // and each translation would be another request.
     const { data: markets } = await getStorefrontMarkets();
-    if (currentLocale && !(await isSignInRequired())) {
+    if (currentLocale && (openToGuests || !(await isSignInRequired()))) {
       cluster = getStoreHreflangCluster(markets, country, currentLocale);
     }
   } catch (error) {
