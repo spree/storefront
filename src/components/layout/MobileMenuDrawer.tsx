@@ -34,8 +34,8 @@ export interface MobileMenuProps {
   /** Collections listed in their own panel, like a category's children. */
   collections?: NavCollection[];
   basePath: string;
-  /** Whether marketplace seller pages are enabled — gates the sellers link. */
-  marketplaceEnabled?: boolean;
+  /** Whether the store shows its sellers, and so gets the sellers link. */
+  sellersShown?: boolean;
   /** Whom a company buyer buys for: a name, or a choice between several. */
   buyingFor?: ReactNode;
 }
@@ -86,7 +86,7 @@ export function MobileMenuDrawer({
   rootCategories,
   collections = [],
   basePath,
-  marketplaceEnabled = false,
+  sellersShown = false,
   buyingFor,
 }: MobileMenuDrawerProps) {
   const t = useTranslations("header");
@@ -290,7 +290,7 @@ export function MobileMenuDrawer({
                       t("collections"),
                     )
                   )}
-                  {marketplaceEnabled &&
+                  {sellersShown &&
                     renderLink("sellers", `${basePath}/sellers`, t("sellers"))}
                 </nav>
 

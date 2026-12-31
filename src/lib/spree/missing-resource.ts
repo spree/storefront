@@ -1,15 +1,9 @@
 import type { CountryCode, LocaleCode } from "@spree/sdk";
-import { type Client, createClient, SpreeError } from "@spree/sdk";
-import { getConfig, isMarketplaceEnabled } from "./config";
+import { SpreeError } from "@spree/sdk";
 import { decodeJwtUserId } from "./jwt";
 import { isUnsafePathSegment } from "./path-segment";
-
-/**
- * Upper bound on the existence check. A slow Store API must not hold up the
- * page, so past this point the request is cancelled and the page renders as
- * usual.
- */
-const LOOKUP_TIMEOUT_MS = 1500;
+import { getLookupClient } from "./proxy-lookup";
+import { latestSellerPages } from "./seller-pages";
 
 /**
  * How long an answer is reused. The proxy asks on every page load, before
@@ -53,30 +47,6 @@ function rememberAnswer(key: string, missing: boolean): void {
 /** Forget every cached answer. For tests. */
 export function clearMissingResourceCache(): void {
   answers.clear();
-}
-
-let lookupClient: Client | null = null;
-
-/**
- * A client of its own so every lookup is a single request that is cancelled
- * at the timeout, rather than one left running (and retried) against a Store
- * API that is already slow.
- */
-function getLookupClient(): Client {
-  if (!lookupClient) {
-    const { baseUrl, publishableKey } = getConfig();
-    lookupClient = createClient({
-      baseUrl,
-      publishableKey,
-      retry: false,
-      fetch: (input, init) =>
-        fetch(input, {
-          ...init,
-          signal: AbortSignal.timeout(LOOKUP_TIMEOUT_MS),
-        }),
-    });
-  }
-  return lookupClient;
 }
 
 interface LookupOptions {
@@ -241,9 +211,11 @@ export async function isMissingStorefrontResource(
     fresh?: boolean;
   } = {},
 ): Promise<boolean> {
-  // Seller pages exist only on marketplace builds; elsewhere every /sellers
-  // URL is missing without asking the Store API.
-  if (!isMarketplaceEnabled() && /^\/sellers(\/|$)/.test(path)) return true;
+  // Every /sellers URL is missing in a store that doesn't show sellers. When
+  // that can't be read, the page decides.
+  if (/^\/sellers(\/|$)/.test(path) && (await latestSellerPages()) === false) {
+    return true;
+  }
 
   const lookup = resourceLookup(path, signInRequired);
   if (!lookup) return false;

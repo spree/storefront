@@ -93,6 +93,11 @@ const storefrontAccess = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/data/storefront-access", () => storefrontAccess);
 
+const sellerPages = vi.hoisted(() => ({
+  applySellerPagesChange: vi.fn(async () => false),
+}));
+vi.mock("@/lib/data/seller-pages", () => sellerPages);
+
 import { SpreeError } from "@spree/sdk";
 import {
   getCustomer,
@@ -216,6 +221,13 @@ describe("customer server actions", () => {
         customer: null,
         refreshed: true,
       });
+    });
+
+    it("re-renders the page once the store started or stopped showing sellers", async () => {
+      vi.mocked(ensureFreshSession).mockResolvedValueOnce("anonymous");
+      sellerPages.applySellerPagesChange.mockResolvedValueOnce(true);
+
+      await expect(syncSession()).resolves.toMatchObject({ refreshed: true });
     });
 
     it("returns the customer without a refresh flag for a live session", async () => {

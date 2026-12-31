@@ -38,7 +38,7 @@ Checks run for you. Claude Code formats each file it edits with Biome and runs B
 
 - Unit tests are Vitest with jsdom (`vitest.config.ts`, setup in `src/__tests__/setup.tsx`). They live next to the code or in a `__tests__` folder beside it, named `*.test.ts` or `*.test.tsx` under `src/`. Use React Testing Library for components, and test Server Actions directly with the SDK client mocked, as `src/lib/data/__tests__/` does.
 - Before pushing, run `pnpm test:changed`; CI runs the whole suite.
-- E2E specs are Playwright, in `e2e/`. They need the Docker Spree backend: `pnpm e2e:up` starts it and writes `.env.e2e`, and Playwright then boots `next dev` on port 3001 with that file. Run one spec with `pnpm test:e2e e2e/cart.spec.ts`. `e2e/storefront-access.spec.ts` changes the store for everyone, so it runs after the others in a project of its own; run it alone with `pnpm test:e2e --project=storefront-access --no-deps`. Full E2E runs are mostly CI's job: push and watch `gh pr checks --watch`.
+- E2E specs are Playwright, in `e2e/`. They need the Docker Spree backend: `pnpm e2e:up` starts it and writes `.env.e2e`, and Playwright then boots `next dev` on port 3001 with that file. Run one spec with `pnpm test:e2e e2e/cart.spec.ts`. `e2e/storefront-access.spec.ts` changes the store for everyone (who may browse it, and whether it shows sellers), so it runs after the others in a project of its own; run it alone with `pnpm test:e2e --project=storefront-access --no-deps`. Full E2E runs are mostly CI's job: push and watch `gh pr checks --watch`.
 - A change a shopper can see ships with a Playwright spec, except changes to visual design. Don't add E2E specs for layout, sizes, positions, spacing or styling; check those in the browser.
 - UI strings live in `messages/<locale>.json`, read through next-intl. Add every new key to all locale files; `pnpm run check:locales` fails when their keys differ from `en.json`.
 
@@ -306,6 +306,16 @@ Spree itself withholds the prices and refuses the catalog, so for hidden prices 
 - Whatever is served to guests without a page, such as the sitemap, `/llms.txt`, search or Markdown, asks `isSignInRequired()` or `isCatalogClosedToVisitor()` first.
 
 Spree sends no webhook when the setting changes. The proxy asks once a minute, and `syncSession` clears the caches through `applyStorefrontAccessChange`.
+
+## Seller pages
+
+A marketplace can show who sells each product: `/sellers` and the profiles, "Sold by", and the links to them. The store decides, with `seller_pages` in Spree (this needs Spree 6.2); there is no variable for it. It only changes what is displayed: a cart with several sellers checks out the same way either way.
+
+- Pages, menus, search, the sitemap, `/llms.txt` and Markdown ask `showsSellers(locale)` (`src/lib/data/seller-pages.ts`), which reads the cached store the page already has. Don't fetch a seller before asking.
+- A route under `sellers/` calls `requireSellerPages(locale)`. It never prerenders a 404, so a page built while the setting was off, or while the store could not be read, follows a later change.
+- The proxy asks `latestSellerPages()` (`src/lib/spree/seller-pages.ts`), at most once a minute and only for a `/sellers` URL, and answers a real 404 when it is off. When it can't be read, the page decides.
+
+`store.updated` clears the cached store. Without webhooks, `syncSession` does it through `applySellerPagesChange`. Any other setting the proxy needs is a `storeSetting` (`src/lib/spree/proxy-lookup.ts`).
 
 ## Companies
 

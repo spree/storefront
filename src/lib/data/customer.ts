@@ -38,6 +38,7 @@ import {
   withAuthRefresh,
 } from "@/lib/spree";
 import { noteBlockedCompanies, renewAfterApproval } from "./company-access";
+import { applySellerPagesChange } from "./seller-pages";
 import {
   type CustomFieldErrors,
   customFieldErrors,
@@ -112,8 +113,8 @@ export async function getCustomer(): Promise<Customer | null> {
  * possible, then return the current customer. `refreshed` is true when a
  * transparent token refresh occurred, or the store approved a company of the
  * customer's meanwhile, or the store changed who it shows its catalog or
- * prices to, signalling the client to re-render server components so
- * their data reflects the renewed session. `stale` is true
+ * prices to, or whether it shows sellers, signalling the client to re-render
+ * server components so their data reflects the renewed session. `stale` is true
  * when the customer fetch failed transiently — the caller should keep its
  * current session rather than treat it as logged out.
  */
@@ -122,23 +123,25 @@ export async function syncSession(): Promise<{
   refreshed: boolean;
   stale?: boolean;
 }> {
-  const [state, accessChanged] = await Promise.all([
+  const [state, accessChanged, sellersChanged] = await Promise.all([
     ensureFreshSession(),
     applyStorefrontAccessChange(),
+    applySellerPagesChange(),
   ]);
+  const settingsChanged = accessChanged || sellersChanged;
   if (state === "anonymous" || state === "expired") {
-    return { customer: null, refreshed: accessChanged };
+    return { customer: null, refreshed: settingsChanged };
   }
   if (state === "stale") {
     // The expired JWT couldn't be refreshed due to a transient failure — keep
     // the current client session rather than logging out on a blip.
-    return { customer: null, refreshed: accessChanged, stale: true };
+    return { customer: null, refreshed: settingsChanged, stale: true };
   }
 
   const approved = await renewAfterApproval({
     sessionRenewed: state === "refreshed",
   });
-  const refreshed = state === "refreshed" || approved || accessChanged;
+  const refreshed = state === "refreshed" || approved || settingsChanged;
 
   try {
     const customer = await fetchCustomer();

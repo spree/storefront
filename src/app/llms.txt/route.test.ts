@@ -6,6 +6,7 @@ const api = vi.hoisted(() => ({
   categories: vi.fn(),
   policies: vi.fn(),
   storeUrl: "https://shop.example" as string | undefined,
+  sellerPages: false,
 }));
 
 vi.mock("next/server", () => ({ connection: vi.fn() }));
@@ -20,9 +21,12 @@ vi.mock("@/lib/data/markets", () => ({ getStorefrontMarkets: api.markets }));
 vi.mock("@/lib/data/categories", () => ({ getCategories: api.categories }));
 vi.mock("@/lib/data/policies", () => ({ listPolicies: api.policies }));
 vi.mock("@/lib/data/store", () => ({
-  getStore: async () => ({ name: "Acme", meta_description: "Outdoor gear." }),
+  getStore: async () => ({
+    name: "Acme",
+    meta_description: "Outdoor gear.",
+    seller_pages: api.sellerPages,
+  }),
 }));
-vi.mock("@/lib/spree", () => ({ isMarketplaceEnabled: () => false }));
 vi.mock("@/lib/store", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/store")>()),
   getDefaultCountry: () => "us",

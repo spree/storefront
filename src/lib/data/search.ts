@@ -9,8 +9,9 @@ import type {
 import { getCategories } from "@/lib/data/categories";
 import { getCollections } from "@/lib/data/collections";
 import { cachedListProducts } from "@/lib/data/products";
+import { showsSellers } from "@/lib/data/seller-pages";
 import { getSellers } from "@/lib/data/sellers";
-import { getCatalogBuyer, isMarketplaceEnabled } from "@/lib/spree";
+import { getCatalogBuyer } from "@/lib/spree";
 import {
   EMPTY_QUICK_SEARCH_RESULTS,
   QUICK_SEARCH_MIN_LENGTH,
@@ -36,9 +37,9 @@ function valueOrEmpty<T>(
 }
 
 /**
- * Header search-as-you-type: products, categories, collections and (on
- * marketplace builds) sellers in one round trip. Each group fails on its own,
- * so a broken category lookup still shows product matches.
+ * Header search-as-you-type: products, categories, collections and, where the
+ * store shows them, sellers in one round trip. Each group fails on its own, so
+ * a broken category lookup still shows product matches.
  *
  * Served by the `GET /api/search` Route Handler rather than a Server Action:
  * Next.js runs Server Actions one at a time, so outdated keystrokes would
@@ -98,9 +99,11 @@ export async function quickSearch(
         COLLECTION_DEADLINE_MS,
         { data: [] as Collection[] },
       ),
-      isMarketplaceEnabled()
-        ? getSellers({ search, limit: SELLER_LIMIT, sort: "name" }, options)
-        : Promise.resolve({ data: [] as Seller[] }),
+      showsSellers(options.locale).then((shown) =>
+        shown
+          ? getSellers({ search, limit: SELLER_LIMIT, sort: "name" }, options)
+          : { data: [] as Seller[] },
+      ),
     ],
   );
 

@@ -18,8 +18,8 @@ import { StoreLogo } from "@/components/layout/StoreLogo";
 import { WishlistLink } from "@/components/layout/WishlistLink";
 import { IntentLink } from "@/components/navigation/IntentLink";
 import { User } from "@/components/ui/icons";
+import { showsSellers } from "@/lib/data/seller-pages";
 import { getStore } from "@/lib/data/store";
-import { isMarketplaceEnabled } from "@/lib/spree";
 import { cn } from "@/lib/utils";
 
 const LazyMobileMenu = dynamic(
@@ -63,14 +63,17 @@ export async function HeaderDesktopNavigation({
   basePath,
   locale,
 }: HeaderDesktopNavigationProps) {
-  const t = await getTranslations({ locale, namespace: "header" });
+  const [t, sellersShown] = await Promise.all([
+    getTranslations({ locale, namespace: "header" }),
+    showsSellers(locale),
+  ]);
   const links: DesktopMenuLink[] = [
     {
       key: "collections",
       href: `${basePath}/collections`,
       label: t("collections"),
     },
-    ...(isMarketplaceEnabled()
+    ...(sellersShown
       ? [{ key: "sellers", href: `${basePath}/sellers`, label: t("sellers") }]
       : []),
   ];
@@ -88,19 +91,21 @@ interface HeaderMobileMenuProps {
   rootCategories: Category[];
   collections?: Collection[];
   basePath: string;
+  locale: Locale;
 }
 
-export function HeaderMobileMenu({
+export async function HeaderMobileMenu({
   rootCategories,
   collections,
   basePath,
+  locale,
 }: HeaderMobileMenuProps) {
   return (
     <LazyMobileMenu
       rootCategories={toNavCategories(rootCategories)}
       collections={collections}
       basePath={basePath}
-      marketplaceEnabled={isMarketplaceEnabled()}
+      sellersShown={await showsSellers(locale)}
       buyingFor={
         <Suspense fallback={null}>
           <BuyingForOffer variant="menu" />

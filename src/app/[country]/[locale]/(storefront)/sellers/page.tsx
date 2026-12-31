@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import {
   IndexEmptyState,
@@ -11,10 +10,10 @@ import { SellerCard } from "@/components/sellers/SellerCard";
 import { buttonVariants } from "@/components/ui/button";
 import { routeParams } from "@/i18n/route-params";
 import { storeApiOptions } from "@/lib/codes";
+import { requireSellerPages } from "@/lib/data/seller-pages";
 import { getSellers } from "@/lib/data/sellers";
 import { buildHreflangLanguages } from "@/lib/metadata/alternates";
 import { buildCanonicalUrl } from "@/lib/seo";
-import { isMarketplaceEnabled } from "@/lib/spree";
 import { getStoreUrl } from "@/lib/store";
 
 const PAGE_SIZE = 24;
@@ -89,12 +88,10 @@ export default async function SellersPage({
   params,
   searchParams,
 }: SellersPageProps): Promise<React.JSX.Element> {
+  const { country, locale } = routeParams(await params);
   // The layout gates this too, but layout and page render in parallel.
-  if (!isMarketplaceEnabled()) notFound();
-  const [{ country, locale }, rawSearchParams] = await Promise.all([
-    params.then(routeParams),
-    searchParams,
-  ]);
+  await requireSellerPages(locale);
+  const rawSearchParams = await searchParams;
   const basePath = `/${country}/${locale}`;
   const page = parsePage(rawSearchParams);
 

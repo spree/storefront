@@ -25,6 +25,7 @@ const baseStore: Store = {
   logo_url: null,
   storefront_url: null,
   company_registration: false,
+  seller_pages: false,
 };
 
 describe("socialProfileUrl", () => {

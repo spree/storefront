@@ -203,6 +203,10 @@ Spree decides who may browse a channel and who sees its prices, under the channe
 
 A change shows up within a minute or two, without a webhook.
 
+## Sellers
+
+On a marketplace, the storefront can show who sells each product: a directory at `/sellers`, a profile for each seller, "Sold by" on product pages, and links in the menus and search. Turn on **Seller pages** in Spree Admin → Settings → Storefront & checkout (this needs Spree 6.2). It is off by default, and `/sellers` answers 404 while it is off. A change shows up within a minute or two, without a webhook. See [Running a Marketplace](https://spreecommerce.org/docs/developer/storefront/nextjs/marketplace).
+
 ## AI Agents
 
 Shoppers increasingly send an AI agent to look at a shop for them. The storefront gives agents and AI search engines the same catalog a browser gets, in formats that are cheap to read. It works out of the box; set `NEXT_PUBLIC_SITE_URL` so the links it publishes are absolute.
