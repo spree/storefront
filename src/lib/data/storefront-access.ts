@@ -13,7 +13,6 @@ const ACCESS_TAGS = [
   "category",
   "collections",
   "sellers",
-  "policies",
   "sitemap",
 ];
 

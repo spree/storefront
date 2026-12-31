@@ -9,8 +9,9 @@ import {
 } from "@/lib/metadata/alternates";
 import { resolveLocaleSwitchPath } from "@/lib/utils/locale-switch";
 
+const access = vi.hoisted(() => ({ signInRequired: false }));
 vi.mock("@/lib/data/storefront-access", () => ({
-  isSignInRequired: async () => false,
+  isSignInRequired: async () => access.signInRequired,
 }));
 vi.mock("@/lib/data/markets", () => ({
   getStorefrontMarkets: vi.fn(),
@@ -53,6 +54,7 @@ function country(iso: string): Country {
 describe("buildHreflangLanguages", () => {
   afterEach(() => {
     vi.clearAllMocks();
+    access.signInRequired = false;
   });
 
   it("builds a self-referencing language cluster for a single-country Market", async () => {
@@ -484,5 +486,38 @@ describe("buildHreflangLanguages", () => {
         })),
       ),
     ).toBe("/us/en/products");
+  });
+
+  it("lists translations in a store that requires sign-in only for pages open to guests", async () => {
+    access.signInRequired = true;
+    vi.mocked(getStorefrontMarkets).mockResolvedValue({
+      data: [market({ supported_locales: ["en", "de"] })],
+    });
+    const params = {
+      storeUrl: "https://store.example",
+      country: "us",
+      locale: "en",
+      path: "/policies/terms-of-service",
+      currentResourceFingerprint: "en",
+      resolvePath: async () => ({ path: "/policies/agb", fingerprint: "de" }),
+    } as const;
+
+    expect(await buildHreflangLanguages(params)).not.toHaveProperty("de");
+
+    const languages = await buildHreflangLanguages({
+      ...params,
+      openToGuests: true,
+    });
+    // A guest reading the terms can switch the language and stay on them.
+    expect(
+      resolveLocaleSwitchPath(
+        "/us/en/policies/terms-of-service",
+        "/us/de",
+        Object.entries(languages).map(([hrefLang, href]) => ({
+          hrefLang,
+          href,
+        })),
+      ),
+    ).toBe("/us/de/policies/agb");
   });
 });

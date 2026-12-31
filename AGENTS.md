@@ -295,13 +295,14 @@ A store decides per channel who may browse and who sees prices. The storefront s
 | --- | --- |
 | `public` | Everything |
 | `prices_hidden` | The catalog without prices, until they sign in |
-| `login_required` | The sign-in page. The proxy sends guests there and back, and leaves only the account's public pages open (`isPublicAccountPath`) |
+| `login_required` | The sign-in page. The proxy sends guests there and back, and leaves open only the account's public pages and the policies (`isOpenBeforeSignIn`) |
 | `company_required` | The catalog without prices, unless they buy for an active company |
 
 Spree itself withholds the prices and refuses the catalog, so for hidden prices follow `hiddenPriceReason` (see Companies), never this setting. `login_required` needs more, in `src/lib/data/storefront-access.ts` (Server Components and Server Actions) and `src/lib/spree/storefront-access.ts` (the proxy):
 
-- A cached read that is the same for everyone, such as categories or policies, passes `await getSharedReadToken()` to its `"use cache"` function. It is `undefined` unless the store requires sign-in, so an open store keeps one shared entry and prerendered pages.
-- Wrap links into the catalog that also show on the account's public pages in `<CatalogOnly>`.
+- A cached read that is the same for everyone, such as categories or collections, passes `await getSharedReadToken()` to its `"use cache"` function. It is `undefined` unless the store requires sign-in, so an open store keeps one shared entry and prerendered pages.
+- Policies and the custom fields of a sign-up (customer and company) are open to guests in every store, because nobody can sign up without them (this needs Spree 6.2). Read them without a token, so everyone shares one copy. An order's fields still need the customer.
+- Wrap links into the catalog that also show on a page guests can open in `<CatalogOnly>`.
 - Whatever is served to guests without a page, such as the sitemap, `/llms.txt`, search or Markdown, asks `isSignInRequired()` or `isCatalogClosedToVisitor()` first.
 
 Spree sends no webhook when the setting changes. The proxy asks once a minute, and `syncSession` clears the caches through `applyStorefrontAccessChange`.

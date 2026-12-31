@@ -4,10 +4,6 @@ import { connection } from "next/server";
 import { cache } from "react";
 import { type RouteCountry, storeApiOptions } from "@/lib/codes";
 import { listPolicies } from "@/lib/data/policies";
-import {
-  getSharedReadToken,
-  isCatalogClosedToVisitor,
-} from "@/lib/data/storefront-access";
 
 /** What a footer needs to link to one of the store's policies. */
 export type PolicyLink = Pick<Policy, "id" | "name" | "slug">;
@@ -28,12 +24,7 @@ export const getPolicyLinks = cache(
     await connection();
 
     try {
-      // Spree would refuse them.
-      if (await isCatalogClosedToVisitor()) return NO_POLICY_LINKS;
-      const policies = await listPolicies(
-        storeApiOptions({ country, locale }),
-        await getSharedReadToken(),
-      );
+      const policies = await listPolicies(storeApiOptions({ country, locale }));
       // A link needs both a label and a path; skip anything missing either.
       return policies
         .filter((policy) => policy.slug && policy.name)
