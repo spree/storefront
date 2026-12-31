@@ -2,9 +2,6 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/data/store", () => ({ getStore: vi.fn() }));
-vi.mock("@/lib/spree", () => ({
-  isMarketplaceEnabled: () => false,
-}));
 vi.mock("@/components/layout/NewsletterSignup", () => ({
   NewsletterSignup: () => null,
 }));

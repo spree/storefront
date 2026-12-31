@@ -48,6 +48,20 @@ function requireMemberCode(required: boolean): void {
   );
 }
 
+/** Turns the store's seller pages on, as the bootstrap script does, or off. */
+function showSellers(shown: boolean): void {
+  execFileSync(
+    "docker",
+    [
+      ...["compose", "-f", "e2e-backend/docker-compose.yml"],
+      ...["exec", "-T", "-e", `SHOWN=${shown}`, "web"],
+      ...["bin/rails", "runner"],
+      "Spree::Store.default.update!(preferred_seller_pages: ENV['SHOWN'] == 'true')",
+    ],
+    { stdio: "inherit" },
+  );
+}
+
 /** Reloads a page until the storefront noticed the change: a minute or two. */
 async function reloadUntil(
   page: Page,
@@ -238,5 +252,43 @@ test.describe("storefront access", () => {
     await expect(
       main.getByRole("button", { name: /add to cart/i }),
     ).toHaveCount(0);
+  });
+});
+
+test.describe("seller pages", () => {
+  test.skip(
+    process.env.E2E_SELLER_PAGES !== "true",
+    "This Spree has no setting for seller pages",
+  );
+  test.afterAll(() => showSellers(true));
+
+  test("a store that stops showing sellers leaves none, and brings them back", async ({
+    page,
+  }) => {
+    const directory = `${BASE_PATH}/sellers`;
+    const product = `${BASE_PATH}/products/e2e-seller-mug`;
+    const status = async () => (await page.request.get(directory)).status();
+    const soldBy = page.getByText("Sold by E2E Seller");
+    const links = page.locator(`a[href="${directory}"]`);
+
+    showSellers(true);
+    await reloadUntil(page, product, () => soldBy.isVisible());
+    expect(await status()).toBe(200);
+
+    showSellers(false);
+    await reloadUntil(page, product, async () => !(await soldBy.isVisible()));
+    await expect(
+      page.getByRole("heading", { level: 1, name: "E2E Seller Mug" }),
+    ).toBeVisible();
+    await expect(links).toHaveCount(0);
+    await expect.poll(status, { timeout: 90_000 }).toBe(404);
+    expect((await page.request.get(`${directory}/e2e-seller`)).status()).toBe(
+      404,
+    );
+
+    showSellers(true);
+    await reloadUntil(page, product, () => soldBy.isVisible());
+    await expect(links.first()).toBeAttached();
+    await expect.poll(status, { timeout: 90_000 }).toBe(200);
   });
 });

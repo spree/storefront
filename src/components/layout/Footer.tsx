@@ -10,7 +10,6 @@ import { IntentLink } from "@/components/navigation/IntentLink";
 import { BUSINESS_REGISTRATION_PATH } from "@/lib/companies";
 import type { PolicyLink } from "@/lib/data/policy-links";
 import { getStore } from "@/lib/data/store";
-import { isMarketplaceEnabled } from "@/lib/spree";
 import { CurrentYear } from "./CurrentYear";
 
 // Demo-only: Remove for production.
@@ -136,14 +135,13 @@ export async function Footer({
   categoryLinks,
   policyLinks,
 }: FooterProps) {
-  const [t, tn, tc, { name: storeName, company_registration }] =
+  const [t, tn, tc, { name: storeName, company_registration, seller_pages }] =
     await Promise.all([
       getTranslations({ locale, namespace: "footer" }),
       getTranslations({ locale, namespace: "newsletter" }),
       getTranslations({ locale, namespace: "company.register" }),
       getStore(locale),
     ]);
-  const marketplaceEnabled = isMarketplaceEnabled();
 
   return (
     <footer className="border-t border-border bg-background text-foreground">
@@ -162,7 +160,7 @@ export async function Footer({
                     {t("collections")}
                   </FooterLink>
                 </li>
-                {marketplaceEnabled && (
+                {seller_pages && (
                   <li>
                     <FooterLink href={`${basePath}/sellers`} catalog>
                       {t("sellers")}

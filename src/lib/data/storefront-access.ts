@@ -76,8 +76,10 @@ export async function applyStorefrontAccessChange(): Promise<boolean> {
   }
   const latest = await latestStorefrontAccess();
   if (latest === null || latest === cached) return false;
-  // The cached answer can be the newer one.
-  if ((await latestStorefrontAccess({ fresh: true })) === cached) return false;
+  // The cached answer can be the newer one. Keep it, too, when Spree can't be
+  // asked: there would be nothing to replace it with.
+  const confirmed = await latestStorefrontAccess({ fresh: true });
+  if (confirmed === null || confirmed === cached) return false;
   for (const tag of ACCESS_TAGS) updateTag(tag);
   return true;
 }

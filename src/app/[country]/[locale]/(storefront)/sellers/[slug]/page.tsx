@@ -11,10 +11,10 @@ import { routeParams } from "@/i18n/route-params";
 import { storeApiOptions } from "@/lib/codes";
 import { resolveCurrency } from "@/lib/data/markets";
 import { getProductFilters } from "@/lib/data/products";
+import { requireSellerPages, showsSellers } from "@/lib/data/seller-pages";
 import { getSeller, getSellerProducts } from "@/lib/data/sellers";
 import { buildHreflangLanguages } from "@/lib/metadata/alternates";
 import { buildCanonicalUrl } from "@/lib/seo";
-import { isMarketplaceEnabled } from "@/lib/spree";
 import { getStoreUrl } from "@/lib/store";
 import { parseListingSearchParams } from "@/lib/utils/listing-search-params";
 
@@ -29,8 +29,8 @@ interface SellerPageProps {
 export async function generateMetadata({
   params,
 }: SellerPageProps): Promise<Metadata> {
-  if (!isMarketplaceEnabled()) return {};
   const { country, locale, slug } = routeParams(await params);
+  if (!(await showsSellers(locale))) return {};
   const t = await getTranslations({
     locale: locale as Locale,
     namespace: "sellers",
@@ -87,9 +87,9 @@ export default async function SellerPage({
   params,
   searchParams,
 }: SellerPageProps): Promise<React.JSX.Element> {
-  // The layout gates this too, but layout and page render in parallel.
-  if (!isMarketplaceEnabled()) notFound();
   const { country, locale, slug } = routeParams(await params);
+  // The layout gates this too, but layout and page render in parallel.
+  await requireSellerPages(locale);
   const [rawSearchParams, seller, currency, t] = await Promise.all([
     searchParams,
     getSeller(

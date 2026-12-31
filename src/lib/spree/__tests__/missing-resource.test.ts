@@ -7,16 +7,16 @@ const {
   getCollection,
   getPolicy,
   getSeller,
+  getStore,
   createClient,
-  flags,
 } = vi.hoisted(() => ({
   getProduct: vi.fn(),
   getCategory: vi.fn(),
   getCollection: vi.fn(),
   getPolicy: vi.fn(),
   getSeller: vi.fn(),
+  getStore: vi.fn(),
   createClient: vi.fn(),
-  flags: { marketplace: true },
 }));
 
 vi.mock("@spree/sdk", async (importOriginal) => ({
@@ -29,7 +29,6 @@ vi.mock("@/lib/spree/config", () => ({
     baseUrl: "https://api.example",
     publishableKey: "pk_test",
   }),
-  isMarketplaceEnabled: () => flags.marketplace,
 }));
 
 createClient.mockReturnValue({
@@ -38,12 +37,14 @@ createClient.mockReturnValue({
   collections: { get: getCollection },
   policies: { get: getPolicy },
   sellers: { get: getSeller },
+  store: { get: getStore },
 });
 
 import {
   clearMissingResourceCache,
   isMissingStorefrontResource,
 } from "@/lib/spree/missing-resource";
+import { clearSellerPagesCache } from "@/lib/spree/seller-pages";
 
 const options = { country: "DE", locale: "de" } as const;
 
@@ -68,7 +69,9 @@ describe("isMissingStorefrontResource", () => {
     getSeller.mockResolvedValue({ id: "sel_1" });
     getCollection.mockReset();
     getCollection.mockResolvedValue({ id: "coll_1" });
-    flags.marketplace = true;
+    clearSellerPagesCache();
+    getStore.mockReset();
+    getStore.mockResolvedValue({ seller_pages: true });
   });
 
   it("checks collection pages by permalink", async () => {
@@ -96,7 +99,7 @@ describe("isMissingStorefrontResource", () => {
     expect(getCollection).not.toHaveBeenCalled();
   });
 
-  it("checks seller profiles by slug on marketplace builds", async () => {
+  it("checks seller profiles by slug in a store that shows sellers", async () => {
     await expect(
       isMissingStorefrontResource("/sellers/sparks-audio", options),
     ).resolves.toBe(false);
@@ -112,15 +115,15 @@ describe("isMissingStorefrontResource", () => {
     ).resolves.toBe(true);
   });
 
-  it("leaves the seller directory to the page on marketplace builds", async () => {
+  it("leaves the seller directory to the page in a store that shows sellers", async () => {
     await expect(
       isMissingStorefrontResource("/sellers", options),
     ).resolves.toBe(false);
     expect(getSeller).not.toHaveBeenCalled();
   });
 
-  it("treats every seller URL as missing when the marketplace is off", async () => {
-    flags.marketplace = false;
+  it("treats every seller URL as missing when the store doesn't show sellers", async () => {
+    getStore.mockResolvedValue({ seller_pages: false });
 
     await expect(
       isMissingStorefrontResource("/sellers", options),
@@ -132,6 +135,36 @@ describe("isMissingStorefrontResource", () => {
       isMissingStorefrontResource("/sellersfoo", options),
     ).resolves.toBe(false);
     expect(getSeller).not.toHaveBeenCalled();
+  });
+
+  it("asks for the setting only on seller URLs", async () => {
+    await isMissingStorefrontResource("/products/tee", options);
+    await isMissingStorefrontResource("/sellersfoo", options);
+    expect(getStore).not.toHaveBeenCalled();
+  });
+
+  it("follows the setting within a minute", async () => {
+    vi.useFakeTimers();
+    getStore.mockResolvedValue({ seller_pages: false });
+    await expect(
+      isMissingStorefrontResource("/sellers", options),
+    ).resolves.toBe(true);
+
+    getStore.mockResolvedValue({ seller_pages: true });
+    vi.advanceTimersByTime(61 * 1000);
+    await expect(
+      isMissingStorefrontResource("/sellers", options),
+    ).resolves.toBe(false);
+    expect(getStore).toHaveBeenCalledTimes(2);
+  });
+
+  it("leaves seller pages to the page when the setting can't be read", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    getStore.mockRejectedValue(new Error("down"));
+
+    await expect(
+      isMissingStorefrontResource("/sellers", options),
+    ).resolves.toBe(false);
   });
 
   it("keeps the answers for two companies of a customer apart", async () => {

@@ -17,7 +17,6 @@ import { AGENT_DOCUMENT_CACHE_CONTROL } from "@/lib/markdown/response";
 import { currentRequestHeaders, logAgentRequest } from "@/lib/markdown/traffic";
 import { getXDefaultTarget } from "@/lib/metadata/alternates";
 import { buildCanonicalUrl } from "@/lib/seo";
-import { isMarketplaceEnabled } from "@/lib/spree";
 import { getDefaultCountry, getDefaultLocale, getStoreUrl } from "@/lib/store";
 import { generateSitemaps } from "../sitemap";
 
@@ -103,7 +102,7 @@ export async function GET(): Promise<Response> {
     store,
     homeUrl,
     signInRequired,
-    marketplace: isMarketplaceEnabled(),
+    marketplace: store.seller_pages,
     categories,
     policies,
     otherMarkets: otherMarkets(markets, target, linkFor),

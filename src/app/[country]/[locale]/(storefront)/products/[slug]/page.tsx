@@ -12,13 +12,13 @@ import {
   PRICE_BREAKS_EXPAND,
   PRODUCT_PAGE_EXPAND,
 } from "@/lib/data/cached";
+import { showsSellers } from "@/lib/data/seller-pages";
 import { generateProductMetadata } from "@/lib/metadata/product";
 import {
   buildBreadcrumbJsonLd,
   buildCanonicalUrl,
   buildProductJsonLd,
 } from "@/lib/seo";
-import { isMarketplaceEnabled } from "@/lib/spree";
 import { getStoreUrl } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { initialVariant } from "@/lib/utils/price";
@@ -124,14 +124,12 @@ export default async function ProductPage({
   const { country, locale, slug } = routeParams(await params);
   const { category_id, variant } = await searchParams;
   const basePath = `/${country}/${locale}`;
-  const marketplaceEnabled = isMarketplaceEnabled();
+  const sellersShown = await showsSellers(locale);
 
   let product;
   try {
     product = await getCachedProduct(slug, [
-      ...(marketplaceEnabled
-        ? MARKETPLACE_PRODUCT_PAGE_EXPAND
-        : PRODUCT_PAGE_EXPAND),
+      ...(sellersShown ? MARKETPLACE_PRODUCT_PAGE_EXPAND : PRODUCT_PAGE_EXPAND),
       ...PRICE_BREAKS_EXPAND,
     ]);
   } catch (error) {

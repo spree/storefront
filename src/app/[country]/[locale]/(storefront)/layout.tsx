@@ -158,6 +158,7 @@ async function StorefrontMobileNavigation({
       rootCategories={rootCategories}
       collections={collections}
       basePath={basePath}
+      locale={locale as Locale}
     />
   );
 }

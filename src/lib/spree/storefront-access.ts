@@ -1,70 +1,19 @@
-import { type Client, createClient } from "@spree/sdk";
-import { getConfig } from "./config";
+import { storeSetting } from "./proxy-lookup";
 
-/**
- * Upper bound on the lookup. Every page load can wait for it, so past this
- * point the request is cancelled and the last known answer is used.
- */
-const LOOKUP_TIMEOUT_MS = 1500;
-
-/** How long an answer is reused before the Store API is asked again. */
-const ANSWER_TTL_MS = 60 * 1000;
-
-/** `access` is null while the Store API has never answered. */
-let answer: { access: string | null; expiresAt: number } | null = null;
-let pending: Promise<string | null> | null = null;
-let lookupClient: Client | null = null;
-
-/** A client of its own, so a slow lookup is cancelled rather than retried. */
-function getLookupClient(): Client {
-  if (!lookupClient) {
-    const { baseUrl, publishableKey } = getConfig();
-    lookupClient = createClient({
-      baseUrl,
-      publishableKey,
-      retry: false,
-      fetch: (input, init) =>
-        fetch(input, {
-          ...init,
-          signal: AbortSignal.timeout(LOOKUP_TIMEOUT_MS),
-        }),
-    });
-  }
-  return lookupClient;
-}
+const storefrontAccess = storeSetting(
+  "the channel's storefront access",
+  async (client) => (await client.channel.get()).storefront_access,
+);
 
 /** Forget the answer. For tests. */
-export function clearStorefrontAccessCache(): void {
-  answer = null;
-  pending = null;
-}
-
-async function lookUp(): Promise<string | null> {
-  let access: string | null;
-  try {
-    access = (await getLookupClient().channel.get()).storefront_access;
-  } catch (error) {
-    console.error("Failed to read the channel's storefront access", error);
-    access = answer?.access ?? null;
-  }
-  answer = { access, expiresAt: Date.now() + ANSWER_TTL_MS };
-  return access;
-}
+export const clearStorefrontAccessCache = storefrontAccess.clear;
 
 /**
  * The channel's storefront access as of the last minute: `public`,
  * `prices_hidden`, `login_required` or `company_required`. Null when the Store
- * API has never answered. `fresh` asks again now.
+ * API has never answered. `fresh` asks again now, and is null when that fails.
  */
-export async function latestStorefrontAccess({
-  fresh = false,
-} = {}): Promise<string | null> {
-  if (!fresh && answer && answer.expiresAt > Date.now()) return answer.access;
-  pending ??= lookUp().finally(() => {
-    pending = null;
-  });
-  return pending;
-}
+export const latestStorefrontAccess = storefrontAccess.latest;
 
 /**
  * Whether the store shows its catalog to signed-in customers only: its

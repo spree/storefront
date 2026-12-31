@@ -13,6 +13,12 @@ vi.mock("@/lib/spree/missing-resource", () => ({
 
 vi.mock("@/lib/spree/storefront-access", () => ({ storeRequiresSignIn }));
 
+const latestSellerPages = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/spree/seller-pages", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/spree/seller-pages")>()),
+  latestSellerPages,
+}));
+
 vi.mock("@/lib/store", () => ({
   getDefaultCountry: () => "us",
   getDefaultLocale: () => "en",
@@ -70,7 +76,7 @@ describe("proxy", () => {
     );
 
     const cookie = response.headers.get("set-cookie") ?? "";
-    expect(cookie).toContain("spree_missing_page=1");
+    expect(cookie).toContain("spree_missing_page=guest%404");
     expect(cookie).toContain("Path=/us/en/products/gone");
     // The middleware's country and language cookies survive the rewrite.
     expect(response.cookies.get("spree_country")?.value).toBe("us");
@@ -96,7 +102,7 @@ describe("proxy", () => {
     const response = await proxy(
       new NextRequest("https://store.example/us/en/products/gone", {
         method: "POST",
-        headers: { cookie: "spree_missing_page=1", "next-action": "abc" },
+        headers: { cookie: "spree_missing_page=guest@4", "next-action": "abc" },
       }),
     );
 
@@ -106,10 +112,121 @@ describe("proxy", () => {
     );
   });
 
+  it("doesn't take the marker of the page above for its own", async () => {
+    // The browser sends the cookie of /us/en/sellers here too.
+    const response = await proxy(
+      new NextRequest("https://store.example/us/en/sellers/acme", {
+        headers: {
+          cookie: "spree_missing_page=guest@3",
+          "sec-fetch-dest": "empty",
+        },
+      }),
+    );
+
+    expect(isMissingStorefrontResource).toHaveBeenCalledWith("/sellers/acme", {
+      country: "US",
+      locale: "en",
+    });
+    expect(response.headers.get(REWRITE_HEADER)).toBeNull();
+  });
+
+  it("shows the seller directory once the store turned it on", async () => {
+    // Opened while it was off, then followed from a link in the menu.
+    const visit = () =>
+      proxy(
+        new NextRequest("https://store.example/us/en/sellers", {
+          headers: {
+            cookie: "spree_missing_page=guest@3",
+            "sec-fetch-dest": "empty",
+          },
+        }),
+      );
+
+    isMissingStorefrontResource.mockResolvedValueOnce(true);
+    expect((await visit()).headers.get(REWRITE_HEADER)).not.toBeNull();
+
+    isMissingStorefrontResource.mockResolvedValueOnce(false);
+    expect((await visit()).headers.get(REWRITE_HEADER)).toBeNull();
+  });
+
+  it("keeps a seller 404's own actions on the 404 page", async () => {
+    // This server may not have the setting the 404 was answered with.
+    const response = await proxy(
+      new NextRequest("https://store.example/us/en/sellers", {
+        method: "POST",
+        headers: { cookie: "spree_missing_page=guest@3", "next-action": "abc" },
+      }),
+    );
+
+    expect(isMissingStorefrontResource).not.toHaveBeenCalled();
+    expect(response.headers.get(REWRITE_HEADER)).toBe(
+      "https://store.example/_storefront-not-found",
+    );
+  });
+
+  it("finds its own marker beside that of a missing page above it", async () => {
+    // Browsers send the cookie with the longest path first.
+    const response = await proxy(
+      new NextRequest("https://store.example/us/en/c/gone/child", {
+        method: "POST",
+        headers: {
+          cookie: "spree_missing_page=guest%405; spree_missing_page=guest%404",
+          "next-action": "abc",
+        },
+      }),
+    );
+
+    expect(isMissingStorefrontResource).not.toHaveBeenCalled();
+    expect(response.headers.get(REWRITE_HEADER)).toBe(
+      "https://store.example/_storefront-not-found",
+    );
+  });
+
+  it("sets no cookie for the marker of a missing page above", async () => {
+    // Next.js renders the page again after an action the proxy set a cookie on.
+    const response = await proxy(
+      new NextRequest("https://store.example/us/en/sellers/acme", {
+        method: "POST",
+        headers: {
+          cookie:
+            "spree_missing_page=guest@3; spree_country=us; spree_locale=en",
+          "next-action": "abc",
+        },
+      }),
+    );
+
+    expect(response.headers.get(REWRITE_HEADER)).toBeNull();
+    expect(response.headers.get("set-cookie")).toBeNull();
+  });
+
+  it.each([
+    ["GET", "/us/en/sellers/acme", false, true],
+    ["GET", "/us/en/sellers/acme", true, false],
+    ["GET", "/us/en/sellers/acme", null, false],
+    // The page on screen keeps its actions.
+    ["POST", "/us/en/sellers/acme", false, false],
+    ["GET", "/us/en/products/t-shirt", false, false],
+  ])(
+    "answers an open tab's %s of %s, with seller pages %s",
+    async (method, path, shown, notFound) => {
+      latestSellerPages.mockResolvedValueOnce(shown);
+      const response = await proxy(
+        new NextRequest(`https://store.example${path}`, {
+          method,
+          headers: { "sec-fetch-dest": "empty" },
+        }),
+      );
+      latestSellerPages.mockReset();
+
+      expect(response.headers.get(REWRITE_HEADER) !== null).toBe(notFound);
+      expect(isMissingStorefrontResource).not.toHaveBeenCalled();
+    },
+  );
+
   it("clears the marker once the record exists again", async () => {
     const response = await proxy(
       new NextRequest("https://store.example/us/en/products/t-shirt", {
-        headers: { cookie: "spree_missing_page=1" },
+        headers: { cookie: "spree_missing_page=guest@4" },
       }),
     );
 
@@ -223,7 +340,7 @@ describe("proxy", () => {
       { country: "US", locale: "en", token, company: "comp_1" },
     );
     const marker = response.cookies.get("spree_missing_page")?.value;
-    expect(marker).toBe("customer:42:comp_1");
+    expect(marker).toBe("customer:42:comp_1@4");
 
     await visit("comp_1", `spree_missing_page=${marker}; `);
     expect(isMissingStorefrontResource).toHaveBeenCalledTimes(1);
@@ -260,7 +377,7 @@ describe("proxy", () => {
     const response = await proxy(
       new NextRequest("https://store.example/us/en/products/catalog-only", {
         headers: {
-          cookie: `spree_missing_page=1; _spree_jwt=${token}`,
+          cookie: `spree_missing_page=guest@4; _spree_jwt=${token}`,
           "sec-fetch-dest": "empty",
         },
       }),
@@ -287,7 +404,7 @@ describe("proxy", () => {
     const response = await proxy(
       new NextRequest("https://store.example/us/en/products/gone", {
         headers: {
-          cookie: `spree_missing_page=1; _spree_jwt=${token}`,
+          cookie: `spree_missing_page=guest@4; _spree_jwt=${token}`,
           "sec-fetch-dest": "empty",
         },
       }),
@@ -310,14 +427,14 @@ describe("proxy", () => {
       }),
     );
     expect(response.cookies.get("spree_missing_page")?.value).toBe(
-      "customer:42",
+      "customer:42@4",
     );
 
     // That customer's own follow-up requests reach the 404 page.
     const followUp = await proxy(
       new NextRequest("https://store.example/us/en/products/elsewhere", {
         headers: {
-          cookie: `spree_missing_page=customer:42; _spree_jwt=${token}`,
+          cookie: `spree_missing_page=customer:42@4; _spree_jwt=${token}`,
           "sec-fetch-dest": "empty",
         },
       }),

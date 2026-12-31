@@ -4,6 +4,7 @@ import {
   PRODUCT_PAGE_EXPAND,
 } from "@/lib/data/cached";
 import { cachedGetProduct } from "@/lib/data/products";
+import { showsSellers } from "@/lib/data/seller-pages";
 import { markdownLoadFailure } from "@/lib/markdown/load-failure";
 import { buildProductMarkdown } from "@/lib/markdown/pages";
 import {
@@ -13,7 +14,6 @@ import {
   resolveMarkdownMarket,
 } from "@/lib/markdown/response";
 import { VARIANT_SEARCH_PARAM } from "@/lib/seo";
-import { isMarketplaceEnabled } from "@/lib/spree";
 
 interface RouteContext {
   params: Promise<{ country: string; locale: string; slug: string }>;
@@ -39,7 +39,7 @@ export async function GET(
     if (!market) return markdownNotFound("product");
     product = await cachedGetProduct(
       slug,
-      isMarketplaceEnabled()
+      (await showsSellers(market.locale))
         ? MARKETPLACE_PRODUCT_PAGE_EXPAND
         : PRODUCT_PAGE_EXPAND,
       storeApiOptions(market),
