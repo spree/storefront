@@ -57,6 +57,17 @@ export function isPublicAccountPath(localizedPath: string): boolean {
   return PUBLIC_ACCOUNT_PATHS.has(localizedPath.replace(/\/+$/, "") || "/");
 }
 
+const POLICY_PATH = /^\/policies\/[^/]+\/*$/;
+
+/**
+ * Whether a page (its path after `/{country}/{locale}`) is open to guests of
+ * a store that requires sign-in: the account's public pages, and the policies
+ * that signing up asks them to accept.
+ */
+export function isOpenBeforeSignIn(localizedPath: string): boolean {
+  return isPublicAccountPath(localizedPath) || POLICY_PATH.test(localizedPath);
+}
+
 function isProtectedAccountPath(pathname: string, localizedPrefix: string) {
   const localizedPath = pathname.slice(localizedPrefix.length);
 

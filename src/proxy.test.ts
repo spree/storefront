@@ -463,7 +463,8 @@ describe("proxy in a store that requires sign-in", () => {
     ["/us/en/products/tee?variant=v1", "/us/en/products/tee?variant=v1"],
     ["/us/en/c/men/shirts", "/us/en/c/men/shirts"],
     ["/us/en/cart", "/us/en/cart"],
-    ["/de/de/policies/agb", "/de/de/policies/agb"],
+    ["/de/de/policies", "/de/de/policies"],
+    ["/us/en/policies/terms/more", "/us/en/policies/terms/more"],
   ])("sends a guest from %s to sign in and back", async (path, returnTo) => {
     const response = await visit(path);
 
@@ -487,6 +488,8 @@ describe("proxy in a store that requires sign-in", () => {
     "/us/en/account/reset-password",
     "/us/en/account/confirm-email",
     "/us/en/account/company-invitation",
+    "/us/en/policies/terms-of-service",
+    "/de/de/policies/agb/",
   ])("lets a guest open %s", async (path) => {
     const response = await visit(path);
 

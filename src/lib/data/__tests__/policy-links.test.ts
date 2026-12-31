@@ -1,17 +1,12 @@
 import type { Policy } from "@spree/sdk";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { listPolicies, connection, access } = vi.hoisted(() => ({
-  access: { closed: false, token: undefined as string | undefined },
+const { listPolicies, connection } = vi.hoisted(() => ({
   listPolicies: vi.fn(),
   connection: vi.fn(),
 }));
 
 vi.mock("@/lib/data/policies", () => ({ listPolicies }));
-vi.mock("@/lib/data/storefront-access", () => ({
-  isCatalogClosedToVisitor: async () => access.closed,
-  getSharedReadToken: async () => access.token,
-}));
 vi.mock("next/server", () => ({ connection }));
 
 import { getPolicyLinks } from "@/lib/data/policy-links";
@@ -32,24 +27,6 @@ describe("getPolicyLinks", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.restoreAllMocks();
-    access.closed = false;
-    access.token = undefined;
-  });
-
-  it("asks nothing for a guest of a store that requires sign-in", async () => {
-    access.closed = true;
-
-    await expect(getPolicyLinks("us", "en")).resolves.toEqual([]);
-    expect(listPolicies).not.toHaveBeenCalled();
-  });
-
-  it("reads as the customer in a store that requires sign-in", async () => {
-    access.token = "jwt";
-    listPolicies.mockResolvedValue([]);
-
-    await getPolicyLinks("us", "en");
-
-    expect(listPolicies).toHaveBeenCalledWith(expect.anything(), "jwt");
   });
 
   it("asks the Store API for the page's market and language, after the request starts", async () => {
@@ -58,10 +35,7 @@ describe("getPolicyLinks", () => {
     await getPolicyLinks("de", "de");
 
     expect(connection).toHaveBeenCalled();
-    expect(listPolicies).toHaveBeenCalledWith(
-      { locale: "de", country: "DE" },
-      undefined,
-    );
+    expect(listPolicies).toHaveBeenCalledWith({ locale: "de", country: "DE" });
   });
 
   it("keeps the Store API's order and only the fields a link needs", async () => {

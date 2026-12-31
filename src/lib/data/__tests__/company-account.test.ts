@@ -406,31 +406,14 @@ describe("company invitations", () => {
 describe("getCompanyFields in a store that requires sign-in", () => {
   const list = client.customFieldDefinitions.list;
 
-  it("reads them as the customer", async () => {
-    mocks.accessToken = "jwt";
+  it.each(["jwt", undefined])("reads them as a guest (%s)", async (token) => {
+    mocks.accessToken = token;
     list.mockResolvedValueOnce({ data: [] });
 
     await expect(getCompanyFields()).resolves.toMatchObject({ failed: false });
     expect(list).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining(AUTH),
+      expect.objectContaining({ resource_type_eq: "company" }),
+      { locale: "de", country: "DE" },
     );
-  });
-
-  it("lets a guest register without them", async () => {
-    mocks.accessToken = undefined;
-    list.mockRejectedValueOnce(
-      new SpreeError(
-        { error: { code: "authentication_required", message: "Sign in" } },
-        401,
-      ),
-    );
-
-    await expect(getCompanyFields()).resolves.toEqual({
-      definitions: [],
-      values: {},
-      failed: false,
-    });
-    mocks.accessToken = "jwt";
   });
 });

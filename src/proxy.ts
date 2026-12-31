@@ -14,7 +14,7 @@ import { getAccessTokenCookieName } from "@/lib/spree/cookies";
 import { decodeJwtUserId, liveAccessToken } from "@/lib/spree/jwt";
 import {
   createSpreeMiddleware,
-  isPublicAccountPath,
+  isOpenBeforeSignIn,
 } from "@/lib/spree/middleware";
 import { isMissingStorefrontResource } from "@/lib/spree/missing-resource";
 import { storeRequiresSignIn } from "@/lib/spree/storefront-access";
@@ -163,7 +163,7 @@ function signInRedirect(
   }
   const { pathname, search } = request.nextUrl;
   const match = pathname.match(MARKET_PATH);
-  if (!match || isPublicAccountPath(match[2] ?? "")) return null;
+  if (!match || isOpenBeforeSignIn(match[2] ?? "")) return null;
 
   const signIn = NextResponse.redirect(
     new URL(

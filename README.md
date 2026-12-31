@@ -198,7 +198,7 @@ Spree decides who may browse a channel and who sees its prices, under the channe
 
 - **Public:** everyone browses, sees prices and buys.
 - **Prices hidden:** everyone browses; prices and the cart need an account.
-- **Login required:** guests get the sign-in page, whatever link they followed, and return to that link once they signed in. They can still create an account, register a company, accept a company invitation and reset their password. The sitemap, `/llms.txt`, search and Markdown pages list no products.
+- **Login required:** guests get the sign-in page, whatever link they followed, and return to that link once they signed in. They can still create an account, register a company, accept a company invitation, reset their password and read the store's policies (this needs Spree 6.2). The sitemap, `/llms.txt`, search and Markdown pages list no products.
 - **Company members only:** everyone browses; prices and checkout need an active company.
 
 A change shows up within a minute or two, without a webhook.

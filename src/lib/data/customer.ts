@@ -37,7 +37,6 @@ import {
 } from "@/lib/spree";
 import { noteBlockedCompanies, renewAfterApproval } from "./company-access";
 import {
-  areFieldsKeptFromGuest,
   type CustomFieldErrors,
   customFieldErrors,
   listFillableFields,
@@ -389,9 +388,6 @@ export async function getRegistrationFields(): Promise<ShopperFields> {
     return { definitions, values: {}, failed: false };
   } catch (error) {
     unstable_rethrow(error);
-    if (await areFieldsKeptFromGuest(error)) {
-      return { definitions: [], values: {}, failed: false };
-    }
     console.error(error);
     return { definitions: [], values: {}, failed: true };
   }

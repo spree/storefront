@@ -575,6 +575,27 @@ if printf '%s\n' "$registration_output" | grep -q '^OK: company registration'; t
   company_registration=true
 fi
 
+# A store that requires sign-in lets guests read the policies and the fields a
+# sign-up asks for from 6.2. On an older image that spec skips itself.
+echo "==> Checking for sign-up in stores that require sign-in"
+closed_sign_up_output=$(docker compose exec -T web bin/rails runner - <<'RUBY'
+unless Spree::CustomFieldDefinition.respond_to?(:asked_at_sign_up)
+  puts 'SKIPPED: this Spree keeps the sign-up fields from guests'
+  exit
+end
+
+# The policies the sign-up forms link to and ask shoppers to accept.
+terms = Spree::Store.default.policies.find_or_create_by!(name: 'Terms of Service')
+terms.update!(body: 'E2E terms of service.') if terms.body.blank?
+puts 'OK: sign-up in stores that require sign-in'
+RUBY
+)
+printf '%s\n' "$closed_sign_up_output"
+closed_sign_up=false
+if printf '%s\n' "$closed_sign_up_output" | grep -q '^OK: sign-up'; then
+  closed_sign_up=true
+fi
+
 # The cart looks up order minimums by variant id, which Spree does from 6.2. On
 # an older image the cart half of the spec skips itself.
 echo "==> Checking for products by id"
@@ -623,6 +644,7 @@ E2E_COMPANY_ROLES=$company_roles
 E2E_COMPANY_REGISTRATION=$company_registration
 E2E_CART_QUANTITY_RULES=$cart_quantity_rules
 E2E_PRICE_BREAKS=$price_breaks
+E2E_CLOSED_SIGN_UP=$closed_sign_up
 EOF
 
 echo

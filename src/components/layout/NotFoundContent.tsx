@@ -6,10 +6,13 @@ import { Button } from "@/components/ui/button";
 
 interface NotFoundContentProps {
   basePath: string;
+  /** False for a guest who has to sign in to see the store's products. */
+  browsable?: boolean;
 }
 
 export function NotFoundContent({
   basePath,
+  browsable = true,
 }: NotFoundContentProps): React.JSX.Element {
   const t = useTranslations("notFound");
 
@@ -31,14 +34,16 @@ export function NotFoundContent({
           <Button asChild size="lg" className="min-h-12 min-w-52 px-8">
             <Link href={basePath}>{t("backHome")}</Link>
           </Button>
-          <Button
-            asChild
-            size="lg"
-            variant="secondary"
-            className="min-h-12 min-w-52 px-8"
-          >
-            <Link href={`${basePath}/products`}>{t("browseProducts")}</Link>
-          </Button>
+          {browsable && (
+            <Button
+              asChild
+              size="lg"
+              variant="secondary"
+              className="min-h-12 min-w-52 px-8"
+            >
+              <Link href={`${basePath}/products`}>{t("browseProducts")}</Link>
+            </Button>
+          )}
         </div>
       </div>
     </section>
