@@ -44,15 +44,11 @@ import {
 import { cn } from "@/lib/utils";
 import { initialVariant, strikethroughAmount } from "@/lib/utils/price";
 import {
-  rememberProductPageVariant,
+  keepProductCardContext,
+  type ProductCardContext,
   takeProductCardContext,
 } from "@/lib/utils/product-card-context";
-
-/** Breadcrumbs and related products for one of the product's categories. */
-export type ProductCategoryContent = {
-  breadcrumbs: ReactNode;
-  relatedProducts: ReactNode;
-};
+import { CategoryRelatedProducts } from "./CategoryRelatedProducts";
 
 interface ProductDetailsProps {
   product: Product;
@@ -71,11 +67,12 @@ interface ProductDetailsProps {
   /** Products from the same category, rendered below the details. */
   relatedProducts?: ReactNode;
   /**
-   * The same two for the product's other categories, by category id. The
-   * page shows one in place of the defaults when the product card the
-   * shopper came from was listed in that category.
+   * Breadcrumb trails for the product's other categories, by category id.
+   * When the product card the shopper came from was listed in one of them,
+   * the page shows that trail, and related products from that category, in
+   * place of the defaults.
    */
-  categoryAlternatives?: Record<string, ProductCategoryContent>;
+  categoryBreadcrumbs?: Record<string, ReactNode>;
 }
 
 export function ProductDetails({
@@ -86,7 +83,7 @@ export function ProductDetails({
   priceBreaksCompanyId = null,
   breadcrumbs,
   relatedProducts,
-  categoryAlternatives,
+  categoryBreadcrumbs,
 }: ProductDetailsProps) {
   const { addItem, cart, cartKnown } = useCart();
   const { currency } = useStore();
@@ -113,9 +110,10 @@ export function ProductDetails({
   const [selectedVariantId, setSelectedVariantId] = useState(
     () => initialVariant(product, initialVariantId)?.id ?? null,
   );
-  // The category the product card was listed in, when the page has content
-  // for it, and the variant the card showed (see product-card-context.ts).
-  const [contextCategoryId, setContextCategoryId] = useState<string | null>(
+  // What the product card handed over (see product-card-context.ts): its
+  // variant, and the category it was listed in when it is another of the
+  // product's categories. Then the variant the shopper picks here.
+  const [cardContext, setCardContext] = useState<ProductCardContext | null>(
     null,
   );
   const contextVariantId = useRef<string | null>(null);
@@ -126,23 +124,35 @@ export function ProductDetails({
     const context = takeProductCardContext({
       productId: product.id,
       variantIds: variants.map((variant) => variant.id),
-      categoryIds: Object.keys(categoryAlternatives ?? {}),
+      categoryIds: Object.keys(categoryBreadcrumbs ?? {}),
     });
     if (!context) return;
+    setCardContext(context);
     if (context.variantId) {
       contextVariantId.current = context.variantId;
       setSelectedVariantId(context.variantId);
     }
-    if (context.categoryId) setContextCategoryId(context.categoryId);
   }, [product.id]);
-  const categoryContent =
-    (contextCategoryId && categoryAlternatives?.[contextCategoryId]) || null;
-  const shownBreadcrumbs = categoryContent
-    ? categoryContent.breadcrumbs
+  // After every render: a router refresh replaces the history entry's state.
+  useEffect(() => {
+    if (cardContext) keepProductCardContext(cardContext);
+  });
+  const contextCategoryId =
+    cardContext?.categoryId && categoryBreadcrumbs?.[cardContext.categoryId]
+      ? cardContext.categoryId
+      : null;
+  const shownBreadcrumbs = contextCategoryId
+    ? categoryBreadcrumbs?.[contextCategoryId]
     : breadcrumbs;
-  const shownRelatedProducts = categoryContent
-    ? categoryContent.relatedProducts
-    : relatedProducts;
+  const shownRelatedProducts = contextCategoryId ? (
+    <CategoryRelatedProducts
+      basePath={basePath}
+      categoryId={contextCategoryId}
+      productId={product.id}
+    />
+  ) : (
+    relatedProducts
+  );
 
   // Read from the product at hand: a cart change or a sign-in brings it again,
   // with other prices and quantity rules.
@@ -387,7 +397,11 @@ export function ProductDetails({
                 selectedVariant={selectedVariant}
                 onVariantChange={(variant) => {
                   setSelectedVariantId(variant?.id ?? null);
-                  rememberProductPageVariant(product.id, variant?.id ?? null);
+                  setCardContext((context) => ({
+                    productId: product.id,
+                    variantId: variant?.id ?? null,
+                    categoryId: context?.categoryId ?? null,
+                  }));
                   setCorrection(null);
                 }}
               />

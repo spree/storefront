@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
+  keepProductCardContext,
   PENDING_CONTEXT_TTL_MS,
-  rememberProductPageVariant,
   saveProductCardContext,
   takeProductCardContext,
 } from "@/lib/utils/product-card-context";
@@ -108,14 +108,13 @@ describe("product card context", () => {
     expect(takeProductCardContext(product)).toBeNull();
   });
 
-  it("remembers the variant picked on the page, keeping the category", () => {
-    saveProductCardContext({
+  it("writes the context back after a refresh replaced the entry's state", () => {
+    window.history.replaceState({ __NA: true }, "");
+    keepProductCardContext({
       productId: "prod_1",
-      variantId: null,
+      variantId: "var_blue",
       categoryId: "ctg_sale",
     });
-    takeProductCardContext(product);
-    rememberProductPageVariant("prod_1", "var_blue");
 
     expect(takeProductCardContext(product)).toEqual({
       productId: "prod_1",

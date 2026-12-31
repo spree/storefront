@@ -24,7 +24,7 @@ import { isMarketplaceEnabled } from "@/lib/spree";
 import { getStoreUrl } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { initialVariant } from "@/lib/utils/price";
-import { type ProductCategoryContent, ProductDetails } from "./ProductDetails";
+import { ProductDetails } from "./ProductDetails";
 import { RelatedProducts } from "./RelatedProducts";
 
 interface ProductPageProps {
@@ -59,13 +59,6 @@ function findBreadcrumbCategory(
   }
   return categories[0];
 }
-
-/**
- * How many of the product's other categories the page prepares breadcrumbs
- * and related products for, so a product card listed in one of them opens
- * the page in that category. Each costs a related products request.
- */
-const MAX_CATEGORY_ALTERNATIVES = 3;
 
 /**
  * The company the product's price breaks are for: the only one the customer has.
@@ -179,31 +172,20 @@ export default async function ProductPage({
     category_id,
   );
 
-  const categoryAlternatives = Object.fromEntries(
+  // A trail for each of the product's other categories, so a product card
+  // listed in one opens the page in it. They come with the product, so cost
+  // no request; related products for such a category load in the browser.
+  const categoryBreadcrumbs = Object.fromEntries(
     (product.categories || [])
       .filter((category) => category.id !== breadcrumbCategory?.id)
-      .slice(0, MAX_CATEGORY_ALTERNATIVES)
-      .map((category): [string, ProductCategoryContent] => [
+      .map((category) => [
         category.id,
-        {
-          breadcrumbs: (
-            <ProductBreadcrumbs
-              basePath={basePath}
-              category={category}
-              locale={locale}
-            />
-          ),
-          relatedProducts: (
-            <Suspense fallback={null}>
-              <RelatedProducts
-                basePath={basePath}
-                categoryId={category.id}
-                locale={locale}
-                productId={product.id}
-              />
-            </Suspense>
-          ),
-        },
+        <ProductBreadcrumbs
+          key={category.id}
+          basePath={basePath}
+          category={category}
+          locale={locale}
+        />,
       ]),
   );
 
@@ -259,7 +241,7 @@ export default async function ProductPage({
             </Suspense>
           ) : null
         }
-        categoryAlternatives={categoryAlternatives}
+        categoryBreadcrumbs={categoryBreadcrumbs}
       />
     </>
   );

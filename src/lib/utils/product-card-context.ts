@@ -137,17 +137,19 @@ export function takeProductCardContext({
 }
 
 /**
- * Keeps the variant the shopper picks on the product page in its history
- * entry, so a refresh shows it again.
+ * Writes the page's context back to its history entry when it is not there:
+ * the variant the shopper picks on the page, and after a router refresh (a
+ * cart change, a sign-in), which replaces the entry's state with Next.js's
+ * own and drops it.
  */
-export function rememberProductPageVariant(
-  productId: string,
-  variantId: string | null,
-) {
+export function keepProductCardContext(context: ProductCardContext) {
   const kept = readHistoryContext();
-  writeHistoryContext({
-    productId,
-    variantId,
-    categoryId: kept?.productId === productId ? kept.categoryId : null,
-  });
+  if (
+    kept?.productId === context.productId &&
+    kept.variantId === context.variantId &&
+    kept.categoryId === context.categoryId
+  ) {
+    return;
+  }
+  writeHistoryContext(context);
 }
