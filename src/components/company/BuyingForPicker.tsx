@@ -45,7 +45,7 @@ export function BuyingForPicker({
   useEffect(() => {
     if (!mustNote) return;
     whileUsingCart(noteNewChoice)
-      .then(refreshCart)
+      .then(() => refreshCart())
       .catch(() => undefined);
   }, [mustNote, refreshCart]);
 

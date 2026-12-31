@@ -51,7 +51,6 @@ export function SendCertificate({
   const tf = useTranslations("customFields");
   const id = useId();
   const [countryCode, setCountryCode] = useState("");
-  const [states, loadingStates] = useCountryStates(countryCode, fetchStates);
   const [dates, setDates] = useState<Dates>(NO_DATES);
   // A date typed last reports itself while the form is being sent.
   const datesRef = useRef<Dates>(NO_DATES);
@@ -185,31 +184,13 @@ export function SendCertificate({
             ))}
           </NativeSelect>
         </div>
-        {states.length > 0 && (
-          <div>
-            <label htmlFor={`${id}-state`} className={labelClassName}>
-              {t("state")}
-            </label>
-            <NativeSelect
-              // Another country's state never carries over.
-              key={countryCode}
-              id={`${id}-state`}
-              name="state_code"
-              className="w-full"
-              defaultValue=""
-              disabled={pending || loadingStates}
-            >
-              <NativeSelectOption value="">
-                {t("wholeCountry")}
-              </NativeSelectOption>
-              {states.map(({ abbr, name }) => (
-                <NativeSelectOption key={abbr} value={abbr}>
-                  {name}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
-          </div>
-        )}
+        <StateField
+          // Starts empty for each country, so another's states never show.
+          key={countryCode}
+          id={`${id}-state`}
+          countryCode={countryCode}
+          disabled={pending}
+        />
         <AccountField
           type="text"
           id={`${id}-authority`}
@@ -246,5 +227,42 @@ export function SendCertificate({
         </Button>
       </div>
     </form>
+  );
+}
+
+/** The state the certificate holds in, for a country that has states. */
+function StateField({
+  id,
+  countryCode,
+  disabled,
+}: {
+  id: string;
+  countryCode: string;
+  disabled: boolean;
+}) {
+  const t = useTranslations("company.tax");
+  const [states] = useCountryStates(countryCode, fetchStates);
+  if (states.length === 0) return null;
+
+  return (
+    <div>
+      <label htmlFor={id} className={labelClassName}>
+        {t("state")}
+      </label>
+      <NativeSelect
+        id={id}
+        name="state_code"
+        className="w-full"
+        defaultValue=""
+        disabled={disabled}
+      >
+        <NativeSelectOption value="">{t("wholeCountry")}</NativeSelectOption>
+        {states.map(({ abbr, name }) => (
+          <NativeSelectOption key={abbr} value={abbr}>
+            {name}
+          </NativeSelectOption>
+        ))}
+      </NativeSelect>
+    </div>
   );
 }

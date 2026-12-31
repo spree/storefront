@@ -127,7 +127,7 @@ export function CartOrderSummary({
               basePath={basePath}
               onComplete={() => {}}
               onProcessingChange={setExpressProcessing}
-              onCartChange={() => void refreshCart()}
+              onCartChange={(changed) => void refreshCart(changed)}
             />
           </div>
         )}

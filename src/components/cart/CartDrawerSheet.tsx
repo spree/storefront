@@ -329,7 +329,7 @@ export function CartDrawerSheet() {
                         closeCart();
                       }}
                       onProcessingChange={setExpressProcessing}
-                      onCartChange={() => void refreshCart()}
+                      onCartChange={(changed) => void refreshCart(changed)}
                     />
                   </div>
                 )}

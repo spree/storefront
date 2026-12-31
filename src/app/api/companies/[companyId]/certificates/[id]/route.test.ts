@@ -2,7 +2,12 @@ import { NextRequest } from "next/server";
 import { beforeEach, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/spree/auth-helpers", () => ({
-  getAuthOptions: async () => ({ token: "jwt" }),
+  // Renews the session once, as the real one does.
+  withAuthRefresh: (request: (options: object) => Promise<unknown>) =>
+    request({ token: "expired" }).catch((error) => {
+      if (error.status !== 401) throw error;
+      return request({ token: "renewed" });
+    }),
 }));
 vi.mock("@/lib/spree/config", () => ({
   getConfig: () => ({
@@ -38,4 +43,19 @@ it.each([
 ])("asks Spree nothing for %s and %s", async (companyId, id) => {
   expect((await get(companyId, id)).status).toBe(404);
   expect(fetchMock).not.toHaveBeenCalled();
+});
+
+it("renews a session Spree turned down and asks again", async () => {
+  fetchMock.mockResolvedValueOnce(new Response(null, { status: 401 }));
+
+  expect((await get("comp_1", "txec_1")).status).toBe(200);
+  expect(fetchMock.mock.calls[1]?.[1].headers.Authorization).toBe(
+    "Bearer renewed",
+  );
+});
+
+it.each([401, 403, 404])("passes on a refusal with %d", async (status) => {
+  fetchMock.mockImplementation(async () => new Response(null, { status }));
+
+  expect((await get("comp_1", "txec_1")).status).toBe(status);
 });

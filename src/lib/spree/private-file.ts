@@ -1,5 +1,6 @@
+import { SpreeError } from "@spree/sdk";
 import { NextResponse } from "next/server";
-import { getAuthOptions } from "./auth-helpers";
+import { withAuthRefresh } from "./auth-helpers";
 import { getConfig } from "./config";
 
 /** The shape of a record's id, so nothing else ends up in a request's path. */
@@ -17,26 +18,34 @@ export function isPrefixedId(value: string): boolean {
  * @param path below `/api/v3/store`, built from checked ids only.
  */
 export async function streamPrivateFile(path: string): Promise<NextResponse> {
-  const { token, buyerIp } = await getAuthOptions();
-  if (!token) return new NextResponse(null, { status: 401 });
-
   const { baseUrl, publishableKey } = getConfig();
   // Appended rather than resolved, so an API mounted under a path keeps it.
   const url = `${baseUrl.replace(/\/$/, "")}/api/v3/store${path}`;
   let upstream: Response;
   try {
-    upstream = await fetch(url, {
-      headers: {
-        "X-Spree-Api-Key": publishableKey,
-        Authorization: `Bearer ${token}`,
-        // As the SDK sends it, so Spree limits each shopper on their own
-        // address rather than the storefront server's.
-        ...(buyerIp ? { "X-Spree-Buyer-Ip": buyerIp } : {}),
-      },
-      cache: "no-store",
+    upstream = await withAuthRefresh(async ({ token, buyerIp }) => {
+      const response = await fetch(url, {
+        headers: {
+          "X-Spree-Api-Key": publishableKey,
+          Authorization: `Bearer ${token}`,
+          // As the SDK sends it, so Spree limits each shopper on their own
+          // address rather than the storefront server's.
+          ...(buyerIp ? { "X-Spree-Buyer-Ip": buyerIp } : {}),
+        },
+        cache: "no-store",
+      });
+      // Thrown as the SDK does, which has the session renewed and this retried.
+      if (response.status === 401) {
+        throw new SpreeError(
+          { error: { code: "unauthorized", message: "Not authenticated" } },
+          401,
+        );
+      }
+      return response;
     });
-  } catch {
-    return new NextResponse(null, { status: 502 });
+  } catch (error) {
+    const status = error instanceof SpreeError ? error.status : 502;
+    return new NextResponse(null, { status });
   }
   if (!upstream.ok || !upstream.body) {
     return new NextResponse(null, { status: upstream.status || 502 });

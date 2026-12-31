@@ -146,6 +146,23 @@ describe("CartContext", () => {
     expect(result.current.cart).toBe(mockCart);
   });
 
+  it("shows the newer cart it was given when a refresh cannot read it", async () => {
+    const { result } = renderHook(() => useCart(), { wrapper });
+    await waitFor(() => expect(result.current.cart).toBe(mockCart));
+    mockLookUpCart.mockResolvedValue({ success: false, error: "Outage" });
+
+    await act(async () => {
+      await result.current.refreshCart({ id: "cart-2" } as never);
+    });
+    expect(result.current.cart).toBe(mockCart);
+
+    const newer = { id: "cart-1", items: [] } as never;
+    await act(async () => {
+      await result.current.refreshCart(newer);
+    });
+    expect(result.current.cart).toBe(newer);
+  });
+
   describe("addItem", () => {
     it("updates cart and opens drawer on success", async () => {
       mockAddToCart.mockResolvedValue({

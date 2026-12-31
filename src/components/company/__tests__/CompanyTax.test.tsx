@@ -1,4 +1,4 @@
-import type { Company, TaxExemptionCertificate } from "@spree/sdk";
+import type { Company, Country, TaxExemptionCertificate } from "@spree/sdk";
 import {
   act,
   fireEvent,
@@ -29,6 +29,7 @@ vi.mock("@/lib/data/companies", () => ({
   withdrawExemptionCertificate: vi.fn(),
 }));
 
+import { getCountry } from "@/lib/data/countries";
 import { ExemptionCertificates } from "../ExemptionCertificates";
 import { TaxNumbers } from "../TaxNumbers";
 
@@ -141,7 +142,12 @@ describe("ExemptionCertificates", () => {
         company={shown}
         certificates={[certificate]}
         reasons={reasons}
-        countries={[]}
+        countries={
+          [
+            { iso: "US", name: "United States" },
+            { iso: "CA", name: "Canada" },
+          ] as Country[]
+        }
         country="us"
       />,
     );
@@ -159,6 +165,26 @@ describe("ExemptionCertificates", () => {
     expect(
       screen.queryByRole("button", { name: "addCertificate" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("offers no state of the country picked before while the next one's load", async () => {
+    vi.mocked(getCountry).mockImplementation((code) =>
+      code === "US"
+        ? Promise.resolve({
+            states: [{ abbr: "NY", name: "New York" }],
+          } as Country)
+        : new Promise(() => {}),
+    );
+    show(company);
+    fireEvent.click(screen.getByRole("button", { name: "addCertificate" }));
+    const country = screen.getByLabelText("country");
+
+    fireEvent.change(country, { target: { value: "US" } });
+    expect(
+      await screen.findByRole("option", { name: "New York" }),
+    ).toBeInTheDocument();
+    fireEvent.change(country, { target: { value: "CA" } });
+    expect(screen.queryByLabelText("state")).not.toBeInTheDocument();
   });
 
   it("sends a date still being typed, and refuses one that is no date", async () => {

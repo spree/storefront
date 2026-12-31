@@ -81,9 +81,10 @@ interface CartContextType {
   buyFor: (companyId: string | null) => Promise<boolean>;
   /**
    * Resolves the cart this browser holds now, which another tab may have
-   * changed. When it could not be read, the cart shown stays.
+   * changed. When it could not be read, the cart shown stays, or becomes
+   * `newer`, the same cart as Spree just answered with it.
    */
-  refreshCart: () => Promise<CartLookup>;
+  refreshCart: (newer?: Cart) => Promise<CartLookup>;
 }
 
 type CartLookup =
@@ -134,21 +135,26 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
   }, [t]);
 
-  const refreshCart = useCallback(async () => {
-    const lookup = await whileUsingCart(() => lookUpCart()).catch(
-      (): CartLookup => ({ success: false, error: "" }),
-    );
-    if (lookup.success) {
-      setCart(lookup.cart);
-      setCartKnown(true);
-      setQuantityRules(lookup.quantityRules);
-      setNextCompanyId(lookup.nextCompanyId ?? null);
-      // Said once: the choice is dropped by now.
-      if (lookup.companyRefused) toast.error(tb("dropped"));
-    }
-    setLoading(false);
-    return lookup;
-  }, [tb]);
+  const refreshCart = useCallback(
+    async (newer?: Cart) => {
+      const lookup = await whileUsingCart(() => lookUpCart()).catch(
+        (): CartLookup => ({ success: false, error: "" }),
+      );
+      if (lookup.success) {
+        setCart(lookup.cart);
+        setCartKnown(true);
+        setQuantityRules(lookup.quantityRules);
+        setNextCompanyId(lookup.nextCompanyId ?? null);
+        // Said once: the choice is dropped by now.
+        if (lookup.companyRefused) toast.error(tb("dropped"));
+      } else if (newer) {
+        setCart((shown) => (shown?.id === newer.id ? newer : shown));
+      }
+      setLoading(false);
+      return lookup;
+    },
+    [tb],
+  );
 
   const mutateCart = useCallback(
     async (

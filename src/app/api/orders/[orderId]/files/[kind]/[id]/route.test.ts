@@ -2,7 +2,8 @@ import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/spree/auth-helpers", () => ({
-  getAuthOptions: async () => ({ token: "jwt" }),
+  withAuthRefresh: (request: (options: object) => unknown) =>
+    request({ token: "jwt" }),
 }));
 vi.mock("@/lib/spree/config", () => ({
   getConfig: () => ({
