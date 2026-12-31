@@ -171,11 +171,12 @@ test.describe("category page", () => {
     await red.click();
     await card.getByRole("link", { name }).click();
 
+    // The URL is the product's own, without query parameters; the colour
+    // comes along anyway.
+    await expect(page).toHaveURL(/\/products\/[^/?#]+$/, { timeout: 30_000 });
     await expect(page.getByRole("heading", { level: 1, name })).toBeVisible({
       timeout: 30_000,
     });
-    // The URL stays the product's own; the colour comes along anyway.
-    expect(new URL(page.url()).search).toBe("");
     const redOnPage = page
       .getByRole("main")
       .getByText(/^Red \/ /)
