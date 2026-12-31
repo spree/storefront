@@ -491,6 +491,10 @@ cafe = node.call('E2E Cafe', 'company')
     postal_code: '10001', phone: '555-555-0100', country_code: 'US', state_code: 'NY'
   )
 end
+
+# A buyer with one company and nothing to choose.
+single = person.call('e2e-company-single@example.com', 'Sol', 'Single')
+cafe.memberships.find_or_initialize_by(customer: single).update!(role: cafe.buyer_role)
 puts "OK: #{company.name} (#{company.memberships.count} members, #{company.invitations.count} invitations)"
 RUBY
 )

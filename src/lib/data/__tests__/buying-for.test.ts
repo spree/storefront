@@ -36,6 +36,7 @@ vi.mock("../buying-company", () => ({
   followCart: mocks.followCart,
   isCompanyRefused: mocks.isCompanyRefused,
 }));
+vi.mock("../company-access", () => ({ renewAfterApproval: vi.fn() }));
 vi.mock("../companies", () => ({
   getCompanyMemberships: mocks.memberships,
   getActableCompanies: mocks.companies,

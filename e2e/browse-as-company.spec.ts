@@ -12,6 +12,7 @@ import {
 // $15, $13 from 24, and orders at least 6. E2E Cafe has no terms of its own.
 const TRAY = { slug: "e2e-bakery-tray", name: "E2E Bakery Tray" };
 const BUYER = "e2e-company-browser@example.com";
+const BUYER_WITH_ONE = "e2e-company-single@example.com";
 
 const picker = (page: Page) =>
   page.getByRole("banner").getByRole("combobox", { name: "Buying for" });
@@ -26,9 +27,9 @@ async function browseFor(page: Page, name: string, select = picker(page)) {
   await expect(select.locator("option:checked")).toHaveText(name);
 }
 
-async function signInAsBuyer(page: Page) {
+async function signInAsBuyer(page: Page, email = BUYER) {
   await page.goto(`${BASE_PATH}/account`);
-  await signIn(page, BUYER, PASSWORD);
+  await signIn(page, email, PASSWORD);
   await expect(
     page.getByRole("heading", { name: "Account Overview" }),
   ).toBeVisible({ timeout: 30_000 });
@@ -103,11 +104,43 @@ test.describe("browsing as a company", () => {
     await expect(price(page, "$15.00")).toBeVisible({ timeout: 30_000 });
   });
 
+  test("a buyer with one company sees its name and no choice", async ({
+    page,
+  }) => {
+    test.slow();
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await signInAsBuyer(page, BUYER_WITH_ONE);
+    const name = page.getByText("Buying for E2E Cafe");
+    await expect(page.getByRole("banner").filter({ has: name })).toBeVisible();
+    await page.goto(`${BASE_PATH}/products/${TRAY.slug}`);
+    await expect(name.filter({ visible: true })).toBeVisible({
+      timeout: 30_000,
+    });
+    await expect(picker(page)).toHaveCount(0);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    const open = page.getByRole("button", { name: "Open menu" });
+    await waitForHydration(open);
+    await open.click();
+    const menu = page.getByRole("dialog", { name: "Menu" });
+    await expect(menu.getByText("Buying for E2E Cafe")).toBeVisible();
+
+    // Signed out on the same page, nobody is bought for any more. The full name,
+    // because the sign-in page asks "Buying for a business?".
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`${BASE_PATH}/account`);
+    const signOut = page.getByRole("button", { name: "Sign Out" });
+    await waitForHydration(signOut);
+    await signOut.click();
+    await expect(
+      page.getByRole("heading", { name: "Sign In", exact: true }),
+    ).toBeVisible({ timeout: 30_000 });
+    await expect(name).toHaveCount(0, { timeout: 30_000 });
+  });
+
   test("a guest is offered no choice", async ({ page }) => {
     await page.goto(`${BASE_PATH}/products/${TRAY.slug}`);
     await expect(price(page, "$20.00")).toBeVisible({ timeout: 30_000 });
-    await expect(
-      page.getByRole("combobox", { name: "Buying for" }),
-    ).toHaveCount(0);
+    await expect(page.getByText("Buying for")).toHaveCount(0);
   });
 });

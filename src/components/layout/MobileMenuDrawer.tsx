@@ -36,7 +36,7 @@ export interface MobileMenuProps {
   basePath: string;
   /** Whether marketplace seller pages are enabled — gates the sellers link. */
   marketplaceEnabled?: boolean;
-  /** Lets a customer with several companies choose whom they buy for. */
+  /** Whom a company buyer buys for: a name, or a choice between several. */
   buyingFor?: ReactNode;
 }
 
@@ -294,7 +294,7 @@ export function MobileMenuDrawer({
                     renderLink("sellers", `${basePath}/sellers`, t("sellers"))}
                 </nav>
 
-                {/* Empty for everyone who has nothing to choose. */}
+                {/* Empty for everyone who buys only for themselves. */}
                 <div className="mt-6 empty:hidden">{buyingFor}</div>
 
                 <div className="mt-8 space-y-0.5 pt-2">
