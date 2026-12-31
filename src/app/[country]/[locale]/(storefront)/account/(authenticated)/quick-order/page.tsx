@@ -11,6 +11,7 @@ import { Building2 } from "@/components/ui/icons";
 import { routeParams } from "@/i18n/route-params";
 import { buyableCompanies } from "@/lib/companies";
 import { getCompanyStanding } from "@/lib/data/companies";
+import { getBuyingCompanyId } from "@/lib/spree";
 
 interface QuickOrderPageProps {
   params: Promise<{ country: string; locale: string }>;
@@ -20,9 +21,10 @@ interface QuickOrderPageProps {
 export default async function QuickOrderPage({ params }: QuickOrderPageProps) {
   await connection();
   const { locale } = routeParams(await params);
-  const [t, standing] = await Promise.all([
+  const [t, standing, companyId] = await Promise.all([
     getTranslations({ locale: locale as Locale, namespace: "quickOrder" }),
     getCompanyStanding(),
+    getBuyingCompanyId(),
   ]);
 
   if (!standing.success) {
@@ -48,7 +50,7 @@ export default async function QuickOrderPage({ params }: QuickOrderPageProps) {
           description={t("description")}
         />
       </AccountSurface>
-      <QuickOrderForm />
+      <QuickOrderForm companyId={companyId ?? null} />
     </div>
   );
 }

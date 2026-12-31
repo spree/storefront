@@ -2,18 +2,25 @@ import { cacheLife } from "next/cache";
 import { isBuyingRefusal } from "@/lib/companies";
 import { type CatalogBuyer, getBuyingCompanyId } from "@/lib/spree";
 
+export interface CompanyRefused {
+  /** Read without the company the buyer named, because Spree refused it. */
+  companyRefused?: true;
+}
+
 /**
  * Makes a catalog read inside a `"use cache"` function and sets how long it is
  * kept. When Spree refuses the company, the page shows what the customer gets
  * without one, and only for a moment: `lookUpCart` then drops the choice and
  * tells them. Handled in here because an error that leaves a cached function
  * no longer has its code.
+ *
+ * @returns the answer, marked `companyRefused` when it is not for the company
  */
-export async function readForBuyer<T>(
+export async function readForBuyer<T extends object>(
   buyer: CatalogBuyer | undefined,
   life: "catalog" | "tenMinutes",
   read: (buyer: Partial<CatalogBuyer>) => Promise<T>,
-): Promise<T> {
+): Promise<T & CompanyRefused> {
   let answer: T;
   try {
     answer = await read(buyer ?? {});
@@ -21,7 +28,7 @@ export async function readForBuyer<T>(
     if (!buyer?.company || !isBuyingRefusal(error)) throw error;
     answer = await read({ token: buyer.token });
     cacheLife("seconds");
-    return answer;
+    return { ...answer, companyRefused: true };
   }
   // One call each: the generated types take a name, not a union of names.
   if (life === "catalog") cacheLife("catalog");

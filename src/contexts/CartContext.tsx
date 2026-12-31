@@ -29,7 +29,11 @@ import {
   type RefusedCartItem,
 } from "@/lib/data/cart-items";
 import type { QuantityRules } from "@/lib/data/quantity-rules";
-import { whileSettingQuantities, whileUsingCart } from "@/lib/utils/cart-lock";
+import {
+  whileReplacingCart,
+  whileSettingQuantities,
+  whileUsingCart,
+} from "@/lib/utils/cart-lock";
 
 interface CartContextType {
   cart: Cart | null;
@@ -281,6 +285,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
           const removed = updated ? removedItemMessages(updated) : [];
           if (removed.length > 0) toast.error(removed.join(" "));
         },
+        // A cart another tab read before the choice must not undo it.
+        whileReplacingCart,
       );
     },
     [mutateCart, cartId, cartKnown, tb],

@@ -428,6 +428,24 @@ describe("CartContext", () => {
   });
 
   describe("buyFor", () => {
+    it("lets no other tab read the cart in between", async () => {
+      const request = vi.fn(
+        (_name: string, _options: object, run: () => unknown) => run(),
+      );
+      vi.stubGlobal("navigator", { locks: { request } });
+      try {
+        const { result } = renderHook(() => useCart(), { wrapper });
+        await waitFor(() => expect(result.current.cartKnown).toBe(true));
+        request.mockClear();
+        await act(async () => {
+          await result.current.buyFor("comp_1");
+        });
+        expect(request.mock.calls[0][1]).toEqual({ mode: "exclusive" });
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    });
+
     const loaded = async () => {
       const { result } = renderHook(() => useCart(), { wrapper });
       await waitFor(() => expect(result.current.loading).toBe(false));

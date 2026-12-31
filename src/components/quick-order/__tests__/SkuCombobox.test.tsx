@@ -96,3 +96,33 @@ it("has a scanned SKU looked up when Enter comes before the suggestions", () => 
   fireEvent.keyDown(input, { key: "Enter" });
   expect(onResolve).toHaveBeenCalledOnce();
 });
+
+it("drops what it found once the catalog is another company's", async () => {
+  const search = vi.fn().mockResolvedValue([suggestion("A")]);
+  const field = (catalog: string) => (
+    <SkuCombobox
+      search={search}
+      catalog={catalog}
+      value="product t"
+      onValueChange={() => undefined}
+      onSelect={() => undefined}
+      ariaLabel="SKU"
+    />
+  );
+  const { rerender } = render(field("comp_1"));
+  const input = screen.getByRole("combobox");
+  fireEvent.change(input, { target: { value: "product to" } });
+  await screen.findByText("Product A");
+
+  search.mockResolvedValue([suggestion("B")]);
+  rerender(field("comp_2"));
+  expect(await screen.findByText("Product B")).toBeVisible();
+  expect(screen.queryByText("Product A")).toBeNull();
+
+  // Closed, it searches for nothing and has nothing left to offer.
+  fireEvent.keyDown(input, { key: "Escape" });
+  rerender(field("comp_1"));
+  fireEvent.focus(input);
+  expect(screen.queryByText("Product B")).toBeNull();
+  expect(search).toHaveBeenCalledTimes(2);
+});

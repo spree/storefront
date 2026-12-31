@@ -5,6 +5,8 @@ const mocks = vi.hoisted(() => ({
   note: "none" as string | undefined,
   actable: vi.fn(),
   setBuyingNote: vi.fn(),
+  held: null as { id: string; refused: boolean } | null,
+  setBuyingCompany: vi.fn(),
   companies: vi.fn(),
   products: vi.fn(),
   renewSession: vi.fn(),
@@ -23,6 +25,8 @@ vi.mock("@/lib/spree", () => ({
   setBlockedCompanies: mocks.setBlockedCompanies,
   getBuyingNote: async () => mocks.note,
   setBuyingNote: mocks.setBuyingNote,
+  getBuyingCompany: async () => mocks.held,
+  setBuyingCompany: mocks.setBuyingCompany,
   renewSession: mocks.renewSession,
   withAuthRefresh: (fn: (options: unknown) => unknown) => fn({ token: "jwt" }),
 }));
@@ -49,6 +53,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.known = undefined;
   mocks.note = "none";
+  mocks.held = null;
   mocks.actable.mockResolvedValue({ data: [], meta: { pages: 1 } });
   renewSession.mockResolvedValue(true);
   vi.spyOn(console, "error").mockImplementation(() => undefined);
@@ -216,5 +221,24 @@ describe("noting who has a choice", () => {
     mocks.note = "none";
     await renewAfterApproval({ sessionRenewed: true });
     expect(companies).not.toHaveBeenCalled();
+  });
+
+  it("names the company that was the only one, as the cart is for it", async () => {
+    mocks.known = [];
+    mocks.note = "comp_1";
+    belongsTo("comp_1", "comp_2");
+    await renewAfterApproval({ sessionRenewed: true });
+    expect(mocks.setBuyingCompany).toHaveBeenCalledWith({
+      id: "comp_1",
+      refused: false,
+    });
+
+    mocks.setBuyingCompany.mockClear();
+    mocks.held = { id: "comp_2", refused: false };
+    await renewAfterApproval({ sessionRenewed: true });
+    mocks.held = null;
+    belongsTo("comp_2", "comp_3");
+    await renewAfterApproval({ sessionRenewed: true });
+    expect(mocks.setBuyingCompany).not.toHaveBeenCalled();
   });
 });

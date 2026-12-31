@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   memberships: vi.fn(),
   companies: vi.fn(),
   getCart: vi.fn(),
+  lookUpCart: vi.fn(),
   token: vi.fn(),
   setBuyingCompany: vi.fn(),
   setBuyingNote: vi.fn(),
@@ -27,7 +28,10 @@ vi.mock("@/lib/spree", () => ({
   withAuthRefresh: (fn: (options: unknown) => unknown) => fn({ token: "new" }),
 }));
 vi.mock("next/cache", () => ({ updateTag: vi.fn() }));
-vi.mock("../cart", () => ({ getCart: mocks.getCart }));
+vi.mock("../cart", () => ({
+  getCart: mocks.getCart,
+  lookUpCart: mocks.lookUpCart,
+}));
 vi.mock("../buying-company", () => ({
   followCart: mocks.followCart,
   isCompanyRefused: mocks.isCompanyRefused,
@@ -138,14 +142,28 @@ describe("setCartCompany", () => {
 });
 
 describe("chooseCompany", () => {
-  beforeEach(() => mocks.getCart.mockResolvedValue(null));
+  beforeEach(() =>
+    mocks.lookUpCart.mockResolvedValue({ success: true, cart: null }),
+  );
 
   it("goes to a cart the page did not know of", async () => {
-    mocks.getCart.mockResolvedValue({ id: "cart_1" });
+    mocks.lookUpCart.mockResolvedValue({
+      success: true,
+      cart: { id: "cart_1" },
+    });
     mocks.update.mockResolvedValue({ id: "cart_1", company_id: "comp_2" });
     expect(await chooseCompany("comp_2")).toMatchObject({
       success: true,
       cart: { id: "cart_1", company_id: "comp_2" },
+    });
+    expect(mocks.setBuyingCompany).not.toHaveBeenCalled();
+  });
+
+  it("changes nothing when the cart could not be read", async () => {
+    mocks.lookUpCart.mockResolvedValue({ success: false, error: "Outage" });
+    expect(await chooseCompany("comp_2")).toMatchObject({
+      success: false,
+      unavailable: false,
     });
     expect(mocks.setBuyingCompany).not.toHaveBeenCalled();
   });

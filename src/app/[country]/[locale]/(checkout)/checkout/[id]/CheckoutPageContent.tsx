@@ -93,6 +93,7 @@ import {
   completeCheckoutPaymentSession,
 } from "@/lib/data/payment";
 import { cn } from "@/lib/utils";
+import { whileReplacingCart } from "@/lib/utils/cart-lock";
 import { canOfferExpressCheckout } from "@/lib/utils/express-checkout";
 import { extractBasePath } from "@/lib/utils/path";
 import { CheckoutSidebar } from "./CheckoutSidebar";
@@ -1101,7 +1102,9 @@ function CheckoutPageContentInner({
     setSectionErrors({});
     setOrderFieldErrors({});
     try {
-      const result = await setCartCompany(cart.id, companyId);
+      const result = await whileReplacingCart(() =>
+        setCartCompany(cart.id, companyId),
+      );
       if (result.success) {
         await showForNewBuyer(result.cart);
         const removed = removedItemMessages(result.cart);

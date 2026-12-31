@@ -188,8 +188,9 @@ describe("wishlists", () => {
 
   it("prices and saves for the company the customer chose", async () => {
     mocks.getBuyingCompanyId.mockResolvedValue("comp_1");
+    mockClient.wishlists.items.create.mockResolvedValue(item);
     await getDefaultWishlist();
-    await addToWishlist("variant_1");
+    expect(await addToWishlist("variant_1")).toMatchObject({ success: true });
 
     expect(mockClient.wishlists.get.mock.lastCall?.at(-1)).toMatchObject({
       token: "jwt-token",

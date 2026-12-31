@@ -18,7 +18,7 @@ import {
   withAuthRefresh,
 } from "@/lib/spree";
 import { followCart, isCompanyRefused } from "./buying-company";
-import { getCart } from "./cart";
+import { getCart, lookUpCart } from "./cart";
 import { getActableCompanies, getCompanyMemberships } from "./companies";
 import { getCartQuantityRules, type QuantityRules } from "./quantity-rules";
 
@@ -123,8 +123,12 @@ export async function setCartCompany(
 export async function chooseCompany(
   companyId: string | null,
 ): Promise<{ success: true; cart: null } | CartCompanyResult> {
-  const existing = await getCart();
-  if (existing) return setCartCompany(existing.id, companyId);
+  const existing = await lookUpCart();
+  // A cart that could not be read may be there, and would undo the choice.
+  if (!existing.success) {
+    return { success: false, unavailable: false, error: "" };
+  }
+  if (existing.cart) return setCartCompany(existing.cart.id, companyId);
 
   if (companyId !== null) {
     if (!(await getAccessToken()) || (await isCompanyRefused(companyId))) {

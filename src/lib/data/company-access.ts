@@ -1,6 +1,7 @@
 import type { CompanyMembership, RequestOptions } from "@spree/sdk";
 import { unstable_rethrow } from "next/navigation";
 import {
+  BUYING_CHOICE,
   blockedCompanyIds,
   buyingChoices,
   buyingNote,
@@ -8,10 +9,12 @@ import {
 } from "@/lib/companies";
 import {
   getBlockedCompanies,
+  getBuyingCompany,
   getBuyingNote,
   getClient,
   renewSession,
   setBlockedCompanies,
+  setBuyingCompany,
   setBuyingNote,
   withAuthRefresh,
 } from "@/lib/spree";
@@ -64,6 +67,17 @@ async function noteBuyingChoices(
       { companyRequired: channel.storefront_access === "company_required" },
     );
     const note = buyingNote(choices);
+    // Spree no longer implies the company that was their only one, and their
+    // cart is for it. The pages have to name it from now on.
+    const implied = await getBuyingNote();
+    if (
+      note === BUYING_CHOICE &&
+      choices.companies.some(({ id }) => id === implied) &&
+      implied &&
+      !(await getBuyingCompany())
+    ) {
+      await setBuyingCompany({ id: implied, refused: false });
+    }
     await setBuyingNote(
       note === NO_BUYING_CHOICE ? MEMBER_WITHOUT_CHOICE : note,
     );

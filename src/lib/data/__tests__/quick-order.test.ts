@@ -102,10 +102,14 @@ describe("for the company the customer chose", () => {
 
   it("finds what that company may order", async () => {
     mocks.list.mockResolvedValue(page(["A"]));
-    await lookUpSkus(["A"]);
-    await searchVariants("Tee");
-    for (const [, options] of mocks.list.mock.calls) {
-      expect(options).toMatchObject({ token: "jwt", company: "comp_1" });
+    for (const ask of [() => lookUpSkus(["A"]), () => searchVariants("Tee")]) {
+      mocks.list.mockClear();
+      await ask();
+      expect(mocks.list).toHaveBeenCalledOnce();
+      expect(mocks.list.mock.lastCall?.[1]).toMatchObject({
+        token: "jwt",
+        company: "comp_1",
+      });
     }
   });
 

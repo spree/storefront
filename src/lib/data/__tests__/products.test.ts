@@ -90,7 +90,10 @@ describe("products data", () => {
       async (code) => {
         get.mockRejectedValueOnce(refusal(code));
 
-        expect(await getProduct("polo")).toEqual({ id: "prod_1" });
+        expect(await getProduct("polo")).toEqual({
+          id: "prod_1",
+          companyRefused: true,
+        });
         expect(get).toHaveBeenLastCalledWith(
           "polo",
           { expand: [] },

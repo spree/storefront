@@ -81,14 +81,19 @@ function selectText(event: SyntheticEvent<HTMLInputElement>) {
  * cart together. Rows that were added leave the form. The others stay, each
  * with its reason, so sending again never orders anything twice.
  */
-export function QuickOrderForm() {
+export function QuickOrderForm({
+  companyId,
+}: {
+  /** The company the catalog is read for; null without one. */
+  companyId: string | null;
+}) {
   const t = useTranslations("quickOrder");
   const tb = useTranslations("priceBreaks");
   const formatMoney = useFormatMoney();
-  const { cart, cartKnown, buyingCompanyId, addItems } = useCart();
+  const { cart, addItems } = useCart();
   const nextId = useRef(EMPTY_ROWS);
-  /** The company the rows' variants are for; undefined until the cart is known. */
-  const buyerRef = useRef<string | null | undefined>(undefined);
+  /** The company the rows' variants are for. */
+  const buyerRef = useRef(companyId);
   /** The rows carry another company's terms, and have to be looked up again. */
   const isOutdatedRef = useRef(false);
   const quantityInputs = useRef(new Map<number, HTMLInputElement>());
@@ -135,7 +140,7 @@ export function QuickOrderForm() {
       () => null,
     );
     // Another company was chosen meanwhile, with terms of its own.
-    if (buyer !== undefined && buyerRef.current !== buyer) {
+    if (buyerRef.current !== buyer) {
       isOutdatedRef.current = false;
       return resolve(withoutLookups(list));
     }
@@ -198,16 +203,12 @@ export function QuickOrderForm() {
       : t("problems.orderEither", { lower, higher, held });
   };
 
-  // The company is chosen in the header, outside this form. What the rows found
+  // The company changes outside this form: when one is chosen in the header, the
+  // cart turns out to be for one, or Spree refuses it. What the rows found
   // carries the terms of the company before, so they are looked up again.
   const followBuyer = useEffectEvent(async () => {
-    if (!cartKnown) return;
-    const before = buyerRef.current;
-    buyerRef.current = buyingCompanyId;
-    // Until the cart was read, the rows were looked up for its company already.
-    if (before !== undefined && before !== buyingCompanyId) {
-      isOutdatedRef.current = true;
-    }
+    if (buyerRef.current !== companyId) isOutdatedRef.current = true;
+    buyerRef.current = companyId;
     // A list being checked notices the change itself (`resolve`). One being
     // added is looked up once that is done.
     if (busy || !isOutdatedRef.current) return;
@@ -215,21 +216,26 @@ export function QuickOrderForm() {
     if (!rows.some(isLookedUp)) return;
     setRows(withoutLookups);
     const resolved = await resolve(withoutLookups(rows));
-    setRows((current) =>
-      current.map((now) => {
+    setRows((current) => {
+      const isAnswered = (now: Row) =>
+        !now.variant &&
+        resolved.some(({ id, sku }) => id === now.id && sku === now.sku);
+      const merged = current.map((now) => {
         const row = resolved.find(({ id }) => id === now.id);
-        return row && row.sku === now.sku && !now.variant
-          ? {
-              ...now,
-              variant: row.variant,
-              problem: rowProblem(row, resolved),
-            }
+        return row && isAnswered(now)
+          ? { ...now, variant: row.variant, problem: row.problem }
           : now;
-      }),
-    );
+      });
+      // Quantities can have been changed meanwhile, so the current ones count.
+      return merged.map((row, index) =>
+        isAnswered(current[index])
+          ? { ...row, problem: rowProblem(row, merged) }
+          : row,
+      );
+    });
   });
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs when it changes
-  useEffect(() => void followBuyer(), [cartKnown, buyingCompanyId, busy]);
+  useEffect(() => void followBuyer(), [companyId, busy]);
 
   const handlePaste = async () => {
     const list = parsePastedList(pasted, MAX_QUICK_ORDER_ROWS);
@@ -324,6 +330,7 @@ export function QuickOrderForm() {
                   <div className="grid grid-cols-[minmax(0,1fr)_6rem_1.5rem] items-start gap-3 sm:grid-cols-[minmax(0,1fr)_7rem_1.5rem]">
                     <SkuCombobox
                       search={searchVariants}
+                      catalog={companyId}
                       value={row.sku}
                       disabled={busy !== null}
                       errorId={isAboutQuantity ? undefined : problemId}
