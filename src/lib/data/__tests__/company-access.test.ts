@@ -191,6 +191,18 @@ describe("noting who has a choice", () => {
     expect(mocks.setBuyingNote).toHaveBeenLastCalledWith("choice");
   });
 
+  it("looks again at a member who can't buy yet", async () => {
+    belongsTo("comp_1", "comp_2");
+    mocks.actable.mockResolvedValue({ data: [], meta: { pages: 1 } });
+    await noteBlockedCompanies({ token: "new" });
+    mocks.known = [];
+    mocks.note = mocks.setBuyingNote.mock.lastCall?.[0];
+
+    belongsTo("comp_1", "comp_2");
+    await renewAfterApproval({ sessionRenewed: true });
+    expect(mocks.setBuyingNote).toHaveBeenLastCalledWith("choice");
+  });
+
   it("looks again when the session is renewed, except without a company", async () => {
     mocks.known = [];
     mocks.note = "comp_1";

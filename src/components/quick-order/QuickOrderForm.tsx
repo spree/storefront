@@ -64,9 +64,12 @@ const EMPTY_ROWS = 3;
 
 const isEmpty = (row: Row) => !row.sku.trim();
 
-const withoutVariants = (rows: Row[]) =>
+/** Whether a lookup answered for the row. An SKU not found is an answer too. */
+const isLookedUp = (row: Row) => Boolean(row.variant || row.problem);
+
+const withoutLookups = (rows: Row[]) =>
   rows.map((row) =>
-    row.variant ? { ...row, variant: undefined, problem: undefined } : row,
+    isLookedUp(row) ? { ...row, variant: undefined, problem: undefined } : row,
   );
 
 function selectText(event: SyntheticEvent<HTMLInputElement>) {
@@ -86,6 +89,8 @@ export function QuickOrderForm() {
   const nextId = useRef(EMPTY_ROWS);
   /** The company the rows' variants are for; undefined until the cart is known. */
   const buyerRef = useRef<string | null | undefined>(undefined);
+  /** The rows carry another company's terms, and have to be looked up again. */
+  const isOutdatedRef = useRef(false);
   const quantityInputs = useRef(new Map<number, HTMLInputElement>());
   const [rows, setRows] = useState<Row[]>(() =>
     Array.from({ length: EMPTY_ROWS }, (_, id) => newRow(id)),
@@ -131,7 +136,8 @@ export function QuickOrderForm() {
     );
     // Another company was chosen meanwhile, with terms of its own.
     if (buyer !== undefined && buyerRef.current !== buyer) {
-      return resolve(withoutVariants(list));
+      isOutdatedRef.current = false;
+      return resolve(withoutLookups(list));
     }
     const byRow = new Map(
       unresolved.map((row, index): [number, SkuLookup] => [
@@ -195,16 +201,20 @@ export function QuickOrderForm() {
   // The company is chosen in the header, outside this form. What the rows found
   // carries the terms of the company before, so they are looked up again.
   const followBuyer = useEffectEvent(async () => {
+    if (!cartKnown) return;
     const before = buyerRef.current;
-    if (!cartKnown || before === buyingCompanyId) return;
     buyerRef.current = buyingCompanyId;
     // Until the cart was read, the rows were looked up for its company already.
-    // A list being checked or added notices a change itself (`resolve`).
-    if (before === undefined || busy || !rows.some((row) => row.variant)) {
-      return;
+    if (before !== undefined && before !== buyingCompanyId) {
+      isOutdatedRef.current = true;
     }
-    setRows(withoutVariants);
-    const resolved = await resolve(withoutVariants(rows));
+    // A list being checked notices the change itself (`resolve`). One being
+    // added is looked up once that is done.
+    if (busy || !isOutdatedRef.current) return;
+    isOutdatedRef.current = false;
+    if (!rows.some(isLookedUp)) return;
+    setRows(withoutLookups);
+    const resolved = await resolve(withoutLookups(rows));
     setRows((current) =>
       current.map((now) => {
         const row = resolved.find(({ id }) => id === now.id);
@@ -219,7 +229,7 @@ export function QuickOrderForm() {
     );
   });
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs when it changes
-  useEffect(() => void followBuyer(), [cartKnown, buyingCompanyId]);
+  useEffect(() => void followBuyer(), [cartKnown, buyingCompanyId, busy]);
 
   const handlePaste = async () => {
     const list = parsePastedList(pasted, MAX_QUICK_ORDER_ROWS);

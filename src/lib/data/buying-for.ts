@@ -115,12 +115,17 @@ export async function setCartCompany(
 /**
  * Chooses who a customer without a cart browses for: a company, or with null
  * themselves. The next cart is for the same buyer.
+ *
+ * The page may not know of a cart yet: one on the customer's account just after
+ * they signed in, or one from another tab. The choice then goes to that cart,
+ * which would undo it otherwise.
  */
 export async function chooseCompany(
   companyId: string | null,
-): Promise<
-  { success: true; cart: null } | Extract<CartCompanyResult, { success: false }>
-> {
+): Promise<{ success: true; cart: null } | CartCompanyResult> {
+  const existing = await getCart();
+  if (existing) return setCartCompany(existing.id, companyId);
+
   if (companyId !== null) {
     if (!(await getAccessToken()) || (await isCompanyRefused(companyId))) {
       return { success: false, unavailable: true, error: "" };

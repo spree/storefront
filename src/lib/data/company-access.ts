@@ -27,6 +27,11 @@ import { everyPage } from "./utils";
 const UNCONFIRMED_EMAIL = "email";
 /** Stands for a company above the customer's own that can't trade. */
 const BLOCKED_ABOVE = "parent";
+/**
+ * The note of someone in a company who can't buy for any. Unlike someone in
+ * none, they are looked at again: a new role can let them.
+ */
+const MEMBER_WITHOUT_CHOICE = "member";
 
 /**
  * Whether Spree withholds prices from a customer. Spree sends a company's
@@ -58,7 +63,10 @@ async function noteBuyingChoices(
       { companies, memberships },
       { companyRequired: channel.storefront_access === "company_required" },
     );
-    await setBuyingNote(buyingNote(choices));
+    const note = buyingNote(choices);
+    await setBuyingNote(
+      note === NO_BUYING_CHOICE ? MEMBER_WITHOUT_CHOICE : note,
+    );
   } catch (error) {
     unstable_rethrow(error);
     console.error(error);

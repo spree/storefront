@@ -168,6 +168,39 @@ it("looks the rows up again when another company is chosen", async () => {
   expect(lookUpSkus).toHaveBeenCalledTimes(2);
 });
 
+it("looks up what the company before could not order", async () => {
+  lookUpSkus.mockResolvedValue([{ found: false, reason: "unknown" }]);
+  const { rerender } = render(<QuickOrderForm />);
+  await paste("A\t2");
+  expect(screen.getByText("problems.unknown")).toBeVisible();
+
+  lookUpSkus.mockResolvedValue([found("A")]);
+  mocks.cart.company_id = "co_b";
+  rerender(<QuickOrderForm />);
+  expect(await screen.findByText("Product A")).toBeVisible();
+  expect(screen.queryByText("problems.unknown")).toBeNull();
+});
+
+it("looks up the rows left when adding shows another company's cart", async () => {
+  lookUpSkus.mockResolvedValue([found("A")]);
+  const { rerender } = render(<QuickOrderForm />);
+  await paste("A\t2");
+  let answer = (_: unknown[]) => {};
+  addItems.mockReturnValue(
+    new Promise((resolve) => {
+      answer = resolve;
+    }),
+  );
+  lookUpSkus.mockResolvedValue([found("A", { minimum_order_quantity: 6 })]);
+  addAll();
+  await waitFor(() => expect(addItems).toHaveBeenCalled());
+  // The cart comes back while the form still waits for its answer.
+  mocks.cart.company_id = "co_b";
+  rerender(<QuickOrderForm />);
+  answer([{ variantId: "variant_A", reason: "refused", message: "No" }]);
+  expect(await screen.findByText(/problems.orderAtLeast/)).toBeVisible();
+});
+
 it("keeps what it found once the cart is known", async () => {
   mocks.loading = true;
   mocks.cart.company_id = "co_own";

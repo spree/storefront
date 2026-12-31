@@ -138,6 +138,18 @@ describe("setCartCompany", () => {
 });
 
 describe("chooseCompany", () => {
+  beforeEach(() => mocks.getCart.mockResolvedValue(null));
+
+  it("goes to a cart the page did not know of", async () => {
+    mocks.getCart.mockResolvedValue({ id: "cart_1" });
+    mocks.update.mockResolvedValue({ id: "cart_1", company_id: "comp_2" });
+    expect(await chooseCompany("comp_2")).toMatchObject({
+      success: true,
+      cart: { id: "cart_1", company_id: "comp_2" },
+    });
+    expect(mocks.setBuyingCompany).not.toHaveBeenCalled();
+  });
+
   it("remembers the company for the next cart, or none", async () => {
     mocks.isCompanyRefused.mockResolvedValue(false);
     expect(await chooseCompany("comp_1")).toEqual({

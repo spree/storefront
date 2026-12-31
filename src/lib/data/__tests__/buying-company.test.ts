@@ -85,4 +85,26 @@ describe("dropRefusedCompany", () => {
     expect(await dropRefusedCompany(cart("comp_1"))).toBe(false);
     expect(mocks.set).not.toHaveBeenCalled();
   });
+
+  it("does not hold the cart up while the catalog stalls", async () => {
+    vi.useFakeTimers();
+    try {
+      mocks.list.mockReturnValue(new Promise(() => {}));
+      const dropped = dropRefusedCompany(cart("comp_1"));
+      await vi.advanceTimersByTimeAsync(3_000);
+      expect(await dropped).toBe(false);
+      expect(mocks.set).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("keeps a refusal while Spree can't be asked, so it is not told again", async () => {
+    mocks.held = { id: "comp_1", refused: true };
+    mocks.list.mockRejectedValue(new Error("down"));
+    expect(await dropRefusedCompany(cart("comp_1"))).toBe(false);
+    mocks.token = undefined;
+    expect(await dropRefusedCompany(cart("comp_1"))).toBe(false);
+    expect(mocks.set).not.toHaveBeenCalled();
+  });
 });

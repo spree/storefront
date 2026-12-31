@@ -8,6 +8,7 @@ import {
   getLiveAccessToken,
   setBuyingCompany,
 } from "@/lib/spree";
+import { withTimeout } from "@/lib/utils/with-timeout";
 
 // Pages can't ask the cart who they are for: that would cost a request before
 // any of them renders. A cookie holds a copy of the cart's company instead.
@@ -25,22 +26,36 @@ export async function followCart(
   if (next !== held) await setBuyingCompany(next);
 }
 
-/** Whether Spree refuses this customer the company. No answer is no refusal. */
-export async function isCompanyRefused(company: string): Promise<boolean> {
+/**
+ * How long a cart waits to hear about its company. A stalled read is retried
+ * for over half a minute, and every later Server Action would wait behind it.
+ */
+const REFUSAL_TIMEOUT_MS = 3_000;
+
+/**
+ * Whether Spree refuses this customer the company, or null when it could not
+ * be asked in time, which says nothing about the company.
+ */
+export async function isCompanyRefused(
+  company: string,
+): Promise<boolean | null> {
   const token = await getLiveAccessToken();
-  if (!token) return false;
-  try {
-    await getClient().products.list(
-      { limit: 1, fields: ["id"] },
-      { token, company },
-    );
-    return false;
-  } catch (error) {
-    unstable_rethrow(error);
-    if (isBuyingRefusal(error)) return true;
-    console.error(error);
-    return false;
-  }
+  if (!token) return null;
+  const ask = async () => {
+    try {
+      await getClient().products.list(
+        { limit: 1, fields: ["id"] },
+        { token, company },
+      );
+      return false;
+    } catch (error) {
+      unstable_rethrow(error);
+      if (isBuyingRefusal(error)) return true;
+      console.error(error);
+      return null;
+    }
+  };
+  return withTimeout<boolean | null>(ask(), REFUSAL_TIMEOUT_MS, null);
 }
 
 /**
@@ -62,6 +77,9 @@ export async function dropRefusedCompany(
     cart,
     isCompanyRefused(held.id),
   ]);
+  // Without an answer a refused company stays refused, or the customer would be
+  // told again after every outage.
+  if (refused === null) return false;
   if (current && current.company_id !== held.id) return false;
   if (refused !== held.refused) {
     await setBuyingCompany({ id: held.id, refused });

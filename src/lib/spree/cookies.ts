@@ -345,8 +345,12 @@ export async function getBuyingNote(): Promise<string | undefined> {
   return cookieStore.get(BUYING_NOTE_COOKIE)?.value || undefined;
 }
 
-export async function setBuyingNote(note: string): Promise<void> {
+export async function setBuyingNote(note: string | null): Promise<void> {
   const cookieStore = await cookies();
+  if (note === null) {
+    cookieStore.set(BUYING_NOTE_COOKIE, "", { maxAge: -1, path: "/" });
+    return;
+  }
   cookieStore.set(BUYING_NOTE_COOKIE, note, BUYING_COOKIE_OPTIONS);
 }
 

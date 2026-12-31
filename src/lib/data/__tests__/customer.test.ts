@@ -41,6 +41,7 @@ vi.mock("@/lib/spree", () => ({
   getAccessToken: vi.fn().mockResolvedValue("jwt-token"),
   setAccessToken: vi.fn(),
   setBuyingCompany: vi.fn(),
+  setBuyingNote: vi.fn(),
   clearAccessToken: vi.fn(),
   clearAuthCookies: vi.fn(),
   getRefreshToken: vi.fn().mockResolvedValue(undefined),
