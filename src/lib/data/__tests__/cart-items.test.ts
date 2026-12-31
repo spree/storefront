@@ -14,6 +14,7 @@ vi.mock("@/lib/spree", () => ({
   getCartOptions: async () => ({ spreeToken: "cart-token", token: "jwt" }),
 }));
 vi.mock("../cart", () => ({ getOrCreateCart: mocks.getOrCreateCart }));
+vi.mock("../buying-company", () => ({ followCart: vi.fn() }));
 vi.mock("../quantity-rules", () => ({
   getCartQuantityRules: mocks.getCartQuantityRules,
 }));

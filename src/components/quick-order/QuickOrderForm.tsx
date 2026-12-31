@@ -1,7 +1,14 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { type FormEvent, type SyntheticEvent, useRef, useState } from "react";
+import {
+  type FormEvent,
+  type SyntheticEvent,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+} from "react";
 import { flushSync } from "react-dom";
 import {
   AccountMessage,
@@ -57,6 +64,14 @@ const EMPTY_ROWS = 3;
 
 const isEmpty = (row: Row) => !row.sku.trim();
 
+/** Whether a lookup answered for the row. An SKU not found is an answer too. */
+const isLookedUp = (row: Row) => Boolean(row.variant || row.problem);
+
+const withoutLookups = (rows: Row[]) =>
+  rows.map((row) =>
+    isLookedUp(row) ? { ...row, variant: undefined, problem: undefined } : row,
+  );
+
 function selectText(event: SyntheticEvent<HTMLInputElement>) {
   event.currentTarget.select();
 }
@@ -65,20 +80,22 @@ function selectText(event: SyntheticEvent<HTMLInputElement>) {
  * Rows of SKU and quantity, typed or pasted from a spreadsheet, added to the
  * cart together. Rows that were added leave the form. The others stay, each
  * with its reason, so sending again never orders anything twice.
- *
- * `impliedCompanyId` is the company Spree takes a customer to buy for when it
- * isn't told (`buyingChoices`), as a product search can't tell it.
  */
 export function QuickOrderForm({
-  impliedCompanyId,
+  companyId,
 }: {
-  impliedCompanyId: string | null;
+  /** The company the catalog is read for; null without one. */
+  companyId: string | null;
 }) {
   const t = useTranslations("quickOrder");
   const tb = useTranslations("priceBreaks");
   const formatMoney = useFormatMoney();
-  const { cart, cartKnown, loading, addItems } = useCart();
+  const { cart, addItems } = useCart();
   const nextId = useRef(EMPTY_ROWS);
+  /** The company the rows' variants are for. */
+  const buyerRef = useRef(companyId);
+  /** The rows carry another company's terms, and have to be looked up again. */
+  const isOutdatedRef = useRef(false);
   const quantityInputs = useRef(new Map<number, HTMLInputElement>());
   const [rows, setRows] = useState<Row[]>(() =>
     Array.from({ length: EMPTY_ROWS }, (_, id) => newRow(id)),
@@ -91,26 +108,9 @@ export function QuickOrderForm({
     failed: number;
   } | null>(null);
 
-  // Another company's cart has terms the search doesn't know. Other terms would
-  // rule out quantities it may order and promise prices it doesn't get, so none
-  // are shown and Spree judges the quantities itself.
-  // Until the cart has loaded, only an implied company says whose it will be.
-  const buyerId = cart?.company_id ?? null;
-  const knowsTerms =
-    loading && !cart
-      ? impliedCompanyId !== null
-      : buyerId === null || buyerId === impliedCompanyId;
-  const ruleOf = (variant: VariantSuggestion | undefined) =>
-    quantityRule(knowsTerms ? variant : undefined);
-  /**
-   * The variant's price breaks on one line: "24+ $18.00 · 48+ $16.00". Spree
-   * corrects a wrong rule but not a promised price, so these wait for the cart.
-   */
+  /** The variant's price breaks on one line: "24+ $18.00 · 48+ $16.00". */
   const breaksOf = (variant: VariantSuggestion | undefined) =>
-    orderableBreaks(
-      knowsTerms && cartKnown ? variant?.price_breaks : undefined,
-      ruleOf(variant),
-    )
+    orderableBreaks(variant?.price_breaks, quantityRule(variant))
       .map((step) =>
         tb("inline", {
           quantity: step.min_quantity,
@@ -133,11 +133,17 @@ export function QuickOrderForm({
 
   /** Fills in the variants of rows that have none yet. */
   const resolve = async (list: Row[]): Promise<Row[]> => {
+    const buyer = buyerRef.current;
     const unresolved = list.filter((row) => !isEmpty(row) && !row.variant);
     if (unresolved.length === 0) return list;
     const lookups = await lookUpSkus(unresolved.map((row) => row.sku)).catch(
       () => null,
     );
+    // Another company was chosen meanwhile, with terms of its own.
+    if (buyerRef.current !== buyer) {
+      isOutdatedRef.current = false;
+      return resolve(withoutLookups(list));
+    }
     const byRow = new Map(
       unresolved.map((row, index): [number, SkuLookup] => [
         row.id,
@@ -184,7 +190,7 @@ export function QuickOrderForm({
     // Spree judges the variant's total: its other rows and the cart count.
     const { variantId } = row.variant;
     const asked = askedFor(variantId, list);
-    const rule = ruleOf(row.variant);
+    const rule = quantityRule(row.variant);
     const held = quantityInCart(cart?.items, variantId);
     if (isQuantityAllowed(rule, asked, held)) return undefined;
     // What this row alone could ask for, with the other rows as they are.
@@ -196,6 +202,40 @@ export function QuickOrderForm({
       ? t("problems.orderAtLeast", { quantity: higher, held })
       : t("problems.orderEither", { lower, higher, held });
   };
+
+  // The company changes outside this form: when one is chosen in the header, the
+  // cart turns out to be for one, or Spree refuses it. What the rows found
+  // carries the terms of the company before, so they are looked up again.
+  const followBuyer = useEffectEvent(async () => {
+    if (buyerRef.current !== companyId) isOutdatedRef.current = true;
+    buyerRef.current = companyId;
+    // A list being checked notices the change itself (`resolve`). One being
+    // added is looked up once that is done.
+    if (busy || !isOutdatedRef.current) return;
+    isOutdatedRef.current = false;
+    if (!rows.some(isLookedUp)) return;
+    setRows(withoutLookups);
+    const resolved = await resolve(withoutLookups(rows));
+    setRows((current) => {
+      const isAnswered = (now: Row) =>
+        !now.variant &&
+        resolved.some(({ id, sku }) => id === now.id && sku === now.sku);
+      const merged = current.map((now) => {
+        const row = resolved.find(({ id }) => id === now.id);
+        return row && isAnswered(now)
+          ? { ...now, variant: row.variant, problem: row.problem }
+          : now;
+      });
+      // Quantities can have been changed meanwhile, so the current ones count.
+      return merged.map((row, index) =>
+        isAnswered(current[index])
+          ? { ...row, problem: rowProblem(row, merged) }
+          : row,
+      );
+    });
+  });
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when it changes
+  useEffect(() => void followBuyer(), [companyId, busy]);
 
   const handlePaste = async () => {
     const list = parsePastedList(pasted, MAX_QUICK_ORDER_ROWS);
@@ -290,6 +330,7 @@ export function QuickOrderForm({
                   <div className="grid grid-cols-[minmax(0,1fr)_6rem_1.5rem] items-start gap-3 sm:grid-cols-[minmax(0,1fr)_7rem_1.5rem]">
                     <SkuCombobox
                       search={searchVariants}
+                      catalog={companyId}
                       value={row.sku}
                       disabled={busy !== null}
                       errorId={isAboutQuantity ? undefined : problemId}
@@ -315,7 +356,7 @@ export function QuickOrderForm({
                               row.quantity === "1"
                                 ? String(
                                     quantityAtLeast(
-                                      ruleOf(variant),
+                                      quantityRule(variant),
                                       1,
                                       quantityInCart(
                                         cart?.items,
@@ -390,7 +431,7 @@ export function QuickOrderForm({
                   </div>
 
                   <QuantityRuleText
-                    rule={ruleOf(row.variant)}
+                    rule={quantityRule(row.variant)}
                     className="mt-1 text-sm font-light text-muted-foreground"
                   />
                   {breaks && (

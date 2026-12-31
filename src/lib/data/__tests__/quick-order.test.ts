@@ -3,12 +3,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   list: vi.fn(),
   token: "jwt" as string | undefined,
+  company: undefined as string | undefined,
 }));
 const { list } = mocks;
 
 vi.mock("@/lib/spree", () => ({
   getClient: () => ({ products: { list: mocks.list } }),
   getAccessToken: async () => mocks.token,
+  getBuyingCompanyId: async () => mocks.company,
   getLocaleOptions: async () => ({ locale: "en", country: "US" }),
   withAuthRefresh: (fn: (options: unknown) => unknown) => fn({ token: "jwt" }),
 }));
@@ -28,6 +30,7 @@ const page = (skus: string[], pages = 1) => ({
 beforeEach(() => {
   vi.resetAllMocks();
   mocks.token = "jwt";
+  mocks.company = undefined;
   vi.spyOn(console, "error").mockImplementation(() => undefined);
 });
 
@@ -89,5 +92,36 @@ describe("searchVariants", () => {
     mocks.token = undefined;
     expect(await searchVariants("tee")).toEqual([]);
     expect(list).not.toHaveBeenCalled();
+  });
+});
+
+describe("for the company the customer chose", () => {
+  beforeEach(() => {
+    mocks.company = "comp_1";
+  });
+
+  it("finds what that company may order", async () => {
+    mocks.list.mockResolvedValue(page(["A"]));
+    for (const ask of [() => lookUpSkus(["A"]), () => searchVariants("Tee")]) {
+      mocks.list.mockClear();
+      await ask();
+      expect(mocks.list).toHaveBeenCalledOnce();
+      expect(mocks.list.mock.lastCall?.[1]).toMatchObject({
+        token: "jwt",
+        company: "comp_1",
+      });
+    }
+  });
+
+  it("searches without a company Spree refuses", async () => {
+    mocks.list.mockImplementation(async (_, { company }) => {
+      if (company) {
+        throw Object.assign(new Error("Refused"), {
+          code: "company_not_permitted",
+        });
+      }
+      return page(["A"]);
+    });
+    expect(await lookUpSkus(["A"])).toMatchObject([{ found: true }]);
   });
 });

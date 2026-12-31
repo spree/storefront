@@ -87,6 +87,23 @@ describe("AuthContext session sync", () => {
     expect(result.current.user?.email).toBe("test@example.com");
   });
 
+  it("syncs in the cart's lock, so it can't undo a choice of company", async () => {
+    const request = vi.fn((_name, _options, run) => run());
+    vi.stubGlobal("navigator", { ...navigator, locks: { request } });
+    try {
+      const { result } = renderHook(() => useAuth(), { wrapper });
+      await waitFor(() => expect(result.current.loading).toBe(false));
+      expect(request).toHaveBeenCalledExactlyOnceWith(
+        "spree-cart",
+        { mode: "shared" },
+        expect.any(Function),
+      );
+      expect(mockSyncSession).toHaveBeenCalledOnce();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("re-syncs when the tab regains focus, throttling rapid events", async () => {
     renderHook(() => useAuth(), { wrapper });
     await waitFor(() => expect(mockSyncSession).toHaveBeenCalledTimes(1));

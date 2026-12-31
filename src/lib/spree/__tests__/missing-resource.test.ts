@@ -134,6 +134,27 @@ describe("isMissingStorefrontResource", () => {
     expect(getSeller).not.toHaveBeenCalled();
   });
 
+  it("keeps the answers for two companies of a customer apart", async () => {
+    const jwt = `h.${btoa(JSON.stringify({ user_id: "42" }))}.s`;
+    getProduct.mockImplementation(async (_slug, _params, { company }) => {
+      if (company !== "comp_1") throw apiError(404);
+      return { id: "prod_1" };
+    });
+    for (const [company, missing] of [
+      ["comp_1", false],
+      ["comp_2", true],
+      ["comp_1", false],
+    ] as const) {
+      await expect(
+        isMissingStorefrontResource("/products/catalog-only", {
+          ...options,
+          token: jwt,
+          company,
+        }),
+      ).resolves.toBe(missing);
+    }
+  });
+
   it("asks for the record in the URL's country and language", async () => {
     await expect(
       isMissingStorefrontResource("/products/t-shirt", options),

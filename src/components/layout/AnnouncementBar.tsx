@@ -7,6 +7,8 @@ const AUTOPLAY_INTERVAL_MS = 5000;
 interface AnnouncementBarProps {
   label: string;
   messages: readonly string[];
+  /** Shown at the left of the bar from `xl`. */
+  start?: ReactNode;
   /** Shown at the right of the bar from `xl`, e.g. the region preferences. */
   aside?: ReactNode;
 }
@@ -38,6 +40,7 @@ function usePrefersReducedMotion(): boolean | null {
 export function AnnouncementBar({
   label,
   messages,
+  start,
   aside,
 }: AnnouncementBarProps) {
   const prefersReducedMotion = usePrefersReducedMotion();
@@ -100,6 +103,11 @@ export function AnnouncementBar({
           </div>
         </div>
       </div>
+      {start && (
+        <div className="absolute inset-y-0 left-8 hidden items-center xl:flex">
+          {start}
+        </div>
+      )}
       {aside && (
         <div className="absolute inset-y-0 right-8 hidden items-center xl:flex">
           {aside}

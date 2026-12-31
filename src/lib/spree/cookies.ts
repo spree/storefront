@@ -1,6 +1,7 @@
 import type { LocaleCode } from "@spree/sdk";
 import { io } from "next/cache";
 import { cookies } from "next/headers";
+import type { BuyingCompany } from "@/lib/companies";
 import { getBuyerIpOptions } from "./buyer-ip";
 import { getConfig } from "./config";
 import { liveAccessToken } from "./jwt";
@@ -177,6 +178,27 @@ export async function getLiveAccessToken(): Promise<string | undefined> {
   return liveAccessToken(token);
 }
 
+/**
+ * Who a catalog read is for: the customer's live JWT, and the company they
+ * chose to buy for. Its fields are the SDK's options of the same names.
+ */
+export interface CatalogBuyer {
+  token: string;
+  company?: string;
+}
+
+/**
+ * The buyer to send with a read that depends on them, or undefined for a
+ * guest. The company is left out unless the customer chose one, so everyone
+ * else keeps the cache entries they had. See `getLiveAccessToken`.
+ */
+export async function getCatalogBuyer(): Promise<CatalogBuyer | undefined> {
+  const token = await getLiveAccessToken();
+  if (!token) return undefined;
+  const company = await getBuyingCompanyId();
+  return company ? { token, company } : { token };
+}
+
 export async function setAccessToken(token: string): Promise<void> {
   const cookieStore = await cookies();
   cookieStore.set(getAccessTokenCookieName(), token, {
@@ -218,12 +240,14 @@ export async function setRefreshToken(token: string): Promise<void> {
   });
 }
 
-/** Forgets the refresh token, and the companies noted for its customer. */
+/** Forgets the refresh token, and what was noted about its customer's companies. */
 export async function clearRefreshToken(): Promise<void> {
   const cookieStore = await cookies();
   const opts = { maxAge: -1, path: "/" };
   cookieStore.set(getRefreshTokenCookieName(), "", opts);
   cookieStore.set(BLOCKED_COMPANIES_COOKIE, "", opts);
+  cookieStore.set(BUYING_NOTE_COOKIE, "", opts);
+  cookieStore.set(BUYING_COMPANY_COOKIE, "", opts);
 }
 
 // --- Companies that can't trade ---
@@ -255,6 +279,79 @@ export async function setBlockedCompanies(ids: string[]): Promise<void> {
       maxAge: REFRESH_TOKEN_MAX_AGE,
     },
   );
+}
+
+// --- The company the store is browsed for ---
+
+const BUYING_COMPANY_COOKIE = "_spree_buying_company";
+const BUYING_NOTE_COOKIE = "_spree_buying_note";
+/** Before the id of a company Spree refused. */
+const REFUSED = "!";
+
+const BUYING_COOKIE_OPTIONS = {
+  httpOnly: true,
+  secure: process.env.NODE_ENV === "production",
+  sameSite: "lax" as const,
+  path: "/",
+  maxAge: REFRESH_TOKEN_MAX_AGE,
+};
+
+/** Reads the cookie's value. For the proxy, which has the request's cookies. */
+export function parseBuyingCompany(
+  value: string | undefined,
+): BuyingCompany | null {
+  if (!value) return null;
+  const refused = value.startsWith(REFUSED);
+  const id = refused ? value.slice(REFUSED.length) : value;
+  // The browser can send anything; an id is all that may go into a header.
+  return /^[\w-]{1,64}$/.test(id) ? { id, refused } : null;
+}
+
+export { BUYING_COMPANY_COOKIE };
+
+/**
+ * The company the customer chose to buy for, a copy of the cart's
+ * (`buying-company.ts`). Never proof of anything: Spree checks it each time.
+ */
+export async function getBuyingCompany(): Promise<BuyingCompany | null> {
+  const cookieStore = await cookies();
+  return parseBuyingCompany(cookieStore.get(BUYING_COMPANY_COOKIE)?.value);
+}
+
+/** The id to send with a read, unless Spree has refused it. */
+export async function getBuyingCompanyId(): Promise<string | undefined> {
+  const company = await getBuyingCompany();
+  return company && !company.refused ? company.id : undefined;
+}
+
+export async function setBuyingCompany(
+  company: BuyingCompany | null,
+): Promise<void> {
+  const cookieStore = await cookies();
+  if (!company) {
+    cookieStore.set(BUYING_COMPANY_COOKIE, "", { maxAge: -1, path: "/" });
+    return;
+  }
+  cookieStore.set(
+    BUYING_COMPANY_COOKIE,
+    `${company.refused ? REFUSED : ""}${company.id}`,
+    BUYING_COOKIE_OPTIONS,
+  );
+}
+
+/** What `buyingNote` said of the customer's choices when last looked at. */
+export async function getBuyingNote(): Promise<string | undefined> {
+  const cookieStore = await cookies();
+  return cookieStore.get(BUYING_NOTE_COOKIE)?.value || undefined;
+}
+
+export async function setBuyingNote(note: string | null): Promise<void> {
+  const cookieStore = await cookies();
+  if (note === null) {
+    cookieStore.set(BUYING_NOTE_COOKIE, "", { maxAge: -1, path: "/" });
+    return;
+  }
+  cookieStore.set(BUYING_NOTE_COOKIE, note, BUYING_COOKIE_OPTIONS);
 }
 
 // --- Cart Options (combined cart + access tokens for cart/checkout/payment actions) ---

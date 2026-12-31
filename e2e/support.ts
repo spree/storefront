@@ -323,3 +323,18 @@ export async function payWithStripeTestCard(
     await page.waitForURL(/\/order-placed\//, { timeout: 30_000 });
   }).toPass({ timeout: 150_000, intervals: [1_000] });
 }
+
+/** The customer's cart outlives a run, so it may hold the item already. */
+export async function removeFromCart(page: Page, name: string): Promise<void> {
+  await page.goto(`${BASE_PATH}/cart`);
+  const main = page.getByRole("main");
+  await expect(
+    main.getByRole("heading", { name: /^(Shopping Cart|Your cart is empty)/i }),
+  ).toBeVisible({ timeout: 30_000 });
+  const remove = main.getByRole("button", { name: `Remove ${name}` });
+  for (let left = await remove.count(); left > 0; left--) {
+    await waitForHydration(remove.first());
+    await remove.first().click();
+    await expect(remove).toHaveCount(left - 1, { timeout: 30_000 });
+  }
+}

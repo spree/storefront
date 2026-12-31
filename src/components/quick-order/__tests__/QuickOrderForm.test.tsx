@@ -5,10 +5,7 @@ const mocks = vi.hoisted(() => ({
   addItems: vi.fn(),
   lookUpSkus: vi.fn(),
   searchVariants: vi.fn(),
-  loading: false,
-  cartReadFailed: false,
   cart: {
-    company_id: null as string | null,
     items: [] as { id: string; variant_id: string; quantity: number }[],
   },
 }));
@@ -21,9 +18,7 @@ vi.mock("next-intl", () => ({
 }));
 vi.mock("@/contexts/CartContext", () => ({
   useCart: () => ({
-    cart: mocks.loading || mocks.cartReadFailed ? null : mocks.cart,
-    cartKnown: !mocks.loading && !mocks.cartReadFailed,
-    loading: mocks.loading,
+    cart: mocks.cart,
     addItems: mocks.addItems,
   }),
 }));
@@ -65,10 +60,7 @@ const addAll = () =>
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.cart.items = [];
-  mocks.cart.company_id = null;
-  mocks.loading = false;
-  mocks.cartReadFailed = false;
+  mocks.cart = { items: [] };
   addItems.mockResolvedValue([]);
   mocks.searchVariants.mockResolvedValue([]);
 });
@@ -77,7 +69,7 @@ it("selects the minimum it fills in, so typing replaces it", async () => {
   mocks.searchVariants.mockResolvedValue([
     found("A", { minimum_order_quantity: 24, order_multiple: 24 }).variant,
   ]);
-  render(<QuickOrderForm impliedCompanyId="co_own" />);
+  render(<QuickOrderForm companyId={null} />);
   const sku = screen.getAllByRole("combobox")[0];
   fireEvent.focus(sku);
   fireEvent.change(sku, { target: { value: "Product" } });
@@ -99,7 +91,7 @@ it("adds the rows that work and keeps the others with their reasons", async () =
     found("D"),
     found("E"),
   ]);
-  render(<QuickOrderForm impliedCompanyId="co_own" />);
+  render(<QuickOrderForm companyId={null} />);
   await paste("A\t2\nB\t1\nC\t1\nD\tmany\nE\t3");
   expect(screen.getByText("problems.unknown")).toBeVisible();
 
@@ -124,7 +116,7 @@ it("adds the rows that work and keeps the others with their reasons", async () =
 
 it("empties the form once everything was added", async () => {
   lookUpSkus.mockResolvedValue([found("A")]);
-  render(<QuickOrderForm impliedCompanyId="co_own" />);
+  render(<QuickOrderForm companyId={null} />);
   await paste("A\t2");
   addAll();
   await screen.findByText('rowsAdded {"count":1}');
@@ -135,7 +127,7 @@ it("counts the variant's other rows and the cart towards its order rule", async 
   mocks.cart.items = [{ id: "li_1", variant_id: "variant_A", quantity: 6 }];
   const terms = { minimum_order_quantity: 6, order_multiple: 6 };
   lookUpSkus.mockResolvedValue([found("A", terms), found("A", terms)]);
-  render(<QuickOrderForm impliedCompanyId="co_own" />);
+  render(<QuickOrderForm companyId={null} />);
 
   // 6 in the cart, 4 and 2 here: a total of 12.
   await paste("A\t4\nA\t2");
@@ -154,28 +146,94 @@ it("counts the variant's other rows and the cart towards its order rule", async 
   expect(addItems).not.toHaveBeenCalled();
 });
 
-it.each([
-  ["applies the order rule to a cart for the implied company", "co_own", false],
-  ["leaves the quantity to Spree in a cart for another company", "co_b", true],
-])("%s", async (_, companyId, isSent) => {
-  mocks.cart.company_id = companyId;
-  lookUpSkus.mockResolvedValue([found("A", { minimum_order_quantity: 6 })]);
-  render(<QuickOrderForm impliedCompanyId="co_own" />);
-  await paste("A\t2");
-  expect(screen.queryAllByText(/problems.orderAtLeast/)).toHaveLength(
-    isSent ? 0 : 1,
-  );
-  addAll();
-  await screen.findByText(isSent ? /rowsAdded/ : /rowsLeft/);
-  expect(addItems).toHaveBeenCalledTimes(isSent ? 1 : 0);
-});
-
-it("names no rule before it knows which company the cart is for", async () => {
-  mocks.loading = true;
-  lookUpSkus.mockResolvedValue([found("A", { minimum_order_quantity: 6 })]);
-  render(<QuickOrderForm impliedCompanyId={null} />);
+it("looks the rows up again when another company is chosen", async () => {
+  lookUpSkus.mockResolvedValue([found("A")]);
+  const { rerender } = render(<QuickOrderForm companyId={null} />);
   await paste("A\t2");
   expect(screen.queryByText(/problems/)).toBeNull();
+
+  lookUpSkus.mockResolvedValue([found("A", { minimum_order_quantity: 6 })]);
+  rerender(<QuickOrderForm companyId="co_b" />);
+  expect(await screen.findByText(/problems.orderAtLeast/)).toBeVisible();
+  expect(lookUpSkus).toHaveBeenCalledTimes(2);
+});
+
+it("looks up what the company before could not order", async () => {
+  lookUpSkus.mockResolvedValue([{ found: false, reason: "unknown" }]);
+  const { rerender } = render(<QuickOrderForm companyId={null} />);
+  await paste("A\t2");
+  expect(screen.getByText("problems.unknown")).toBeVisible();
+
+  lookUpSkus.mockResolvedValue([found("A")]);
+  rerender(<QuickOrderForm companyId="co_b" />);
+  expect(await screen.findByText("Product A")).toBeVisible();
+  expect(screen.queryByText("problems.unknown")).toBeNull();
+});
+
+it("looks up the rows left when adding shows another company's cart", async () => {
+  lookUpSkus.mockResolvedValue([found("A")]);
+  const { rerender } = render(<QuickOrderForm companyId={null} />);
+  await paste("A\t2");
+  let answer = (_: unknown[]) => {};
+  addItems.mockReturnValue(
+    new Promise((resolve) => {
+      answer = resolve;
+    }),
+  );
+  lookUpSkus.mockResolvedValue([found("A", { minimum_order_quantity: 6 })]);
+  addAll();
+  await waitFor(() => expect(addItems).toHaveBeenCalled());
+  // The cart comes back while the form still waits for its answer.
+  rerender(<QuickOrderForm companyId="co_b" />);
+  answer([{ variantId: "variant_A", reason: "refused", message: "No" }]);
+  expect(await screen.findByText(/problems.orderAtLeast/)).toBeVisible();
+});
+
+it("judges the quantity as it is once the new company's terms are in", async () => {
+  lookUpSkus.mockResolvedValue([found("A")]);
+  const { rerender } = render(<QuickOrderForm companyId={null} />);
+  await paste("A\t2");
+  let answer = (_: unknown[]) => {};
+  lookUpSkus.mockReturnValue(
+    new Promise((resolve) => {
+      answer = resolve;
+    }),
+  );
+  rerender(<QuickOrderForm companyId="co_b" />);
+  await waitFor(() => expect(lookUpSkus).toHaveBeenCalledTimes(2));
+  fireEvent.change(
+    screen.getByRole("textbox", { name: 'quantityOfRow {"row":1}' }),
+    { target: { value: "6" } },
+  );
+  answer([found("A", { minimum_order_quantity: 6 })]);
+  expect(await screen.findByText("Product A")).toBeVisible();
+  expect(screen.queryByText(/problems/)).toBeNull();
+});
+
+it("ignores what was found for the company before", async () => {
+  let answer = (_: unknown[]) => {};
+  lookUpSkus.mockReturnValueOnce(
+    new Promise((resolve) => {
+      answer = resolve;
+    }),
+  );
+  lookUpSkus.mockResolvedValue([found("A", { minimum_order_quantity: 6 })]);
+  const { rerender } = render(<QuickOrderForm companyId={null} />);
+  fireEvent.change(screen.getByLabelText("pasteLabel"), {
+    target: { value: "A\t2" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "addToList" }));
+  rerender(<QuickOrderForm companyId="co_b" />);
+  answer([found("A")]);
+  expect(await screen.findByText(/problems.orderAtLeast/)).toBeVisible();
+});
+
+it("applies the order rule before the cart is known", async () => {
+  mocks.cart = null as never;
+  lookUpSkus.mockResolvedValue([found("A", { minimum_order_quantity: 6 })]);
+  render(<QuickOrderForm companyId={null} />);
+  await paste("A\t2");
+  expect(screen.getByText(/problems.orderAtLeast/)).toBeVisible();
 });
 
 it("counts the variant's other rows in the quantity it fills in", async () => {
@@ -183,7 +241,7 @@ it("counts the variant's other rows in the quantity it fills in", async () => {
   const variant = found("A", { minimum_order_quantity: 6, order_multiple: 6 });
   lookUpSkus.mockResolvedValue([variant]);
   mocks.searchVariants.mockResolvedValue([variant.variant]);
-  render(<QuickOrderForm impliedCompanyId="co_own" />);
+  render(<QuickOrderForm companyId={null} />);
   await paste("A\t4");
   fireEvent.click(screen.getByRole("button", { name: "addRow" }));
 
@@ -199,7 +257,7 @@ it("counts the variant's other rows in the quantity it fills in", async () => {
 
 it("leaves Enter to an input method that is still composing", async () => {
   mocks.searchVariants.mockResolvedValue([found("A").variant]);
-  render(<QuickOrderForm impliedCompanyId="co_own" />);
+  render(<QuickOrderForm companyId={null} />);
   const sku = screen.getAllByRole("combobox")[0];
   fireEvent.focus(sku);
   fireEvent.change(sku, { target: { value: "Product" } });
@@ -213,7 +271,7 @@ it("leaves Enter to an input method that is still composing", async () => {
 it("takes no suggestion while a pasted list is checked", async () => {
   mocks.searchVariants.mockResolvedValue([found("A").variant]);
   lookUpSkus.mockReturnValue(new Promise(() => {}));
-  render(<QuickOrderForm impliedCompanyId="co_own" />);
+  render(<QuickOrderForm companyId={null} />);
   const sku = screen.getAllByRole("combobox")[0];
   fireEvent.focus(sku);
   fireEvent.change(sku, { target: { value: "Product" } });
@@ -228,7 +286,7 @@ it("takes no suggestion while a pasted list is checked", async () => {
 it("keeps every row when the cart could not be reached", async () => {
   lookUpSkus.mockResolvedValue([found("A")]);
   addItems.mockResolvedValue(null);
-  render(<QuickOrderForm impliedCompanyId="co_own" />);
+  render(<QuickOrderForm companyId={null} />);
   await paste("A\t2");
   addAll();
   expect(await screen.findByText("problems.notAdded")).toBeVisible();
@@ -237,7 +295,7 @@ it("keeps every row when the cart could not be reached", async () => {
 
 it("shows what a typed SKU names once its field is left", async () => {
   lookUpSkus.mockResolvedValue([found("A")]);
-  render(<QuickOrderForm impliedCompanyId="co_own" />);
+  render(<QuickOrderForm companyId={null} />);
   const [input] = screen.getAllByRole("combobox");
   fireEvent.change(input, { target: { value: "A" } });
   fireEvent.blur(input);
@@ -254,7 +312,7 @@ describe("price breaks", () => {
     `inline ${JSON.stringify({ quantity, price })}`;
   const showRow = async (terms: object) => {
     lookUpSkus.mockResolvedValue([found("A", terms)]);
-    render(<QuickOrderForm impliedCompanyId="co_own" />);
+    render(<QuickOrderForm companyId={null} />);
     await paste("A\t48");
   };
 
@@ -268,23 +326,6 @@ describe("price breaks", () => {
   it("starts at the variant's minimum", async () => {
     await showRow({ price_breaks, minimum_order_quantity: 48 });
     expect(screen.getByText(inline(48, "$16.00"))).toBeVisible();
-  });
-
-  it.each(["loading", "cartReadFailed"] as const)(
-    "shows none while the cart is not known (%s)",
-    async (state) => {
-      mocks[state] = true;
-      await showRow({ price_breaks });
-      expect(screen.getByText("Product A")).toBeVisible();
-      expect(screen.queryByText(/inline/)).toBeNull();
-    },
-  );
-
-  it("shows none in a cart for another company", async () => {
-    mocks.cart.company_id = "co_b";
-    await showRow({ price_breaks });
-    expect(screen.getByText("Product A")).toBeVisible();
-    expect(screen.queryByText(/inline/)).toBeNull();
   });
 
   it.each([null, [], undefined])("shows none for %j", async (none) => {

@@ -32,6 +32,8 @@ import {
   isAuthError,
   renewSession,
   setAccessToken,
+  setBuyingCompany,
+  setBuyingNote,
   setRefreshToken,
   withAuthRefresh,
 } from "@/lib/spree";
@@ -60,6 +62,10 @@ async function fetchCustomer(): Promise<Customer> {
 async function finalizeAuth(token: string, refreshToken: string) {
   await setAccessToken(token);
   await setRefreshToken(refreshToken);
+  // Whoever signed in before may have been another customer. The note goes too:
+  // it is written again below, but not when Spree can't be asked.
+  await setBuyingCompany(null);
+  await setBuyingNote(null);
   await noteBlockedCompanies({ ...(await getBuyerIpOptions()), token });
 
   // Associate guest cart if one exists
@@ -129,7 +135,9 @@ export async function syncSession(): Promise<{
     return { customer: null, refreshed: accessChanged, stale: true };
   }
 
-  const approved = await renewAfterApproval();
+  const approved = await renewAfterApproval({
+    sessionRenewed: state === "refreshed",
+  });
   const refreshed = state === "refreshed" || approved || accessChanged;
 
   try {

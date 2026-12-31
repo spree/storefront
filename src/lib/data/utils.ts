@@ -1,4 +1,4 @@
-import { SpreeError } from "@spree/sdk";
+import { type PaginatedResponse, SpreeError } from "@spree/sdk";
 import { unstable_rethrow } from "next/navigation";
 
 /**
@@ -41,4 +41,21 @@ export async function withFallback<T>(
     console.error(error);
     return fallback;
   }
+}
+
+/** Every record of a list, however many pages it takes. */
+export async function everyPage<T>(
+  list: (page: {
+    page: number;
+    limit: number;
+  }) => Promise<PaginatedResponse<T>>,
+): Promise<T[]> {
+  const limit = 100;
+  const first = await list({ page: 1, limit });
+  const rest = await Promise.all(
+    Array.from({ length: Math.max(first.meta.pages - 1, 0) }, (_, index) =>
+      list({ page: index + 2, limit }),
+    ),
+  );
+  return [first, ...rest].flatMap((response) => response.data);
 }

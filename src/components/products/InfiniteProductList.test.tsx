@@ -10,6 +10,14 @@ vi.mock("@/contexts/AuthContext", () => ({
   useAuth: () => ({ refreshUser }),
 }));
 
+const refreshCart = vi.hoisted(() => vi.fn(async () => {}));
+vi.mock("@/contexts/CartContext", () => ({
+  useCart: () => ({ refreshCart }),
+}));
+
+const router = vi.hoisted(() => ({ refresh: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
+
 vi.mock("next-intl", () => ({
   useTranslations: () => (key: string) => key,
 }));
@@ -103,6 +111,44 @@ describe("InfiniteProductList", () => {
       expect(visibleIds()).toEqual(["one", "two"]);
     });
     expect(refreshUser).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["another company", "comp_2"],
+    ["no company", undefined],
+  ])("starts over when a page answers for %s", async (_, forCompany) => {
+    refreshCart.mockClear();
+    router.refresh.mockClear();
+    const fetchPage = vi.fn().mockResolvedValue({
+      data: [product("two")],
+      meta: { pages: 3 },
+      forCompany,
+    });
+    render(
+      <InfiniteProductList
+        initialProducts={[product("one")]}
+        initialPage={1}
+        totalPages={3}
+        listParams={{ limit: 12 }}
+        fetchPage={fetchPage}
+        forCompany="comp_1"
+        basePath="/us/en"
+      />,
+    );
+    await act(async () => {
+      intersect?.();
+    });
+
+    await waitFor(() => expect(router.refresh).toHaveBeenCalledOnce());
+    // The refused choice is dropped before the page is read again.
+    expect(refreshCart.mock.invocationCallOrder[0]).toBeLessThan(
+      router.refresh.mock.invocationCallOrder[0],
+    );
+    expect(visibleIds()).toEqual(["one"]);
+    await act(async () => {
+      intersect?.();
+    });
+    expect(fetchPage).toHaveBeenCalledOnce();
   });
 
   it("does not request a page beyond the last one when the sentinel intersects again", async () => {

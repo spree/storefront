@@ -43,7 +43,7 @@ import {
   listFillableFields,
 } from "./shopper-fields";
 import { getStore } from "./store";
-import { withFallback } from "./utils";
+import { everyPage, withFallback } from "./utils";
 
 /** A company the buyer was added to, with their role in it. */
 export type CompanyMember = CompanyMembership & { company: Company };
@@ -176,23 +176,6 @@ async function companyWrite<T>(
       error: error instanceof Error ? error.message : "",
     };
   }
-}
-
-/** Every record of a list, however many pages it takes. */
-async function everyPage<T>(
-  list: (page: {
-    page: number;
-    limit: number;
-  }) => Promise<PaginatedResponse<T>>,
-): Promise<T[]> {
-  const limit = 100;
-  const first = await list({ page: 1, limit });
-  const rest = await Promise.all(
-    Array.from({ length: Math.max(first.meta.pages - 1, 0) }, (_, index) =>
-      list({ page: index + 2, limit }),
-    ),
-  );
-  return [first, ...rest].flatMap((response) => response.data);
 }
 
 /**

@@ -9,20 +9,25 @@ vi.mock("@/lib/data/cart", () => ({
   removeCartItem: vi.fn(),
 }));
 
-vi.mock("@/lib/data/buying-for", () => ({ setCartCompany: vi.fn() }));
+vi.mock("@/lib/data/buying-for", () => ({
+  setCartCompany: vi.fn(),
+  chooseCompany: vi.fn(),
+}));
 vi.mock("@/lib/data/cart-items", () => ({ addItemsToCart: vi.fn() }));
 
 vi.mock("sonner", () => ({
   toast: { error: vi.fn(), success: vi.fn() },
 }));
 
-vi.mock("next-intl", () => ({
-  useTranslations: () => (key: string) => key,
-}));
+vi.mock("next-intl", () => {
+  // The same function on every render, as next-intl gives.
+  const translate = (key: string) => key;
+  return { useTranslations: () => translate };
+});
 
 import { toast } from "sonner";
 import { CartProvider, useCart } from "@/contexts/CartContext";
-import { setCartCompany } from "@/lib/data/buying-for";
+import { chooseCompany, setCartCompany } from "@/lib/data/buying-for";
 import {
   addToCart,
   lookUpCart,
@@ -423,6 +428,24 @@ describe("CartContext", () => {
   });
 
   describe("buyFor", () => {
+    it("lets no other tab read the cart in between", async () => {
+      const request = vi.fn(
+        (_name: string, _options: object, run: () => unknown) => run(),
+      );
+      vi.stubGlobal("navigator", { locks: { request } });
+      try {
+        const { result } = renderHook(() => useCart(), { wrapper });
+        await waitFor(() => expect(result.current.cartKnown).toBe(true));
+        request.mockClear();
+        await act(async () => {
+          await result.current.buyFor("comp_1");
+        });
+        expect(request.mock.calls[0][1]).toEqual({ mode: "exclusive" });
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    });
+
     const loaded = async () => {
       const { result } = renderHook(() => useCart(), { wrapper });
       await waitFor(() => expect(result.current.loading).toBe(false));
@@ -482,6 +505,45 @@ describe("CartContext", () => {
 
       expect(mockToastError).toHaveBeenCalledWith("unavailable");
       expect(result.current.cart).toBe(mockCart);
+    });
+
+    it("remembers the choice for the next cart when there is none", async () => {
+      mockLookUpCart.mockResolvedValue({
+        success: true,
+        cart: null,
+        quantityRules: {},
+        nextCompanyId: "comp_1",
+      });
+      vi.mocked(chooseCompany).mockResolvedValue({ success: true, cart: null });
+      const result = await loaded();
+      expect(result.current.buyingCompanyId).toBe("comp_1");
+
+      await act(async () => {
+        expect(await result.current.buyFor("comp_2")).toBe(true);
+      });
+
+      expect(setCartCompany).not.toHaveBeenCalled();
+      expect(result.current.buyingCompanyId).toBe("comp_2");
+    });
+
+    it("changes nothing while the cart could not be read", async () => {
+      mockLookUpCart.mockResolvedValue({ success: false, error: "down" });
+      const result = await loaded();
+      await act(async () => {
+        expect(await result.current.buyFor("comp_2")).toBe(false);
+      });
+      expect(chooseCompany).not.toHaveBeenCalled();
+    });
+
+    it("says once that a company was dropped", async () => {
+      mockLookUpCart.mockResolvedValueOnce({
+        success: true,
+        cart: mockCart,
+        quantityRules: {},
+        companyRefused: true,
+      });
+      await loaded();
+      expect(mockToastError).toHaveBeenCalledExactlyOnceWith("dropped");
     });
   });
 });

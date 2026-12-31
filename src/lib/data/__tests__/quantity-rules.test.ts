@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { list, getAccessToken, memberships } = vi.hoisted(() => ({
-  memberships: vi.fn(),
+const { list, getAccessToken } = vi.hoisted(() => ({
   list: vi.fn(),
   getAccessToken: vi.fn(),
 }));
@@ -13,8 +12,6 @@ vi.mock("@/lib/spree", () => ({
   getLocaleOptions: async () => ({ locale: "en", country: "US" }),
   isJwtExpired: (token: string) => token === "expired",
 }));
-
-vi.mock("../companies", () => ({ getCompanyMemberships: memberships }));
 
 import { getCartQuantityRules } from "@/lib/data/quantity-rules";
 
@@ -82,32 +79,24 @@ describe("getCartQuantityRules", () => {
     ]);
   });
 
-  it("has a company's rules only while it is the customer's only one", async () => {
-    const own = (id: string) => ({
-      company: {
-        id,
-        name: id,
-        status: "active",
-        ancestors: [],
-        permissions: ["write_company_carts"],
-      },
-    });
+  it("asks for the cart's company, and has no rules once Spree refuses it", async () => {
+    const cart = { ...(cartOf("variant_a") as object), company_id: "comp_1" };
     list.mockResolvedValue({
       data: [{ default_variant: variant("variant_a", 48, 24) }],
     });
-    const cart = { ...(cartOf("variant_a") as object), company_id: "comp_1" };
-
-    memberships.mockResolvedValue({ success: true, data: [own("comp_1")] });
     expect(await getCartQuantityRules(cart as never)).toEqual({
       variant_a: { minimum: 48, multiple: 24 },
     });
-
-    // Spree then answers for no company, whose terms are not this one's.
-    memberships.mockResolvedValue({
-      success: true,
-      data: [own("comp_1"), own("comp_2")],
+    expect(list.mock.calls[0][1]).toMatchObject({
+      token: "jwt",
+      company: "comp_1",
     });
+
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    list.mockRejectedValue(new Error("company_not_permitted"));
     expect(await getCartQuantityRules(cart as never)).toEqual({});
+    expect(list).toHaveBeenCalledTimes(2);
+    log.mockRestore();
   });
 
   it("asks nothing for an empty cart", async () => {

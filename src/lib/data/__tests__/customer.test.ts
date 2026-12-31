@@ -40,6 +40,8 @@ vi.mock("@/lib/spree", () => ({
       (error as { status?: number }).status === 403),
   getAccessToken: vi.fn().mockResolvedValue("jwt-token"),
   setAccessToken: vi.fn(),
+  setBuyingCompany: vi.fn(),
+  setBuyingNote: vi.fn(),
   clearAccessToken: vi.fn(),
   clearAuthCookies: vi.fn(),
   getRefreshToken: vi.fn().mockResolvedValue(undefined),

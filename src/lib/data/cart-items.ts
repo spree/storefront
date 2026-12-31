@@ -9,6 +9,7 @@ import {
 import { updateTag } from "next/cache";
 import { unstable_rethrow } from "next/navigation";
 import { getCartOptions, getClient } from "@/lib/spree";
+import { followCart } from "./buying-company";
 import { getOrCreateCart } from "./cart";
 import { getCartQuantityRules } from "./quantity-rules";
 import { actionResult } from "./utils";
@@ -110,11 +111,14 @@ function needsOwnRequest(lines: LineItem[]): boolean {
  */
 export async function addItemsToCart(items: CartItemInput[]) {
   return actionResult(async () => {
-    const answer = async (cart: Cart, refused: RefusedCartItem[]) => ({
-      cart,
-      refused,
-      quantityRules: await getCartQuantityRules(cart),
-    });
+    const answer = async (cart: Cart, refused: RefusedCartItem[]) => {
+      await followCart(cart);
+      return {
+        cart,
+        refused,
+        quantityRules: await getCartQuantityRules(cart),
+      };
+    };
     const wanted = mergeItems(items);
     let cart: Cart = await getOrCreateCart();
     if (wanted.length === 0) return answer(cart, []);

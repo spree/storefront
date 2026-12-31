@@ -1,38 +1,45 @@
 "use server";
 
 import type { CountryCode, LocaleCode, ProductListParams } from "@spree/sdk";
-import { cacheLife, cacheTag } from "next/cache";
-import { getClient, getLiveAccessToken, getLocaleOptions } from "@/lib/spree";
+import { cacheTag } from "next/cache";
+import {
+  type CatalogBuyer,
+  getCatalogBuyer,
+  getClient,
+  getLocaleOptions,
+} from "@/lib/spree";
+import { readForBuyer } from "./buyer-reads";
 
 /**
  * Cached product list fetch. Cache key is derived from all function
  * arguments by Next.js "use cache":
  *
  * - locale/country: determines language and market-specific pricing
- * - userToken: the customer JWT, sent to the Store API.
- *   The API narrows products to the customer's catalogs (company, customer
- *   group) and prices them for the customer, so the response is per user.
- *   Each user's JWT is unique, so the cache is segmented per user. Guests
- *   pass undefined and share one entry.
+ * - buyer: the customer JWT and the company they chose, sent to the Store API.
+ *   The API narrows products to the buyer's catalogs (company, customer
+ *   group) and prices them for the buyer, so the response is per customer and
+ *   company. Each JWT is unique, so the cache is segmented too. Guests pass
+ *   undefined and share one entry.
  */
 export async function cachedListProducts(
   params: ProductListParams | undefined,
   options: { locale?: LocaleCode; country?: CountryCode },
-  userToken?: string,
+  buyer?: CatalogBuyer,
 ) {
   "use cache: remote";
-  cacheLife("catalog");
   cacheTag("products");
-  return getClient().products.list(params, {
-    ...options,
-    ...(userToken ? { token: userToken } : undefined),
-  });
+  return readForBuyer(buyer, "catalog", (as) =>
+    getClient().products.list(params, {
+      ...options,
+      ...as,
+    }),
+  );
 }
 
 export async function getProducts(params?: ProductListParams) {
   const options = await getLocaleOptions();
-  const userToken = await getLiveAccessToken();
-  return cachedListProducts(params, options, userToken);
+  const buyer = await getCatalogBuyer();
+  return cachedListProducts(params, options, buyer);
 }
 
 /**
@@ -40,25 +47,26 @@ export async function getProducts(params?: ProductListParams) {
  *
  * - slugOrId, expand: identify the product and response shape
  * - locale/country: determines language and market-specific pricing
- * - userToken: the customer JWT — see cachedListProducts. A product outside
- *   the customer's catalogs answers 404.
+ * - buyer: see cachedListProducts. A product outside the buyer's catalogs
+ *   answers 404.
  */
 export async function cachedGetProduct(
   slugOrId: string,
   expand: string[],
   options: { locale?: LocaleCode; country?: CountryCode },
-  userToken?: string,
+  buyer?: CatalogBuyer,
 ) {
   "use cache: remote";
-  cacheLife("catalog");
   cacheTag("products", `product:${slugOrId}`);
-  return getClient().products.get(
-    slugOrId,
-    { expand },
-    {
-      ...options,
-      ...(userToken ? { token: userToken } : undefined),
-    },
+  return readForBuyer(buyer, "catalog", (as) =>
+    getClient().products.get(
+      slugOrId,
+      { expand },
+      {
+        ...options,
+        ...as,
+      },
+    ),
   );
 }
 
@@ -67,26 +75,27 @@ export async function getProduct(
   params?: { expand?: string[] },
 ) {
   const options = await getLocaleOptions();
-  const userToken = await getLiveAccessToken();
-  return cachedGetProduct(slugOrId, params?.expand ?? [], options, userToken);
+  const buyer = await getCatalogBuyer();
+  return cachedGetProduct(slugOrId, params?.expand ?? [], options, buyer);
 }
 
 async function cachedGetProductFilters(
   params: Record<string, unknown> | undefined,
   options: { locale?: LocaleCode; country?: CountryCode },
-  userToken?: string,
+  buyer?: CatalogBuyer,
 ) {
   "use cache: remote";
-  cacheLife("catalog");
   cacheTag("product-filters");
-  return getClient().products.filters(params, {
-    ...options,
-    ...(userToken ? { token: userToken } : undefined),
-  });
+  return readForBuyer(buyer, "catalog", (as) =>
+    getClient().products.filters(params, {
+      ...options,
+      ...as,
+    }),
+  );
 }
 
 export async function getProductFilters(params?: Record<string, unknown>) {
   const options = await getLocaleOptions();
-  const userToken = await getLiveAccessToken();
-  return cachedGetProductFilters(params, options, userToken);
+  const buyer = await getCatalogBuyer();
+  return cachedGetProductFilters(params, options, buyer);
 }

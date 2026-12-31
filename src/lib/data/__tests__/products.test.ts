@@ -1,16 +1,19 @@
+import { SpreeError } from "@spree/sdk";
+import { cacheLife } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { list, get, filters, getLiveAccessToken } = vi.hoisted(() => ({
+const { list, get, filters, getCatalogBuyer } = vi.hoisted(() => ({
   list: vi.fn(),
   get: vi.fn(),
   filters: vi.fn(),
-  getLiveAccessToken: vi.fn<() => Promise<string | undefined>>(),
+  getCatalogBuyer:
+    vi.fn<() => Promise<{ token: string; company?: string } | undefined>>(),
 }));
 
 vi.mock("@/lib/spree", () => ({
   getClient: () => ({ products: { list, get, filters } }),
   getLocaleOptions: vi.fn().mockResolvedValue({ country: "us", locale: "en" }),
-  getLiveAccessToken,
+  getCatalogBuyer,
 }));
 
 vi.mock("next/cache", () => ({
@@ -35,7 +38,7 @@ describe("products data", () => {
   });
 
   it("sends a signed-in customer's token so their catalog applies", async () => {
-    getLiveAccessToken.mockResolvedValue("customer-jwt");
+    getCatalogBuyer.mockResolvedValue({ token: "customer-jwt" });
 
     await getProducts({ page: 1 });
     await getProduct("polo", { expand: ["variants"] });
@@ -52,7 +55,7 @@ describe("products data", () => {
   });
 
   it("sends no token for a guest", async () => {
-    getLiveAccessToken.mockResolvedValue(undefined);
+    getCatalogBuyer.mockResolvedValue(undefined);
 
     await getProducts();
     await getProduct("polo");
@@ -61,5 +64,48 @@ describe("products data", () => {
     expect(list).toHaveBeenCalledWith(undefined, options);
     expect(get).toHaveBeenCalledWith("polo", { expand: [] }, options);
     expect(filters).toHaveBeenCalledWith(undefined, options);
+  });
+
+  describe("for the company the customer chose", () => {
+    const buyer = { token: "customer-jwt", company: "comp_1" };
+    const refusal = (code: string) =>
+      new SpreeError({ error: { code, message: "Refused" } }, 403);
+
+    beforeEach(() => getCatalogBuyer.mockResolvedValue(buyer));
+
+    it("names it in every read", async () => {
+      await getProducts();
+      await getProduct("polo");
+      await getProductFilters();
+
+      const asCompany = { ...options, ...buyer };
+      expect(list).toHaveBeenCalledWith(undefined, asCompany);
+      expect(get).toHaveBeenCalledWith("polo", { expand: [] }, asCompany);
+      expect(filters).toHaveBeenCalledWith(undefined, asCompany);
+      expect(cacheLife).toHaveBeenCalledWith("catalog");
+    });
+
+    it.each(["company_not_permitted", "company_not_active"])(
+      "shows the page without it after %s, for a moment only",
+      async (code) => {
+        get.mockRejectedValueOnce(refusal(code));
+
+        expect(await getProduct("polo")).toEqual({
+          id: "prod_1",
+        });
+        expect(get).toHaveBeenLastCalledWith(
+          "polo",
+          { expand: [] },
+          { ...options, token: "customer-jwt" },
+        );
+        expect(cacheLife).toHaveBeenCalledExactlyOnceWith("seconds");
+      },
+    );
+
+    it("passes any other failure on", async () => {
+      get.mockRejectedValueOnce(refusal("access_denied"));
+      await expect(getProduct("polo")).rejects.toThrow("Refused");
+      expect(get).toHaveBeenCalledOnce();
+    });
   });
 });

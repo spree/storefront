@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useId, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { Loader2 } from "@/components/ui/icons";
 import { Input } from "@/components/ui/input";
 import type { VariantSuggestion } from "@/lib/quick-order";
@@ -9,6 +9,8 @@ import type { VariantSuggestion } from "@/lib/quick-order";
 interface SkuComboboxProps {
   /** Finds the variants to suggest, in the catalog the buyer orders from. */
   search: (query: string) => Promise<VariantSuggestion[]>;
+  /** Names that catalog. What was found in another one is dropped. */
+  catalog?: string | null;
   value: string;
   /** Free-text edits (also clears any resolved selection upstream). */
   onValueChange: (value: string) => void;
@@ -34,6 +36,7 @@ interface SkuComboboxProps {
  */
 export function SkuCombobox({
   search,
+  catalog,
   value,
   onValueChange,
   onSelect,
@@ -80,6 +83,28 @@ export function SkuCombobox({
     }
   };
 
+  /** Forgets what was found, and what is still being searched for. */
+  const dropSearch = () => {
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    requestIdRef.current += 1;
+    setSuggestions([]);
+    setSelectedIndex(-1);
+    setLoading(false);
+    setSearchState("idle");
+  };
+
+  const searchedCatalogRef = useRef(catalog);
+  const followCatalog = useEffectEvent(() => {
+    if (searchedCatalogRef.current === catalog) return;
+    searchedCatalogRef.current = catalog;
+    if (searchState === "idle") return;
+    dropSearch();
+    setSearchState(isOpen ? "pending" : "idle");
+    if (isOpen) void runSearch(value);
+  });
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when it changes
+  useEffect(() => followCatalog(), [catalog]);
+
   const handleChange = (next: string) => {
     onValueChange(next);
     setIsOpen(true);
@@ -104,9 +129,7 @@ export function SkuCombobox({
     onSelect(suggestion);
     if (blurTimeoutRef.current) clearTimeout(blurTimeoutRef.current);
     setIsOpen(false);
-    setSuggestions([]);
-    setSearchState("idle");
-    setSelectedIndex(-1);
+    dropSearch();
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {

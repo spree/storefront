@@ -13,6 +13,7 @@ const mockClient = {
 };
 
 const mocks = vi.hoisted(() => ({
+  getBuyingCompanyId: vi.fn(),
   getAccessToken: vi.fn(),
   getRefreshToken: vi.fn(),
   updateTag: vi.fn(),
@@ -21,6 +22,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/spree", () => ({
   getClient: () => mockClient,
   getAccessToken: mocks.getAccessToken,
+  getBuyingCompanyId: mocks.getBuyingCompanyId,
   getRefreshToken: mocks.getRefreshToken,
   getLocaleOptions: async () => ({ locale: "en", country: "US" }),
   withAuthRefresh: async (fn: (options: { token: string }) => unknown) =>
@@ -182,5 +184,24 @@ describe("wishlists", () => {
       error: "Variant is not available",
     });
     expect(mocks.updateTag).not.toHaveBeenCalled();
+  });
+
+  it("prices and saves for the company the customer chose", async () => {
+    mocks.getBuyingCompanyId.mockResolvedValue("comp_1");
+    mockClient.wishlists.items.create.mockResolvedValue(item);
+    await getDefaultWishlist();
+    expect(await addToWishlist("variant_1")).toEqual({
+      success: true,
+      item: { id: "wi_1", productId: "prod_1", variantId: "variant_1" },
+    });
+
+    expect(mockClient.wishlists.get.mock.lastCall?.at(-1)).toMatchObject({
+      token: "jwt-token",
+      company: "comp_1",
+    });
+    expect(
+      mockClient.wishlists.items.create.mock.lastCall?.at(-1),
+    ).toMatchObject({ company: "comp_1" });
+    mocks.getBuyingCompanyId.mockReset();
   });
 });

@@ -170,6 +170,7 @@
     "lost": "Sie können nicht mehr für {company} einkaufen. Wählen Sie, für wen dieser Einkauf ist.",
     "unavailable": "Sie können nicht mehr für dieses Unternehmen einkaufen. Wählen Sie eine andere Option.",
     "failed": "Wir konnten nicht ändern, für wen dieser Einkauf ist. Bitte versuchen Sie es erneut.",
+    "dropped": "Sie können nicht mehr für das gewählte Unternehmen einkaufen. Der Shop zeigt jetzt, was Sie ohne es bestellen können.",
     "changedElsewhere": "In einem anderen Tab wurde geändert, für wen diese Bestellung ist. Prüfen Sie Preise und Adresse, bevor Sie bestellen."
   },
   "products": {

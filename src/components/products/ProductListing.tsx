@@ -17,6 +17,7 @@ import { ListingFilterBar } from "@/components/products/ListingFilterBar";
 import { ProductListingSkeleton } from "@/components/products/ProductListingSkeleton";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { buttonVariants } from "@/components/ui/button";
+import type { ReadForCompany } from "@/lib/data/buyer-reads";
 import {
   LISTING_PAGE_SIZE,
   PRODUCT_CARD_FIELDS,
@@ -51,7 +52,7 @@ interface ProductListingProps {
    */
   fetchProducts: (
     params: ProductListParams,
-  ) => Promise<PaginatedResponse<Product>>;
+  ) => Promise<PaginatedResponse<Product> & ReadForCompany>;
   /** Fetcher for the facet data (filters + sort options). Server-only. */
   fetchFilters: (
     params: Record<string, unknown>,
@@ -170,20 +171,22 @@ async function ProductListingInner({
               />
             )}
             <InfiniteProductList
-              // Remount on any filter / sort / query change so the
+              // Remount on any filter / sort / query change, and when the
+              // products are for another company than before, so the
               // island picks up the new initialProducts and resets its
               // accumulated scroll state. The swap is atomic — because
               // the surrounding Suspense boundary isn't keyed and the
               // new instance mounts with products already populated,
               // the user sees the grid update in place with no loading
               // fallback shown.
-              key={listingKey(state)}
+              key={`${listingKey(state)}|${productsResponse.forCompany ?? ""}`}
               initialProducts={products}
               initialPage={1}
               totalPages={totalPages}
               totalCount={totalCount}
               listParams={listParams}
               fetchPage={fetchProducts}
+              forCompany={productsResponse.forCompany}
               basePath={basePath}
               categoryId={categoryId}
               listId={listId}

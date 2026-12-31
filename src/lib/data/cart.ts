@@ -11,6 +11,7 @@ import { unstable_rethrow } from "next/navigation";
 import {
   clearCartCookies,
   getAccessToken,
+  getBuyingCompanyId,
   getCartId,
   getCartOptions,
   getCartToken,
@@ -18,9 +19,15 @@ import {
   getLocaleOptions,
   getRefreshToken,
   requireCartId,
+  setBuyingCompany,
   setCartCookies,
 } from "@/lib/spree";
 import { isCartGone } from "@/lib/utils/cart-gone";
+import {
+  dropRefusedCompany,
+  followCart,
+  isCompanyRefused,
+} from "./buying-company";
 import { getCartQuantityRules } from "./quantity-rules";
 import { actionResult } from "./utils";
 
@@ -67,13 +74,24 @@ export async function getCart(explicitCartId?: string): Promise<Cart | null> {
  * rules of the cart's items along, so the two never show out of step.
  */
 export async function lookUpCart() {
-  return actionResult(
-    async () => withQuantityRules(await loadCart(undefined, true)),
-    "Failed to load cart",
-  );
+  return actionResult(async () => {
+    const loading = loadCart(undefined, true);
+    const [cart, companyRefused] = await Promise.all([
+      loading,
+      dropRefusedCompany(loading),
+    ]);
+    return {
+      ...(await withBuyerTerms(cart)),
+      // A cart says itself which company it is for.
+      ...(!cart && { nextCompanyId: await getBuyingCompanyId() }),
+      ...(companyRefused && { companyRefused }),
+    };
+  }, "Failed to load cart");
 }
 
-async function withQuantityRules<T extends Cart | null>(cart: T) {
+/** The cart with the quantity rules of its items. The pages follow its company. */
+async function withBuyerTerms<T extends Cart | null>(cart: T) {
+  await followCart(cart);
   return { cart, quantityRules: await getCartQuantityRules(cart) };
 }
 
@@ -158,7 +176,9 @@ async function dropCartCookies(): Promise<void> {
 }
 
 /**
- * Get the existing cart or create a new one.
+ * Get the existing cart or create a new one, for the company the customer
+ * chose while browsing. When they can't buy for it any more there is no cart:
+ * one for themselves would charge other prices than the page showed them.
  */
 export async function getOrCreateCart(
   params?: CreateCartParams,
@@ -169,12 +189,31 @@ export async function getOrCreateCart(
 
   const token = await getAccessToken();
   const localeOptions = await getLocaleOptions();
-  const cartParams =
-    params && Object.keys(params).length > 0 ? params : undefined;
-  const cart = await getClient().carts.create(cartParams, {
-    ...localeOptions,
-    ...(token ? { token } : undefined),
-  });
+  const companyId = token ? await getBuyingCompanyId() : undefined;
+  const cartParams = {
+    ...(companyId && { company_id: companyId }),
+    ...params,
+  };
+  const cart = await getClient()
+    .carts.create(Object.keys(cartParams).length > 0 ? cartParams : undefined, {
+      ...localeOptions,
+      ...(token ? { token } : undefined),
+    })
+    .catch(async (error) => {
+      if (companyId && (await isCompanyRefused(companyId))) {
+        await setBuyingCompany(null);
+        throw new SpreeError(
+          {
+            error: {
+              code: "company_not_permitted",
+              message: "You can't buy for this company any more.",
+            },
+          },
+          403,
+        );
+      }
+      throw error;
+    });
 
   await setCartCookies(cart.id, cart.token);
 
@@ -206,7 +245,7 @@ export async function addToCart(
     );
 
     updateTag("cart");
-    return withQuantityRules(updatedCart);
+    return withBuyerTerms(updatedCart);
   }, "Failed to add item to cart");
 }
 
@@ -223,7 +262,7 @@ export async function updateCartItem(lineItemId: string, quantity: number) {
     );
 
     updateTag("cart");
-    return withQuantityRules(cart);
+    return withBuyerTerms(cart);
   }, "Failed to update cart item");
 }
 
@@ -239,7 +278,7 @@ export async function removeCartItem(lineItemId: string) {
     );
 
     updateTag("cart");
-    return withQuantityRules(cart);
+    return withBuyerTerms(cart);
   }, "Failed to remove cart item");
 }
 

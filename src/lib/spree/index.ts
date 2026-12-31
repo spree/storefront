@@ -21,6 +21,7 @@ export {
 // Cookie management
 export {
   CART_MISMATCH_MESSAGE,
+  type CatalogBuyer,
   canPersistCookies,
   clearAccessToken,
   clearAllCartCookies,
@@ -28,9 +29,13 @@ export {
   clearRefreshToken,
   getAccessToken,
   getBlockedCompanies,
+  getBuyingCompany,
+  getBuyingCompanyId,
+  getBuyingNote,
   getCartId,
   getCartOptions,
   getCartToken,
+  getCatalogBuyer,
   getLiveAccessToken,
   getRefreshToken,
   holdsAnotherCart,
@@ -38,6 +43,8 @@ export {
   requireCartId,
   setAccessToken,
   setBlockedCompanies,
+  setBuyingCompany,
+  setBuyingNote,
   setCartCookies,
   setRefreshToken,
 } from "./cookies";

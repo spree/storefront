@@ -20,6 +20,8 @@ interface BuyingForSelectProps {
   disabled?: boolean;
   /** Gets the chosen company, or null for the customer themselves. */
   onChoose: (companyId: string | null) => void;
+  /** Keeps the hint for screen readers, where there is no room below. */
+  hideHint?: boolean;
   className?: string;
 }
 
@@ -35,6 +37,7 @@ export function BuyingForSelect({
   errorId,
   disabled,
   onChoose,
+  hideHint,
   className,
 }: BuyingForSelectProps) {
   const t = useTranslations("buyingFor");
@@ -89,7 +92,12 @@ export function BuyingForSelect({
         ))}
       </NativeSelect>
       {undecided && !errorId && (
-        <p id={hintId} className="text-sm font-light text-destructive">
+        <p
+          id={hintId}
+          className={
+            hideHint ? "sr-only" : "text-sm font-light text-destructive"
+          }
+        >
           {buyer.kind === "lost"
             ? t("lost", { company: cart.company_name ?? "" })
             : t("undecided")}

@@ -551,6 +551,56 @@ if printf '%s\n' "$price_breaks_output" | grep -q '^OK: price breaks'; then
   price_breaks=true
 fi
 
+# What a company pays shows while browsing only where the Store API takes the
+# company a request is for. On an older image that spec skips itself. E2E Bakery
+# pays $15 for a tray that costs $20, $13 from 24, and orders at least 6. Its
+# catalog lists no products, so it still sees the whole store.
+echo "==> Creating prices for one of a buyer's companies"
+browse_output=$(docker compose exec -T web bin/rails runner - <<'RUBY'
+unless Spree::Current.respond_to?(:buy_for)
+  puts 'SKIPPED: this Spree does not take a company with a catalog read'
+  exit
+end
+
+store = Spree::Store.default
+product = store.products.find_or_initialize_by(slug: 'e2e-bakery-tray')
+product.assign_attributes(name: 'E2E Bakery Tray', status: 'active', description: 'A product that costs one company less.')
+product.save!
+variant = product.default_variant
+variant.sku = 'E2E-BAKERY-TRAY'
+variant.set_price('USD', 20)
+variant.save!
+stock_item = variant.stock_items.find_or_create_by!(stock_location: Spree::StockLocation.order_default.first)
+stock_item.update!(backorderable: false)
+stock_item.set_count_on_hand(1000)
+store.channels.each { |channel| product.product_publications.find_or_create_by!(channel: channel) }
+
+company = Spree::Company.find_by!(store: store, name: 'E2E Bakery')
+catalog = store.catalogs.find_or_create_by!(name: 'E2E Bakery')
+catalog.update!(active: true)
+catalog.catalog_assignments.find_or_create_by!(assignable: company)
+catalog.quantity_rules.find_or_initialize_by(variant: variant).update!(minimum_order_quantity: 6)
+price_list = Spree::PriceList.find_or_create_by!(store: store, catalog: catalog, name: 'E2E Bakery') { |list| list.status = 'active' }
+{ 1 => 15, 24 => 13 }.each do |min_quantity, amount|
+  Spree::Price.find_or_initialize_by(variant: variant, currency: 'USD', price_list: price_list, min_quantity: min_quantity).update!(amount: amount)
+end
+
+# A customer of its own: the buyer in buying-for.spec.ts has a cart too.
+browser = store.customers.find_or_initialize_by(email: 'e2e-company-browser@example.com')
+browser.assign_attributes(password: 'spree123!', password_confirmation: 'spree123!', first_name: 'Bea', last_name: 'Browser')
+browser.save!
+[company, Spree::Company.find_by!(store: store, name: 'E2E Cafe')].each do |bought_for|
+  bought_for.memberships.find_or_initialize_by(customer: browser).update!(role: bought_for.buyer_role)
+end
+puts "OK: prices for #{company.name} (#{product.slug})"
+RUBY
+)
+printf '%s\n' "$browse_output"
+browse_as_company=false
+if printf '%s\n' "$browse_output" | grep -q '^OK: prices for'; then
+  browse_as_company=true
+fi
+
 # Customers register companies themselves only where the store lets them, a
 # setting Spree has from 6.2. An older image leaves it, and the spec skips itself.
 echo "==> Letting customers register companies"
@@ -644,6 +694,7 @@ E2E_COMPANY_ROLES=$company_roles
 E2E_COMPANY_REGISTRATION=$company_registration
 E2E_CART_QUANTITY_RULES=$cart_quantity_rules
 E2E_PRICE_BREAKS=$price_breaks
+E2E_BROWSE_AS_COMPANY=$browse_as_company
 E2E_CLOSED_SIGN_UP=$closed_sign_up
 EOF
 

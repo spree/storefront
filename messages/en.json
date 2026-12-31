@@ -170,6 +170,7 @@
     "lost": "You can no longer buy for {company}. Choose who this purchase is for.",
     "unavailable": "You can't buy for this company any more. Choose another option.",
     "failed": "We couldn't change who this purchase is for. Please try again.",
+    "dropped": "You can't buy for the company you chose any more. The store now shows what you can order without it.",
     "changedElsewhere": "Who this order is for was changed in another tab. Check the prices and the address, then place your order."
   },
   "products": {

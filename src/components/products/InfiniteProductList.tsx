@@ -6,6 +6,7 @@ import type {
   Product,
   ProductListParams,
 } from "@spree/sdk";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useCallback, useRef, useState, useTransition } from "react";
 import { ProductCard } from "@/components/products/ProductCard";
@@ -13,6 +14,8 @@ import { ProductCardSkeleton } from "@/components/products/ProductCardSkeleton";
 import { PRODUCT_GRID_CLASS_NAME } from "@/components/products/ProductGrid";
 import { Loader2 } from "@/components/ui/icons";
 import { useAuth } from "@/contexts/AuthContext";
+import { useCart } from "@/contexts/CartContext";
+import type { ReadForCompany } from "@/lib/data/buyer-reads";
 
 interface InfiniteProductListProps {
   initialProducts: Product[];
@@ -29,7 +32,11 @@ interface InfiniteProductListProps {
    * Server action fetching one page of products. Already bound to any
    * fixed context (e.g. categoryId) on the server before being passed.
    */
-  fetchPage: (params: ProductListParams) => Promise<PaginatedResponse<Product>>;
+  fetchPage: (
+    params: ProductListParams,
+  ) => Promise<PaginatedResponse<Product> & ReadForCompany>;
+  /** The company the initial products are for. */
+  forCompany?: string;
   basePath: string;
   categoryId?: string;
   listId?: string;
@@ -62,6 +69,7 @@ export function InfiniteProductList({
   totalCount,
   listParams,
   fetchPage,
+  forCompany,
   basePath,
   categoryId,
   listId,
@@ -70,6 +78,8 @@ export function InfiniteProductList({
 }: InfiniteProductListProps) {
   const t = useTranslations("products");
   const { refreshUser } = useAuth();
+  const { refreshCart } = useCart();
+  const router = useRouter();
   const [products, setProducts] = useState<Product[]>(initialProducts);
   const [currentPage, setCurrentPage] = useState(initialPage);
   // knownPages = the total page count observed from the most recent fetch.
@@ -111,6 +121,16 @@ export function InfiniteProductList({
           await refreshUser();
           return fetchPage(params);
         });
+        // Spree stopped taking the company, or another tab chose another one.
+        // Two buyers' prices must not stand side by side, so this list ends
+        // here. Reading the cart drops a refused choice, and the page then
+        // starts a new list for whoever the customer buys for now.
+        if (response.forCompany !== forCompany) {
+          setHasError(true);
+          await refreshCart();
+          router.refresh();
+          return;
+        }
         setProducts((prev) => {
           const existing = new Set(prev.map((p) => p.id));
           // Track IDs as they are appended, including duplicates within this page.
@@ -135,7 +155,7 @@ export function InfiniteProductList({
         isLoadingRef.current = false;
       }
     });
-  }, [fetchPage, listParams, refreshUser]);
+  }, [fetchPage, forCompany, listParams, refreshCart, refreshUser, router]);
 
   const pageSize = listParams.limit ?? initialProducts.length;
   const remaining =
