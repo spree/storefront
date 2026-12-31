@@ -21,7 +21,7 @@ import {
   isOpenBeforeSignIn,
 } from "@/lib/spree/middleware";
 import { isMissingStorefrontResource } from "@/lib/spree/missing-resource";
-import { isSellerPath } from "@/lib/spree/seller-pages";
+import { isSellerPath, latestSellerPages } from "@/lib/spree/seller-pages";
 import { storeRequiresSignIn } from "@/lib/spree/storefront-access";
 import { getDefaultCountry, getDefaultLocale } from "@/lib/store";
 import { buildAccountLoginHref } from "@/lib/utils/account-redirect";
@@ -303,7 +303,16 @@ async function pageResponse(
   const markers = missingPageMarkers(request);
   const markedMissing = markers.length > 0;
   if (!isPageLoad(request)) {
-    if (!markedMissing) return response;
+    if (!markedMissing) {
+      // A tab can stay open while the merchant turns the seller pages off. Only
+      // visits are answered with the 404: a Server Action belongs to the page
+      // on screen.
+      return request.method !== "POST" &&
+        isSellerPath(match[3] ?? "") &&
+        (await latestSellerPages()) === false
+        ? rewriteToNotFound(request)
+        : response;
+    }
     // A Server Action comes from the 404 page itself, so it stays there: another
     // server can still have the setting from before it changed, and answering
     // from the page's own route would reload the browser in a loop.

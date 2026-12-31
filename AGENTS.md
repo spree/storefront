@@ -313,7 +313,7 @@ A marketplace can show who sells each product: `/sellers` and the profiles, "Sol
 
 - Pages, menus, search, the sitemap, `/llms.txt` and Markdown ask `showsSellers(locale)` (`src/lib/data/seller-pages.ts`), which reads the cached store the page already has. Don't fetch a seller before asking.
 - A route under `sellers/` calls `requireSellerPages(locale)`. It never prerenders a 404, so a page built while the setting was off, or while the store could not be read, follows a later change.
-- The proxy asks `latestSellerPages()` (`src/lib/spree/seller-pages.ts`), at most once a minute and only for a `/sellers` URL, and answers a real 404 when it is off. When it can't be read, the page decides.
+- The proxy asks `latestSellerPages()` (`src/lib/spree/seller-pages.ts`), at most once a minute and only for a `/sellers` URL, and answers a real 404 when it is off, also to a link followed in a tab that was already open. When it can't be read, the page decides.
 
 `store.updated` clears the cached store. Without webhooks, `syncSession` does it through `applySellerPagesChange`. Any other setting the proxy needs is a `storeSetting` (`src/lib/spree/proxy-lookup.ts`).
 

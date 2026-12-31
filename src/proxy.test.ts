@@ -13,6 +13,12 @@ vi.mock("@/lib/spree/missing-resource", () => ({
 
 vi.mock("@/lib/spree/storefront-access", () => ({ storeRequiresSignIn }));
 
+const latestSellerPages = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/spree/seller-pages", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/spree/seller-pages")>()),
+  latestSellerPages,
+}));
+
 vi.mock("@/lib/store", () => ({
   getDefaultCountry: () => "us",
   getDefaultLocale: () => "en",
@@ -192,6 +198,30 @@ describe("proxy", () => {
     expect(response.headers.get(REWRITE_HEADER)).toBeNull();
     expect(response.headers.get("set-cookie")).toBeNull();
   });
+
+  it.each([
+    ["GET", "/us/en/sellers/acme", false, true],
+    ["GET", "/us/en/sellers/acme", true, false],
+    ["GET", "/us/en/sellers/acme", null, false],
+    // The page on screen keeps its actions.
+    ["POST", "/us/en/sellers/acme", false, false],
+    ["GET", "/us/en/products/t-shirt", false, false],
+  ])(
+    "answers an open tab's %s of %s, with seller pages %s",
+    async (method, path, shown, notFound) => {
+      latestSellerPages.mockResolvedValueOnce(shown);
+      const response = await proxy(
+        new NextRequest(`https://store.example${path}`, {
+          method,
+          headers: { "sec-fetch-dest": "empty" },
+        }),
+      );
+      latestSellerPages.mockReset();
+
+      expect(response.headers.get(REWRITE_HEADER) !== null).toBe(notFound);
+      expect(isMissingStorefrontResource).not.toHaveBeenCalled();
+    },
+  );
 
   it("clears the marker once the record exists again", async () => {
     const response = await proxy(
