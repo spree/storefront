@@ -72,10 +72,34 @@ function missingPageMarker(
   { token, company }: Visitor,
   pathname: string,
 ): string {
-  const depth = pathname.split("/").length - 1;
-  if (!token) return `guest@${depth}`;
+  const depth = depthSuffix(pathname);
+  if (!token) return `guest${depth}`;
   const customer = `customer:${decodeJwtUserId(token) ?? ""}`;
-  return `${company ? `${customer}:${company}` : customer}@${depth}`;
+  return `${company ? `${customer}:${company}` : customer}${depth}`;
+}
+
+/** How a marker of this page ends, whoever it was set for. */
+function depthSuffix(pathname: string): string {
+  return `@${pathname.split("/").length - 1}`;
+}
+
+/**
+ * Every marker the browser sent. It sends one for each missing page at or above
+ * this path, all under the same name, and `request.cookies` keeps only the last:
+ * that of the page furthest up.
+ */
+function missingPageMarkers(request: NextRequest): string[] {
+  const prefix = `${MISSING_PAGE_COOKIE}=`;
+  return (request.headers.get("cookie") ?? "")
+    .split(/; */)
+    .filter((pair) => pair.startsWith(prefix))
+    .map((pair) => {
+      try {
+        return decodeURIComponent(pair.slice(prefix.length));
+      } catch {
+        return "";
+      }
+    });
 }
 
 /**
@@ -276,21 +300,24 @@ async function pageResponse(
   const match = pathname.match(STOREFRONT_PATH);
   if (!match) return response;
 
-  const marker = request.cookies.get(MISSING_PAGE_COOKIE)?.value;
-  const markedMissing = marker !== undefined;
+  const markers = missingPageMarkers(request);
+  const markedMissing = markers.length > 0;
   if (!isPageLoad(request)) {
     if (!markedMissing) return response;
+    // A Server Action comes from the 404 page itself, so it stays there: another
+    // server can still have the setting from before it changed, and answering
+    // from the page's own route would reload the browser in a loop.
     if (
-      markerMatches(marker, visitor, pathname) &&
-      !isSellerPath(match[3] ?? "")
+      markers.some((marker) => markerMatches(marker, visitor, pathname)) &&
+      (request.method === "POST" || !isSellerPath(match[3] ?? ""))
     ) {
       return rewriteToNotFound(request);
     }
     // Check the record again as this session, rather than send the request to
     // a route that may not exist for it. The marker is a page's above this
     // one, or the session changed since the 404 (a sign-in, or an expired
-    // token refreshed on the 404 page). Or it is a seller page: those come
-    // back when the merchant turns them on.
+    // token refreshed on the 404 page). Or it is a visit to a seller page:
+    // those come back when the merchant turns them on.
   }
 
   const [, routeCountry, locale, path] = match;
@@ -325,8 +352,10 @@ async function pageResponse(
   }
 
   // The record exists again (or never went missing), so stop routing this
-  // URL's actions to the 404 page.
-  if (markedMissing) {
+  // URL's actions to the 404 page. Only its own marker can be cleared here: a
+  // cookie set for one of a page above would stay behind, and be set again on
+  // every Server Action, which Next.js answers by rendering the page again.
+  if (markers.some((marker) => marker.endsWith(depthSuffix(pathname)))) {
     response.cookies.set(MISSING_PAGE_COOKIE, "", {
       path: pathname,
       maxAge: 0,

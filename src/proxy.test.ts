@@ -143,6 +143,56 @@ describe("proxy", () => {
     expect((await visit()).headers.get(REWRITE_HEADER)).toBeNull();
   });
 
+  it("keeps a seller 404's own actions on the 404 page", async () => {
+    // This server may not have the setting the 404 was answered with.
+    const response = await proxy(
+      new NextRequest("https://store.example/us/en/sellers", {
+        method: "POST",
+        headers: { cookie: "spree_missing_page=guest@3", "next-action": "abc" },
+      }),
+    );
+
+    expect(isMissingStorefrontResource).not.toHaveBeenCalled();
+    expect(response.headers.get(REWRITE_HEADER)).toBe(
+      "https://store.example/_storefront-not-found",
+    );
+  });
+
+  it("finds its own marker beside that of a missing page above it", async () => {
+    // Browsers send the cookie with the longest path first.
+    const response = await proxy(
+      new NextRequest("https://store.example/us/en/c/gone/child", {
+        method: "POST",
+        headers: {
+          cookie: "spree_missing_page=guest%405; spree_missing_page=guest%404",
+          "next-action": "abc",
+        },
+      }),
+    );
+
+    expect(isMissingStorefrontResource).not.toHaveBeenCalled();
+    expect(response.headers.get(REWRITE_HEADER)).toBe(
+      "https://store.example/_storefront-not-found",
+    );
+  });
+
+  it("sets no cookie for the marker of a missing page above", async () => {
+    // Next.js renders the page again after an action the proxy set a cookie on.
+    const response = await proxy(
+      new NextRequest("https://store.example/us/en/sellers/acme", {
+        method: "POST",
+        headers: {
+          cookie:
+            "spree_missing_page=guest@3; spree_country=us; spree_locale=en",
+          "next-action": "abc",
+        },
+      }),
+    );
+
+    expect(response.headers.get(REWRITE_HEADER)).toBeNull();
+    expect(response.headers.get("set-cookie")).toBeNull();
+  });
+
   it("clears the marker once the record exists again", async () => {
     const response = await proxy(
       new NextRequest("https://store.example/us/en/products/t-shirt", {
