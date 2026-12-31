@@ -25,6 +25,7 @@ import {
   getProfileFields,
   updateCustomer,
 } from "@/lib/data/customer";
+import { whileUsingCart } from "@/lib/utils/cart-lock";
 
 interface ProfileContentProps {
   /** The country in the URL. */
@@ -108,13 +109,16 @@ function ProfileForm({
       setIsOtherSession(false);
     }
 
-    const result = await updateCustomer({
-      ...formData,
-      ...(emailChanged && { current_password: currentPassword }),
-      ...(customFieldEntries.length > 0 && {
-        custom_fields: customFieldEntries,
+    // A new address can change the companies they may buy for.
+    const result = await whileUsingCart(() =>
+      updateCustomer({
+        ...formData,
+        ...(emailChanged && { current_password: currentPassword }),
+        ...(customFieldEntries.length > 0 && {
+          custom_fields: customFieldEntries,
+        }),
       }),
-    });
+    );
 
     if (result.success) {
       toast.success(t("profileUpdated"));

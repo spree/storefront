@@ -326,7 +326,7 @@ The whole store is browsed for that company, so prices, price breaks, minimums a
 
 `BuyingForOffer` puts the choice in the bar above the header and in the menu on a phone. Whether there is one is noted at sign-in (`buyingNote`), so nobody else costs a request or downloads the picker.
 
-Catalog reads are cached for each JWT, and Spree doesn't tell the storefront when it approves a company. `src/lib/data/company-access.ts` remembers what holds the customer's companies back and renews the session once that changes. Anything that changes a customer's companies calls it: use `companyWrite` with `ownMembership`.
+Catalog reads are cached for each JWT, and Spree doesn't tell the storefront when it approves a company. `src/lib/data/company-access.ts` remembers what holds the customer's companies back and renews the session once that changes. Anything that changes a customer's companies calls it: use `companyWrite` with `ownMembership`. It can write the buying company, so call such an action inside `whileUsingCart`, as `useCompanyAction` does, or it could undo a choice made in another tab.
 
 ## Quick order
 

@@ -5,6 +5,7 @@ import { useTransition } from "react";
 import { toast } from "sonner";
 import type { CompanyRefusal } from "@/lib/companies";
 import type { CompanyWrite } from "@/lib/data/companies";
+import { whileUsingCart } from "@/lib/utils/cart-lock";
 
 type Refused = Extract<CompanyWrite, { success: false }>;
 
@@ -36,7 +37,9 @@ export function useCompanyAction() {
   ): void => {
     startTransition(async () => {
       // An action that never answered, such as with no connection.
-      const result = await action().catch(
+      // In the cart's lock, because a change of the customer's companies can
+      // write the one they buy for, and must not undo a choice made meanwhile.
+      const result = await whileUsingCart(action).catch(
         (): Refused => ({ success: false, reason: "error", error: "" }),
       );
       if (result.success) onSuccess?.(result.data);

@@ -71,7 +71,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // stale session.
   const refreshUser = useCallback(async (): Promise<boolean> => {
     try {
-      const { customer, refreshed, stale } = await syncSession();
+      // It can write the company the customer buys for, so it must not overlap
+      // with choosing one in another tab.
+      const { customer, refreshed, stale } = await whileUsingCart(() =>
+        syncSession(),
+      );
       // A transparent token rotation may have happened even when the follow-up
       // fetch came back stale — re-render server components so they pick up the
       // renewed session either way.

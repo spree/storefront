@@ -2,9 +2,9 @@ import { cacheLife } from "next/cache";
 import { isBuyingRefusal } from "@/lib/companies";
 import { type CatalogBuyer, getBuyingCompanyId } from "@/lib/spree";
 
-export interface CompanyRefused {
-  /** Read without the company the buyer named, because Spree refused it. */
-  companyRefused?: true;
+export interface ReadForCompany {
+  /** The company the answer is for; left out without one, or when refused. */
+  forCompany?: string;
 }
 
 /**
@@ -14,13 +14,13 @@ export interface CompanyRefused {
  * tells them. Handled in here because an error that leaves a cached function
  * no longer has its code.
  *
- * @returns the answer, marked `companyRefused` when it is not for the company
+ * @returns the answer and the company it is for, so a page never mixes two
  */
 export async function readForBuyer<T extends object>(
   buyer: CatalogBuyer | undefined,
   life: "catalog" | "tenMinutes",
   read: (buyer: Partial<CatalogBuyer>) => Promise<T>,
-): Promise<T & CompanyRefused> {
+): Promise<T & ReadForCompany> {
   let answer: T;
   try {
     answer = await read(buyer ?? {});
@@ -28,12 +28,12 @@ export async function readForBuyer<T extends object>(
     if (!buyer?.company || !isBuyingRefusal(error)) throw error;
     answer = await read({ token: buyer.token });
     cacheLife("seconds");
-    return { ...answer, companyRefused: true };
+    return answer;
   }
   // One call each: the generated types take a name, not a union of names.
   if (life === "catalog") cacheLife("catalog");
   else cacheLife("tenMinutes");
-  return answer;
+  return buyer?.company ? { ...answer, forCompany: buyer.company } : answer;
 }
 
 /** The same for a request that is not cached and signs itself in. */

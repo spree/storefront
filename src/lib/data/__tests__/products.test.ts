@@ -92,7 +92,6 @@ describe("products data", () => {
 
         expect(await getProduct("polo")).toEqual({
           id: "prod_1",
-          companyRefused: true,
         });
         expect(get).toHaveBeenLastCalledWith(
           "polo",

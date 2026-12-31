@@ -23,6 +23,7 @@ import {
   requestEmailConfirmation,
 } from "@/lib/data/email-confirmation";
 import { buildAccountLoginHref } from "@/lib/utils/account-redirect";
+import { whileUsingCart } from "@/lib/utils/cart-lock";
 import { extractBasePath } from "@/lib/utils/path";
 import { ResendAnswer } from "./ResendConfirmation";
 
@@ -44,7 +45,7 @@ export function ConfirmEmail({ token }: { token: string }) {
   const confirm = () => {
     setResult(null);
     startTransition(async () => {
-      const answer = await confirmEmail(token).catch(
+      const answer = await whileUsingCart(() => confirmEmail(token)).catch(
         () => ({ success: false, reason: "error" }) as const,
       );
       setResult(answer);

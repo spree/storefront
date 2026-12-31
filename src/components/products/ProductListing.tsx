@@ -17,14 +17,13 @@ import { ListingFilterBar } from "@/components/products/ListingFilterBar";
 import { ProductListingSkeleton } from "@/components/products/ProductListingSkeleton";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { buttonVariants } from "@/components/ui/button";
-import type { CompanyRefused } from "@/lib/data/buyer-reads";
+import type { ReadForCompany } from "@/lib/data/buyer-reads";
 import {
   LISTING_PAGE_SIZE,
   PRODUCT_CARD_FIELDS,
   PRODUCT_CARD_SWATCH_EXPAND,
 } from "@/lib/data/cached";
 import { buildItemListJsonLd } from "@/lib/seo";
-import { getBuyingCompanyId } from "@/lib/spree";
 import { cn } from "@/lib/utils";
 import { getActiveFilterCount } from "@/lib/utils/filters";
 import {
@@ -53,7 +52,7 @@ interface ProductListingProps {
    */
   fetchProducts: (
     params: ProductListParams,
-  ) => Promise<PaginatedResponse<Product> & CompanyRefused>;
+  ) => Promise<PaginatedResponse<Product> & ReadForCompany>;
   /** Fetcher for the facet data (filters + sort options). Server-only. */
   fetchFilters: (
     params: Record<string, unknown>,
@@ -141,14 +140,13 @@ async function ProductListingInner({
   // error boundary rather than masquerade as a legitimate empty
   // results page. Filters fetch is cosmetic (facet counts) so we fall
   // back to a bare filter bar on failure.
-  const [productsResponse, filtersResponse, companyId] = await Promise.all([
+  const [productsResponse, filtersResponse] = await Promise.all([
     fetchProducts({ ...listParams, page: 1 }),
     fetchFilters(filterFetchParams).catch((error) => {
       unstable_rethrow(error);
       console.error("ProductListing: filters fetch failed", error);
       return null;
     }),
-    getBuyingCompanyId(),
   ]);
 
   const products = productsResponse.data;
@@ -181,13 +179,14 @@ async function ProductListingInner({
               // new instance mounts with products already populated,
               // the user sees the grid update in place with no loading
               // fallback shown.
-              key={`${listingKey(state)}|${productsResponse.companyRefused ? "" : (companyId ?? "")}`}
+              key={`${listingKey(state)}|${productsResponse.forCompany ?? ""}`}
               initialProducts={products}
               initialPage={1}
               totalPages={totalPages}
               totalCount={totalCount}
               listParams={listParams}
               fetchPage={fetchProducts}
+              forCompany={productsResponse.forCompany}
               basePath={basePath}
               categoryId={categoryId}
               listId={listId}
