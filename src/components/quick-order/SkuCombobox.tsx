@@ -83,16 +83,22 @@ export function SkuCombobox({
     }
   };
 
-  const searchedCatalogRef = useRef(catalog);
-  const followCatalog = useEffectEvent(() => {
-    if (searchedCatalogRef.current === catalog) return;
-    searchedCatalogRef.current = catalog;
-    if (searchState === "idle") return;
+  /** Forgets what was found, and what is still being searched for. */
+  const dropSearch = () => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
     requestIdRef.current += 1;
     setSuggestions([]);
     setSelectedIndex(-1);
     setLoading(false);
+    setSearchState("idle");
+  };
+
+  const searchedCatalogRef = useRef(catalog);
+  const followCatalog = useEffectEvent(() => {
+    if (searchedCatalogRef.current === catalog) return;
+    searchedCatalogRef.current = catalog;
+    if (searchState === "idle") return;
+    dropSearch();
     setSearchState(isOpen ? "pending" : "idle");
     if (isOpen) void runSearch(value);
   });
@@ -123,9 +129,7 @@ export function SkuCombobox({
     onSelect(suggestion);
     if (blurTimeoutRef.current) clearTimeout(blurTimeoutRef.current);
     setIsOpen(false);
-    setSuggestions([]);
-    setSearchState("idle");
-    setSelectedIndex(-1);
+    dropSearch();
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
