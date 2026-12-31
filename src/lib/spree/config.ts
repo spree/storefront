@@ -104,16 +104,6 @@ export function getConfig(): SpreeNextConfig {
 }
 
 /**
- * Whether the storefront exposes marketplace seller pages (`/sellers` and
- * `/sellers/[slug]`), the "Sold by" link on product pages, and the footer
- * entry point. Opt-in via `SPREE_MARKETPLACE_ENABLED=true` — single-vendor
- * stores keep it unset and those routes 404.
- */
-export function isMarketplaceEnabled(): boolean {
-  return process.env.SPREE_MARKETPLACE_ENABLED?.trim().toLowerCase() === "true";
-}
-
-/**
  * Reset the client (useful for testing).
  */
 export function resetClient(): void {

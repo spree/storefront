@@ -13,10 +13,10 @@ const api = vi.hoisted(() => ({
   policiesList: vi.fn(),
 }));
 
-const marketplace = vi.hoisted(() => ({ enabled: false }));
+const sellers = vi.hoisted(() => ({ shown: false }));
 
-vi.mock("@/lib/spree", () => ({
-  isMarketplaceEnabled: () => marketplace.enabled,
+vi.mock("@/lib/data/seller-pages", () => ({
+  showsSellers: async () => sellers.shown,
 }));
 
 vi.mock("@/lib/data/sitemap", () => ({
@@ -165,12 +165,12 @@ describe("localized sitemap generation", () => {
   beforeEach(() => {
     vi.resetModules();
     vi.clearAllMocks();
-    marketplace.enabled = false;
+    sellers.shown = false;
     api.policiesList.mockResolvedValue({ data: [] });
   });
 
-  it("lists collections after categories, then sellers when the marketplace is enabled", async () => {
-    marketplace.enabled = true;
+  it("lists collections after categories, then sellers when the store shows them", async () => {
+    sellers.shown = true;
     api.marketsList.mockResolvedValue({ data: marketCountries("US") });
     mockCatalog(1, 1, 1);
     api.sellersList.mockImplementation(
@@ -193,9 +193,9 @@ describe("localized sitemap generation", () => {
       "https://store.example/us/en",
       "https://store.example/us/en/products",
       "https://store.example/us/en/collections",
-      "https://store.example/us/en/sellers",
       "https://store.example/us/en/products/p-0",
       "https://store.example/us/en/c/c-0",
+      "https://store.example/us/en/sellers",
       "https://store.example/us/en/collections/col-0",
       "https://store.example/us/en/sellers/s-0",
       "https://store.example/us/en/sellers/s-1",
@@ -203,7 +203,7 @@ describe("localized sitemap generation", () => {
   });
 
   it("keeps products and categories when the seller count fails", async () => {
-    marketplace.enabled = true;
+    sellers.shown = true;
     api.marketsList.mockResolvedValue({ data: marketCountries("US") });
     mockCatalog(1, 1);
     api.sellersList.mockRejectedValue(new Error("sellers endpoint down"));
@@ -288,7 +288,7 @@ describe("localized sitemap generation", () => {
     consoleError.mockRestore();
   });
 
-  it("never queries sellers when the marketplace is disabled", async () => {
+  it("never queries sellers when the store doesn't show them", async () => {
     api.marketsList.mockResolvedValue({ data: marketCountries("US") });
     mockCatalog(1, 1);
     const { default: sitemap } = await import("@/app/sitemap");

@@ -7,7 +7,7 @@ const api = vi.hoisted(() => ({
   listMarkets: vi.fn(),
   storeUrl: "https://shop.example" as string | undefined,
   isMissing: vi.fn(),
-  marketplace: false,
+  sellersShown: false,
 }));
 
 vi.mock("@/lib/data/products", () => ({ cachedGetProduct: api.getProduct }));
@@ -17,8 +17,8 @@ vi.mock("@/lib/spree/missing-resource", () => ({
 vi.mock("@/lib/data/markets", () => ({
   getStorefrontMarkets: api.listMarkets,
 }));
-vi.mock("@/lib/spree", () => ({
-  isMarketplaceEnabled: () => api.marketplace,
+vi.mock("@/lib/data/seller-pages", () => ({
+  showsSellers: async () => api.sellersShown,
 }));
 vi.mock("@/lib/store", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/store")>()),
@@ -56,7 +56,7 @@ describe("GET product Markdown", () => {
     vi.clearAllMocks();
     vi.spyOn(console, "error").mockImplementation(() => {});
     api.storeUrl = "https://shop.example";
-    api.marketplace = false;
+    api.sellersShown = false;
     api.getProduct.mockResolvedValue(product);
     api.listMarkets.mockResolvedValue({
       data: [
@@ -101,8 +101,8 @@ describe("GET product Markdown", () => {
     );
   });
 
-  it("expands the seller on a marketplace and links to its page", async () => {
-    api.marketplace = true;
+  it("expands the seller in a store that shows sellers and links to its page", async () => {
+    api.sellersShown = true;
     api.getProduct.mockResolvedValue({
       ...product,
       seller: { id: "seller_1", name: "Peak Gear", slug: "peak-gear" },

@@ -89,6 +89,12 @@ describe("storefront access", () => {
       false,
     ],
     ["can't be asked", "login_required", [null], false],
+    [
+      "can't confirm an outdated answer",
+      "login_required",
+      ["public", null],
+      false,
+    ],
   ])("when the store %s", async (_, cached, answers, cleared) => {
     api.channel.mockResolvedValue({ storefront_access: cached });
     latest.mockReset();

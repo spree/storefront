@@ -14,6 +14,7 @@ vi.mock("@/lib/spree/config", () => ({
 
 import {
   clearStorefrontAccessCache,
+  latestStorefrontAccess,
   storeRequiresSignIn,
 } from "@/lib/spree/storefront-access";
 
@@ -58,6 +59,16 @@ describe("storeRequiresSignIn", () => {
     getChannel.mockRejectedValue(new Error("down"));
     vi.advanceTimersByTime(61_000);
     await expect(storeRequiresSignIn()).resolves.toBe(true);
+  });
+
+  it("doesn't pass the last answer for a fresh one", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    getChannel.mockResolvedValue({ storefront_access: "login_required" });
+    await latestStorefrontAccess();
+
+    getChannel.mockRejectedValue(new Error("down"));
+    await expect(latestStorefrontAccess({ fresh: true })).resolves.toBeNull();
+    await expect(latestStorefrontAccess()).resolves.toBe("login_required");
   });
 
   it("lets visitors in when Spree has never answered", async () => {

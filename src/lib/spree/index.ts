@@ -16,7 +16,6 @@ export {
   getClient,
   getConfig,
   initSpreeNext,
-  isMarketplaceEnabled,
 } from "./config";
 // Cookie management
 export {

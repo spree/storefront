@@ -64,11 +64,11 @@ describe("MobileMenu", () => {
     ).toBeTruthy();
   });
 
-  it("links to the seller directory only when the marketplace is enabled", async () => {
+  it("links to the seller directory only when the store shows sellers", async () => {
     const user = userEvent.setup();
 
     const { unmount } = render(
-      <MobileMenu rootCategories={[]} basePath="/us/en" marketplaceEnabled />,
+      <MobileMenu rootCategories={[]} basePath="/us/en" sellersShown />,
     );
     await user.click(screen.getByRole("button", { name: "Open menu" }));
     expect(
