@@ -74,6 +74,16 @@ describe("a buyer with one company", () => {
     });
   });
 
+  it("has the cart checked when another company took its place", async () => {
+    actable(company("comp_2"));
+    mocks.choices.mockResolvedValue(choices(["comp_2"]));
+    expect(await getBuyingOffer()).toMatchObject({
+      kind: "choice",
+      companyId: null,
+      outdated: true,
+    });
+  });
+
   it("can let go of a cart for a company they lost", async () => {
     mocks.held = { id: "comp_2", refused: true };
     mocks.choices.mockResolvedValue(choices(["comp_1"]));

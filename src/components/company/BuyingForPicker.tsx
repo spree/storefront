@@ -15,7 +15,7 @@ interface BuyingForPickerProps {
   choices: BuyingChoices;
   /** The company the page was rendered for, shown until the cart is known. */
   companyId: string | null;
-  /** The customer got this choice after it was last noted (`noteNewChoice`). */
+  /** Their companies changed since they were last noted (`noteNewChoice`). */
   outdated: boolean;
   /** `header`: one line in the bar above the header. `menu`: a block. */
   variant: "header" | "menu";

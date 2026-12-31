@@ -56,8 +56,8 @@ export async function getBuyingChoices(): Promise<BuyingChoices | null> {
 }
 
 /**
- * Looks at the customer's companies again, for a page that found a choice
- * where one company was noted. Until the note says so, the pages name no
+ * Looks at the customer's companies again, for a page that found others than
+ * the one company noted. Until the note says so, the pages name no
  * company, which Spree takes for the customer themselves once there are two.
  * Writing the note renders the page again.
  */

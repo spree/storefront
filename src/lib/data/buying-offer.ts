@@ -20,7 +20,7 @@ export type BuyingOffer =
       choices: BuyingChoices;
       /** The company the page is rendered for. */
       companyId: string | null;
-      /** The note still names an only company, though there are others now. */
+      /** The note names an only company, which is no longer the only one. */
       outdated: boolean;
     };
 
@@ -54,13 +54,16 @@ export const getBuyingOffer = cache(async (): Promise<BuyingOffer | null> => {
   const buyer = cartBuyer({ company_id: held?.id ?? null }, choices);
   const view = buyingForView(buyer, choices);
   if (!view) return null;
-  if (view === "name") {
+  // A cart that names the company noted before is not in the cookie, so with an
+  // outdated note only the picker, which has the cart, knows who it is for.
+  const outdated = only !== null && buyingNote(choices) !== only;
+  if (view === "name" && !outdated) {
     return { kind: "name", name: choices.companies[0].name };
   }
   return {
     kind: "choice",
     choices,
     companyId: held && !held.refused ? held.id : null,
-    outdated: only !== null && buyingNote(choices) !== only,
+    outdated,
   };
 });
