@@ -24,7 +24,7 @@ import { isMarketplaceEnabled } from "@/lib/spree";
 import { getStoreUrl } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { initialVariant } from "@/lib/utils/price";
-import { ProductDetails } from "./ProductDetails";
+import { type ProductCategoryContent, ProductDetails } from "./ProductDetails";
 import { RelatedProducts } from "./RelatedProducts";
 
 interface ProductPageProps {
@@ -34,6 +34,7 @@ interface ProductPageProps {
     slug: string;
   }>;
   searchParams: Promise<{
+    /** The breadcrumb category, from links made before product URLs were clean. */
     category_id?: string;
     /** A variant id to preselect, from a variant link (`variantUrl`). */
     variant?: string | string[];
@@ -58,6 +59,13 @@ function findBreadcrumbCategory(
   }
   return categories[0];
 }
+
+/**
+ * How many of the product's other categories the page prepares breadcrumbs
+ * and related products for, so a product card listed in one of them opens
+ * the page in that category. Each costs a related products request.
+ */
+const MAX_CATEGORY_ALTERNATIVES = 3;
 
 /**
  * The company the product's price breaks are for: the only one the customer has.
@@ -171,6 +179,34 @@ export default async function ProductPage({
     category_id,
   );
 
+  const categoryAlternatives = Object.fromEntries(
+    (product.categories || [])
+      .filter((category) => category.id !== breadcrumbCategory?.id)
+      .slice(0, MAX_CATEGORY_ALTERNATIVES)
+      .map((category): [string, ProductCategoryContent] => [
+        category.id,
+        {
+          breadcrumbs: (
+            <ProductBreadcrumbs
+              basePath={basePath}
+              category={category}
+              locale={locale}
+            />
+          ),
+          relatedProducts: (
+            <Suspense fallback={null}>
+              <RelatedProducts
+                basePath={basePath}
+                categoryId={category.id}
+                locale={locale}
+                productId={product.id}
+              />
+            </Suspense>
+          ),
+        },
+      ]),
+  );
+
   // A `?variant=` link preselects that variant, even out of stock, so the
   // page matches the variant's JSON-LD; an unknown id falls back to the
   // variant the page shows by default.
@@ -223,6 +259,7 @@ export default async function ProductPage({
             </Suspense>
           ) : null
         }
+        categoryAlternatives={categoryAlternatives}
       />
     </>
   );

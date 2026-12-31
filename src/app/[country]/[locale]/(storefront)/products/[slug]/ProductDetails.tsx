@@ -7,6 +7,8 @@ import {
   useEffect,
   useEffectEvent,
   useId,
+  useLayoutEffect,
+  useRef,
   useState,
 } from "react";
 import { QuantityPickerField } from "@/components/cart/QuantityPickerField";
@@ -41,6 +43,16 @@ import {
 } from "@/lib/quantity-rules";
 import { cn } from "@/lib/utils";
 import { initialVariant, strikethroughAmount } from "@/lib/utils/price";
+import {
+  rememberProductPageVariant,
+  takeProductCardContext,
+} from "@/lib/utils/product-card-context";
+
+/** Breadcrumbs and related products for one of the product's categories. */
+export type ProductCategoryContent = {
+  breadcrumbs: ReactNode;
+  relatedProducts: ReactNode;
+};
 
 interface ProductDetailsProps {
   product: Product;
@@ -58,6 +70,12 @@ interface ProductDetailsProps {
   breadcrumbs?: ReactNode;
   /** Products from the same category, rendered below the details. */
   relatedProducts?: ReactNode;
+  /**
+   * The same two for the product's other categories, by category id. The
+   * page shows one in place of the defaults when the product card the
+   * shopper came from was listed in that category.
+   */
+  categoryAlternatives?: Record<string, ProductCategoryContent>;
 }
 
 export function ProductDetails({
@@ -68,6 +86,7 @@ export function ProductDetails({
   priceBreaksCompanyId = null,
   breadcrumbs,
   relatedProducts,
+  categoryAlternatives,
 }: ProductDetailsProps) {
   const { addItem, cart, cartKnown } = useCart();
   const { currency } = useStore();
@@ -94,6 +113,37 @@ export function ProductDetails({
   const [selectedVariantId, setSelectedVariantId] = useState(
     () => initialVariant(product, initialVariantId)?.id ?? null,
   );
+  // The category the product card was listed in, when the page has content
+  // for it, and the variant the card showed (see product-card-context.ts).
+  const [contextCategoryId, setContextCategoryId] = useState<string | null>(
+    null,
+  );
+  const contextVariantId = useRef<string | null>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: read once per product; a cart change hands over a new product object for the same product
+  useLayoutEffect(() => {
+    // Session storage and history state exist only in the browser, so this
+    // runs after hydration; a layout effect applies it before the first paint.
+    const context = takeProductCardContext({
+      productId: product.id,
+      variantIds: variants.map((variant) => variant.id),
+      categoryIds: Object.keys(categoryAlternatives ?? {}),
+    });
+    if (!context) return;
+    if (context.variantId) {
+      contextVariantId.current = context.variantId;
+      setSelectedVariantId(context.variantId);
+    }
+    if (context.categoryId) setContextCategoryId(context.categoryId);
+  }, [product.id]);
+  const categoryContent =
+    (contextCategoryId && categoryAlternatives?.[contextCategoryId]) || null;
+  const shownBreadcrumbs = categoryContent
+    ? categoryContent.breadcrumbs
+    : breadcrumbs;
+  const shownRelatedProducts = categoryContent
+    ? categoryContent.relatedProducts
+    : relatedProducts;
+
   // Read from the product at hand: a cart change or a sign-in brings it again,
   // with other prices and quantity rules.
   const selectedVariant: Variant | null =
@@ -140,12 +190,17 @@ export function ProductDetails({
     !product.gift_card || isRecipientDraftComplete(recipientDraft);
 
   const trackView = useEffectEvent(() => {
-    // A `?variant=` link to another variant reports the one on screen; a
-    // plain product view keeps reporting the product.
-    const viewed =
-      initialVariantId && selectedVariant?.id !== product.default_variant_id
+    // A `?variant=` link or a product card showing another variant reports
+    // the one on screen; a plain product view keeps reporting the product.
+    // The card's variant is read from the ref: this runs before the render
+    // that shows it.
+    const shown = contextVariantId.current
+      ? initialVariant(product, contextVariantId.current)
+      : initialVariantId
         ? selectedVariant
         : null;
+    const viewed =
+      shown && shown.id !== product.default_variant_id ? shown : null;
     track({
       type: "product_viewed",
       product,
@@ -262,8 +317,8 @@ export function ProductDetails({
         </div>
 
         <section className="min-w-0 lg:sticky lg:top-24 lg:self-start">
-          {breadcrumbs ? (
-            <div className="pb-6 md:pb-8">{breadcrumbs}</div>
+          {shownBreadcrumbs ? (
+            <div className="pb-6 md:pb-8">{shownBreadcrumbs}</div>
           ) : null}
 
           <div className="flex items-start justify-between gap-4">
@@ -332,6 +387,7 @@ export function ProductDetails({
                 selectedVariant={selectedVariant}
                 onVariantChange={(variant) => {
                   setSelectedVariantId(variant?.id ?? null);
+                  rememberProductPageVariant(product.id, variant?.id ?? null);
                   setCorrection(null);
                 }}
               />
@@ -461,7 +517,7 @@ export function ProductDetails({
         </section>
       </div>
 
-      {relatedProducts}
+      {shownRelatedProducts}
     </article>
   );
 }

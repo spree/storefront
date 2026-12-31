@@ -171,16 +171,27 @@ test.describe("category page", () => {
     await red.click();
     await card.getByRole("link", { name }).click();
 
-    await expect(page).toHaveURL(/[?&]variant=/, { timeout: 30_000 });
     await expect(page.getByRole("heading", { level: 1, name })).toBeVisible({
       timeout: 30_000,
     });
-    await expect(
-      page
-        .getByRole("main")
-        .getByText(/^Red \/ /)
-        .filter({ visible: true }),
-    ).toBeVisible();
+    // The URL stays the product's own; the colour comes along anyway.
+    expect(new URL(page.url()).search).toBe("");
+    const redOnPage = page
+      .getByRole("main")
+      .getByText(/^Red \/ /)
+      .filter({ visible: true });
+    await expect(redOnPage).toBeVisible();
+
+    // A refresh of that page keeps the colour.
+    await page.reload();
+    await expect(redOnPage).toBeVisible({ timeout: 30_000 });
+
+    // The same URL visited afresh, a new history entry, shows the default.
+    await page.goto(page.url());
+    await expect(page.getByRole("heading", { level: 1, name })).toBeVisible({
+      timeout: 30_000,
+    });
+    await expect(redOnPage).toHaveCount(0);
   });
 
   test("hovering a product card shows its next image", async ({ page }) => {
