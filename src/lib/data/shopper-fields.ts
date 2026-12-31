@@ -7,19 +7,25 @@ import {
   toFieldValue,
 } from "@/lib/custom-fields";
 import { isSignInRequired } from "@/lib/data/storefront-access";
-import { getAccessToken, isAuthError, withAuthRefresh } from "@/lib/spree";
+import { getAccessToken, withAuthRefresh } from "@/lib/spree";
 
 /**
  * The custom fields of a resource that shoppers fill in, in the store's order.
- * Read as the customer where the store requires sign-in, which refuses guests;
- * a form open for longer than the session lasts renews it.
+ * Signing up asks for the customer's and the company's, so Spree shows those
+ * to everyone. An order's are read as the customer: where the store requires
+ * sign-in a guest gets a list without them, which checkout would take for a
+ * store that asks for nothing. A session is sent in every store, because
+ * `isSignInRequired` can lag behind the setting or fail to read it.
  */
 export async function listFillableFields(
   client: Client,
   resourceType: "order" | "customer" | "company",
   options: RequestOptions,
 ): Promise<CustomFieldDefinition[]> {
-  if ((await isSignInRequired()) && (await getAccessToken())) {
+  if (
+    resourceType === "order" &&
+    ((await getAccessToken()) || (await isSignInRequired()))
+  ) {
     return withAuthRefresh((auth) =>
       readFillableFields(client, resourceType, { ...options, ...auth }),
     );
@@ -44,19 +50,6 @@ async function readFillableFields(
       break;
   }
   return all.filter(isFillableField);
-}
-
-/**
- * Whether the fields could not be read because the store requires sign-in and
- * nobody is signed in. Trying again would not help; Spree names a required
- * field when it refuses what was sent without it.
- */
-export async function areFieldsKeptFromGuest(error: unknown): Promise<boolean> {
-  return (
-    isAuthError(error) &&
-    !(await getAccessToken()) &&
-    (await isSignInRequired())
-  );
 }
 
 /** What is saved for each field, by `full_key`, as its input holds it. */

@@ -92,7 +92,7 @@ interface LookupOptions {
   company?: string;
   /**
    * The store shows its catalog to signed-in customers only, so every page
-   * reads its record as the customer.
+   * except a policy's reads its record as the customer.
    */
   signInRequired?: boolean;
 }
@@ -201,9 +201,10 @@ function resourceLookup(
     );
   }
   if (section === "policies" && rest.length === 1) {
+    // Open to guests in every store.
     return shared(
       (options) => getLookupClient().policies.get(rest[0], options),
-      signInRequired,
+      false,
     );
   }
   if (section === "sellers" && rest.length === 1) {

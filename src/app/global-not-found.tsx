@@ -17,6 +17,7 @@ import { REQUEST_PATHNAME_HEADER } from "@/i18n/routing";
 import { toRouteCountry } from "@/lib/codes";
 import { getStorefrontMarkets } from "@/lib/data/markets";
 import { getStore } from "@/lib/data/store";
+import { isCatalogClosedToVisitor } from "@/lib/data/storefront-access";
 import { storeViewport } from "@/lib/metadata/viewport";
 import { getDefaultCountry, getDefaultLocale } from "@/lib/store";
 
@@ -71,9 +72,10 @@ export default function GlobalNotFound(): React.JSX.Element {
 
 async function NotFoundDocument(): Promise<React.JSX.Element> {
   const { country, locale, markets } = await getRequestContext();
-  const [messages, store] = await Promise.all([
+  const [messages, store, catalogClosed] = await Promise.all([
     loadMessages(locale),
     getStore(locale),
+    isCatalogClosedToVisitor(),
   ]);
   const basePath = `/${country}/${locale}`;
 
@@ -87,7 +89,7 @@ async function NotFoundDocument(): Promise<React.JSX.Element> {
         store={store}
       >
         <StorefrontLayout params={Promise.resolve({ country, locale })}>
-          <NotFoundContent basePath={basePath} />
+          <NotFoundContent basePath={basePath} browsable={!catalogClosed} />
         </StorefrontLayout>
       </CountryLocaleProviders>
     </DocumentShell>

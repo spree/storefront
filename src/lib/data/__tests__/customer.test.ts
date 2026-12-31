@@ -106,7 +106,6 @@ import {
 } from "@/lib/data/customer";
 import {
   ensureFreshSession,
-  getAccessToken,
   setAccessToken,
   setRefreshToken,
 } from "@/lib/spree";
@@ -179,52 +178,33 @@ describe("customer server actions", () => {
     });
   });
 
-  it("offers sign-up without the fields a closed store keeps from guests", async () => {
-    // Asked before the read, and again once it was refused.
-    vi.mocked(getAccessToken)
-      .mockResolvedValueOnce(undefined)
-      .mockResolvedValueOnce(undefined);
-    storefrontAccess.isSignInRequired
-      .mockResolvedValueOnce(true)
-      .mockResolvedValueOnce(true);
-    mockClient.customFieldDefinitions.list.mockRejectedValueOnce(
-      new SpreeError(
-        { error: { code: "authentication_required", message: "Sign in" } },
-        401,
-      ),
-    );
+  it("reads the fields as a guest, also in a store that requires sign-in", async () => {
+    storefrontAccess.isSignInRequired.mockResolvedValue(true);
+    mockClient.customFieldDefinitions.list.mockResolvedValue({ data: [] });
 
-    await expect(getRegistrationFields()).resolves.toEqual({
-      definitions: [],
-      values: {},
+    await expect(getRegistrationFields()).resolves.toMatchObject({
       failed: false,
     });
-  });
-
-  it("reads the fields as the customer in a store that requires sign-in", async () => {
-    storefrontAccess.isSignInRequired.mockResolvedValueOnce(true);
-    mockClient.customFieldDefinitions.list.mockResolvedValueOnce({ data: [] });
-
     await getProfileFields();
 
-    expect(mockClient.customFieldDefinitions.list).toHaveBeenCalledWith(
-      expect.anything(),
-      { locale: "en", country: "US", token: "jwt-token" },
+    expect(mockClient.customFieldDefinitions.list.mock.calls).toEqual(
+      Array(2).fill([
+        expect.objectContaining({ resource_type_eq: "customer" }),
+        { locale: "en", country: "US" },
+      ]),
     );
+    storefrontAccess.isSignInRequired.mockReset().mockResolvedValue(false);
   });
 
-  it("reports fields it can't read for a session a closed store refuses", async () => {
+  it("reports fields it can't read", async () => {
     vi.spyOn(console, "error").mockImplementationOnce(() => {});
-    storefrontAccess.isSignInRequired.mockResolvedValueOnce(true);
     mockClient.customFieldDefinitions.list.mockRejectedValueOnce(
-      new SpreeError(
-        { error: { code: "authentication_required", message: "Sign in" } },
-        401,
-      ),
+      new Error("down"),
     );
 
-    await expect(getProfileFields()).resolves.toMatchObject({ failed: true });
-    storefrontAccess.isSignInRequired.mockReset().mockResolvedValue(false);
+    await expect(getRegistrationFields()).resolves.toMatchObject({
+      failed: true,
+    });
   });
 
   describe("syncSession", () => {

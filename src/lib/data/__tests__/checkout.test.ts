@@ -58,9 +58,10 @@ vi.mock("next/cache", () => ({
   updateTag: vi.fn(),
 }));
 
-vi.mock("@/lib/data/storefront-access", () => ({
-  isSignInRequired: async () => false,
+const storefrontAccess = vi.hoisted(() => ({
+  isSignInRequired: vi.fn(async () => false),
 }));
+vi.mock("@/lib/data/storefront-access", () => storefrontAccess);
 
 import { SpreeError } from "@spree/sdk";
 import {
@@ -75,6 +76,7 @@ import {
   updateCartPoNumber,
   updateOrderAddresses,
 } from "@/lib/data/checkout";
+import { getAccessToken, withAuthRefresh } from "@/lib/spree";
 
 const mockOrder = {
   id: "order-1",
@@ -272,6 +274,46 @@ describe("checkout server actions", () => {
         values: { "checkout.gift_message": "Love you" },
         failed: false,
       });
+    });
+
+    it("reads them as the customer in a store that requires sign-in", async () => {
+      storefrontAccess.isSignInRequired.mockResolvedValueOnce(true);
+      listDefinitions.mockResolvedValue({ data: [] });
+
+      await getCheckoutOrderFields("order-1");
+
+      expect(listDefinitions).toHaveBeenCalledWith(
+        expect.objectContaining({ resource_type_eq: "order" }),
+        expect.objectContaining({ token: "jwt-token" }),
+      );
+    });
+
+    it("sends the session also where the store seems open", async () => {
+      vi.mocked(getAccessToken).mockResolvedValueOnce("jwt-token");
+      listDefinitions.mockResolvedValue({ data: [] });
+
+      await getCheckoutOrderFields("order-1");
+
+      expect(listDefinitions).toHaveBeenCalledWith(
+        expect.objectContaining({ resource_type_eq: "order" }),
+        expect.objectContaining({ token: "jwt-token" }),
+      );
+    });
+
+    it("reports a lost session there instead of asking for nothing", async () => {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      storefrontAccess.isSignInRequired.mockResolvedValueOnce(true);
+      vi.mocked(withAuthRefresh).mockRejectedValueOnce(
+        new SpreeError(
+          { error: { code: "unauthorized", message: "Not authenticated" } },
+          401,
+        ),
+      );
+
+      await expect(getCheckoutOrderFields("order-1")).resolves.toMatchObject({
+        failed: true,
+      });
+      expect(listDefinitions).not.toHaveBeenCalled();
     });
 
     it("reads every page of order fields", async () => {

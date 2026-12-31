@@ -50,6 +50,8 @@ export async function generateMetadata({
         locale,
         path: `/policies/${policy.slug}`,
         currentResourceFingerprint: policyTranslationFingerprint(policy),
+        // A guest who switches the language follows these to the translation.
+        openToGuests: true,
         resolvePath: async (target) => {
           const localizedPolicy = await cachedGetPolicy(
             policy.id,

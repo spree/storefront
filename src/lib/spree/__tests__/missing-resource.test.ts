@@ -300,6 +300,20 @@ describe("isMissingStorefrontResource", () => {
     );
   });
 
+  it("reads a policy as a guest also in a store that requires sign-in", async () => {
+    const closed = { ...options, token: "customer-jwt", signInRequired: true };
+
+    await isMissingStorefrontResource("/policies/returns", closed);
+    await isMissingStorefrontResource("/collections/summer", closed);
+
+    expect(getPolicy).toHaveBeenCalledWith("returns", options);
+    expect(getCollection).toHaveBeenCalledWith(
+      "summer",
+      { fields: ["id"] },
+      { ...options, token: "customer-jwt" },
+    );
+  });
+
   it("reuses an answer instead of asking the Store API on every visit", async () => {
     await isMissingStorefrontResource("/products/tee", options);
     await isMissingStorefrontResource("/products/tee", options);
