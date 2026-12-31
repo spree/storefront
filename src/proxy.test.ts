@@ -70,7 +70,7 @@ describe("proxy", () => {
     );
 
     const cookie = response.headers.get("set-cookie") ?? "";
-    expect(cookie).toContain("spree_missing_page=1");
+    expect(cookie).toContain("spree_missing_page=guest%404");
     expect(cookie).toContain("Path=/us/en/products/gone");
     // The middleware's country and language cookies survive the rewrite.
     expect(response.cookies.get("spree_country")?.value).toBe("us");
@@ -96,7 +96,7 @@ describe("proxy", () => {
     const response = await proxy(
       new NextRequest("https://store.example/us/en/products/gone", {
         method: "POST",
-        headers: { cookie: "spree_missing_page=1", "next-action": "abc" },
+        headers: { cookie: "spree_missing_page=guest@4", "next-action": "abc" },
       }),
     );
 
@@ -106,10 +106,47 @@ describe("proxy", () => {
     );
   });
 
+  it("doesn't take the marker of the page above for its own", async () => {
+    // The browser sends the cookie of /us/en/sellers here too.
+    const response = await proxy(
+      new NextRequest("https://store.example/us/en/sellers/acme", {
+        headers: {
+          cookie: "spree_missing_page=guest@3",
+          "sec-fetch-dest": "empty",
+        },
+      }),
+    );
+
+    expect(isMissingStorefrontResource).toHaveBeenCalledWith("/sellers/acme", {
+      country: "US",
+      locale: "en",
+    });
+    expect(response.headers.get(REWRITE_HEADER)).toBeNull();
+  });
+
+  it("shows the seller directory once the store turned it on", async () => {
+    // Opened while it was off, then followed from a link in the menu.
+    const visit = () =>
+      proxy(
+        new NextRequest("https://store.example/us/en/sellers", {
+          headers: {
+            cookie: "spree_missing_page=guest@3",
+            "sec-fetch-dest": "empty",
+          },
+        }),
+      );
+
+    isMissingStorefrontResource.mockResolvedValueOnce(true);
+    expect((await visit()).headers.get(REWRITE_HEADER)).not.toBeNull();
+
+    isMissingStorefrontResource.mockResolvedValueOnce(false);
+    expect((await visit()).headers.get(REWRITE_HEADER)).toBeNull();
+  });
+
   it("clears the marker once the record exists again", async () => {
     const response = await proxy(
       new NextRequest("https://store.example/us/en/products/t-shirt", {
-        headers: { cookie: "spree_missing_page=1" },
+        headers: { cookie: "spree_missing_page=guest@4" },
       }),
     );
 
@@ -223,7 +260,7 @@ describe("proxy", () => {
       { country: "US", locale: "en", token, company: "comp_1" },
     );
     const marker = response.cookies.get("spree_missing_page")?.value;
-    expect(marker).toBe("customer:42:comp_1");
+    expect(marker).toBe("customer:42:comp_1@4");
 
     await visit("comp_1", `spree_missing_page=${marker}; `);
     expect(isMissingStorefrontResource).toHaveBeenCalledTimes(1);
@@ -260,7 +297,7 @@ describe("proxy", () => {
     const response = await proxy(
       new NextRequest("https://store.example/us/en/products/catalog-only", {
         headers: {
-          cookie: `spree_missing_page=1; _spree_jwt=${token}`,
+          cookie: `spree_missing_page=guest@4; _spree_jwt=${token}`,
           "sec-fetch-dest": "empty",
         },
       }),
@@ -287,7 +324,7 @@ describe("proxy", () => {
     const response = await proxy(
       new NextRequest("https://store.example/us/en/products/gone", {
         headers: {
-          cookie: `spree_missing_page=1; _spree_jwt=${token}`,
+          cookie: `spree_missing_page=guest@4; _spree_jwt=${token}`,
           "sec-fetch-dest": "empty",
         },
       }),
@@ -310,14 +347,14 @@ describe("proxy", () => {
       }),
     );
     expect(response.cookies.get("spree_missing_page")?.value).toBe(
-      "customer:42",
+      "customer:42@4",
     );
 
     // That customer's own follow-up requests reach the 404 page.
     const followUp = await proxy(
       new NextRequest("https://store.example/us/en/products/elsewhere", {
         headers: {
-          cookie: `spree_missing_page=customer:42; _spree_jwt=${token}`,
+          cookie: `spree_missing_page=customer:42@4; _spree_jwt=${token}`,
           "sec-fetch-dest": "empty",
         },
       }),

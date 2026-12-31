@@ -11,7 +11,7 @@ export const clearStorefrontAccessCache = storefrontAccess.clear;
 /**
  * The channel's storefront access as of the last minute: `public`,
  * `prices_hidden`, `login_required` or `company_required`. Null when the Store
- * API has never answered. `fresh` asks again now.
+ * API has never answered. `fresh` asks again now, and is null when that fails.
  */
 export const latestStorefrontAccess = storefrontAccess.latest;
 

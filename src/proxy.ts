@@ -21,6 +21,7 @@ import {
   isOpenBeforeSignIn,
 } from "@/lib/spree/middleware";
 import { isMissingStorefrontResource } from "@/lib/spree/missing-resource";
+import { isSellerPath } from "@/lib/spree/seller-pages";
 import { storeRequiresSignIn } from "@/lib/spree/storefront-access";
 import { getDefaultCountry, getDefaultLocale } from "@/lib/store";
 import { buildAccountLoginHref } from "@/lib/utils/account-redirect";
@@ -58,25 +59,37 @@ interface Visitor {
 }
 
 /**
- * The marker's value: whose 404 it is. A product can be missing for a guest
- * but visible to a signed-in customer (their catalogs), so a marker set for
- * one session is not trusted for another, nor for another company the customer
- * buys for. Guests keep the original "1".
+ * The marker's value: whose 404 it is, and how deep its page is. A product can
+ * be missing for a guest but visible to a signed-in customer (their catalogs),
+ * so a marker set for one session is not trusted for another, nor for another
+ * company the customer buys for.
+ *
+ * The browser sends a cookie to the pages below its path too: the marker of
+ * `/sellers` also arrives with `/sellers/acme`. The same depth means the same
+ * page.
  */
-function missingPageMarker({ token, company }: Visitor): string {
-  if (!token) return "1";
+function missingPageMarker(
+  { token, company }: Visitor,
+  pathname: string,
+): string {
+  const depth = pathname.split("/").length - 1;
+  if (!token) return `guest@${depth}`;
   const customer = `customer:${decodeJwtUserId(token) ?? ""}`;
-  return company ? `${customer}:${company}` : customer;
+  return `${company ? `${customer}:${company}` : customer}@${depth}`;
 }
 
 /**
- * Whether a marker was set for this session. A customer token without a
+ * Whether a marker was set for this session and page. A customer token without a
  * `user_id` can't be told apart from another customer's, so it never matches
  * and the record is checked again instead.
  */
-function markerMatchesSession(marker: string, visitor: Visitor): boolean {
+function markerMatches(
+  marker: string,
+  visitor: Visitor,
+  pathname: string,
+): boolean {
   const isUnknown = visitor.token && !decodeJwtUserId(visitor.token);
-  return marker === missingPageMarker(visitor) && !isUnknown;
+  return marker === missingPageMarker(visitor, pathname) && !isUnknown;
 }
 
 /**
@@ -267,11 +280,17 @@ async function pageResponse(
   const markedMissing = marker !== undefined;
   if (!isPageLoad(request)) {
     if (!markedMissing) return response;
-    if (markerMatchesSession(marker, visitor))
+    if (
+      markerMatches(marker, visitor, pathname) &&
+      !isSellerPath(match[3] ?? "")
+    ) {
       return rewriteToNotFound(request);
-    // The session changed since the 404 (a sign-in, or an expired token
-    // refreshed on the 404 page): check the record again as this session
-    // rather than send the request to a route that may not exist for it.
+    }
+    // Check the record again as this session, rather than send the request to
+    // a route that may not exist for it. The marker is a page's above this
+    // one, or the session changed since the 404 (a sign-in, or an expired
+    // token refreshed on the 404 page). Or it is a seller page: those come
+    // back when the merchant turns them on.
   }
 
   const [, routeCountry, locale, path] = match;
@@ -291,13 +310,17 @@ async function pageResponse(
     for (const cookie of response.cookies.getAll()) {
       notFound.cookies.set(cookie);
     }
-    notFound.cookies.set(MISSING_PAGE_COOKIE, missingPageMarker(visitor), {
-      path: pathname,
-      httpOnly: true,
-      sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
-      maxAge: 60 * 60,
-    });
+    notFound.cookies.set(
+      MISSING_PAGE_COOKIE,
+      missingPageMarker(visitor, pathname),
+      {
+        path: pathname,
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+        maxAge: 60 * 60,
+      },
+    );
     return notFound;
   }
 

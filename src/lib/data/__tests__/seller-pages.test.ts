@@ -84,6 +84,7 @@ describe("applySellerPagesChange", () => {
     ["did not change", store(true), [true], false],
     ["has only an outdated answer", store(true), [false, true], false],
     ["can't be asked", store(true), [null], false],
+    ["can't confirm an outdated answer", store(true), [false, null], false],
     ["could not be read before", UNREADABLE, [true], false],
   ])("when the store %s", async (_, cached, answers, cleared) => {
     getStore.mockResolvedValue(cached);

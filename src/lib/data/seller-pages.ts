@@ -46,10 +46,10 @@ export async function applySellerPagesChange(): Promise<boolean> {
   if (!store.id || latest === null || latest === store.seller_pages) {
     return false;
   }
-  // The cached answer can be the newer one.
-  if ((await latestSellerPages({ fresh: true })) === store.seller_pages) {
-    return false;
-  }
+  // The cached answer can be the newer one. Keep it, too, when Spree can't be
+  // asked: there would be nothing to replace it with.
+  const confirmed = await latestSellerPages({ fresh: true });
+  if (confirmed === null || confirmed === store.seller_pages) return false;
   updateTag("store");
   return true;
 }

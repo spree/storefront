@@ -37,8 +37,9 @@ export function getLookupClient(): Client {
 
 interface StoreSetting<T> {
   /**
-   * The setting as of the last minute; `fresh` asks again now. An outage
-   * keeps the last answer. Null when the Store API has never answered.
+   * The setting as of the last minute. An outage keeps the last answer. Null
+   * when the Store API has never answered. `fresh` asks again now, and is null
+   * when that fails: the last answer would pass for a confirmed one.
    */
   latest: (options?: { fresh?: boolean }) => Promise<T | null>;
   /** Forget the answer. For tests. */
@@ -56,15 +57,18 @@ export function storeSetting<T>(
   let answer: { value: T | null; expiresAt: number } | null = null;
   let pending: Promise<T | null> | null = null;
 
+  /** Asks now. Null when that fails, which keeps the last answer. */
   async function lookUp(): Promise<T | null> {
-    let value: T | null;
+    let value: T | null = null;
     try {
       value = await read(getLookupClient());
     } catch (error) {
       console.error(`Failed to read ${name}`, error);
-      value = answer?.value ?? null;
     }
-    answer = { value, expiresAt: Date.now() + SETTING_TTL_MS };
+    answer = {
+      value: value ?? answer?.value ?? null,
+      expiresAt: Date.now() + SETTING_TTL_MS,
+    };
     return value;
   }
 
@@ -76,7 +80,8 @@ export function storeSetting<T>(
       pending ??= lookUp().finally(() => {
         pending = null;
       });
-      return pending;
+      const asked = await pending;
+      return fresh ? asked : (asked ?? answer?.value ?? null);
     },
     clear() {
       answer = null;

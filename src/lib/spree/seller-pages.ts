@@ -14,3 +14,8 @@ export const clearSellerPagesCache = sellerPages.clear;
  * `/sellers` URL, and to notice a change. Pages ask `@/lib/data/seller-pages`.
  */
 export const latestSellerPages = sellerPages.latest;
+
+/** Whether a storefront path is the seller directory or a page below it. */
+export function isSellerPath(path: string): boolean {
+  return /^\/sellers(\/|$)/.test(path);
+}

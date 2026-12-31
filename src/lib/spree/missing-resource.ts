@@ -3,7 +3,7 @@ import { SpreeError } from "@spree/sdk";
 import { decodeJwtUserId } from "./jwt";
 import { isUnsafePathSegment } from "./path-segment";
 import { getLookupClient } from "./proxy-lookup";
-import { latestSellerPages } from "./seller-pages";
+import { isSellerPath, latestSellerPages } from "./seller-pages";
 
 /**
  * How long an answer is reused. The proxy asks on every page load, before
@@ -213,7 +213,7 @@ export async function isMissingStorefrontResource(
 ): Promise<boolean> {
   // Every /sellers URL is missing in a store that doesn't show sellers. When
   // that can't be read, the page decides.
-  if (/^\/sellers(\/|$)/.test(path) && (await latestSellerPages()) === false) {
+  if (isSellerPath(path) && (await latestSellerPages()) === false) {
     return true;
   }
 
