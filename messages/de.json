@@ -393,7 +393,8 @@
         "title": "E-Mail bestätigen",
         "description": "Ihr Unternehmen kann erst bestellen, wenn Sie Ihre E-Mail-Adresse bestätigt haben. Öffnen Sie den Link, den wir Ihnen geschickt haben, oder fordern Sie einen neuen an. Ihr Warenkorb bleibt unverändert."
       }
-    }
+    },
+    "companyTaxChanged": "Die Steuer Ihres Unternehmens hat sich geändert, daher wurde Ihre Gesamtsumme aktualisiert. Bitte prüfen Sie sie und zahlen Sie erneut."
   },
   "customFields": {
     "optionalField": "{label} (optional)",
@@ -755,7 +756,7 @@
   },
   "company": {
     "title": "Unternehmen",
-    "description": "Mitglieder, Adressen und Bestellungen des Unternehmens, für das Sie einkaufen",
+    "description": "Mitglieder, Adressen, Steuern und Bestellungen des Unternehmens, für das Sie einkaufen",
     "overview": "Übersicht",
     "switchCompany": "Unternehmen wechseln",
     "sectionsLabel": "Bereiche des Unternehmens",
@@ -763,6 +764,7 @@
     "sections": {
       "members": "Mitglieder",
       "addresses": "Adressen",
+      "tax": "Steuern",
       "orders": "Bestellungen"
     },
     "yourRole": "Ihre Rolle",
@@ -912,6 +914,85 @@
         "title": "Alles an einem Ort",
         "description": "Nutzen Sie die Adressen Ihres Unternehmens gemeinsam und behalten Sie seine Bestellungen im Blick."
       }
+    },
+    "taxDescription": "Steuernummern und Freistellungsbescheinigungen von {company}",
+    "tax": {
+      "numbers": "Steuernummern",
+      "numbersDescription": "Die Nummern, mit denen {company} besteuert wird. Der Shop kann sie prüfen.",
+      "access": {
+        "inherited": "Sie gehören zu {owner}, wozu {company} gehört. Sie können nur dort geändert werden.",
+        "closed": "Der Shop hat das Konto dieses Unternehmens geschlossen, daher können seine Steuernummern nicht geändert werden.",
+        "read_only": "Die Nummern, mit denen {company} besteuert wird. Ihre Rolle erlaubt keine Änderungen."
+      },
+      "noNumbers": "Noch keine Steuernummer.",
+      "numberKind": "Art der Steuernummer",
+      "chooseKind": "Art auswählen",
+      "number": "Steuernummer",
+      "numberOptional": "Steuernummer (optional)",
+      "addNumber": "Steuernummer hinzufügen",
+      "save": "Speichern",
+      "saving": "Wird gespeichert…",
+      "change": "Ändern",
+      "changeNumberNamed": "{number} ändern",
+      "remove": "Entfernen",
+      "removeNumberNamed": "{number} entfernen",
+      "removeNumberTitle": "{number} entfernen?",
+      "removeNumberDescription": "Ihre nächsten Bestellungen werden ohne sie besteuert. Frühere Bestellungen behalten sie.",
+      "numberSaved": "{number} wurde gespeichert",
+      "numberRemoved": "{number} wurde entfernt",
+      "certificates": "Freistellungsbescheinigungen",
+      "certificatesDescription": "Senden Sie eine Bescheinigung, wenn {company} keine Steuer zahlen muss. Der Shop prüft sie, bevor sie gilt.",
+      "certificateAccess": {
+        "inherited": "Sie gehören zu {owner}, wozu {company} gehört. Sie können nur dort gesendet werden.",
+        "closed": "Der Shop hat das Konto dieses Unternehmens geschlossen, daher kann keine Bescheinigung gesendet werden.",
+        "read_only": "Was {company} gesendet hat, um ohne Steuer einzukaufen. Ihre Rolle erlaubt es nicht, etwas zu senden oder zurückzuziehen."
+      },
+      "noCertificates": "Noch keine Freistellungsbescheinigung.",
+      "noReasons": "Dieser Shop nimmt Freistellungsbescheinigungen nicht online an. Bitte kontaktieren Sie ihn, wenn Ihr Unternehmen keine Steuer zahlen muss.",
+      "reasonsUnavailable": "Wir konnten die Gründe für eine Freistellung nicht laden, daher können Sie gerade keine Bescheinigung senden. Bitte laden Sie die Seite neu.",
+      "addCertificate": "Bescheinigung hinzufügen",
+      "certificateNumber": "Nummer der Bescheinigung",
+      "reason": "Grund",
+      "chooseReason": "Grund auswählen",
+      "country": "Wo sie gilt",
+      "everywhere": "Überall",
+      "state": "Bundesland oder Region",
+      "wholeCountry": "Das ganze Land",
+      "authority": "Ausgestellt von (optional)",
+      "issuedOn": "Ausgestellt am (optional)",
+      "validUntil": "Gültig bis (optional)",
+      "document": "Dokument (optional)",
+      "documentHint": "PDF oder Bild, bis 4 MB. Nur Mitglieder, die die Unternehmensdaten bearbeiten dürfen, können es öffnen.",
+      "documentTooLarge": "Wählen Sie eine Datei bis 4 MB.",
+      "sendCertificate": "Zur Prüfung senden",
+      "sending": "Wird gesendet…",
+      "certificateSent": "Bescheinigung gesendet. Der Shop wird sie prüfen.",
+      "until": "Gültig bis {date}",
+      "states": {
+        "waiting": {
+          "label": "Wartet auf Prüfung",
+          "description": "Der Shop hat noch nicht entschieden. Bis er die Bescheinigung akzeptiert, werden Ihre Bestellungen besteuert."
+        },
+        "accepted": {
+          "label": "Akzeptiert",
+          "description": "Bestellungen, für die sie gilt, sind steuerfrei."
+        },
+        "expired": {
+          "label": "Abgelaufen",
+          "description": "Sie gilt nicht mehr. Senden Sie eine neue, wenn Sie weiterhin keine Steuer zahlen müssen."
+        },
+        "revoked": {
+          "label": "Nicht akzeptiert",
+          "description": "Der Shop akzeptiert diese Bescheinigung nicht. Kontaktieren Sie den Shop, wenn Sie das für einen Fehler halten."
+        }
+      },
+      "download": "Dokument herunterladen",
+      "downloadNamed": "{name} herunterladen",
+      "withdraw": "Zurückziehen",
+      "withdrawNamed": "Bescheinigung {number} zurückziehen",
+      "withdrawTitle": "Bescheinigung {number} zurückziehen?",
+      "withdrawDescription": "Der Shop prüft sie dann nicht, und ihr Dokument wird gelöscht. Sie können eine andere senden.",
+      "withdrawn": "Bescheinigung {number} wurde zurückgezogen"
     }
   },
   "companyInvitation": {

@@ -393,7 +393,8 @@
         "title": "Confirmez votre adresse e-mail",
         "description": "Votre entreprise ne peut pas commander tant que vous n'avez pas confirmé votre adresse e-mail. Ouvrez le lien que nous vous avons envoyé ou demandez-en un nouveau. Votre panier reste tel quel."
       }
-    }
+    },
+    "companyTaxChanged": "Les taxes de votre entreprise ont changé et votre total a été mis à jour. Vérifiez-le et payez à nouveau."
   },
   "customFields": {
     "optionalField": "{label} (facultatif)",
@@ -755,7 +756,7 @@
   },
   "company": {
     "title": "Entreprise",
-    "description": "Membres, adresses et commandes de l'entreprise pour laquelle vous achetez",
+    "description": "Membres, adresses, taxes et commandes de l'entreprise pour laquelle vous achetez",
     "overview": "Aperçu",
     "switchCompany": "Changer d'entreprise",
     "sectionsLabel": "Rubriques de l'entreprise",
@@ -763,6 +764,7 @@
     "sections": {
       "members": "Membres",
       "addresses": "Adresses",
+      "tax": "Taxes",
       "orders": "Commandes"
     },
     "yourRole": "Votre rôle",
@@ -912,6 +914,85 @@
         "title": "Tout au même endroit",
         "description": "Partagez les adresses de votre entreprise et retrouvez toutes ses commandes."
       }
+    },
+    "taxDescription": "Numéros fiscaux et certificats d'exonération de {company}",
+    "tax": {
+      "numbers": "Numéros fiscaux",
+      "numbersDescription": "Les numéros utilisés pour taxer {company}. La boutique peut les vérifier.",
+      "access": {
+        "inherited": "Ils appartiennent à {owner}, dont {company} fait partie. Ils ne peuvent être modifiés que là.",
+        "closed": "La boutique a fermé le compte de cette entreprise : ses numéros fiscaux ne peuvent plus être modifiés.",
+        "read_only": "Les numéros utilisés pour taxer {company}. Votre rôle ne permet pas de les modifier."
+      },
+      "noNumbers": "Aucun numéro fiscal pour le moment.",
+      "numberKind": "Type de numéro fiscal",
+      "chooseKind": "Choisir un type",
+      "number": "Numéro fiscal",
+      "numberOptional": "Numéro fiscal (facultatif)",
+      "addNumber": "Ajouter un numéro fiscal",
+      "save": "Enregistrer",
+      "saving": "Enregistrement…",
+      "change": "Modifier",
+      "changeNumberNamed": "Modifier {number}",
+      "remove": "Supprimer",
+      "removeNumberNamed": "Supprimer {number}",
+      "removeNumberTitle": "Supprimer {number} ?",
+      "removeNumberDescription": "Vos prochaines commandes seront taxées sans ce numéro. Les commandes passées le conservent.",
+      "numberSaved": "{number} a été enregistré",
+      "numberRemoved": "{number} a été supprimé",
+      "certificates": "Certificats d'exonération",
+      "certificatesDescription": "Envoyez un certificat si {company} n'a pas à payer de taxes. La boutique l'examine avant qu'il compte.",
+      "certificateAccess": {
+        "inherited": "Ils appartiennent à {owner}, dont {company} fait partie. Ils ne peuvent être envoyés que là.",
+        "closed": "La boutique a fermé le compte de cette entreprise : aucun certificat ne peut être envoyé.",
+        "read_only": "Ce que {company} a envoyé pour acheter sans taxes. Votre rôle ne permet pas d'en envoyer ni d'en retirer."
+      },
+      "noCertificates": "Aucun certificat d'exonération pour le moment.",
+      "noReasons": "Cette boutique n'accepte pas les certificats d'exonération en ligne. Contactez-la si votre entreprise n'a pas à payer de taxes.",
+      "reasonsUnavailable": "Nous n'avons pas pu charger les motifs d'exonération : vous ne pouvez pas envoyer de certificat pour le moment. Rechargez la page.",
+      "addCertificate": "Ajouter un certificat",
+      "certificateNumber": "Numéro du certificat",
+      "reason": "Motif",
+      "chooseReason": "Choisir un motif",
+      "country": "Où il s'applique",
+      "everywhere": "Partout",
+      "state": "État ou région",
+      "wholeCountry": "Tout le pays",
+      "authority": "Délivré par (facultatif)",
+      "issuedOn": "Délivré le (facultatif)",
+      "validUntil": "Valable jusqu'au (facultatif)",
+      "document": "Document (facultatif)",
+      "documentHint": "PDF ou image, 4 Mo maximum. Seuls les membres qui peuvent modifier les informations de l'entreprise peuvent l'ouvrir.",
+      "documentTooLarge": "Choisissez un fichier de 4 Mo maximum.",
+      "sendCertificate": "Envoyer pour examen",
+      "sending": "Envoi…",
+      "certificateSent": "Certificat envoyé. La boutique va l'examiner.",
+      "until": "Valable jusqu'au {date}",
+      "states": {
+        "waiting": {
+          "label": "En attente d'examen",
+          "description": "La boutique n'a pas encore décidé. Vos commandes sont taxées tant qu'elle n'a pas accepté le certificat."
+        },
+        "accepted": {
+          "label": "Accepté",
+          "description": "Les commandes auxquelles il s'applique sont exonérées de taxes."
+        },
+        "expired": {
+          "label": "Expiré",
+          "description": "Il ne compte plus. Envoyez-en un nouveau si vous n'avez toujours pas à payer de taxes."
+        },
+        "revoked": {
+          "label": "Non accepté",
+          "description": "La boutique n'accepte pas ce certificat. Contactez-la si vous pensez que c'est une erreur."
+        }
+      },
+      "download": "Télécharger le document",
+      "downloadNamed": "Télécharger {name}",
+      "withdraw": "Retirer",
+      "withdrawNamed": "Retirer le certificat {number}",
+      "withdrawTitle": "Retirer le certificat {number} ?",
+      "withdrawDescription": "La boutique ne l'examinera pas et son document sera supprimé. Vous pourrez en envoyer un autre.",
+      "withdrawn": "Le certificat {number} a été retiré"
     }
   },
   "companyInvitation": {

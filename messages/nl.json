@@ -393,7 +393,8 @@
         "title": "Bevestig je e-mailadres",
         "description": "Je bedrijf kan pas bestellen als je je e-mailadres hebt bevestigd. Open de link die we je stuurden of vraag een nieuwe aan. Je winkelwagen blijft zoals die is."
       }
-    }
+    },
+    "companyTaxChanged": "De belasting van je bedrijf is veranderd, dus je totaal is bijgewerkt. Controleer het en betaal opnieuw."
   },
   "customFields": {
     "optionalField": "{label} (optioneel)",
@@ -755,7 +756,7 @@
   },
   "company": {
     "title": "Bedrijf",
-    "description": "Leden, adressen en bestellingen van het bedrijf waarvoor je inkoopt",
+    "description": "Leden, adressen, belasting en bestellingen van het bedrijf waarvoor je koopt",
     "overview": "Overzicht",
     "switchCompany": "Ander bedrijf kiezen",
     "sectionsLabel": "Onderdelen van het bedrijf",
@@ -763,6 +764,7 @@
     "sections": {
       "members": "Leden",
       "addresses": "Adressen",
+      "tax": "Belasting",
       "orders": "Bestellingen"
     },
     "yourRole": "Jouw rol",
@@ -912,6 +914,85 @@
         "title": "Alles op één plek",
         "description": "Deel de adressen van je bedrijf en bekijk alle bestellingen bij elkaar."
       }
+    },
+    "taxDescription": "Belastingnummers en vrijstellingscertificaten van {company}",
+    "tax": {
+      "numbers": "Belastingnummers",
+      "numbersDescription": "De nummers waarmee {company} wordt belast. De winkel kan ze controleren.",
+      "access": {
+        "inherited": "Ze horen bij {owner}, waar {company} onder valt. Ze kunnen alleen daar worden gewijzigd.",
+        "closed": "De winkel heeft het account van dit bedrijf gesloten, dus de belastingnummers kunnen niet worden gewijzigd.",
+        "read_only": "De nummers waarmee {company} wordt belast. Met jouw rol kun je ze niet wijzigen."
+      },
+      "noNumbers": "Nog geen belastingnummer.",
+      "numberKind": "Soort belastingnummer",
+      "chooseKind": "Kies een soort",
+      "number": "Belastingnummer",
+      "numberOptional": "Belastingnummer (optioneel)",
+      "addNumber": "Belastingnummer toevoegen",
+      "save": "Opslaan",
+      "saving": "Opslaan…",
+      "change": "Wijzigen",
+      "changeNumberNamed": "{number} wijzigen",
+      "remove": "Verwijderen",
+      "removeNumberNamed": "{number} verwijderen",
+      "removeNumberTitle": "{number} verwijderen?",
+      "removeNumberDescription": "Je volgende bestellingen worden zonder dit nummer belast. Eerdere bestellingen behouden het.",
+      "numberSaved": "{number} is opgeslagen",
+      "numberRemoved": "{number} is verwijderd",
+      "certificates": "Vrijstellingscertificaten",
+      "certificatesDescription": "Stuur een certificaat als {company} geen belasting hoeft te betalen. De winkel beoordeelt het voordat het telt.",
+      "certificateAccess": {
+        "inherited": "Ze horen bij {owner}, waar {company} onder valt. Ze kunnen alleen daar worden verstuurd.",
+        "closed": "De winkel heeft het account van dit bedrijf gesloten, dus er kan geen certificaat worden verstuurd.",
+        "read_only": "Wat {company} heeft gestuurd om zonder belasting te kopen. Met jouw rol kun je ze niet versturen of intrekken."
+      },
+      "noCertificates": "Nog geen vrijstellingscertificaat.",
+      "noReasons": "Deze winkel neemt geen vrijstellingscertificaten online aan. Neem contact op als je bedrijf geen belasting hoeft te betalen.",
+      "reasonsUnavailable": "We konden de redenen voor een vrijstelling niet laden, dus je kunt nu geen certificaat versturen. Laad de pagina opnieuw.",
+      "addCertificate": "Certificaat toevoegen",
+      "certificateNumber": "Certificaatnummer",
+      "reason": "Reden",
+      "chooseReason": "Kies een reden",
+      "country": "Waar het geldt",
+      "everywhere": "Overal",
+      "state": "Staat of regio",
+      "wholeCountry": "Het hele land",
+      "authority": "Afgegeven door (optioneel)",
+      "issuedOn": "Afgegeven op (optioneel)",
+      "validUntil": "Geldig tot en met (optioneel)",
+      "document": "Document (optioneel)",
+      "documentHint": "PDF of afbeelding, tot 4 MB. Alleen leden die de bedrijfsgegevens mogen bewerken, kunnen het openen.",
+      "documentTooLarge": "Kies een bestand tot 4 MB.",
+      "sendCertificate": "Ter beoordeling versturen",
+      "sending": "Versturen…",
+      "certificateSent": "Certificaat verstuurd. De winkel gaat het beoordelen.",
+      "until": "Geldig tot en met {date}",
+      "states": {
+        "waiting": {
+          "label": "Wacht op beoordeling",
+          "description": "De winkel heeft nog niet beslist. Je bestellingen worden belast tot de winkel het certificaat accepteert."
+        },
+        "accepted": {
+          "label": "Geaccepteerd",
+          "description": "Bestellingen waarvoor het geldt, zijn vrij van belasting."
+        },
+        "expired": {
+          "label": "Verlopen",
+          "description": "Het telt niet meer. Stuur een nieuw certificaat als je nog steeds geen belasting hoeft te betalen."
+        },
+        "revoked": {
+          "label": "Niet geaccepteerd",
+          "description": "De winkel accepteert dit certificaat niet. Neem contact op met de winkel als je denkt dat dit een vergissing is."
+        }
+      },
+      "download": "Document downloaden",
+      "downloadNamed": "{name} downloaden",
+      "withdraw": "Intrekken",
+      "withdrawNamed": "Certificaat {number} intrekken",
+      "withdrawTitle": "Certificaat {number} intrekken?",
+      "withdrawDescription": "De winkel beoordeelt het dan niet en het document wordt verwijderd. Je kunt een ander certificaat sturen.",
+      "withdrawn": "Certificaat {number} is ingetrokken"
     }
   },
   "companyInvitation": {

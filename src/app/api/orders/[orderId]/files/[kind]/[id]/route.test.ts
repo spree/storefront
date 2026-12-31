@@ -1,13 +1,16 @@
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/spree", () => ({
+vi.mock("@/lib/spree/auth-helpers", () => ({
   getAuthOptions: async () => ({ token: "jwt" }),
+}));
+vi.mock("@/lib/spree/config", () => ({
   getConfig: () => ({
     baseUrl: "https://spree.example.com",
     publishableKey: "pk",
   }),
 }));
+vi.mock("@/lib/spree", () => import("@/lib/spree/private-file"));
 
 import { GET } from "./route";
 

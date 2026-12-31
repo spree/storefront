@@ -5,6 +5,7 @@ export type { CheckoutOrderFields } from "./order-fields";
 export {
   asksForPurchaseOrder,
   billingFollowsShipping,
+  CART_CHANGED,
   type CompanyObstacle,
   canPlaceOrder,
   cartItemsFingerprint,

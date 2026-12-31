@@ -167,6 +167,7 @@ function section(
   handlers: {
     onUpdateBillingAddress?: () => Promise<Cart | null>;
     onPaymentComplete?: () => Promise<boolean>;
+    onCartChange?: (cart: Cart) => void;
     ref?: Ref<PaymentSectionHandle>;
     errors?: string[];
   } = {},
@@ -186,6 +187,7 @@ function section(
       onPaymentComplete={
         handlers.onPaymentComplete ?? vi.fn().mockResolvedValue(true)
       }
+      onCartChange={handlers.onCartChange}
       processing={false}
       setProcessing={setProcessing}
     />
@@ -800,6 +802,31 @@ describe("PaymentSection", () => {
       expect(onPaymentComplete).not.toHaveBeenCalled();
       expect(setProcessing).toHaveBeenLastCalledWith(false);
       expect(screen.getByText("totalChanged")).toBeInTheDocument();
+    });
+
+    it("shows the total a company's changed tax led to, and starts a session for it", async () => {
+      getCreditCards.mockResolvedValue({ data: [] });
+      createCheckoutPaymentSession.mockReset();
+      createCheckoutPaymentSession
+        .mockResolvedValueOnce({
+          success: false,
+          error: "The total changed",
+          code: "cart_changed",
+          changedCart: taxedCart,
+        })
+        .mockResolvedValue(stripeSession);
+      const onCartChange = vi.fn();
+      const { rerender } = render(section(cart, vi.fn(), { onCartChange }));
+      fireEvent.click(screen.getByRole("radio", { name: "Stripe" }));
+
+      expect(await screen.findByText("companyTaxChanged")).toBeInTheDocument();
+      expect(onCartChange).toHaveBeenCalledWith(taxedCart);
+      expect(screen.queryByText("The total changed")).not.toBeInTheDocument();
+
+      rerender(section(taxedCart, vi.fn(), { onCartChange }));
+      expect(await screen.findByTestId("stripe-form")).toBeInTheDocument();
+      expect(createCheckoutPaymentSession).toHaveBeenCalledTimes(2);
+      expect(screen.getByText("companyTaxChanged")).toBeInTheDocument();
     });
 
     it("does not complete a PayPal approval when saving the billing address changed the total", async () => {

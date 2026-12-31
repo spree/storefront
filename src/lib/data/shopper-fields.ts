@@ -80,6 +80,11 @@ export interface CustomFieldErrors {
   fieldsChanged: boolean;
 }
 
+/** What a refused registration says of what the buyer entered about a company. */
+export interface CompanyDetailErrors extends CustomFieldErrors {
+  taxNumberError: string | null;
+}
+
 /**
  * @param entries the fields sent.
  * @param within where the request holds them, such as `company.`.
@@ -116,4 +121,18 @@ export function customFieldErrors(
     ];
   }
   return { fieldErrors, fieldsChanged };
+}
+
+/**
+ * What a refused registration says of the company's tax number.
+ *
+ * @param within where the request holds it, such as `company.`.
+ */
+export function taxNumberError(error: unknown, within = ""): string | null {
+  if (!(error instanceof SpreeError) || !error.details) return null;
+  const refused = Object.entries(error.details).find(([path]) =>
+    path.startsWith(`${within}tax_identifiers[0].`),
+  );
+  const message = refused?.[1][0];
+  return (typeof message === "string" ? message : message?.message) ?? null;
 }

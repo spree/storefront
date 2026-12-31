@@ -13,9 +13,14 @@ import {
   type PaginatedResponse,
   type RequestOptions,
   SpreeError,
+  type TaxExemptionCertificate,
+  type TaxExemptionReason,
+  type TaxIdentifier,
+  type TaxIdentifierKind,
 } from "@spree/sdk";
 import { refresh } from "next/cache";
 import { unstable_rethrow } from "next/navigation";
+import { toCountryCode } from "@/lib/codes";
 import {
   buyableCompanies,
   type CompanyDetails,
@@ -24,7 +29,9 @@ import {
   companyRefusal,
   type InvitationProblem,
   invitationProblem,
+  MAX_CERTIFICATE_BYTES,
   soleBuyingCompany,
+  type TaxNumber,
 } from "@/lib/companies";
 import type { ShopperFields } from "@/lib/custom-fields";
 import {
@@ -38,9 +45,10 @@ import {
 import { ORDER_DETAIL_EXPAND } from "@/lib/utils/purchase";
 import { noteBlockedCompanies } from "./company-access";
 import {
-  type CustomFieldErrors,
+  type CompanyDetailErrors,
   customFieldErrors,
   listFillableFields,
+  taxNumberError,
 } from "./shopper-fields";
 import { getStore } from "./store";
 import { everyPage, withFallback } from "./utils";
@@ -245,18 +253,25 @@ async function companyRegisteredBefore(
  */
 export async function registerCompany(
   params: CompanyDetails,
-): Promise<CompanyWrite<Company> & Partial<CustomFieldErrors>> {
+): Promise<CompanyWrite<Company> & Partial<CompanyDetailErrors>> {
   // Kept from the request that was refused, for the messages beside its fields.
-  let fieldErrors: Partial<CustomFieldErrors> = {};
+  let fieldErrors: Partial<CompanyDetailErrors> = {};
   const result = await companyWrite(
     async (options) => {
       try {
         return await getClient().companies.create(
-          { name: params.name, custom_fields: params.customFields },
+          {
+            name: params.name,
+            custom_fields: params.customFields,
+            ...(params.taxNumber && { tax_identifiers: [params.taxNumber] }),
+          },
           options,
         );
       } catch (error) {
-        fieldErrors = customFieldErrors(error, params.customFields);
+        fieldErrors = {
+          ...customFieldErrors(error, params.customFields),
+          taxNumberError: taxNumberError(error),
+        };
         const registered = await companyRegisteredBefore(error, options);
         if (registered) return registered;
         throw error;
@@ -430,6 +445,146 @@ export async function deleteCompanyAddress(
 ): Promise<CompanyWrite<void>> {
   return companyWrite((options) =>
     getClient().companies.addresses.delete(companyId, addressId, options),
+  );
+}
+
+/**
+ * The kinds of tax number the store knows, named in the shopper's language.
+ * None when they can't be read: a form then doesn't ask for a number.
+ */
+export async function getTaxNumberKinds(): Promise<TaxIdentifierKind[]> {
+  return withFallback(async () => {
+    const { data } = await getClient().taxIdentifierKinds.list(
+      await getLocaleOptions(),
+    );
+    return data;
+  }, []);
+}
+
+export interface CompanyTax {
+  /** For a division, those of the company it is part of. */
+  numbers: TaxIdentifier[];
+  certificates: TaxExemptionCertificate[];
+}
+
+/** A company's tax numbers and exemption certificates, newest certificate first. */
+export async function getCompanyTax(
+  companyId: string,
+): Promise<CompanyRead<CompanyTax>> {
+  return companyRead(async (options) => {
+    const { taxIdentifiers, taxExemptionCertificates } = getClient().companies;
+    const [numbers, certificates] = await Promise.all([
+      taxIdentifiers.list(companyId, options),
+      everyPage((page) =>
+        taxExemptionCertificates.list(
+          companyId,
+          { ...page, sort: "-created_at" },
+          options,
+        ),
+      ),
+    ]);
+    return { numbers: numbers.data, certificates };
+  });
+}
+
+/** Adds the company's number of this kind, or replaces the one it has. */
+export async function setCompanyTaxNumber(
+  companyId: string,
+  taxNumber: TaxNumber,
+): Promise<CompanyWrite<TaxIdentifier>> {
+  return companyWrite((options) =>
+    getClient().companies.taxIdentifiers.set(companyId, taxNumber, options),
+  );
+}
+
+export async function removeCompanyTaxNumber(
+  companyId: string,
+  kind: string,
+): Promise<CompanyWrite<void>> {
+  return companyWrite((options) =>
+    getClient().companies.taxIdentifiers.delete(companyId, kind, options),
+  );
+}
+
+/** Why the store lets a company buy without tax. Null when it can't be read. */
+export async function getTaxExemptionReasons(): Promise<
+  TaxExemptionReason[] | null
+> {
+  const reasons = await companyRead(async (options) => {
+    const { data } = await getClient().taxExemptionReasons.list({
+      ...(await getLocaleOptions()),
+      ...options,
+    });
+    return data;
+  });
+  return reasons.success ? reasons.data : null;
+}
+
+/**
+ * Sends an exemption certificate for the store to review. The form holds
+ * `certificate_number`, `reason`, and optionally `country_code`, `state_code`,
+ * `issuing_authority`, `issued_at`, `expires_at` and the document as `file`.
+ */
+export async function sendExemptionCertificate(
+  companyId: string,
+  form: FormData,
+): Promise<CompanyWrite<TaxExemptionCertificate>> {
+  const text = (name: string): string | null => {
+    const value = form.get(name);
+    return typeof value === "string" ? value.trim() || null : null;
+  };
+  const entry = form.get("file");
+  const file = entry instanceof File && entry.size > 0 ? entry : null;
+  // The form checks this too, and says so in the shopper's language.
+  if (file && file.size > MAX_CERTIFICATE_BYTES) {
+    return { success: false, reason: "invalid", error: "" };
+  }
+
+  // Outside the write below, so a session renewed there doesn't store the
+  // file twice.
+  let document_signed_id: string | undefined;
+  if (file) {
+    const upload = await companyWrite((options) =>
+      getClient().companies.taxExemptionCertificates.upload(
+        companyId,
+        file,
+        { filename: file.name, contentType: file.type },
+        options,
+      ),
+    );
+    if (!upload.success) return upload;
+    document_signed_id = upload.data.signed_id;
+  }
+
+  return companyWrite((options) =>
+    getClient().companies.taxExemptionCertificates.create(
+      companyId,
+      {
+        certificate_number: text("certificate_number") ?? "",
+        tax_exemption_reason_id: text("reason") ?? "",
+        country_code: toCountryCode(text("country_code")) ?? null,
+        state_code: text("state_code"),
+        issuing_authority: text("issuing_authority"),
+        issued_at: text("issued_at"),
+        expires_at: text("expires_at"),
+        ...(document_signed_id && { document_signed_id }),
+      },
+      options,
+    ),
+  );
+}
+
+/** Takes back a certificate the store has not decided on. */
+export async function withdrawExemptionCertificate(
+  companyId: string,
+  certificateId: string,
+): Promise<CompanyWrite<void>> {
+  return companyWrite((options) =>
+    getClient().companies.taxExemptionCertificates.withdraw(
+      companyId,
+      certificateId,
+      options,
+    ),
   );
 }
 

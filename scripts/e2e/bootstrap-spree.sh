@@ -629,6 +629,36 @@ if printf '%s\n' "$registration_output" | grep -q '^OK: company registration'; t
   company_registration=true
 fi
 
+# Members keep their company's tax details in the Store API from 6.2. An older
+# image has no such pages to fill, and the spec skips itself. One company for
+# each time Playwright may try the spec, emptied on every run.
+echo "==> Creating companies with tax details to fill in"
+company_tax_output=$(docker compose exec -T web bin/rails runner - <<'RUBY'
+unless Spree::TaxExemptionCertificate.column_names.include?('submitted_by_customer')
+  puts 'SKIPPED: this Spree takes no tax details from members'
+  exit
+end
+
+store = Spree::Store.default
+store.tax_exemption_reasons.active.exists? || raise('The store has no tax exemption reason')
+3.times do |attempt|
+  customer = store.customers.find_or_initialize_by(email: "e2e-company-tax-#{attempt}@example.com")
+  customer.assign_attributes(password: 'spree123!', password_confirmation: 'spree123!', first_name: 'Tess', last_name: 'Taxed')
+  customer.save!
+  company = Spree::Company.find_or_create_by!(store: store, name: "E2E Taxed #{attempt}") { |record| record.kind = 'company' }
+  company.memberships.find_or_initialize_by(customer: customer).update!(role: company.admin_role)
+  company.tax_identifiers.destroy_all
+  company.tax_exemption_certificates.destroy_all
+end
+puts 'OK: company tax details'
+RUBY
+)
+printf '%s\n' "$company_tax_output"
+company_tax=false
+if printf '%s\n' "$company_tax_output" | grep -q '^OK: company tax details'; then
+  company_tax=true
+fi
+
 # A store that requires sign-in lets guests read the policies and the fields a
 # sign-up asks for from 6.2. On an older image that spec skips itself.
 echo "==> Checking for sign-up in stores that require sign-in"
@@ -698,6 +728,7 @@ E2E_COMPANY_ROLES=$company_roles
 E2E_COMPANY_REGISTRATION=$company_registration
 E2E_CART_QUANTITY_RULES=$cart_quantity_rules
 E2E_PRICE_BREAKS=$price_breaks
+E2E_COMPANY_TAX=$company_tax
 E2E_BROWSE_AS_COMPANY=$browse_as_company
 E2E_CLOSED_SIGN_UP=$closed_sign_up
 EOF

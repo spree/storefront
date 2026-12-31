@@ -1,5 +1,6 @@
 "use client";
 
+import type { TaxIdentifierKind } from "@spree/sdk";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import type { FormEvent } from "react";
@@ -21,6 +22,8 @@ interface RegisterCompanyProps {
   country: string;
   /** The company fields the store asks for. */
   customFields: ShopperFields;
+  /** The kinds of tax number to offer. */
+  taxNumberKinds: TaxIdentifierKind[];
 }
 
 /** Registers the customer's company and opens its page. */
@@ -28,10 +31,11 @@ export function RegisterCompany({
   basePath,
   country,
   customFields,
+  taxNumberKinds,
 }: RegisterCompanyProps) {
   const t = useTranslations("company.register");
   const router = useRouter();
-  const form = useCompanyForm(customFields);
+  const form = useCompanyForm(customFields, taxNumberKinds, country);
   const { pending, error } = form;
 
   const handleSubmit = (event: FormEvent) => {

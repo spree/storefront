@@ -393,7 +393,8 @@
         "title": "Confirm your email",
         "description": "Your company can't order until you confirm your email address. Open the link we sent you, or ask for a new one. Your cart stays as it is."
       }
-    }
+    },
+    "companyTaxChanged": "Your company's tax changed, so your total was updated. Please review it and pay again."
   },
   "customFields": {
     "optionalField": "{label} (optional)",
@@ -755,7 +756,7 @@
   },
   "company": {
     "title": "Company",
-    "description": "Members, addresses and orders of the company you buy for",
+    "description": "Members, addresses, tax and orders of the company you buy for",
     "overview": "Overview",
     "switchCompany": "Switch company",
     "sectionsLabel": "Company sections",
@@ -763,6 +764,7 @@
     "sections": {
       "members": "Members",
       "addresses": "Addresses",
+      "tax": "Tax",
       "orders": "Orders"
     },
     "yourRole": "Your role",
@@ -912,6 +914,85 @@
         "title": "Everything in one place",
         "description": "Share your company's addresses and see its orders together."
       }
+    },
+    "taxDescription": "Tax numbers and exemption certificates of {company}",
+    "tax": {
+      "numbers": "Tax numbers",
+      "numbersDescription": "The numbers {company} is taxed with. The store may check them.",
+      "access": {
+        "inherited": "These belong to {owner}, which {company} is part of. They can only be changed there.",
+        "closed": "The store closed this company's account, so its tax numbers can't be changed.",
+        "read_only": "The numbers {company} is taxed with. Your role doesn't allow changing them."
+      },
+      "noNumbers": "No tax number yet.",
+      "numberKind": "Type of tax number",
+      "chooseKind": "Choose a type",
+      "number": "Tax number",
+      "numberOptional": "Tax number (optional)",
+      "addNumber": "Add tax number",
+      "save": "Save",
+      "saving": "Saving…",
+      "change": "Change",
+      "changeNumberNamed": "Change {number}",
+      "remove": "Remove",
+      "removeNumberNamed": "Remove {number}",
+      "removeNumberTitle": "Remove {number}?",
+      "removeNumberDescription": "Your next orders will be taxed without it. Past orders keep it.",
+      "numberSaved": "{number} was saved",
+      "numberRemoved": "{number} was removed",
+      "certificates": "Exemption certificates",
+      "certificatesDescription": "Send a certificate if {company} doesn't have to pay tax. The store reviews it before it counts.",
+      "certificateAccess": {
+        "inherited": "These belong to {owner}, which {company} is part of. They can only be sent there.",
+        "closed": "The store closed this company's account, so no certificate can be sent.",
+        "read_only": "What {company} sent to buy without tax. Your role doesn't allow sending or withdrawing them."
+      },
+      "noCertificates": "No exemption certificate yet.",
+      "noReasons": "This store doesn't take exemption certificates online. Please contact it if your company doesn't have to pay tax.",
+      "reasonsUnavailable": "We couldn't load the reasons for an exemption, so you can't send a certificate right now. Please reload the page.",
+      "addCertificate": "Add certificate",
+      "certificateNumber": "Certificate number",
+      "reason": "Reason",
+      "chooseReason": "Choose a reason",
+      "country": "Where it applies",
+      "everywhere": "Everywhere",
+      "state": "State or region",
+      "wholeCountry": "The whole country",
+      "authority": "Issued by (optional)",
+      "issuedOn": "Issued on (optional)",
+      "validUntil": "Valid until (optional)",
+      "document": "Document (optional)",
+      "documentHint": "PDF or image, up to 4 MB. Only members who can edit the company's details can open it.",
+      "documentTooLarge": "Choose a file up to 4 MB.",
+      "sendCertificate": "Send for review",
+      "sending": "Sending…",
+      "certificateSent": "Certificate sent. The store will review it.",
+      "until": "Valid until {date}",
+      "states": {
+        "waiting": {
+          "label": "Waiting for review",
+          "description": "The store hasn't decided yet. Your orders are taxed until it accepts the certificate."
+        },
+        "accepted": {
+          "label": "Accepted",
+          "description": "Orders it applies to are free of tax."
+        },
+        "expired": {
+          "label": "Expired",
+          "description": "It no longer counts. Send a new one if you still don't have to pay tax."
+        },
+        "revoked": {
+          "label": "Not accepted",
+          "description": "The store doesn't accept this certificate. Contact the store if you think this is a mistake."
+        }
+      },
+      "download": "Download document",
+      "downloadNamed": "Download {name}",
+      "withdraw": "Withdraw",
+      "withdrawNamed": "Withdraw certificate {number}",
+      "withdrawTitle": "Withdraw certificate {number}?",
+      "withdrawDescription": "The store won't review it, and its document is deleted. You can send another one.",
+      "withdrawn": "Certificate {number} was withdrawn"
     }
   },
   "companyInvitation": {

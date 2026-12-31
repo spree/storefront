@@ -205,6 +205,9 @@ export function isCompanyRefusal(code: string | null | undefined): boolean {
   );
 }
 
+/** Spree's code for a cart whose total moved since the buyer last saw it. */
+export const CART_CHANGED = "cart_changed";
+
 /**
  * The code of what Spree refused a payment or an order for. A payment is
  * refused with the reason itself; an order with `cart_cannot_complete`, and

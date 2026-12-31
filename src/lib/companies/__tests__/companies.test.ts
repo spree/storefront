@@ -61,6 +61,7 @@ describe("companySections", () => {
   it("leaves out what the role may not read, and always offers orders", () => {
     expect(companySections({ permissions: BUYER })).toEqual([
       "addresses",
+      "tax",
       "orders",
     ]);
     expect(companySections({ permissions: [] })).toEqual(["orders"]);

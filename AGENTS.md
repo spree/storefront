@@ -309,7 +309,7 @@ Spree sends no webhook when the setting changes. The proxy asks once a minute, a
 
 ## Companies
 
-A customer who belongs to a company gets a Company section in the account (`account/company`): its members, invitations, address book and orders. What they may see and do is decided by pure functions in `src/lib/companies/` from the `permissions` keys Spree returns on a company, never from a role's name: stores rename roles and add their own. Code outside the folder imports only `@/lib/companies`; a Biome rule enforces it.
+A customer who belongs to a company gets a Company section in the account (`account/company`): its members, invitations, address book, tax details and orders. What they may see and do is decided by pure functions in `src/lib/companies/` from the `permissions` keys Spree returns on a company, never from a role's name: stores rename roles and add their own. Code outside the folder imports only `@/lib/companies`; a Biome rule enforces it.
 
 Reads and changes are Server Actions in `src/lib/data/companies.ts`. They return the reason for a refusal, because a role can change while a page is open; run changes with `useCompanyAction` (`src/components/company/`), which explains it. Don't use `isAuthError` for them: it takes a 403 for a lost session.
 
@@ -320,6 +320,10 @@ Reads and changes are Server Actions in `src/lib/data/companies.ts`. They return
 A guest does it at `account/register/business`: one form for the person and the company, which search engines may index. Link to it with `companyEntryPath`, or `BusinessPrompt` where the store takes registrations. `register` sends the company with the account and Spree creates both or neither, also where the store wants the email confirmed before the first sign-in. What it refuses about the company's fields comes back in `companyErrors`.
 
 A company can wait for its registrant to confirm their email: `awaiting_email_confirmation` is true for them alone, on an active company too, and never follows from another setting. Separately, a store can require a confirmed email from every new customer, which Spree tells only by its answers: `register` then returns `confirmEmail` and no session, and `login` refuses the right password with `confirmEmail`. Spree's email leads to `account/confirm-email`, which confirms only on a press of its button, because mail scanners open links, and signs nobody in. Asking for the link again always succeeds, so never answer that an email was sent.
+
+A company's tax page (`account/company/[id]/tax`) holds its tax numbers and exemption certificates (this needs Spree 6.2). `taxAccess` says who may change them: a division shows those of the company above it (`taxOwner`), and a denied or closed company's stay as they are. The store decides on a certificate, so say where it stands with `certificateState` and never offer to edit one. Its document is streamed by `src/app/api/companies/[companyId]/certificates/[id]/route.ts`, because Spree's link needs the customer's token. Forms that register a company offer one tax number (`TaxNumberFields`), in a kind from `getTaxNumberKinds`; what Spree refuses about it is `taxNumberError`.
+
+A company's tax can change while it checks out. Spree then answers the request for payment once with `cart_changed`, and the actions in `src/lib/data/payment.ts` return the recalculated cart as `changedCart`. Show its total before asking again.
 
 A cart is for a company (`company_id`) or for the customer themselves. `getBuyingChoices` reads who they may buy for, `cartBuyer` says who a cart is for, and `setCartCompany` changes it, in the cart and at checkout. A customer who belongs to one company always buys for it: Spree prices a cart that names no company for the only one there is. After a change show the cart Spree returned, and give checkout's sections that keep their own state a new `key`. Spree keeps the shipping address of the company before (`shipsToOtherCompany`).
 

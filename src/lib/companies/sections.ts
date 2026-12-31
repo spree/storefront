@@ -1,7 +1,7 @@
 import type { Company } from "@spree/sdk";
 import { can } from "./permissions";
 
-export type CompanySection = "members" | "addresses" | "orders";
+export type CompanySection = "members" | "addresses" | "tax" | "orders";
 
 /**
  * The sections of the company area the signed-in customer may open. Orders is
@@ -13,6 +13,7 @@ export function companySections(
   const sections: CompanySection[] = [];
   if (can(company, "read_company_members")) sections.push("members");
   if (can(company, "read_company_addresses")) sections.push("addresses");
+  if (can(company, "read_company_profile")) sections.push("tax");
   sections.push("orders");
   return sections;
 }
