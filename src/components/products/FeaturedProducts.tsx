@@ -9,7 +9,7 @@ import {
   PRODUCT_CARD_SWATCH_EXPAND,
 } from "@/lib/data/cached";
 import { cachedListProducts } from "@/lib/data/products";
-import { getLiveAccessToken } from "@/lib/spree";
+import { getCatalogBuyer } from "@/lib/spree";
 
 /** Two desktop pages of six. */
 const FEATURED_PRODUCTS_LIMIT = 12;
@@ -34,7 +34,7 @@ export async function FeaturedProducts({
 
   let products: Product[];
   try {
-    const userToken = await getLiveAccessToken();
+    const buyer = await getCatalogBuyer();
     const productsResponse = await cachedListProducts(
       {
         limit: FEATURED_PRODUCTS_LIMIT,
@@ -42,7 +42,7 @@ export async function FeaturedProducts({
         expand: PRODUCT_CARD_SWATCH_EXPAND,
       },
       { locale, country: countryCodeOf(country) },
-      userToken,
+      buyer,
     );
     products = productsResponse.data ?? [];
   } catch (error) {

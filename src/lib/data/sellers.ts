@@ -12,7 +12,13 @@ import {
 } from "@spree/sdk";
 import { cacheLife, cacheTag } from "next/cache";
 import { getSharedReadToken } from "@/lib/data/storefront-access";
-import { getClient, getLiveAccessToken, getLocaleOptions } from "@/lib/spree";
+import {
+  type CatalogBuyer,
+  getCatalogBuyer,
+  getClient,
+  getLocaleOptions,
+} from "@/lib/spree";
+import { readForBuyer } from "./buyer-reads";
 
 type LocaleOptions = { locale?: LocaleCode; country?: CountryCode };
 
@@ -104,22 +110,23 @@ export async function getSeller(
 
 /**
  * Persistent cached seller products fetch. Cache key is derived from all
- * function arguments (sellerId, params, locale, country, userToken). The
- * customer JWT is sent so the listing is narrowed to the customer's catalogs;
- * guest users pass undefined so the cache entry is shared.
+ * function arguments (sellerId, params, locale, country, buyer). The buyer is
+ * sent so the listing is narrowed to their catalogs; guests pass undefined so
+ * the cache entry is shared.
  */
 async function cachedListSellerProducts(
   sellerId: string,
   params: ProductListParams | undefined,
   options: LocaleOptions,
-  userToken?: string,
+  buyer?: CatalogBuyer,
 ): Promise<PaginatedResponse<Product>> {
   "use cache: remote";
-  cacheLife("tenMinutes");
   cacheTag("products", `seller-products:${sellerId}`);
-  return getClient().products.list(
-    { ...params, seller_id_eq: sellerId },
-    { ...options, ...(userToken ? { token: userToken } : undefined) },
+  return readForBuyer(buyer, "tenMinutes", (as) =>
+    getClient().products.list(
+      { ...params, seller_id_eq: sellerId },
+      { ...options, ...as },
+    ),
   );
 }
 
@@ -133,6 +140,6 @@ export async function getSellerProducts(
   params?: ProductListParams,
 ): Promise<PaginatedResponse<Product>> {
   const options = await getLocaleOptions();
-  const userToken = await getLiveAccessToken();
-  return cachedListSellerProducts(sellerId, params, options, userToken);
+  const buyer = await getCatalogBuyer();
+  return cachedListSellerProducts(sellerId, params, options, buyer);
 }

@@ -1,6 +1,13 @@
 import type { Company } from "@spree/sdk";
 import { describe, expect, it } from "vitest";
-import { buyingChoices, buyingForView, cartBuyer } from "..";
+import {
+  buyingChoices,
+  buyingForView,
+  buyingNote,
+  cartBuyer,
+  companyToRemember,
+  isBuyingRefusal,
+} from "..";
 
 function company(
   id: string,
@@ -129,4 +136,48 @@ describe("buyingForView", () => {
     expect(none.personal).toBe(true);
     expect(view(none, "gone")).toBe("choice");
   });
+});
+
+describe("buyingNote", () => {
+  it("tells a choice from the only company and from none", () => {
+    expect(buyingNote(choices(two, ["bakery", "cafe"]))).toBe("choice");
+    expect(buyingNote(choices([two[0]], ["bakery"]))).toBe("bakery");
+    expect(buyingNote(choices([], []))).toBe("none");
+  });
+});
+
+describe("companyToRemember", () => {
+  const held = { id: "bakery", refused: false };
+  const refused = { id: "bakery", refused: true };
+
+  it("is always the cart's company", () => {
+    expect(companyToRemember({ company_id: "cafe" }, held, "choice")).toEqual({
+      id: "cafe",
+      refused: false,
+    });
+    expect(companyToRemember({ company_id: null }, held, "choice")).toBeNull();
+  });
+
+  it("does not change while the cart's stays, refused or not", () => {
+    const cart = { company_id: "bakery" };
+    expect(companyToRemember(cart, held, "choice")).toBe(held);
+    expect(companyToRemember(cart, refused, "choice")).toBe(refused);
+  });
+
+  it("is not remembered when Spree implies it", () => {
+    expect(
+      companyToRemember({ company_id: "bakery" }, null, "bakery"),
+    ).toBeNull();
+  });
+
+  it("waits for the next cart, unless it was refused", () => {
+    expect(companyToRemember(null, held, "choice")).toBe(held);
+    expect(companyToRemember(null, refused, "choice")).toBeNull();
+  });
+});
+
+it("tells a refused company from any other refusal", () => {
+  expect(isBuyingRefusal({ code: "company_not_active" })).toBe(true);
+  expect(isBuyingRefusal({ code: "access_denied" })).toBe(false);
+  expect(isBuyingRefusal(null)).toBe(false);
 });

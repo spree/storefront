@@ -36,6 +36,8 @@ export interface MobileMenuProps {
   basePath: string;
   /** Whether marketplace seller pages are enabled — gates the sellers link. */
   marketplaceEnabled?: boolean;
+  /** Lets a customer with several companies choose whom they buy for. */
+  buyingFor?: ReactNode;
 }
 
 interface MobileMenuDrawerProps extends MobileMenuProps {
@@ -85,6 +87,7 @@ export function MobileMenuDrawer({
   collections = [],
   basePath,
   marketplaceEnabled = false,
+  buyingFor,
 }: MobileMenuDrawerProps) {
   const t = useTranslations("header");
   const dialogOpen = useOpenOnceMounted(open);
@@ -290,6 +293,9 @@ export function MobileMenuDrawer({
                   {marketplaceEnabled &&
                     renderLink("sellers", `${basePath}/sellers`, t("sellers"))}
                 </nav>
+
+                {/* Empty for everyone who has nothing to choose. */}
+                <div className="mt-6 empty:hidden">{buyingFor}</div>
 
                 <div className="mt-8 space-y-0.5 pt-2">
                   <IntentLink

@@ -13,7 +13,7 @@ import {
   cachedListCollectionProducts,
   getCollections,
 } from "@/lib/data/collections";
-import { getLiveAccessToken } from "@/lib/spree";
+import { getCatalogBuyer } from "@/lib/spree";
 
 /** Collections promoted on the home page, in the merchant's order. */
 const HOME_COLLECTION_LIMIT = 3;
@@ -96,7 +96,7 @@ async function loadShelves(
 ): Promise<CollectionShelf[]> {
   const options = { locale, country: countryCodeOf(country) };
   try {
-    const [{ data: collections }, userToken] = await Promise.all([
+    const [{ data: collections }, buyer] = await Promise.all([
       getCollections(
         {
           limit: HOME_COLLECTION_CANDIDATES,
@@ -105,7 +105,7 @@ async function loadShelves(
         },
         options,
       ),
-      getLiveAccessToken(),
+      getCatalogBuyer(),
     ]);
     const shelves = await Promise.all(
       collections
@@ -120,7 +120,7 @@ async function loadShelves(
               expand: PRODUCT_CARD_SWATCH_EXPAND,
             },
             options,
-            userToken,
+            buyer,
           );
           return { collection, products };
         }),

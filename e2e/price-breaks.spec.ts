@@ -3,6 +3,7 @@ import {
   addToCart,
   BASE_PATH,
   PASSWORD,
+  removeFromCart,
   signIn,
   waitForHydration,
 } from "./support";
@@ -27,21 +28,6 @@ async function openProduct(page: Page) {
   };
 }
 
-/** The customer's cart outlives a run, so it may hold the item already. */
-async function removeFromCart(page: Page) {
-  await page.goto(`${BASE_PATH}/cart`);
-  const main = page.getByRole("main");
-  await expect(
-    main.getByRole("heading", { name: /^(Shopping Cart|Your cart is empty)/i }),
-  ).toBeVisible({ timeout: 30_000 });
-  const remove = main.getByRole("button", { name: `Remove ${NAME}` });
-  for (let left = await remove.count(); left > 0; left--) {
-    await waitForHydration(remove.first());
-    await remove.first().click();
-    await expect(remove).toHaveCount(left - 1, { timeout: 30_000 });
-  }
-}
-
 test.describe("price breaks", () => {
   test.skip(
     process.env.E2E_PRICE_BREAKS !== "true",
@@ -57,7 +43,7 @@ test.describe("price breaks", () => {
     await expect(page.getByRole("complementary")).toBeVisible({
       timeout: 30_000,
     });
-    await removeFromCart(page);
+    await removeFromCart(page, NAME);
 
     const { main, size, quantity, breaks } = await openProduct(page);
     await expect(breaks.getByRole("row")).toHaveText([

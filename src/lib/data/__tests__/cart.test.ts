@@ -27,6 +27,8 @@ vi.mock("@/lib/spree", () => ({
   // implementations, so setting it here would not survive.
   getCartId: mockGetCartId,
   getAccessToken: vi.fn().mockResolvedValue(undefined),
+  getBuyingCompanyId: vi.fn().mockResolvedValue(undefined),
+  setBuyingCompany: vi.fn(),
   getRefreshToken: vi.fn().mockResolvedValue(undefined),
   getLocaleOptions: vi.fn().mockResolvedValue({ locale: "en", country: "us" }),
   setCartCookies: vi.fn(),
@@ -36,6 +38,12 @@ vi.mock("@/lib/spree", () => ({
     token: undefined,
   }),
   requireCartId: vi.fn().mockResolvedValue("cart-1"),
+}));
+
+vi.mock("@/lib/data/buying-company", () => ({
+  followCart: vi.fn(),
+  dropRefusedCompany: vi.fn().mockResolvedValue(false),
+  isCompanyRefused: vi.fn().mockResolvedValue(false),
 }));
 
 vi.mock("next/cache", () => ({
@@ -200,6 +208,50 @@ describe("cart server actions", () => {
         locale: "de",
         country: "de",
       });
+    });
+  });
+
+  describe("the company chosen while browsing", () => {
+    const chosen = async () => {
+      const spree = await import("@/lib/spree");
+      // Read by the search for an existing cart, then for the new one.
+      vi.mocked(spree.getAccessToken)
+        .mockResolvedValueOnce("jwt")
+        .mockResolvedValueOnce("jwt");
+      mockClient.carts.list.mockResolvedValue({ data: [] });
+      vi.mocked(spree.getBuyingCompanyId).mockResolvedValueOnce("comp_1");
+      vi.mocked(spree.getCartId).mockResolvedValue(undefined);
+      return spree;
+    };
+
+    it("is the new cart's", async () => {
+      await chosen();
+      mockClient.carts.create.mockResolvedValue(mockCart);
+      await getOrCreateCart();
+      expect(mockClient.carts.create.mock.lastCall?.[0]).toEqual({
+        company_id: "comp_1",
+      });
+    });
+
+    it("adds nothing at other prices once Spree refuses it", async () => {
+      const { setBuyingCompany } = await chosen();
+      const { isCompanyRefused } = await import("@/lib/data/buying-company");
+      vi.mocked(isCompanyRefused).mockResolvedValueOnce(true);
+      mockClient.carts.create.mockRejectedValue(spreeError(422));
+
+      expect(await addToCart("variant-1", 1)).toMatchObject({
+        success: false,
+        code: "company_not_permitted",
+      });
+      expect(setBuyingCompany).toHaveBeenCalledWith(null);
+      expect(mockClient.carts.items.create).not.toHaveBeenCalled();
+    });
+
+    it("is dropped, and said so, when it is refused later", async () => {
+      const { dropRefusedCompany } = await import("@/lib/data/buying-company");
+      vi.mocked(dropRefusedCompany).mockResolvedValueOnce(true);
+      mockClient.carts.get.mockResolvedValue(mockCart);
+      expect(await lookUpCart()).toMatchObject({ companyRefused: true });
     });
   });
 

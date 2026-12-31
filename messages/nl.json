@@ -170,6 +170,7 @@
     "lost": "Je kunt niet meer voor {company} inkopen. Kies voor wie deze aankoop is.",
     "unavailable": "Je kunt niet meer voor dit bedrijf inkopen. Kies een andere optie.",
     "failed": "We konden niet wijzigen voor wie deze aankoop is. Probeer het opnieuw.",
+    "dropped": "Je kunt niet meer inkopen voor het gekozen bedrijf. De winkel toont nu wat je zonder dat bedrijf kunt bestellen.",
     "changedElsewhere": "In een ander tabblad is gewijzigd voor wie deze bestelling is. Controleer de prijzen en het adres voordat je bestelt."
   },
   "products": {

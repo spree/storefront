@@ -3,14 +3,21 @@
 import { type Cart, SpreeError } from "@spree/sdk";
 import { updateTag } from "next/cache";
 import { unstable_rethrow } from "next/navigation";
-import { type BuyingChoices, buyingChoices } from "@/lib/companies";
+import {
+  BUYING_CHOICE,
+  type BuyingChoices,
+  buyingChoices,
+} from "@/lib/companies";
 import {
   getAccessToken,
   getCartOptions,
   getClient,
   requireCartId,
+  setBuyingCompany,
+  setBuyingNote,
   withAuthRefresh,
 } from "@/lib/spree";
+import { followCart, isCompanyRefused } from "./buying-company";
 import { getCart } from "./cart";
 import { getActableCompanies, getCompanyMemberships } from "./companies";
 import { getCartQuantityRules, type QuantityRules } from "./quantity-rules";
@@ -48,7 +55,11 @@ export async function getBuyingChoices(): Promise<BuyingChoices | null> {
 }
 
 export type CartCompanyResult =
-  | { success: true; cart: Cart; quantityRules: QuantityRules }
+  | {
+      success: true;
+      cart: Cart;
+      quantityRules: QuantityRules;
+    }
   | {
       success: false;
       /** The customer can't buy for that company, or no longer can. */
@@ -79,6 +90,9 @@ export async function setCartCompany(
     );
     updateTag("cart");
     updateTag("checkout");
+    // Whoever chooses has a choice, whatever was noted when they signed in.
+    if (companyId) await setBuyingNote(BUYING_CHOICE);
+    await followCart(cart);
     return {
       success: true,
       cart,
@@ -96,4 +110,23 @@ export async function setCartCompany(
       error: error instanceof Error ? error.message : "",
     };
   }
+}
+
+/**
+ * Chooses who a customer without a cart browses for: a company, or with null
+ * themselves. The next cart is for the same buyer.
+ */
+export async function chooseCompany(
+  companyId: string | null,
+): Promise<
+  { success: true; cart: null } | Extract<CartCompanyResult, { success: false }>
+> {
+  if (companyId !== null) {
+    if (!(await getAccessToken()) || (await isCompanyRefused(companyId))) {
+      return { success: false, unavailable: true, error: "" };
+    }
+    await setBuyingNote(BUYING_CHOICE);
+  }
+  await setBuyingCompany(companyId ? { id: companyId, refused: false } : null);
+  return { success: true, cart: null };
 }

@@ -15,7 +15,8 @@ import {
 } from "react";
 import { toast } from "sonner";
 import { removedItemMessages } from "@/lib/checkout";
-import { setCartCompany } from "@/lib/data/buying-for";
+import { isBuyingRefusal } from "@/lib/companies";
+import { chooseCompany, setCartCompany } from "@/lib/data/buying-for";
 import {
   addToCart as addToCartAction,
   lookUpCart,
@@ -37,6 +38,11 @@ interface CartContextType {
    * has not been read yet or the read failed, not because there is none.
    */
   cartKnown: boolean;
+  /**
+   * The company the customer buys for: the cart's, or before there is a cart
+   * the one chosen for it. Null for themselves, and while it is not known.
+   */
+  buyingCompanyId: string | null;
   /** How many of each variant in the cart may be ordered, by variant id. */
   quantityRules: QuantityRules;
   loading: boolean;
@@ -65,8 +71,8 @@ interface CartContextType {
   updateItem: (lineItemId: string, quantity: number) => Promise<boolean>;
   removeItem: (lineItemId: string) => Promise<void>;
   /**
-   * Makes the cart a purchase for a company, or with null for the customer
-   * themselves. Resolves whether it is; a failure has already shown its error.
+   * Makes the cart, or without one the next cart, a purchase for a company, or
+   * with null for the customer themselves. The pages follow. Resolves whether it is; a failure has already shown its error.
    */
   buyFor: (companyId: string | null) => Promise<boolean>;
   /**
@@ -77,7 +83,13 @@ interface CartContextType {
 }
 
 type CartLookup =
-  | { success: true; cart: Cart | null; quantityRules: QuantityRules }
+  | {
+      success: true;
+      cart: Cart | null;
+      quantityRules: QuantityRules;
+      nextCompanyId?: string;
+      companyRefused?: boolean;
+    }
   | { success: false; error: string };
 
 /**
@@ -93,6 +105,7 @@ const CartContext = createContext<CartContextType | undefined>(undefined);
 export function CartProvider({ children }: { children: ReactNode }) {
   const [cart, setCart] = useState<Cart | null>(null);
   const [cartKnown, setCartKnown] = useState(false);
+  const [nextCompanyId, setNextCompanyId] = useState<string | null>(null);
   const [quantityRules, setQuantityRules] = useState<QuantityRules>({});
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState(false);
@@ -125,10 +138,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
       setCart(lookup.cart);
       setCartKnown(true);
       setQuantityRules(lookup.quantityRules);
+      setNextCompanyId(lookup.nextCompanyId ?? null);
+      // Said once: the choice is dropped by now.
+      if (lookup.companyRefused) toast.error(tb("dropped"));
     }
     setLoading(false);
     return lookup;
-  }, []);
+  }, [tb]);
 
   const mutateCart = useCallback(
     async (
@@ -137,6 +153,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         cart?: Cart | null;
         quantityRules?: QuantityRules;
         error?: string;
+        code?: string;
       }>,
       fallbackMessage: string,
       onSuccess?: (cart: Cart | null | undefined) => void,
@@ -153,7 +170,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
           router.refresh();
           return true;
         }
-        toast.error(result.error || fallbackMessage);
+        toast.error(
+          isBuyingRefusal(result)
+            ? tb("dropped")
+            : result.error || fallbackMessage,
+        );
         return false;
       } catch (error) {
         toast.error(error instanceof Error ? error.message : fallbackMessage);
@@ -162,7 +183,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         setUpdating(false);
       }
     },
-    [router],
+    [router, tb],
   );
 
   const addItem = useCallback(
@@ -243,22 +264,26 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const cartId = cart?.id;
   const buyFor = useCallback(
     async (companyId: string | null) => {
-      if (!cartId) return false;
+      // Without knowing the cart, the choice could miss the one there is.
+      if (!cartKnown) return false;
       return mutateCart(
         async () => {
-          const result = await setCartCompany(cartId, companyId);
+          const result = await (cartId
+            ? setCartCompany(cartId, companyId)
+            : chooseCompany(companyId));
           return !result.success && result.unavailable
             ? { success: false, error: tb("unavailable") }
             : result;
         },
         tb("failed"),
         (updated) => {
+          setNextCompanyId(companyId);
           const removed = updated ? removedItemMessages(updated) : [];
           if (removed.length > 0) toast.error(removed.join(" "));
         },
       );
     },
-    [mutateCart, cartId, tb],
+    [mutateCart, cartId, cartKnown, tb],
   );
 
   // Re-fetch cart on navigation (e.g., after checkout completes, the stale
@@ -277,6 +302,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     refreshCart();
   }, [refreshCart, pathname]);
 
+  const buyingCompanyId = cart ? cart.company_id : nextCompanyId;
   const itemCount = useMemo<number>(
     () =>
       cart?.items?.reduce(
@@ -290,6 +316,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     () => ({
       cart,
       cartKnown,
+      buyingCompanyId,
       quantityRules,
       loading,
       updating,
@@ -308,6 +335,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     [
       cart,
       cartKnown,
+      buyingCompanyId,
       quantityRules,
       loading,
       updating,

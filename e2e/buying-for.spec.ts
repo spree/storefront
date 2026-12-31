@@ -8,7 +8,7 @@ import {
 } from "./support";
 
 const MUG = { slug: "e2e-first-party-mug", name: "E2E First-Party Mug" };
-const CASE_PACK = { slug: "e2e-case-pack-tee", name: "E2E Case-Pack Tee" };
+const TRAY = { slug: "e2e-bakery-tray", name: "E2E Bakery Tray" };
 const BAKERY = { name: "E2E Bakery", street: "1 Oven Street" };
 const CAFE = { name: "E2E Cafe", street: "2 Espresso Lane" };
 
@@ -82,8 +82,8 @@ test.describe("buying for a company", () => {
 
   test("the cart's order minimums follow the buyer", async ({ page }) => {
     test.skip(
-      process.env.E2E_CART_QUANTITY_RULES !== "true",
-      "This Spree does not look up products by id",
+      process.env.E2E_BROWSE_AS_COMPANY !== "true",
+      "This Spree can't be asked for the terms of one of several companies",
     );
     test.slow();
     await page.goto(`${BASE_PATH}/account`);
@@ -91,32 +91,17 @@ test.describe("buying for a company", () => {
     await expect(
       page.getByRole("heading", { name: "Account Overview" }),
     ).toBeVisible({ timeout: 30_000 });
-    await page.goto(`${BASE_PATH}/products/${CASE_PACK.slug}`);
-    const main = page.getByRole("main");
-    const size = main.getByRole("button", { name: /^S\b/ });
-    await waitForHydration(size);
-    await size.click();
-    await addToCart(page, CASE_PACK.name);
+    await page.goto(`${BASE_PATH}/products/${TRAY.slug}`);
+    await addToCart(page, TRAY.name);
 
+    // E2E Bakery orders at least 6 of them, everyone else any number.
     await page.goto(`${BASE_PATH}/cart`);
-    const rule = main.getByText("Minimum order: 48, then in steps of 24");
+    const rule = page.getByRole("main").getByText("Minimum order: 6");
     await buyFor(page, "Myself");
-    await expect(rule).toBeVisible();
-
-    // Spree can't be asked for the terms of one of several companies, so the
-    // cart claims none. A quantity it refuses is explained instead.
-    await buyFor(page, BAKERY.name);
     await expect(rule).toHaveCount(0);
-    const line = main.getByRole("listitem").filter({ hasText: CASE_PACK.name });
-    const quantity = line.getByRole("textbox", { name: "Quantity" });
-    const held = await quantity.inputValue();
-    await line.getByRole("button", { name: "Decrease quantity" }).click();
-    await expect(
-      page.getByText(/cannot be ordered in that quantity/).first(),
-    ).toBeVisible({ timeout: 30_000 });
-    await expect(quantity).toHaveValue(held);
-
-    await buyFor(page, "Myself");
+    await buyFor(page, BAKERY.name);
     await expect(rule).toBeVisible();
+    await buyFor(page, "Myself");
+    await expect(rule).toHaveCount(0);
   });
 });

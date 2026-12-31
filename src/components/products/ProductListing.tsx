@@ -23,6 +23,7 @@ import {
   PRODUCT_CARD_SWATCH_EXPAND,
 } from "@/lib/data/cached";
 import { buildItemListJsonLd } from "@/lib/seo";
+import { getBuyingCompanyId } from "@/lib/spree";
 import { cn } from "@/lib/utils";
 import { getActiveFilterCount } from "@/lib/utils/filters";
 import {
@@ -139,13 +140,14 @@ async function ProductListingInner({
   // error boundary rather than masquerade as a legitimate empty
   // results page. Filters fetch is cosmetic (facet counts) so we fall
   // back to a bare filter bar on failure.
-  const [productsResponse, filtersResponse] = await Promise.all([
+  const [productsResponse, filtersResponse, companyId] = await Promise.all([
     fetchProducts({ ...listParams, page: 1 }),
     fetchFilters(filterFetchParams).catch((error) => {
       unstable_rethrow(error);
       console.error("ProductListing: filters fetch failed", error);
       return null;
     }),
+    getBuyingCompanyId(),
   ]);
 
   const products = productsResponse.data;
@@ -170,14 +172,15 @@ async function ProductListingInner({
               />
             )}
             <InfiniteProductList
-              // Remount on any filter / sort / query change so the
+              // Remount on any filter / sort / query change, and when the
+              // customer chooses another company to buy for, so the
               // island picks up the new initialProducts and resets its
               // accumulated scroll state. The swap is atomic — because
               // the surrounding Suspense boundary isn't keyed and the
               // new instance mounts with products already populated,
               // the user sees the grid update in place with no loading
               // fallback shown.
-              key={listingKey(state)}
+              key={`${listingKey(state)}|${companyId ?? ""}`}
               initialProducts={products}
               initialPage={1}
               totalPages={totalPages}

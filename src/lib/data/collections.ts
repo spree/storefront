@@ -14,7 +14,13 @@ import { cacheLife, cacheTag } from "next/cache";
 import { unstable_rethrow } from "next/navigation";
 import { getProductFilters } from "@/lib/data/products";
 import { getSharedReadToken } from "@/lib/data/storefront-access";
-import { getClient, getLiveAccessToken, getLocaleOptions } from "@/lib/spree";
+import {
+  type CatalogBuyer,
+  getCatalogBuyer,
+  getClient,
+  getLocaleOptions,
+} from "@/lib/spree";
+import { readForBuyer } from "./buyer-reads";
 
 type LocaleOptions = { locale?: LocaleCode; country?: CountryCode };
 
@@ -125,22 +131,23 @@ export async function getCollection(
  * Persistent cached collection products fetch. Goes through the collection's
  * own products endpoint so that, with no `sort`, the merchant's chosen
  * ordering (`sort_order`, including a manual arrangement) applies. The
- * customer JWT is sent so the listing is narrowed to the customer's catalogs;
- * guest users pass undefined so the cache entry is shared.
+ * buyer is sent so the listing is narrowed to their catalogs; guests pass
+ * undefined so the cache entry is shared.
  */
 export async function cachedListCollectionProducts(
   collectionId: string,
   params: ProductListParams | undefined,
   options: LocaleOptions,
-  userToken?: string,
+  buyer?: CatalogBuyer,
 ): Promise<PaginatedResponse<Product>> {
   "use cache: remote";
-  cacheLife("catalog");
   cacheTag("products", `collection-products:${collectionId}`);
-  return getClient().collections.products.list(collectionId, params, {
-    ...options,
-    ...(userToken ? { token: userToken } : undefined),
-  });
+  return readForBuyer(buyer, "catalog", (as) =>
+    getClient().collections.products.list(collectionId, params, {
+      ...options,
+      ...as,
+    }),
+  );
 }
 
 /**
@@ -153,8 +160,8 @@ export async function getCollectionProducts(
   params?: ProductListParams,
 ): Promise<PaginatedResponse<Product>> {
   const options = await getLocaleOptions();
-  const userToken = await getLiveAccessToken();
-  return cachedListCollectionProducts(collectionId, params, options, userToken);
+  const buyer = await getCatalogBuyer();
+  return cachedListCollectionProducts(collectionId, params, options, buyer);
 }
 
 /**

@@ -203,6 +203,40 @@ describe("proxy", () => {
     );
   });
 
+  it("checks a product for the company the customer chose, and marks a 404 for it alone", async () => {
+    isMissingStorefrontResource.mockResolvedValue(true);
+    const exp = Math.floor(Date.now() / 1000) + 3600;
+    const token = `h.${btoa(JSON.stringify({ exp, user_id: "42" }))}.s`;
+    const visit = (company: string, marker = "") =>
+      proxy(
+        new NextRequest("https://store.example/us/en/products/catalog-only", {
+          headers: {
+            cookie: `${marker}_spree_buying_company=${company}; _spree_jwt=${token}`,
+            "sec-fetch-dest": marker ? "empty" : "document",
+          },
+        }),
+      );
+
+    const response = await visit("comp_1");
+    expect(isMissingStorefrontResource).toHaveBeenCalledWith(
+      "/products/catalog-only",
+      { country: "US", locale: "en", token, company: "comp_1" },
+    );
+    const marker = response.cookies.get("spree_missing_page")?.value;
+    expect(marker).toBe("customer:42:comp_1");
+
+    await visit("comp_1", `spree_missing_page=${marker}; `);
+    expect(isMissingStorefrontResource).toHaveBeenCalledTimes(1);
+    await visit("comp_2", `spree_missing_page=${marker}; `);
+    expect(isMissingStorefrontResource).toHaveBeenCalledTimes(2);
+    // A refused company is not sent.
+    await visit("!comp_1");
+    expect(isMissingStorefrontResource).toHaveBeenLastCalledWith(
+      "/products/catalog-only",
+      { country: "US", locale: "en", token },
+    );
+  });
+
   it("checks as a guest when the customer's token has expired", async () => {
     const exp = Math.floor(Date.now() / 1000) - 60;
     const token = `h.${btoa(JSON.stringify({ exp }))}.s`;

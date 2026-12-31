@@ -170,6 +170,7 @@
     "lost": "Vous ne pouvez plus acheter pour {company}. Choisissez pour qui est cet achat.",
     "unavailable": "Vous ne pouvez plus acheter pour cette entreprise. Choisissez une autre option.",
     "failed": "Impossible de changer pour qui est cet achat. Veuillez réessayer.",
+    "dropped": "Vous ne pouvez plus acheter pour l’entreprise choisie. La boutique affiche désormais ce que vous pouvez commander sans elle.",
     "changedElsewhere": "Le destinataire de cet achat a été modifié dans un autre onglet. Vérifiez les prix et l'adresse avant de passer commande."
   },
   "products": {

@@ -16,6 +16,7 @@ import {
   getLocaleOptions,
   withAuthRefresh,
 } from "@/lib/spree";
+import { askForBuyingCompany } from "./buyer-reads";
 import { withFallback } from "./utils";
 
 /** An SKU's variant, or why there is none; `failed` when Spree didn't answer. */
@@ -42,9 +43,11 @@ export async function searchVariants(
   return withFallback(async () => {
     const localeOptions = await getLocaleOptions();
     const { data } = await withAuthRefresh((options) =>
-      getClient().products.list(
-        { search, expand: EXPAND, limit },
-        { ...options, ...localeOptions },
+      askForBuyingCompany((company) =>
+        getClient().products.list(
+          { search, expand: EXPAND, limit },
+          { ...options, ...localeOptions, ...company },
+        ),
       ),
     );
     return suggestVariants(
@@ -96,10 +99,12 @@ export async function lookUpSkus(skus: string[]): Promise<SkuLookup[]> {
         found.set(
           wanted,
           await withAuthRefresh((options) =>
-            lookUpSku(
-              wanted,
-              { ...options, ...localeOptions },
-              localeOptions.locale,
+            askForBuyingCompany((company) =>
+              lookUpSku(
+                wanted,
+                { ...options, ...localeOptions, ...company },
+                localeOptions.locale,
+              ),
             ),
           ),
         );

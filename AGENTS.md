@@ -236,7 +236,7 @@ export async function login(email: string, password: string) {
 
 Never read or write these cookies directly. Use the helpers in `src/lib/spree/cookies.ts` (`getAccessToken`, `setAccessToken`, `clearAccessToken`), and wrap calls that need a signed-in customer in `withAuthRefresh` from `src/lib/spree/auth-helpers.ts`, which renews an expired JWT with the refresh token.
 
-Read-only requests whose answer depends on the buyer (product lists and pages, filters, search, category, collection and seller listings) send `getLiveAccessToken()` instead. The Store API narrows them to the customer's catalogs (company, then customer group, then the channel default) and prices them for the customer. It returns the JWT only while it is live and `undefined` otherwise, so a guest or an expired token reads as a guest. These reads render in Server Components, which can't refresh the token, and an expired one would fail the page with a 401. Pass the token to the `"use cache"` function as an argument, so each customer gets their own cache entry and all guests share one.
+Read-only requests whose answer depends on the buyer (product lists and pages, filters, search, category, collection and seller listings) send `await getCatalogBuyer()` instead: the customer's JWT and the company they chose to buy for (see Companies). The Store API narrows them to the buyer's catalogs (company, then customer group, then the channel default) and prices them for the buyer. It returns the JWT only while it is live and `undefined` otherwise, so a guest or an expired token reads as a guest. These reads render in Server Components, which can't refresh the token, and an expired one would fail the page with a 401. Pass the buyer to the `"use cache"` function as an argument, so each customer and company gets a cache entry and all guests share one, and make the request inside `readForBuyer` (`src/lib/data/buyer-reads.ts`), which sets the cache's lifetime and answers without a company that Spree refuses.
 
 ### Cart Token Management
 
@@ -320,7 +320,11 @@ A guest does it at `account/register/business`: one form for the person and the 
 
 A company can wait for its registrant to confirm their email: `awaiting_email_confirmation` is true for them alone, on an active company too, and never follows from another setting. Separately, a store can require a confirmed email from every new customer, which Spree tells only by its answers: `register` then returns `confirmEmail` and no session, and `login` refuses the right password with `confirmEmail`. Spree's email leads to `account/confirm-email`, which confirms only on a press of its button, because mail scanners open links, and signs nobody in. Asking for the link again always succeeds, so never answer that an email was sent.
 
-A cart is for a company (`company_id`) or for the customer themselves. `getBuyingChoices` reads who they may buy for, `cartBuyer` says who a cart is for, and `setCartCompany` changes it, in the cart and at checkout. A customer who belongs to one company always buys for it: Spree prices a cart that names no company for the only one there is. After a change show the cart Spree returned, and give checkout's sections that keep their own state a new `key`. Spree keeps the shipping address of the company before (`shipsToOtherCompany`). Product pages and listings can't follow the cart's company, because the Store API takes none there.
+A cart is for a company (`company_id`) or for the customer themselves. `getBuyingChoices` reads who they may buy for, `cartBuyer` says who a cart is for, and `setCartCompany` changes it, in the cart and at checkout. A customer who belongs to one company always buys for it: Spree prices a cart that names no company for the only one there is. After a change show the cart Spree returned, and give checkout's sections that keep their own state a new `key`. Spree keeps the shipping address of the company before (`shipsToOtherCompany`).
+
+The whole store is browsed for that company, so prices, price breaks, minimums and the range match the cart. The cart decides: actions that return a cart call `followCart` (`src/lib/data/buying-company.ts`), which copies its company to an httpOnly cookie for the pages to send. Before there is a cart, the cookie holds what the customer chose (`chooseCompany`), and the new cart is for it. Never read a company from anywhere else, and never trust the cookie: Spree checks the company on every request. When Spree refuses it, pages show what the customer gets without it, and `lookUpCart` drops the choice and tells them once. The cookie is not set for a company Spree implies, so those customers cost no extra request. It is cleared at sign-out and at every sign-in.
+
+`BuyingForOffer` puts the choice in the bar above the header and in the menu on a phone. Whether there is one is noted at sign-in (`buyingNote`), so nobody else costs a request or downloads the picker.
 
 Catalog reads are cached for each JWT, and Spree doesn't tell the storefront when it approves a company. `src/lib/data/company-access.ts` remembers what holds the customer's companies back and renews the session once that changes. Anything that changes a customer's companies calls it: use `companyWrite` with `ownMembership`.
 
@@ -328,7 +332,7 @@ Catalog reads are cached for each JWT, and Spree doesn't tell the storefront whe
 
 `account/quick-order` lets a customer who can buy for an active company (`buyableCompanies`) order by SKU and quantity, typed or pasted. How a list is read and an SKU matched are pure functions in `src/lib/quick-order/`; the links to it follow `getCompanyEntry() === "buyer"`.
 
-Add several items to the cart with `addItems` from `CartContext`, never in a loop over `addItem`. It sends them in one request and returns each item that was refused with its reason, while the others stay added. The Store API has no lookup by SKU, so `lookUpSkus` makes one search for each distinct SKU, a few at a time. The search can't name the cart's company either: in a cart for one of several, the form leaves the quantity rules to Spree.
+Add several items to the cart with `addItems` from `CartContext`, never in a loop over `addItem`. It sends them in one request and returns each item that was refused with its reason, while the others stay added. The Store API has no lookup by SKU, so `lookUpSkus` makes one search for each distinct SKU, a few at a time. The search names the company the customer chose, and the form looks its rows up again when that changes.
 
 The same call puts a past order back in the cart (`ReorderButton`, on every order page of the account). `planReorder` leaves out what can't be repeated as it was, such as gift cards. Send only variants and quantities: today's prices are Spree's to set.
 
@@ -340,7 +344,7 @@ A store can ask shoppers for custom fields: order fields at checkout, customer f
 
 Spree resolves `minimum_order_quantity` and `order_multiple` on each variant for the buyer's catalogs, and refuses any other quantity. What they allow is worked out in `src/lib/quantity-rules.ts`, as pure functions. Anything that adds to the cart or changes a quantity uses them, so it never offers one Spree refuses. Spree counts the variant's units on all lines of the cart together: pass the others as `alreadyInCart`.
 
-A cart line does not carry the rule. The actions in `src/lib/data/cart.ts` and `setCartCompany` look it up with the cart (this needs Spree 6.2), and `useCart()` has it in `quantityRules`. The lookup can't name the cart's company, so a cart for one of several companies has no rules there. Spree still checks its quantities, and `lineItemProblems` says which lines can't be ordered. A refused change of a line is not an error: the cart comes back unchanged, with the reason in `warnings`, which `CartContext` shows.
+A cart line does not carry the rule. The actions in `src/lib/data/cart.ts` and `setCartCompany` look it up with the cart (this needs Spree 6.2), and `useCart()` has it in `quantityRules`. The lookup names the cart's company, and has no rules when Spree refuses it. Spree still checks every quantity, and `lineItemProblems` says which lines can't be ordered. A refused change of a line is not an error: the cart comes back unchanged, with the reason in `warnings`, which `CartContext` shows.
 
 The order minimum is another rule: the least a whole order must come to, in money. It is on the cart itself (`below_order_minimum`, `order_minimum_shortfall`), and `OrderMinimumNotice` shows it on the cart page and in the drawer.
 
@@ -348,7 +352,7 @@ The order minimum is another rule: the least a whole order must come to, in mone
 
 What one unit costs at larger quantities is on a variant as `price_breaks` (Spree 6.2), when it is expanded. Spree decides who sees them, a buyer for one active company, and sends `null` to everyone else: don't add a company check. They cost Spree extra price lookups, so ask only where they are shown: the product page (`PRICE_BREAKS_EXPAND`) and quick order, never a listing. `src/lib/price-breaks.ts` says which to show, given the variant's quantity rule. A break counts the units on one cart line, never the variant's total over all lines as a minimum does.
 
-Like the price and the minimum, they are for the only company a customer has. When the cart is for another one, such as a division, the product page and quick order show no breaks, because that cart is charged other prices.
+Like the price and the minimum, they are for the company the store is browsed for.
 
 ## State Management
 

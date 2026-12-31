@@ -9,7 +9,7 @@ import { CompanyProblem } from "@/components/company/CompanyProblem";
 import { QuickOrderForm } from "@/components/quick-order/QuickOrderForm";
 import { Building2 } from "@/components/ui/icons";
 import { routeParams } from "@/i18n/route-params";
-import { buyingChoices } from "@/lib/companies";
+import { buyableCompanies } from "@/lib/companies";
 import { getCompanyStanding } from "@/lib/data/companies";
 
 interface QuickOrderPageProps {
@@ -28,10 +28,7 @@ export default async function QuickOrderPage({ params }: QuickOrderPageProps) {
   if (!standing.success) {
     return <CompanyProblem reason={standing.reason} locale={locale} />;
   }
-  const { companies, impliedCompanyId } = buyingChoices(standing.data, {
-    companyRequired: true,
-  });
-  if (companies.length === 0) {
+  if (buyableCompanies(standing.data.companies).length === 0) {
     return (
       <AccountEmptyState
         as="h1"
@@ -51,7 +48,7 @@ export default async function QuickOrderPage({ params }: QuickOrderPageProps) {
           description={t("description")}
         />
       </AccountSurface>
-      <QuickOrderForm impliedCompanyId={impliedCompanyId} />
+      <QuickOrderForm />
     </div>
   );
 }

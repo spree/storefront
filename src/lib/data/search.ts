@@ -10,7 +10,7 @@ import { getCategories } from "@/lib/data/categories";
 import { getCollections } from "@/lib/data/collections";
 import { cachedListProducts } from "@/lib/data/products";
 import { getSellers } from "@/lib/data/sellers";
-import { getLiveAccessToken, isMarketplaceEnabled } from "@/lib/spree";
+import { getCatalogBuyer, isMarketplaceEnabled } from "@/lib/spree";
 import {
   EMPTY_QUICK_SEARCH_RESULTS,
   QUICK_SEARCH_MIN_LENGTH,
@@ -52,7 +52,7 @@ export async function quickSearch(
   if (search.length < QUICK_SEARCH_MIN_LENGTH)
     return EMPTY_QUICK_SEARCH_RESULTS;
 
-  const userToken = await getLiveAccessToken();
+  const buyer = await getCatalogBuyer();
 
   const [products, categories, collections, sellers] = await Promise.allSettled(
     [
@@ -70,7 +70,7 @@ export async function quickSearch(
           limit: PRODUCT_LIMIT,
         },
         options,
-        userToken,
+        buyer,
       ),
       getCategories(
         {

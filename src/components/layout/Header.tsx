@@ -2,7 +2,8 @@ import type { Category, Collection } from "@spree/sdk";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import type { ReactNode } from "react";
+import { type ReactNode, Suspense } from "react";
+import { BuyingForOffer } from "@/components/company/BuyingForOffer";
 import { AnnouncementBar } from "@/components/layout/AnnouncementBar";
 import { CartButton } from "@/components/layout/CartButton";
 import { CatalogOnly } from "@/components/layout/CatalogOnly";
@@ -100,6 +101,11 @@ export function HeaderMobileMenu({
       collections={collections}
       basePath={basePath}
       marketplaceEnabled={isMarketplaceEnabled()}
+      buyingFor={
+        <Suspense fallback={null}>
+          <BuyingForOffer variant="menu" />
+        </Suspense>
+      }
     />
   );
 }
@@ -157,6 +163,11 @@ export async function Header({
       <AnnouncementBar
         label={ta("label")}
         messages={[ta("newArrivals")]}
+        start={
+          <Suspense fallback={null}>
+            <BuyingForOffer variant="header" />
+          </Suspense>
+        }
         aside={<LazyRegionPreferences variant="header" />}
       />
       {/* Its height is --site-header-height in globals.css. */}

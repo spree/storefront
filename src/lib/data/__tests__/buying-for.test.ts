@@ -8,6 +8,10 @@ const mocks = vi.hoisted(() => ({
   companies: vi.fn(),
   getCart: vi.fn(),
   token: vi.fn(),
+  setBuyingCompany: vi.fn(),
+  setBuyingNote: vi.fn(),
+  followCart: vi.fn(),
+  isCompanyRefused: vi.fn(),
 }));
 
 vi.mock("@/lib/spree", () => ({
@@ -17,11 +21,17 @@ vi.mock("@/lib/spree", () => ({
     carts: { update: mocks.update },
     channel: { get: mocks.channel },
   }),
+  setBuyingCompany: mocks.setBuyingCompany,
+  setBuyingNote: mocks.setBuyingNote,
   requireCartId: async (id: string) => id,
   withAuthRefresh: (fn: (options: unknown) => unknown) => fn({ token: "new" }),
 }));
 vi.mock("next/cache", () => ({ updateTag: vi.fn() }));
 vi.mock("../cart", () => ({ getCart: mocks.getCart }));
+vi.mock("../buying-company", () => ({
+  followCart: mocks.followCart,
+  isCompanyRefused: mocks.isCompanyRefused,
+}));
 vi.mock("../companies", () => ({
   getCompanyMemberships: mocks.memberships,
   getActableCompanies: mocks.companies,
@@ -33,7 +43,7 @@ vi.mock("../quantity-rules", () => ({
   }),
 }));
 
-import { getBuyingChoices, setCartCompany } from "../buying-for";
+import { chooseCompany, getBuyingChoices, setCartCompany } from "../buying-for";
 
 const acme = {
   id: "comp_1",
@@ -97,6 +107,8 @@ describe("setCartCompany", () => {
       { company_id: "comp_2", po_number: null },
       { spreeToken: "guest", token: "new" },
     );
+    // The pages follow the cart.
+    expect(mocks.followCart).toHaveBeenCalledWith({ id: "cart_1" });
   });
 
   it("tells a company out of reach from any other refusal", async () => {
@@ -122,5 +134,29 @@ describe("setCartCompany", () => {
     expect(await setCartCompany("cart_1", "comp_2")).toMatchObject({
       unavailable: false,
     });
+  });
+});
+
+describe("chooseCompany", () => {
+  it("remembers the company for the next cart, or none", async () => {
+    mocks.isCompanyRefused.mockResolvedValue(false);
+    expect(await chooseCompany("comp_1")).toEqual({
+      success: true,
+      cart: null,
+    });
+    expect(mocks.setBuyingCompany).toHaveBeenLastCalledWith({
+      id: "comp_1",
+      refused: false,
+    });
+    await chooseCompany(null);
+    expect(mocks.setBuyingCompany).toHaveBeenLastCalledWith(null);
+  });
+
+  it("keeps what was chosen before when Spree refuses the new one", async () => {
+    mocks.isCompanyRefused.mockResolvedValue(true);
+    expect(await chooseCompany("comp_1")).toMatchObject({ unavailable: true });
+    mocks.token.mockResolvedValue(undefined);
+    expect(await chooseCompany("comp_1")).toMatchObject({ unavailable: true });
+    expect(mocks.setBuyingCompany).not.toHaveBeenCalled();
   });
 });

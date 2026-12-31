@@ -3,11 +3,17 @@
 // page, and a browser agent's tools, ask the same questions the same way.
 
 export {
+  BUYING_CHOICE,
   type Buyer,
   type BuyingChoices,
+  type BuyingCompany,
   buyingChoices,
   buyingForView,
+  buyingNote,
   cartBuyer,
+  companyToRemember,
+  isBuyingRefusal,
+  NO_BUYING_CHOICE,
 } from "./buying-for";
 export type { CompanyDetails } from "./details";
 export {

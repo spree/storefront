@@ -10,7 +10,11 @@ import {
   markdownDestinationFor,
 } from "@/lib/markdown/negotiation";
 import { MARKDOWN_ROUTE_PREFIX } from "@/lib/markdown/rewrites";
-import { getAccessTokenCookieName } from "@/lib/spree/cookies";
+import {
+  BUYING_COMPANY_COOKIE,
+  getAccessTokenCookieName,
+  parseBuyingCompany,
+} from "@/lib/spree/cookies";
 import { decodeJwtUserId, liveAccessToken } from "@/lib/spree/jwt";
 import {
   createSpreeMiddleware,
@@ -47,13 +51,22 @@ const STOREFRONT_PATH = /^\/([^/]+)\/([^/]+)(\/.+)$/;
  */
 const MISSING_PAGE_COOKIE = "spree_missing_page";
 
+/** Who a page is for: a guest has no token, and only a customer a company. */
+interface Visitor {
+  token?: string;
+  company?: string;
+}
+
 /**
  * The marker's value: whose 404 it is. A product can be missing for a guest
  * but visible to a signed-in customer (their catalogs), so a marker set for
- * one session is not trusted for another. Guests keep the original "1".
+ * one session is not trusted for another, nor for another company the customer
+ * buys for. Guests keep the original "1".
  */
-function missingPageMarker(token: string | undefined): string {
-  return token ? `customer:${decodeJwtUserId(token) ?? ""}` : "1";
+function missingPageMarker({ token, company }: Visitor): string {
+  if (!token) return "1";
+  const customer = `customer:${decodeJwtUserId(token) ?? ""}`;
+  return company ? `${customer}:${company}` : customer;
 }
 
 /**
@@ -61,12 +74,9 @@ function missingPageMarker(token: string | undefined): string {
  * `user_id` can't be told apart from another customer's, so it never matches
  * and the record is checked again instead.
  */
-function markerMatchesSession(
-  marker: string,
-  token: string | undefined,
-): boolean {
-  const expected = missingPageMarker(token);
-  return marker === expected && expected !== "customer:";
+function markerMatchesSession(marker: string, visitor: Visitor): boolean {
+  const isUnknown = visitor.token && !decodeJwtUserId(visitor.token);
+  return marker === missingPageMarker(visitor) && !isUnknown;
 }
 
 /**
@@ -225,26 +235,29 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   const token = liveAccessToken(
     request.cookies.get(getAccessTokenCookieName())?.value,
   );
+  const chosen = parseBuyingCompany(
+    request.cookies.get(BUYING_COMPANY_COOKIE)?.value,
+  );
+  const visitor: Visitor = {
+    ...(token && { token }),
+    ...(token && chosen && !chosen.refused && { company: chosen.id }),
+  };
   if (await storeRequiresSignIn()) {
     return (
       signInRedirect(request, response, token) ??
-      pageResponse(request, response, { token, signInRequired: true })
+      pageResponse(request, response, visitor, { signInRequired: true })
     );
   }
 
-  return (
-    negotiateMarkdown(request) ?? pageResponse(request, response, { token })
-  );
+  return negotiateMarkdown(request) ?? pageResponse(request, response, visitor);
 }
 
 /** Country, language and missing-record routing for a storefront page. */
 async function pageResponse(
   request: NextRequest,
   response: NextResponse,
-  {
-    token,
-    signInRequired = false,
-  }: { token: string | undefined; signInRequired?: boolean },
+  visitor: Visitor,
+  { signInRequired = false }: { signInRequired?: boolean } = {},
 ): Promise<NextResponse> {
   const { pathname } = request.nextUrl;
   const match = pathname.match(STOREFRONT_PATH);
@@ -254,7 +267,8 @@ async function pageResponse(
   const markedMissing = marker !== undefined;
   if (!isPageLoad(request)) {
     if (!markedMissing) return response;
-    if (markerMatchesSession(marker, token)) return rewriteToNotFound(request);
+    if (markerMatchesSession(marker, visitor))
+      return rewriteToNotFound(request);
     // The session changed since the 404 (a sign-in, or an expired token
     // refreshed on the 404 page): check the record again as this session
     // rather than send the request to a route that may not exist for it.
@@ -267,7 +281,7 @@ async function pageResponse(
     await isMissingStorefrontResource(path, {
       country,
       locale,
-      ...(token ? { token } : undefined),
+      ...visitor,
       ...(signInRequired ? { signInRequired } : undefined),
     })
   ) {
@@ -277,7 +291,7 @@ async function pageResponse(
     for (const cookie of response.cookies.getAll()) {
       notFound.cookies.set(cookie);
     }
-    notFound.cookies.set(MISSING_PAGE_COOKIE, missingPageMarker(token), {
+    notFound.cookies.set(MISSING_PAGE_COOKIE, missingPageMarker(visitor), {
       path: pathname,
       httpOnly: true,
       sameSite: "lax",

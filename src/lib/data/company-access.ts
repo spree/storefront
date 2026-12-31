@@ -1,13 +1,21 @@
-import type { RequestOptions } from "@spree/sdk";
+import type { CompanyMembership, RequestOptions } from "@spree/sdk";
 import { unstable_rethrow } from "next/navigation";
-import { blockedCompanyIds } from "@/lib/companies";
+import {
+  blockedCompanyIds,
+  buyingChoices,
+  buyingNote,
+  NO_BUYING_CHOICE,
+} from "@/lib/companies";
 import {
   getBlockedCompanies,
+  getBuyingNote,
   getClient,
   renewSession,
   setBlockedCompanies,
+  setBuyingNote,
   withAuthRefresh,
 } from "@/lib/spree";
+import { everyPage } from "./utils";
 
 // Catalog reads are cached for each customer JWT, so a buyer whose company the
 // store has just approved would go on seeing pages without prices until their
@@ -31,6 +39,32 @@ async function pricesWithheld(auth: RequestOptions): Promise<boolean> {
   return !!data[0]?.pricing_access;
 }
 
+/**
+ * Notes whether the customer has a choice of whom to buy for, which the header
+ * then offers without asking about anyone else. Someone in no company costs no
+ * request. A failure leaves the note as it was.
+ */
+async function noteBuyingChoices(
+  memberships: CompanyMembership[],
+  auth: RequestOptions,
+): Promise<void> {
+  try {
+    if (memberships.length === 0) return await setBuyingNote(NO_BUYING_CHOICE);
+    const [companies, channel] = await Promise.all([
+      everyPage((page) => getClient().companies.list(page, auth)),
+      getClient().channel.get(),
+    ]);
+    const choices = buyingChoices(
+      { companies, memberships },
+      { companyRequired: channel.storefront_access === "company_required" },
+    );
+    await setBuyingNote(buyingNote(choices));
+  } catch (error) {
+    unstable_rethrow(error);
+    console.error(error);
+  }
+}
+
 /** What keeps the customer's companies from trading; null if Spree can't be asked. */
 async function readBlockedCompanies(
   options?: RequestOptions,
@@ -38,6 +72,7 @@ async function readBlockedCompanies(
   const read = async (auth: RequestOptions) => {
     const { data } = await getClient().account.companies(auth);
     const blocked = blockedCompanyIds(data);
+    await noteBuyingChoices(data, auth);
     if (data.length === 0) return blocked;
 
     // An active company can wait for the email too.
@@ -64,7 +99,8 @@ async function readBlockedCompanies(
 }
 
 /**
- * Remembers which of the customer's companies can't trade. Call it from a
+ * Remembers which of the customer's companies can't trade, and whether they
+ * have a choice of whom to buy for. Call it from a
  * Server Action that gave them a new JWT, with its options when the session's
  * cookies are not written yet.
  *
@@ -82,13 +118,20 @@ export async function noteBlockedCompanies(
  * Renews the session when something that kept a company from trading is gone:
  * the store approved it, say, or the customer confirmed their email on another
  * device. Asks Spree only about a customer who has such a company, or whose
- * companies were never looked at. Needs a Server Action.
+ * companies were never looked at. Someone in a company is also looked at when
+ * `sessionRenewed`, about once an hour: whom they may buy for can have changed.
+ * Needs a Server Action.
  *
  * @returns whether the session was renewed, so the page has to be read again.
  */
-export async function renewAfterApproval(): Promise<boolean> {
+export async function renewAfterApproval({
+  sessionRenewed = false,
+} = {}): Promise<boolean> {
   const known = await getBlockedCompanies();
-  if (known?.length === 0) return false;
+  const note = await getBuyingNote();
+  const isCurrent =
+    note !== undefined && !(sessionRenewed && note !== NO_BUYING_CHOICE);
+  if (known?.length === 0 && isCurrent) return false;
 
   const blocked = await readBlockedCompanies();
   if (!blocked) return false;

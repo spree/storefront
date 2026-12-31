@@ -21,11 +21,15 @@ vi.mock("../buyer-ip", () => ({
 }));
 
 import {
+  clearRefreshToken,
+  getBuyingCompany,
   getCartOptions,
+  getCatalogBuyer,
   getLiveAccessToken,
   holdsAnotherCart,
   keepReplacedCart,
   requireCartId,
+  setBuyingCompany,
   setCartCookies,
 } from "../cookies";
 
@@ -135,5 +139,38 @@ describe("keepReplacedCart", () => {
       "_spree_cart_token_id",
       "_spree_cart_token",
     ]);
+  });
+});
+
+describe("getCatalogBuyer", () => {
+  const token = jwtExpiringIn(3600);
+  beforeEach(() => {
+    mockCookieValues.clear();
+    mockCookieValues.set("_spree_jwt", token);
+  });
+
+  it("names the chosen company, and only a customer's", async () => {
+    expect(await getCatalogBuyer()).toEqual({ token });
+    await setBuyingCompany({ id: "comp_1", refused: false });
+    expect(await getCatalogBuyer()).toEqual({ token, company: "comp_1" });
+    mockCookieValues.set("_spree_jwt", jwtExpiringIn(-60));
+    expect(await getCatalogBuyer()).toBeUndefined();
+  });
+
+  it("leaves a refused company out but remembers it", async () => {
+    await setBuyingCompany({ id: "comp_1", refused: true });
+    expect(await getCatalogBuyer()).toEqual({ token });
+    expect(await getBuyingCompany()).toEqual({ id: "comp_1", refused: true });
+  });
+
+  it("sends nothing that can't be an id", async () => {
+    mockCookieValues.set("_spree_buying_company", "comp_1\r\nX-Other: 1");
+    expect(await getCatalogBuyer()).toEqual({ token });
+  });
+
+  it("forgets the company with the session", async () => {
+    await setBuyingCompany({ id: "comp_1", refused: false });
+    await clearRefreshToken();
+    expect(await getBuyingCompany()).toBeNull();
   });
 });

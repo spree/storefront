@@ -91,3 +91,58 @@ export function buyingForView(
   const count = choices.companies.length + (choices.personal ? 1 : 0);
   return count > 1 ? "choice" : "name";
 }
+
+/** Codes of a request refused for the company it named. */
+const BUYING_REFUSALS = ["company_not_permitted", "company_not_active"];
+
+/**
+ * Whether Spree refused to answer for the company a request named: the
+ * customer can't buy for it, or no longer can.
+ */
+export function isBuyingRefusal(error: unknown): boolean {
+  return (
+    !!error &&
+    typeof error === "object" &&
+    "code" in error &&
+    BUYING_REFUSALS.includes(String(error.code))
+  );
+}
+
+/**
+ * What is worth remembering of the choices between two visits:
+ *
+ * - `choice`: there is something to choose, so the header offers it.
+ * - a company's id: the only one, which Spree implies without being told.
+ * - `none`: they buy only for themselves.
+ */
+export function buyingNote(choices: BuyingChoices): string {
+  const count = choices.companies.length + (choices.personal ? 1 : 0);
+  if (choices.companies.length > 0 && count > 1) return BUYING_CHOICE;
+  return choices.impliedCompanyId ?? NO_BUYING_CHOICE;
+}
+
+export const BUYING_CHOICE = "choice";
+export const NO_BUYING_CHOICE = "none";
+
+/** The company the storefront is browsed for, as the browser remembers it. */
+export interface BuyingCompany {
+  id: string;
+  /** Spree refused it, and the customer was told. It is no longer sent. */
+  refused: boolean;
+}
+
+/**
+ * The company to remember once the cart is known, which always comes first. A
+ * company Spree implies anyway is not remembered, so its buyers keep sharing
+ * what is cached for them. Returns `held` itself when nothing changes.
+ */
+export function companyToRemember(
+  cart: Pick<Cart, "company_id"> | null,
+  held: BuyingCompany | null,
+  note: string | undefined,
+): BuyingCompany | null {
+  if (!cart) return held?.refused ? null : held;
+  const id = cart.company_id;
+  if (!id || id === note) return null;
+  return held?.id === id ? held : { id, refused: false };
+}

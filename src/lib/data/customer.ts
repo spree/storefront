@@ -32,6 +32,7 @@ import {
   isAuthError,
   renewSession,
   setAccessToken,
+  setBuyingCompany,
   setRefreshToken,
   withAuthRefresh,
 } from "@/lib/spree";
@@ -61,6 +62,8 @@ async function fetchCustomer(): Promise<Customer> {
 async function finalizeAuth(token: string, refreshToken: string) {
   await setAccessToken(token);
   await setRefreshToken(refreshToken);
+  // Whoever signed in before may have been another customer.
+  await setBuyingCompany(null);
   await noteBlockedCompanies({ ...(await getBuyerIpOptions()), token });
 
   // Associate guest cart if one exists
@@ -130,7 +133,9 @@ export async function syncSession(): Promise<{
     return { customer: null, refreshed: accessChanged, stale: true };
   }
 
-  const approved = await renewAfterApproval();
+  const approved = await renewAfterApproval({
+    sessionRenewed: state === "refreshed",
+  });
   const refreshed = state === "refreshed" || approved || accessChanged;
 
   try {

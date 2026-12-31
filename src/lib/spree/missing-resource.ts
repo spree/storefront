@@ -88,6 +88,8 @@ interface LookupOptions {
    * product lookup sends it too. The other pages read as a guest.
    */
   token?: string;
+  /** The company the customer chose to buy for, which product pages send too. */
+  company?: string;
   /**
    * The store shows its catalog to signed-in customers only, so every page
    * reads its record as the customer.
@@ -132,13 +134,15 @@ function shared(
 function answerKey(
   path: string,
   lookup: ResourceLookup,
-  { country, locale, token }: RequestOptions,
+  { country, locale, token, company = "" }: RequestOptions,
 ): string | null {
   const base = `${country}|${locale}|${path}`;
   if (!lookup.perCustomer || !token) return `guest|${base}`;
   const userId = decodeJwtUserId(token);
   const signature = token.split(".")[2];
-  return userId && signature ? `customer:${userId}:${signature}|${base}` : null;
+  return userId && signature
+    ? `customer:${userId}:${signature}:${company}|${base}`
+    : null;
 }
 
 /**

@@ -11,6 +11,7 @@ import {
   isAuthError,
   withAuthRefresh,
 } from "@/lib/spree";
+import { askForBuyingCompany } from "./buyer-reads";
 import { actionResult } from "./utils";
 
 /** Cache tag for the signed-in customer's wishlist. */
@@ -64,6 +65,16 @@ async function findOrCreateDefaultWishlist(
   );
 }
 
+/**
+ * Runs a request as the customer, for the company they chose: what they may
+ * save, and its price, follow it.
+ */
+function asBuyer<T>(ask: (options: RequestOptions) => Promise<T>): Promise<T> {
+  return withAuthRefresh((options) =>
+    askForBuyingCompany((company) => ask({ ...options, ...company })),
+  );
+}
+
 async function hasSession(): Promise<boolean> {
   const [accessToken, refreshToken] = await Promise.all([
     getAccessToken(),
@@ -82,7 +93,7 @@ export async function getDefaultWishlist(): Promise<Wishlist | null> {
 
   try {
     const localeOptions = await getLocaleOptions();
-    return await withAuthRefresh(async (options) => {
+    return await asBuyer(async (options) => {
       const wishlist = await findDefaultWishlist(options);
       if (!wishlist) return null;
       return getClient().wishlists.get(
@@ -107,7 +118,7 @@ export async function getWishlistEntries(): Promise<WishlistEntry[] | null> {
   if (!(await hasSession())) return [];
 
   try {
-    return await withAuthRefresh(async (options) => {
+    return await asBuyer(async (options) => {
       const wishlist = await findDefaultWishlist(options);
       if (!wishlist) return [];
       const { items = [] } = await getClient().wishlists.get(
@@ -128,7 +139,7 @@ export async function getWishlistEntries(): Promise<WishlistEntry[] | null> {
 /** Saves a variant to the customer's default wishlist. */
 export async function addToWishlist(variantId: string) {
   return actionResult(async () => {
-    const item = await withAuthRefresh(async (options) => {
+    const item = await asBuyer(async (options) => {
       const wishlist = await findOrCreateDefaultWishlist(options);
       return getClient().wishlists.items.create(
         wishlist.id,
@@ -144,7 +155,7 @@ export async function addToWishlist(variantId: string) {
 /** Removes an item from the customer's default wishlist. */
 export async function removeFromWishlist(itemId: string) {
   return actionResult(async () => {
-    await withAuthRefresh(async (options) => {
+    await asBuyer(async (options) => {
       const wishlist = await findDefaultWishlist(options);
       if (!wishlist) return;
       await getClient().wishlists.items.delete(wishlist.id, itemId, options);

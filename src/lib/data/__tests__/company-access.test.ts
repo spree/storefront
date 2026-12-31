@@ -2,6 +2,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   known: undefined as string[] | undefined,
+  note: "none" as string | undefined,
+  actable: vi.fn(),
+  setBuyingNote: vi.fn(),
   companies: vi.fn(),
   products: vi.fn(),
   renewSession: vi.fn(),
@@ -13,9 +16,13 @@ vi.mock("@/lib/spree", () => ({
   getClient: () => ({
     account: { companies: mocks.companies },
     products: { list: mocks.products },
+    companies: { list: mocks.actable },
+    channel: { get: async () => ({ storefront_access: "public" }) },
   }),
   getBlockedCompanies: async () => mocks.known,
   setBlockedCompanies: mocks.setBlockedCompanies,
+  getBuyingNote: async () => mocks.note,
+  setBuyingNote: mocks.setBuyingNote,
   renewSession: mocks.renewSession,
   withAuthRefresh: (fn: (options: unknown) => unknown) => fn({ token: "jwt" }),
 }));
@@ -41,6 +48,8 @@ const answer = (status: string, awaitingEmail = false) => {
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.known = undefined;
+  mocks.note = "none";
+  mocks.actable.mockResolvedValue({ data: [], meta: { pages: 1 } });
   renewSession.mockResolvedValue(true);
   vi.spyOn(console, "error").mockImplementation(() => undefined);
 });
@@ -141,4 +150,59 @@ it("asks with the token of a session whose cookies are not written yet", async (
 
   expect(companies).toHaveBeenCalledWith({ token: "new" });
   expect(setBlockedCompanies).toHaveBeenCalledWith(["comp_1"]);
+});
+
+describe("noting who has a choice", () => {
+  const actable = (id: string) => ({
+    id,
+    name: id,
+    status: "active",
+    ancestors: [],
+    parent_id: null,
+    permissions: ["write_company_carts"],
+  });
+  const belongsTo = (...ids: string[]) => {
+    companies.mockResolvedValue({
+      data: ids.map((id) => ({
+        company_id: id,
+        company: actable(id),
+        role: { permissions: [] },
+      })),
+    });
+    mocks.actable.mockResolvedValue({
+      data: ids.map(actable),
+      meta: { pages: 1 },
+    });
+  };
+
+  it("costs a customer in no company nothing more", async () => {
+    companies.mockResolvedValue({ data: [] });
+    await noteBlockedCompanies({ token: "new" });
+    expect(mocks.setBuyingNote).toHaveBeenCalledWith("none");
+    expect(mocks.actable).not.toHaveBeenCalled();
+  });
+
+  it("tells the only company from a choice", async () => {
+    belongsTo("comp_1");
+    await noteBlockedCompanies({ token: "new" });
+    expect(mocks.setBuyingNote).toHaveBeenLastCalledWith("comp_1");
+    belongsTo("comp_1", "comp_2");
+    await noteBlockedCompanies({ token: "new" });
+    expect(mocks.setBuyingNote).toHaveBeenLastCalledWith("choice");
+  });
+
+  it("looks again when the session is renewed, except without a company", async () => {
+    mocks.known = [];
+    mocks.note = "comp_1";
+    belongsTo("comp_1", "comp_2");
+    await renewAfterApproval();
+    expect(companies).not.toHaveBeenCalled();
+    await renewAfterApproval({ sessionRenewed: true });
+    expect(mocks.setBuyingNote).toHaveBeenCalledWith("choice");
+
+    companies.mockClear();
+    mocks.note = "none";
+    await renewAfterApproval({ sessionRenewed: true });
+    expect(companies).not.toHaveBeenCalled();
+  });
 });

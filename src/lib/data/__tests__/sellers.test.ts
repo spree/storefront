@@ -11,7 +11,7 @@ vi.mock("@/lib/spree", () => ({
     products: { list: listProducts },
   }),
   getLocaleOptions: vi.fn().mockResolvedValue({ country: "US", locale: "en" }),
-  getLiveAccessToken: vi.fn().mockResolvedValue(undefined),
+  getCatalogBuyer: vi.fn().mockResolvedValue(undefined),
 }));
 
 vi.mock("next/cache", () => ({

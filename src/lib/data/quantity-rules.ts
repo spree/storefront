@@ -1,18 +1,17 @@
 import type { Cart, CountryCode, LocaleCode } from "@spree/sdk";
 import { cacheLife, cacheTag } from "next/cache";
-import { soleBuyingCompany } from "@/lib/companies";
 import {
   isRestricted,
   type QuantityRule,
   quantityRule,
 } from "@/lib/quantity-rules";
 import {
+  type CatalogBuyer,
   getAccessToken,
   getClient,
   getLocaleOptions,
   isJwtExpired,
 } from "@/lib/spree";
-import { getCompanyMemberships } from "./companies";
 import { withFallback } from "./utils";
 
 /** Rules by variant id. A variant that is not listed can be ordered freely. */
@@ -43,20 +42,20 @@ async function withinTimeout<T>(lookup: Promise<T>): Promise<T> {
 }
 
 /**
- * Cached like a product list, and per customer for the same reason: the rules
- * come from the customer's catalogs. See `cachedListProducts`.
+ * Cached like a product list, and per buyer for the same reason: the rules come
+ * from the buyer's catalogs. See `cachedListProducts`.
  */
 async function cachedQuantityRules(
   variantIds: string[],
   options: { locale?: LocaleCode; country?: CountryCode },
-  userToken?: string,
+  buyer?: CatalogBuyer,
 ): Promise<QuantityRules> {
   "use cache: remote";
   cacheLife("catalog");
   cacheTag("products");
   const { data } = await getClient().products.list(
     { ids: variantIds, expand: ["variants", "default_variant"] },
-    { ...options, ...(userToken ? { token: userToken } : undefined) },
+    { ...options, ...buyer },
   );
 
   const wanted = new Set(variantIds);
@@ -75,21 +74,11 @@ async function cachedQuantityRules(
 }
 
 /**
- * Whether the lookup answers for the cart's buyer. It can't be told the cart's
- * company: Spree takes the only one the customer has, and with several none.
- */
-async function lookupKnowsBuyer(cart: Pick<Cart, "company_id">) {
-  if (!cart.company_id) return true;
-  const own = await getCompanyMemberships();
-  return own.success && soleBuyingCompany(own.data)?.id === cart.company_id;
-}
-
-/**
  * The rules of what a cart holds. Spree does not send them with a line, so they
  * are read from the products by id, which needs Spree 6.2. Without an answer in
  * time the cart still works: Spree checks every quantity itself and says which
- * ones it takes. The same goes for a cart for one of several companies: other
- * terms would rule out quantities that company may order.
+ * ones it takes. The same goes for a company the customer lost: the terms they
+ * have without it would rule out quantities the cart may hold.
  */
 export async function getCartQuantityRules(
   cart: Pick<Cart, "items" | "company_id"> | null,
@@ -105,15 +94,16 @@ export async function getCartQuantityRules(
     // The cart acts as the customer until the token's last second, so this does
     // too: `getLiveAccessToken` would read as a guest for its last half minute.
     const token = await getAccessToken();
-    const userToken = token && !isJwtExpired(token) ? token : undefined;
+    // The cart's own company, not the one browsed for, which may lag behind.
+    const buyer =
+      token && !isJwtExpired(token)
+        ? { token, ...(cart.company_id && { company: cart.company_id }) }
+        : undefined;
     const lookups: Promise<QuantityRules>[] = [];
     for (let start = 0; start < variantIds.length; start += LOOKUP_LIMIT) {
       const ids = variantIds.slice(start, start + LOOKUP_LIMIT);
-      lookups.push(cachedQuantityRules(ids, options, userToken));
+      lookups.push(cachedQuantityRules(ids, options, buyer));
     }
-    const [known, rules] = await withinTimeout(
-      Promise.all([lookupKnowsBuyer(cart), Promise.all(lookups)]),
-    );
-    return known ? Object.assign({}, ...rules) : {};
+    return Object.assign({}, ...(await withinTimeout(Promise.all(lookups))));
   }, {});
 }
