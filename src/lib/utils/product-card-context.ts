@@ -18,7 +18,7 @@ export type ProductCardContext = {
 const PENDING_KEY = "spree:product-card-context";
 const HISTORY_KEY = "productCardContext";
 /** A context older than this belongs to a navigation that never arrived. */
-export const PENDING_CONTEXT_TTL_MS = 60_000;
+export const PENDING_CONTEXT_TTL_MS = 30_000;
 
 type PendingContext = ProductCardContext & { savedAt: number };
 
@@ -72,14 +72,19 @@ function writeHistoryContext(context: ProductCardContext) {
   );
 }
 
-/** Called on a card click, just before the product page opens. */
+/**
+ * Called on a card click, just before the product page opens. Going back or
+ * forward before it does cancels that navigation, and the context with it.
+ */
 export function saveProductCardContext(context: ProductCardContext) {
   try {
     const pending: PendingContext = { ...context, savedAt: Date.now() };
     window.sessionStorage.setItem(PENDING_KEY, JSON.stringify(pending));
   } catch {
     // Without storage the page opens on its default variant.
+    return;
   }
+  window.addEventListener("popstate", clearPending, { once: true });
 }
 
 /**
@@ -101,6 +106,7 @@ export function takeProductCardContext({
 }): ProductCardContext | null {
   const pending = readPending();
   if (pending) clearPending();
+  window.removeEventListener("popstate", clearPending);
 
   let context: ProductCardContext | null = null;
   if (

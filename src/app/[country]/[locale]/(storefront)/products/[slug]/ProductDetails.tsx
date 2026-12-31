@@ -126,12 +126,14 @@ export function ProductDetails({
       variantIds: variants.map((variant) => variant.id),
       categoryIds: Object.keys(categoryBreadcrumbs ?? {}),
     });
-    if (!context) return;
+    // Next.js can bring back a page it kept from an earlier visit, with that
+    // visit's state; without a context this visit opens on the default.
+    contextVariantId.current = context?.variantId ?? null;
     setCardContext(context);
-    if (context.variantId) {
-      contextVariantId.current = context.variantId;
-      setSelectedVariantId(context.variantId);
-    }
+    setSelectedVariantId(
+      initialVariant(product, context?.variantId ?? initialVariantId)?.id ??
+        null,
+    );
   }, [product.id]);
   // After every render: a router refresh replaces the history entry's state.
   useEffect(() => {

@@ -9,7 +9,6 @@ import {
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { type CommerceEventType, track } from "@/lib/analytics";
 import { PRODUCT_PAGE_EXPAND } from "@/lib/data/cached";
-import { getRelatedProducts } from "@/lib/data/related-products";
 import { saveProductCardContext } from "@/lib/utils/product-card-context";
 import { ProductDetails } from "./ProductDetails";
 
@@ -61,8 +60,8 @@ vi.mock("@/components/products/HiddenPricePrompt", () => ({
 
 vi.mock("@/lib/analytics", () => ({ track: vi.fn() }));
 
-vi.mock("@/lib/data/related-products", () => ({
-  getRelatedProducts: vi.fn().mockResolvedValue([]),
+vi.mock("@/contexts/AuthContext", () => ({
+  useAuth: () => ({ user: null }),
 }));
 
 /** The events of one type the page sent, in order. */
@@ -296,7 +295,9 @@ describe("ProductDetails", () => {
     const alternatives = { ctg_sale: <nav>Sale trail</nav> };
 
     it("shows the card's variant and the category it was listed in", () => {
-      vi.mocked(getRelatedProducts).mockClear();
+      const fetchMock = vi
+        .spyOn(globalThis, "fetch")
+        .mockResolvedValue(Response.json({ products: [] }));
       vi.mocked(track).mockClear();
       saveProductCardContext({
         productId: product.id,
@@ -318,10 +319,10 @@ describe("ProductDetails", () => {
       expect(screen.getByText("Sale trail")).toBeInTheDocument();
       expect(screen.queryByText("Default trail")).not.toBeInTheDocument();
       expect(screen.queryByText("Default neighbours")).not.toBeInTheDocument();
-      expect(getRelatedProducts).toHaveBeenCalledWith({
-        categoryId: "ctg_sale",
-        productId: product.id,
-      });
+      expect(String(fetchMock.mock.calls[0]?.[0])).toContain(
+        "category_id=ctg_sale",
+      );
+      fetchMock.mockRestore();
       expect(tracked("product_viewed")).toEqual([
         expect.objectContaining({
           variant: expect.objectContaining({ id: "variant-m" }),
