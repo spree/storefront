@@ -12,13 +12,28 @@ export function isDateField(definition: CustomFieldDefinition): boolean {
  * date, one out of bounds, or a date without its time. The date inputs keep
  * their last good value then, and report the rest as a custom error.
  */
-function showsUnusableDate(field: Element): boolean {
+export function showsUnusableDate(field: Element): boolean {
   return (
     field.querySelector("[data-incomplete]") !== null ||
     [...field.querySelectorAll("input")].some(
       (input) => input.validity.customError || input.validity.badInput,
     )
   );
+}
+
+/**
+ * Has the date being typed in report its text. A date input reads it when
+ * focus leaves, and sending a form does not always move focus. Rendered at
+ * once, so `showsUnusableDate` can be asked right after.
+ */
+export function readTypedDate(fields: Element[]): void {
+  const focused = document.activeElement;
+  if (
+    focused instanceof HTMLElement &&
+    fields.some((field) => field.contains(focused))
+  ) {
+    flushSync(() => focused.blur());
+  }
 }
 
 /**
@@ -34,15 +49,7 @@ export function readUnusableDates(
   const dates = [...(container?.children ?? [])]
     .map((field, index) => ({ field, definition: definitions[index] }))
     .filter(({ definition }) => isDateField(definition));
-  // A date input reads its text when focus leaves it, and sending the form
-  // does not always move focus. Rendered at once for the check below.
-  const focused = document.activeElement;
-  if (
-    focused instanceof HTMLElement &&
-    dates.some(({ field }) => field.contains(focused))
-  ) {
-    flushSync(() => focused.blur());
-  }
+  readTypedDate(dates.map(({ field }) => field));
   return dates
     .filter(({ field }) => showsUnusableDate(field))
     .map(({ definition }) => definition.full_key);

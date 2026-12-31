@@ -26,6 +26,7 @@ import {
   type CompanyDetails,
   type CompanyRefusal,
   canRegisterCompany,
+  certificateContentType,
   companyRefusal,
   type InvitationProblem,
   invitationProblem,
@@ -548,7 +549,7 @@ export async function sendExemptionCertificate(
       getClient().companies.taxExemptionCertificates.upload(
         companyId,
         file,
-        { filename: file.name, contentType: file.type },
+        { filename: file.name, contentType: certificateContentType(file) },
         options,
       ),
     );

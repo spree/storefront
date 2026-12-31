@@ -65,6 +65,25 @@ export const MAX_CERTIFICATE_BYTES = 4 * 1024 * 1024;
 /** The document types Spree takes with a certificate, for a file input. */
 export const CERTIFICATE_FILE_TYPES = ".pdf,.jpg,.jpeg,.png,.heic,.webp";
 
+const CONTENT_TYPES: Record<string, string> = {
+  pdf: "application/pdf",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  png: "image/png",
+  heic: "image/heic",
+  webp: "image/webp",
+};
+
+/**
+ * The type to declare for a certificate's document. A browser that does not
+ * know the extension, often `.heic`, names none, and Spree would refuse it.
+ */
+export function certificateContentType(file: File): string {
+  if (file.type && file.type !== "application/octet-stream") return file.type;
+  const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
+  return CONTENT_TYPES[extension] ?? file.type;
+}
+
 /** The kinds of number most businesses in a country have, by country code. */
 const KIND_BY_COUNTRY: Record<string, string> = {
   AU: "au_abn",

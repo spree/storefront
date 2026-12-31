@@ -153,6 +153,8 @@ export interface ExpressCheckoutButtonProps {
    * the shopper then closes the wallet without paying.
    */
   onAddressWrite?: () => void;
+  /** Called with the cart to show when its total changed as payment started. */
+  onCartChange?: (cart: Cart) => void;
   maxColumns?: number;
   showDivider?: boolean;
 }

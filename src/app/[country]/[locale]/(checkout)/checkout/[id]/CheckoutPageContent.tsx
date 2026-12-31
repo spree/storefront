@@ -1285,6 +1285,7 @@ function CheckoutPageContentInner({
             }}
             onProcessingChange={setProcessing}
             onAvailabilityChange={setExpressAvailable}
+            onCartChange={setCart}
             onAddressWrite={() => {
               walletWroteAddressRef.current = true;
             }}

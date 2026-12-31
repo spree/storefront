@@ -1,5 +1,11 @@
 import type { Company, TaxExemptionCertificate } from "@spree/sdk";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -153,6 +159,26 @@ describe("ExemptionCertificates", () => {
     expect(
       screen.queryByRole("button", { name: "addCertificate" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("sends a date still being typed, and refuses one that is no date", async () => {
+    mocks.send.mockResolvedValue({ success: true, data: certificate });
+    show(company);
+    fireEvent.click(screen.getByRole("button", { name: "addCertificate" }));
+    const input = screen.getByLabelText("validUntil") as HTMLInputElement;
+    const form = input.closest("form") as HTMLFormElement;
+
+    act(() => input.focus());
+    fireEvent.change(input, { target: { value: "soon" } });
+    fireEvent.submit(form);
+    expect(await screen.findByRole("alert")).toHaveTextContent("invalidDate");
+    expect(mocks.send).not.toHaveBeenCalled();
+
+    act(() => input.focus());
+    fireEvent.change(input, { target: { value: "12/31/2027" } });
+    fireEvent.submit(form);
+    await waitFor(() => expect(mocks.send).toHaveBeenCalled());
+    expect(mocks.send.mock.calls[0][1].get("expires_at")).toBe("2027-12-31");
   });
 
   it("refuses a file too large for the server before sending it", async () => {

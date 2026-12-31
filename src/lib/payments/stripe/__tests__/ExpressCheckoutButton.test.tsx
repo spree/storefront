@@ -159,6 +159,7 @@ async function openSheetAndChooseExpress() {
 }
 
 const onAddressWrite = vi.fn();
+const onCartChange = vi.fn();
 
 describe("ExpressCheckoutButton", () => {
   beforeEach(() => {
@@ -187,6 +188,7 @@ describe("ExpressCheckoutButton", () => {
         basePath="/us/en"
         onComplete={vi.fn()}
         onAddressWrite={onAddressWrite}
+        onCartChange={onCartChange}
       />,
     );
   });
@@ -400,6 +402,31 @@ describe("ExpressCheckoutButton", () => {
 
     expect(event.paymentFailed).toHaveBeenCalledWith({ reason: "fail" });
     expect(flow.expressCheckoutCreateSession).not.toHaveBeenCalled();
+    expect(stripe.confirmPayment).not.toHaveBeenCalled();
+  });
+
+  it("charges nothing and hands over the new cart when a company's tax moved the total", async () => {
+    await openSheetAndChooseExpress();
+    flow.expressCheckoutSelectRates.mockResolvedValueOnce({
+      success: true,
+      cart: cartWith(rebuilt.fulfillments, "15.00"),
+    });
+    const changedCart = cartWith(rebuilt.fulfillments, "15.00", "1.60");
+    flow.expressCheckoutCreateSession.mockResolvedValue({
+      success: false,
+      error: "The total changed",
+      code: "cart_changed",
+      changedCart,
+    });
+
+    const event = confirmEvent({ id: "Express", amount: 1500 });
+    await act(() => elementProps.onConfirm(event));
+
+    expect(event.paymentFailed).toHaveBeenCalledWith({
+      reason: "fail",
+      message: "totalChanged",
+    });
+    expect(onCartChange).toHaveBeenCalledWith(changedCart);
     expect(stripe.confirmPayment).not.toHaveBeenCalled();
   });
 });

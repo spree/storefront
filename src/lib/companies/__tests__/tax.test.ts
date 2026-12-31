@@ -1,6 +1,7 @@
 import type { Company } from "@spree/sdk";
 import { describe, expect, it } from "vitest";
 import {
+  certificateContentType,
   certificateState,
   likelyTaxNumberKind,
   taxAccess,
@@ -64,6 +65,19 @@ describe("certificateState", () => {
     ["revoked", { ...pending, status: "revoked", lapsed: true }],
   ] as const)("is %s", (state, certificate) => {
     expect(certificateState(certificate)).toBe(state);
+  });
+});
+
+describe("certificateContentType", () => {
+  it.each([
+    ["form.heic", "", "image/heic"],
+    ["FORM.PDF", "application/octet-stream", "application/pdf"],
+    ["form.pdf", "image/png", "image/png"],
+    ["form", "", ""],
+  ])("of %s sent as %j is %j", (name, type, expected) => {
+    expect(certificateContentType(new File(["x"], name, { type }))).toBe(
+      expected,
+    );
   });
 });
 

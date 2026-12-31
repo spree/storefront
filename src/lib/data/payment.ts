@@ -17,12 +17,12 @@ import { requestCartCompletion } from "./complete-cart";
 import { actionResult } from "./utils";
 
 /**
- * Starts or updates a payment session. Spree taxes a company's cart again
+ * Asks Spree for a payment or a payment session. Spree taxes a company's cart again
  * first, as a colleague may have changed its tax details, and refuses with
  * `cart_changed` when that moves the total. The cart with the new total then
  * comes along, for checkout to show before the buyer pays.
  */
-async function paymentSession<T extends Record<string, unknown>>(
+async function askForPayment<T extends Record<string, unknown>>(
   cartId: string,
   fn: () => Promise<T>,
   fallbackMessage: string,
@@ -41,7 +41,7 @@ export async function createCheckoutPaymentSession(
   paymentMethodId: string,
   externalData?: Record<string, unknown>,
 ) {
-  return paymentSession(
+  return askForPayment(
     cartId,
     async () => {
       const options = await getCartOptions();
@@ -73,7 +73,7 @@ export async function updateCheckoutPaymentSession(
   sessionId: string,
   params: { amount?: string; external_data?: Record<string, unknown> } = {},
 ) {
-  return paymentSession(
+  return askForPayment(
     cartId,
     async () => {
       const options = await getCartOptions();
@@ -101,19 +101,23 @@ export async function createDirectPayment(
   cartId: string,
   paymentMethodId: string,
 ) {
-  return actionResult(async () => {
-    const options = await getCartOptions();
-    const id = await requireCartId(cartId);
-    const payment = await getClient().carts.payments.create(
-      id,
-      { payment_method_id: paymentMethodId },
-      options,
-    );
-    // Read back the cart the write went to, not the one the client named.
-    const cart = await getCart(id);
-    updateTag("checkout");
-    return { payment, cart };
-  }, "Failed to create payment");
+  return askForPayment(
+    cartId,
+    async () => {
+      const options = await getCartOptions();
+      const id = await requireCartId(cartId);
+      const payment = await getClient().carts.payments.create(
+        id,
+        { payment_method_id: paymentMethodId },
+        options,
+      );
+      // Read back the cart the write went to, not the one the client named.
+      const cart = await getCart(id);
+      updateTag("checkout");
+      return { payment, cart };
+    },
+    "Failed to create payment",
+  );
 }
 
 /** Reads a payment session, e.g. to see whether it is still open after a failed completion. */

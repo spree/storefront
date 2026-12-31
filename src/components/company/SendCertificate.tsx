@@ -2,9 +2,13 @@
 
 import type { Country, CountryCode, TaxExemptionReason } from "@spree/sdk";
 import { useLocale, useTranslations } from "next-intl";
-import { type FormEvent, useId, useState } from "react";
+import { type FormEvent, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 import { AccountField, AccountMessage } from "@/components/account/AccountUi";
+import {
+  readTypedDate,
+  showsUnusableDate,
+} from "@/components/custom-fields/unusable-dates";
 import { Button } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-picker";
 import {
@@ -19,6 +23,9 @@ import { dateLocale } from "@/lib/utils/format";
 import { useCompanyAction } from "./useCompanyAction";
 
 const labelClassName = "mb-2 block text-sm font-normal text-foreground";
+
+type Dates = Record<"issued_at" | "expires_at", string | null>;
+const NO_DATES: Dates = { issued_at: null, expires_at: null };
 
 async function fetchStates(code: CountryCode) {
   return (await getCountry(code)).states ?? [];
@@ -45,8 +52,9 @@ export function SendCertificate({
   const id = useId();
   const [countryCode, setCountryCode] = useState("");
   const [states, loadingStates] = useCountryStates(countryCode, fetchStates);
-  const [issuedAt, setIssuedAt] = useState<string | null>(null);
-  const [expiresAt, setExpiresAt] = useState<string | null>(null);
+  const [dates, setDates] = useState<Dates>(NO_DATES);
+  // A date typed last reports itself while the form is being sent.
+  const datesRef = useRef<Dates>(NO_DATES);
   const [error, setError] = useState<string | null>(null);
   const { pending, run } = useCompanyAction();
   const locale = dateLocale(useLocale(), country);
@@ -54,9 +62,15 @@ export function SendCertificate({
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError(null);
+    readTypedDate([event.currentTarget]);
+    if (showsUnusableDate(event.currentTarget)) {
+      setError(tf("invalidDate"));
+      return;
+    }
     const form = new FormData(event.currentTarget);
-    if (issuedAt) form.set("issued_at", issuedAt);
-    if (expiresAt) form.set("expires_at", expiresAt);
+    for (const [name, value] of Object.entries(datesRef.current)) {
+      if (value) form.set(name, value);
+    }
     const file = form.get("file");
     // Checked here because a larger file fails Next's body limit before the
     // action runs.
@@ -73,20 +87,18 @@ export function SendCertificate({
     });
   };
 
-  const dateField = (
-    name: string,
-    label: string,
-    value: string | null,
-    onChange: (value: string | null) => void,
-  ) => (
+  const dateField = (name: keyof Dates, label: string) => (
     <div>
       <label htmlFor={`${id}-${name}`} className={labelClassName}>
         {label}
       </label>
       <DatePicker
         id={`${id}-${name}`}
-        value={value}
-        onValueChange={onChange}
+        value={dates[name]}
+        onValueChange={(value) => {
+          datesRef.current = { ...datesRef.current, [name]: value };
+          setDates(datesRef.current);
+        }}
         locale={locale}
         disabled={pending}
         labels={{
@@ -207,8 +219,8 @@ export function SendCertificate({
           disabled={pending}
           label={t("authority")}
         />
-        {dateField("issued", t("issuedOn"), issuedAt, setIssuedAt)}
-        {dateField("expires", t("validUntil"), expiresAt, setExpiresAt)}
+        {dateField("issued_at", t("issuedOn"))}
+        {dateField("expires_at", t("validUntil"))}
         <AccountField
           type="file"
           id={`${id}-file`}
