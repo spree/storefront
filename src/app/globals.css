@@ -289,3 +289,25 @@ input[type="search"]::-webkit-search-cancel-button {
   text-transform: uppercase;
   letter-spacing: 0.02em;
 }
+
+/* ─── PayPal ────────────────────────────────────────────────────────────── */
+
+/* PayPal's v6 buttons are custom elements, and they size to their own content
+   rather than to the box around them: the v5 buttons were iframes the SDK gave
+   `width: 100%`, so dropping in v6 left them short of the payment column.
+   Stretching them back has to happen here rather than through a prop, because
+   the React wrapper hands the element only its click handler, type and
+   disabled state — a className or style passed to the button component is
+   dropped before it reaches the DOM.
+
+   Document styles beat the `:host` rules inside a component's shadow DOM, so
+   this reaches the elements even though their insides are closed to us. */
+.paypal-buttons paypal-button,
+.paypal-buttons paypal-pay-later-button,
+.paypal-buttons venmo-button,
+.paypal-buttons paypal-credit-button,
+.paypal-buttons paypal-basic-card-container,
+.paypal-buttons paypal-basic-card-button {
+  display: block;
+  width: 100%;
+}

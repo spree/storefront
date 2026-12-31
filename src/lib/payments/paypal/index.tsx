@@ -22,6 +22,8 @@ export function Form({
       paypalOrderId={session.orderId}
       clientId={session.clientId}
       intent={session.intent}
+      environment={session.environment}
+      partnerAttributionId={session.partnerAttributionId}
       currency={currency}
       onReady={onReady}
       onOpen={onOpen}
