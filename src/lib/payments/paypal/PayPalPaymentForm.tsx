@@ -145,7 +145,7 @@ function EligibleButtons({
     eligiblePaymentMethods?.isEligible(fundingSource) ?? false;
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="paypal-buttons flex flex-col gap-2">
       {eligible("paypal") && <PayPalOneTimePaymentButton {...session} />}
       {eligible("paylater") && <PayLaterOneTimePaymentButton {...session} />}
       {eligible("venmo") && <VenmoOneTimePaymentButton {...session} />}
