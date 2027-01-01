@@ -1,6 +1,6 @@
 import type { Product } from "@spree/sdk";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ProductCard } from "@/components/products/ProductCard";
 import { getVariantSwatchStyle } from "@/components/products/ProductVariantSwatches";
 
@@ -31,6 +31,18 @@ vi.mock("@/components/wishlist/WishlistButton", () => ({
 vi.mock("@/contexts/StoreContext", () => ({
   useStore: () => ({ currency: "USD", locale: "en", loading: false }),
 }));
+
+/** The context the last card click left for the product page. */
+function savedContext() {
+  const raw = window.sessionStorage.getItem("spree:product-card-context");
+  if (!raw) return null;
+  const { savedAt: _savedAt, ...context } = JSON.parse(raw);
+  return context;
+}
+
+beforeEach(() => {
+  window.sessionStorage.clear();
+});
 
 // Minimal product fixtures — cast to Product for component props
 const baseProduct = {
@@ -281,7 +293,7 @@ describe("ProductCard", () => {
       expect(heart).toHaveAttribute("data-variant-id", "var-red");
     });
 
-    it("links to the picked colour's variant, and plainly to the default", () => {
+    it("links to the clean product URL whatever colour is picked", () => {
       render(
         <ProductCard
           product={swatchProduct}
@@ -291,14 +303,52 @@ describe("ProductCard", () => {
         />,
       );
       const link = screen.getByRole("link");
-      const plainHref = "/us/en/products/classic-t-shirt?category_id=ctg_1";
-      expect(link).toHaveAttribute("href", plainHref);
+      const cleanHref = "/us/en/products/classic-t-shirt";
+      expect(link).toHaveAttribute("href", cleanHref);
 
+      fireEvent.mouseEnter(screen.getByRole("button", { name: "Red" }));
+      expect(link).toHaveAttribute("href", cleanHref);
       fireEvent.click(screen.getByRole("button", { name: "Red" }));
-      expect(link).toHaveAttribute("href", `${plainHref}&variant=var-red`);
+      expect(link).toHaveAttribute("href", cleanHref);
+    });
 
-      fireEvent.click(screen.getByRole("button", { name: "Black" }));
-      expect(link).toHaveAttribute("href", plainHref);
+    it("hands the shown colour and category to the product page on click", () => {
+      render(
+        <ProductCard
+          product={swatchProduct}
+          categoryId="ctg_1"
+          variant="listing"
+        />,
+      );
+      const link = screen.getByRole("link");
+      link.addEventListener("click", (event) => event.preventDefault());
+
+      fireEvent.mouseEnter(screen.getByRole("button", { name: "Red" }));
+      fireEvent.click(link);
+      expect(savedContext()).toEqual({
+        productId: swatchProduct.id,
+        variantId: "var-red",
+        categoryId: "ctg_1",
+      });
+
+      fireEvent.mouseEnter(screen.getByRole("button", { name: "Black" }));
+      fireEvent.click(link);
+      expect(savedContext()).toEqual({
+        productId: swatchProduct.id,
+        variantId: null,
+        categoryId: "ctg_1",
+      });
+    });
+
+    it("leaves no context for a click that opens a new tab", () => {
+      render(<ProductCard product={swatchProduct} variant="listing" />);
+      const link = screen.getByRole("link");
+      link.addEventListener("click", (event) => event.preventDefault());
+
+      fireEvent.mouseEnter(screen.getByRole("button", { name: "Red" }));
+      fireEvent.click(link, { metaKey: true });
+      fireEvent.click(link, { ctrlKey: true });
+      expect(savedContext()).toBeNull();
     });
 
     it("reports the picked colour's variant when the card is clicked", () => {
@@ -350,14 +400,14 @@ describe("ProductCard", () => {
       } as Product;
       render(<ProductCard product={sizedProduct} />);
       const link = screen.getByRole("link");
+      link.addEventListener("click", (event) => event.preventDefault());
 
       fireEvent.click(screen.getByRole("button", { name: "Red" }));
-      expect(link).toHaveAttribute(
-        "href",
-        "/products/classic-t-shirt?variant=var-red",
-      );
+      fireEvent.click(link);
+      expect(savedContext()?.variantId).toBe("var-red");
       fireEvent.click(screen.getByRole("button", { name: "Black" }));
-      expect(link).toHaveAttribute("href", "/products/classic-t-shirt");
+      fireEvent.click(link);
+      expect(savedContext()?.variantId).toBeNull();
     });
 
     it("renders no swatches when no option is a colour", () => {

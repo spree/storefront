@@ -32,6 +32,7 @@ interface ProductPageProps {
     slug: string;
   }>;
   searchParams: Promise<{
+    /** The breadcrumb category, from links made before product URLs were clean. */
     category_id?: string;
     /** A variant id to preselect, from a variant link (`variantUrl`). */
     variant?: string | string[];
@@ -150,6 +151,23 @@ export default async function ProductPage({
     category_id,
   );
 
+  // A trail for each of the product's other categories, so a product card
+  // listed in one opens the page in it. They come with the product, so cost
+  // no request; related products for such a category load in the browser.
+  const categoryBreadcrumbs = Object.fromEntries(
+    (product.categories || [])
+      .filter((category) => category.id !== breadcrumbCategory?.id)
+      .map((category) => [
+        category.id,
+        <ProductBreadcrumbs
+          key={category.id}
+          basePath={basePath}
+          category={category}
+          locale={locale}
+        />,
+      ]),
+  );
+
   // A `?variant=` link preselects that variant, even out of stock, so the
   // page matches the variant's JSON-LD; an unknown id falls back to the
   // variant the page shows by default.
@@ -201,6 +219,7 @@ export default async function ProductPage({
             </Suspense>
           ) : null
         }
+        categoryBreadcrumbs={categoryBreadcrumbs}
       />
     </>
   );

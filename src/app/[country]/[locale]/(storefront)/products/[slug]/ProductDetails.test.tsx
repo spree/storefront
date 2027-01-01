@@ -9,6 +9,7 @@ import {
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { type CommerceEventType, track } from "@/lib/analytics";
 import { PRODUCT_PAGE_EXPAND } from "@/lib/data/cached";
+import { saveProductCardContext } from "@/lib/utils/product-card-context";
 import { ProductDetails } from "./ProductDetails";
 
 vi.mock("next-intl", () => ({
@@ -59,6 +60,10 @@ vi.mock("@/components/products/HiddenPricePrompt", () => ({
 
 vi.mock("@/lib/analytics", () => ({ track: vi.fn() }));
 
+vi.mock("@/contexts/AuthContext", () => ({
+  useAuth: () => ({ user: null }),
+}));
+
 /** The events of one type the page sent, in order. */
 function tracked(type: CommerceEventType) {
   return vi
@@ -102,6 +107,13 @@ const productWithoutCustomVariants = {
 } as unknown as Product;
 
 describe("ProductDetails", () => {
+  // A variant picked in one test is kept in the history entry, which every
+  // test shares; a product card's context lives in session storage.
+  afterEach(() => {
+    window.sessionStorage.clear();
+    window.history.replaceState(null, "");
+  });
+
   it("tracks one view per product, not per product object", () => {
     vi.mocked(track).mockClear();
     const { rerender } = render(
@@ -264,6 +276,94 @@ describe("ProductDetails", () => {
     );
 
     expect(screen.getByText("inStock")).toBeInTheDocument();
+  });
+
+  describe("opened from a product card", () => {
+    const sized = (id: string, sku: string) => ({
+      ...productWithoutCustomVariants.default_variant,
+      id,
+      sku,
+      options_text: `Size: ${sku}`,
+    });
+    const small = sized("variant-s", "S");
+    const product = {
+      ...productWithoutCustomVariants,
+      default_variant_id: "variant-s",
+      default_variant: small,
+      variants: [small, sized("variant-m", "M")],
+    } as Product;
+    const alternatives = { ctg_sale: <nav>Sale trail</nav> };
+
+    it("shows the card's variant and the category it was listed in", () => {
+      const fetchMock = vi
+        .spyOn(globalThis, "fetch")
+        .mockResolvedValue(Response.json({ products: [] }));
+      vi.mocked(track).mockClear();
+      saveProductCardContext({
+        productId: product.id,
+        variantId: "variant-m",
+        categoryId: "ctg_sale",
+      });
+      render(
+        <ProductDetails
+          product={product}
+          basePath="/us/en"
+          initialVariantId="variant-s"
+          breadcrumbs={<nav>Default trail</nav>}
+          relatedProducts={<section>Default neighbours</section>}
+          categoryBreadcrumbs={alternatives}
+        />,
+      );
+
+      expect(screen.getByText("Size: M")).toBeInTheDocument();
+      expect(screen.getByText("Sale trail")).toBeInTheDocument();
+      expect(screen.queryByText("Default trail")).not.toBeInTheDocument();
+      expect(screen.queryByText("Default neighbours")).not.toBeInTheDocument();
+      expect(String(fetchMock.mock.calls[0]?.[0])).toContain(
+        "category_id=ctg_sale",
+      );
+      fetchMock.mockRestore();
+      expect(tracked("product_viewed")).toEqual([
+        expect.objectContaining({
+          variant: expect.objectContaining({ id: "variant-m" }),
+        }),
+      ]);
+    });
+
+    it("shows the defaults without a card's context", () => {
+      render(
+        <ProductDetails
+          product={product}
+          basePath="/us/en"
+          initialVariantId="variant-s"
+          breadcrumbs={<nav>Default trail</nav>}
+          categoryBreadcrumbs={alternatives}
+        />,
+      );
+
+      expect(screen.getByText("Size: S")).toBeInTheDocument();
+      expect(screen.getByText("Default trail")).toBeInTheDocument();
+    });
+
+    it("ignores a card's context for another product", () => {
+      saveProductCardContext({
+        productId: "product-2",
+        variantId: "variant-m",
+        categoryId: "ctg_sale",
+      });
+      render(
+        <ProductDetails
+          product={product}
+          basePath="/us/en"
+          initialVariantId="variant-s"
+          breadcrumbs={<nav>Default trail</nav>}
+          categoryBreadcrumbs={alternatives}
+        />,
+      );
+
+      expect(screen.getByText("Size: S")).toBeInTheDocument();
+      expect(screen.getByText("Default trail")).toBeInTheDocument();
+    });
   });
 
   describe("with a variant from a ?variant= link", () => {

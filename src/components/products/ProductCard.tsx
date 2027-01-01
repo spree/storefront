@@ -3,7 +3,7 @@
 import type { CurrencyCode, Product } from "@spree/sdk";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
-import { memo, useState } from "react";
+import { type MouseEvent, memo, useState } from "react";
 import { IntentLink } from "@/components/navigation/IntentLink";
 import { HiddenPricePrompt } from "@/components/products/HiddenPricePrompt";
 import { ProductVariantSwatches } from "@/components/products/ProductVariantSwatches";
@@ -19,6 +19,7 @@ import {
   hoverImageUrl,
   productCardHref,
 } from "@/lib/utils/product-card";
+import { saveProductCardContext } from "@/lib/utils/product-card-context";
 
 /**
  * Where the card sits, which only sets the image `sizes`: `listing` is a
@@ -69,8 +70,9 @@ export const ProductCard = memo(function ProductCard({
 }: ProductCardProps) {
   const t = useTranslations("products");
   // A swatch the shopper hovered, focused or clicked. The card shows that
-  // variant, or the default one until then, and links to it. Variants are present only when
-  // the listing expands them; without them the card shows the product.
+  // variant, or the default one until then, and the product page opens on it.
+  // Variants are present only when the listing expands them; without them the
+  // card shows the product.
   const [selectedVariantId, setSelectedVariantId] = useState<string | null>(
     null,
   );
@@ -108,15 +110,34 @@ export const ProductCard = memo(function ProductCard({
   const saleLabel =
     percentOff === null ? t("sale") : t("discount", { percent: percentOff });
 
-  const handleClick = () => {
+  const pickedVariantId =
+    selectedVariantId && selectedVariantId !== product.default_variant_id
+      ? selectedVariantId
+      : null;
+
+  const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
+    // Only a click that opens the page in this tab: a new tab or window does
+    // not share this tab's session storage, and the context left behind
+    // could reach a later visit here. Saved even when empty, so it replaces
+    // whatever an earlier click left.
+    const sameTab =
+      event.button === 0 &&
+      !event.metaKey &&
+      !event.ctrlKey &&
+      !event.shiftKey &&
+      !event.altKey;
+    if (sameTab) {
+      saveProductCardContext({
+        productId: product.id,
+        variantId: pickedVariantId,
+        categoryId: categoryId ?? null,
+      });
+    }
     if (index != null && listId && listName && currency) {
       track({
         type: "product_selected",
         product,
-        variant:
-          selectedVariantId && selectedVariantId !== product.default_variant_id
-            ? displayVariant
-            : null,
+        variant: pickedVariantId ? displayVariant : null,
         listId,
         listName,
         index,
@@ -196,12 +217,7 @@ export const ProductCard = memo(function ProductCard({
               HiddenPricePrompt renders its own link, and anchors can't
               nest. */}
           <IntentLink
-            href={productCardHref({
-              basePath,
-              product,
-              categoryId,
-              selectedVariantId,
-            })}
+            href={productCardHref({ basePath, product })}
             className="text-foreground after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-1 focus-visible:after:ring-foreground"
             onClick={handleClick}
           >
