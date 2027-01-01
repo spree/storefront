@@ -122,9 +122,10 @@ puts "OK: gateway #{gateway.id} (#{gateway.name})"
 RUBY
 fi
 
-# The sample catalog's products vary by color only and are all in stock at
-# full price, so the product page tests for picking a color and a size, a
-# discounted variant and a sold-out one need a product of their own.
+# The product page tests for picking a color and a size, a discounted variant
+# and a sold-out one need options, prices and stock they can count on. The
+# sample catalog's change between Spree versions, so they get a product of
+# their own.
 echo "==> Creating a product with color and size options"
 docker compose exec -T web bin/rails runner - <<'RUBY'
 store = Spree::Store.default
