@@ -5,7 +5,7 @@ import { BusinessRegistration } from "@/components/company/BusinessRegistration"
 import { CompanyProblem } from "@/components/company/CompanyProblem";
 import { RegistrationClosed } from "@/components/company/RegistrationClosed";
 import { routeParams } from "@/i18n/route-params";
-import { getCompanyFields } from "@/lib/data/companies";
+import { getCompanyFields, getTaxNumberKinds } from "@/lib/data/companies";
 import { getRegistrationFields } from "@/lib/data/customer";
 import { isCompanyRegistrationOpen } from "@/lib/data/store";
 import { generateBusinessRegistrationMetadata } from "@/lib/metadata/business-registration";
@@ -38,15 +38,22 @@ async function BusinessRegistrationPageContent({
   await connection();
   const { country, locale } = routeParams(await params);
   const basePath = `/${country}/${locale}`;
-  const [open, customerFields, companyFields, accessToken, refreshToken] =
-    await Promise.all([
-      // Null when the store can't be asked, which must not read as "no".
-      isCompanyRegistrationOpen().catch(() => null),
-      getRegistrationFields(),
-      getCompanyFields(),
-      getAccessToken(),
-      getRefreshToken(),
-    ]);
+  const [
+    open,
+    customerFields,
+    companyFields,
+    taxNumberKinds,
+    accessToken,
+    refreshToken,
+  ] = await Promise.all([
+    // Null when the store can't be asked, which must not read as "no".
+    isCompanyRegistrationOpen().catch(() => null),
+    getRegistrationFields(),
+    getCompanyFields(),
+    getTaxNumberKinds(),
+    getAccessToken(),
+    getRefreshToken(),
+  ]);
 
   // The form decides who sees what: this renders again as soon as it has
   // signed the buyer in, while their company is still being registered.
@@ -56,6 +63,7 @@ async function BusinessRegistrationPageContent({
       country={country}
       customerFields={customerFields}
       companyFields={companyFields}
+      taxNumberKinds={taxNumberKinds}
       hasSession={Boolean(accessToken || refreshToken)}
       unavailable={
         open ? null : (

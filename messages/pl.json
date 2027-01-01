@@ -393,7 +393,8 @@
         "title": "Potwierdź swój adres e-mail",
         "description": "Twoja firma nie może zamawiać, dopóki nie potwierdzisz adresu e-mail. Otwórz link, który wysłaliśmy, albo poproś o nowy. Koszyk pozostanie bez zmian."
       }
-    }
+    },
+    "companyTaxChanged": "Podatek Twojej firmy się zmienił, więc zaktualizowaliśmy kwotę do zapłaty. Sprawdź ją i zapłać ponownie."
   },
   "customFields": {
     "optionalField": "{label} (opcjonalnie)",
@@ -755,7 +756,7 @@
   },
   "company": {
     "title": "Firma",
-    "description": "Członkowie, adresy i zamówienia firmy, dla której kupujesz",
+    "description": "Członkowie, adresy, podatki i zamówienia firmy, dla której kupujesz",
     "overview": "Przegląd",
     "switchCompany": "Zmień firmę",
     "sectionsLabel": "Sekcje firmy",
@@ -763,6 +764,7 @@
     "sections": {
       "members": "Członkowie",
       "addresses": "Adresy",
+      "tax": "Podatki",
       "orders": "Zamówienia"
     },
     "yourRole": "Twoja rola",
@@ -912,6 +914,85 @@
         "title": "Wszystko w jednym miejscu",
         "description": "Wspólne adresy firmy i wszystkie jej zamówienia razem."
       }
+    },
+    "taxDescription": "Numery podatkowe i zaświadczenia o zwolnieniu firmy {company}",
+    "tax": {
+      "numbers": "Numery podatkowe",
+      "numbersDescription": "Numery używane do rozliczania podatku firmy {company}. Sklep może je sprawdzić.",
+      "access": {
+        "inherited": "Należą do firmy {owner}, której częścią jest {company}. Można je zmienić tylko tam.",
+        "closed": "Sklep zamknął konto tej firmy, więc nie można zmienić jej numerów podatkowych.",
+        "read_only": "Numery używane do rozliczania podatku firmy {company}. Twoja rola nie pozwala ich zmieniać."
+      },
+      "noNumbers": "Nie ma jeszcze numeru podatkowego.",
+      "numberKind": "Rodzaj numeru podatkowego",
+      "chooseKind": "Wybierz rodzaj",
+      "number": "Numer podatkowy",
+      "numberOptional": "Numer podatkowy (opcjonalnie)",
+      "addNumber": "Dodaj numer podatkowy",
+      "save": "Zapisz",
+      "saving": "Zapisywanie…",
+      "change": "Zmień",
+      "changeNumberNamed": "Zmień {number}",
+      "remove": "Usuń",
+      "removeNumberNamed": "Usuń {number}",
+      "removeNumberTitle": "Usunąć {number}?",
+      "removeNumberDescription": "Podatek od kolejnych zamówień będzie liczony bez niego. Wcześniejsze zamówienia go zachowają.",
+      "numberSaved": "Zapisano {number}",
+      "numberRemoved": "Usunięto {number}",
+      "certificates": "Zaświadczenia o zwolnieniu",
+      "certificatesDescription": "Wyślij zaświadczenie, jeśli firma {company} nie musi płacić podatku. Zacznie obowiązywać, gdy sklep je zaakceptuje.",
+      "certificateAccess": {
+        "inherited": "Należą do firmy {owner}, której częścią jest {company}. Można je wysłać tylko tam.",
+        "closed": "Sklep zamknął konto tej firmy, więc nie można wysłać zaświadczenia.",
+        "read_only": "Zaświadczenia, które firma {company} wysłała, aby kupować bez podatku. Twoja rola nie pozwala ich wysyłać ani wycofywać."
+      },
+      "noCertificates": "Nie ma jeszcze zaświadczenia o zwolnieniu.",
+      "noReasons": "Ten sklep nie przyjmuje zaświadczeń o zwolnieniu przez internet. Skontaktuj się z nim, jeśli Twoja firma nie musi płacić podatku.",
+      "reasonsUnavailable": "Nie udało się wczytać powodów zwolnienia, więc nie możesz teraz wysłać zaświadczenia. Odśwież stronę.",
+      "addCertificate": "Dodaj zaświadczenie",
+      "certificateNumber": "Numer zaświadczenia",
+      "reason": "Powód",
+      "chooseReason": "Wybierz powód",
+      "country": "Gdzie obowiązuje",
+      "everywhere": "Wszędzie",
+      "state": "Stan lub region",
+      "wholeCountry": "Cały kraj",
+      "authority": "Wydane przez (opcjonalnie)",
+      "issuedOn": "Data wydania (opcjonalnie)",
+      "validUntil": "Ważne do (opcjonalnie)",
+      "document": "Dokument (opcjonalnie)",
+      "documentHint": "PDF lub obraz, do 4 MB. Mogą go otworzyć tylko członkowie, którzy mogą edytować dane firmy.",
+      "documentTooLarge": "Wybierz plik do 4 MB.",
+      "sendCertificate": "Wyślij do sprawdzenia",
+      "sending": "Wysyłanie…",
+      "certificateSent": "Zaświadczenie wysłane. Sklep je sprawdzi.",
+      "until": "Ważne do {date}",
+      "states": {
+        "waiting": {
+          "label": "Czeka na sprawdzenie",
+          "description": "Sklep jeszcze nie zdecydował. Do czasu akceptacji zaświadczenia Twoje zamówienia są opodatkowane."
+        },
+        "accepted": {
+          "label": "Zaakceptowane",
+          "description": "Zamówienia, których dotyczy, są bez podatku."
+        },
+        "expired": {
+          "label": "Wygasło",
+          "description": "Już nie obowiązuje. Wyślij nowe, jeśli nadal nie musisz płacić podatku."
+        },
+        "revoked": {
+          "label": "Niezaakceptowane",
+          "description": "Sklep nie akceptuje tego zaświadczenia. Skontaktuj się ze sklepem, jeśli uważasz, że to pomyłka."
+        }
+      },
+      "download": "Pobierz dokument",
+      "downloadNamed": "Pobierz {name}",
+      "withdraw": "Wycofaj",
+      "withdrawNamed": "Wycofaj zaświadczenie {number}",
+      "withdrawTitle": "Wycofać zaświadczenie {number}?",
+      "withdrawDescription": "Sklep go nie sprawdzi, a dokument zostanie usunięty. Możesz wysłać inne.",
+      "withdrawn": "Wycofano zaświadczenie {number}"
     }
   },
   "companyInvitation": {

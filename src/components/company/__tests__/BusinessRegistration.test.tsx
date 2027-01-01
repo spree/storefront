@@ -86,6 +86,7 @@ function page(props: Partial<Parameters<typeof BusinessRegistration>[0]> = {}) {
       country="us"
       customerFields={NO_FIELDS}
       companyFields={NO_FIELDS}
+      taxNumberKinds={[]}
       hasSession={false}
       unavailable={null}
       {...props}
@@ -242,6 +243,37 @@ it("keeps the form when the company is refused, with the reason at its field", a
   press(SUBMIT);
   await waitFor(() => expect(mocks.router.push).toHaveBeenCalledOnce());
   expect(mocks.register).toHaveBeenCalledTimes(2);
+});
+
+it("sends the tax number, and shows beside it why it was refused", async () => {
+  mocks.register.mockResolvedValueOnce({
+    success: false,
+    error: "Tax number: value is invalid",
+    companyErrors: {
+      fieldErrors: {},
+      fieldsChanged: false,
+      taxNumberError: "is not a VAT number",
+    },
+  });
+  render(
+    page({
+      country: "de",
+      taxNumberKinds: [
+        { kind: "us_ein", name: "US EIN" },
+        { kind: "eu_vat", name: "EU VAT" },
+      ],
+    }),
+  );
+  fillIn();
+  type("company.tax.numberOptional", " DE1 ");
+  press(SUBMIT);
+
+  expect(await screen.findByText("is not a VAT number")).toBeInTheDocument();
+  expect(mocks.register).toHaveBeenCalledWith(
+    expect.anything(),
+    undefined,
+    expect.objectContaining({ taxNumber: { kind: "eu_vat", value: "DE1" } }),
+  );
 });
 
 it("can be sent again when no answer came", async () => {

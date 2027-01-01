@@ -52,7 +52,7 @@ No external performance plugins. No edge-side rendering hacks. The architecture 
 | **Stripe/Adyen/PayPal payments** | native Stripe/Adyen/Paypal payment support with their SDKs, PCI-Compliant, 3DS-Secure, use Credit Cards, Apple Pay, Google Pay, Klarna, Affirm, SEPA, iDEAL, BLIK, Przelewy24 and other local payment methods. Payment fields are styled to match the storefront, and orders show the method a customer paid with, with its logo |
 | **Customer Account** | Full account management: Profile management, Order history with detailed order view, Address book (create, edit, delete), Gift Cards and Store Credit, Saved payment methods, Wishlist |
 | **Wishlist** | Customers save products from product cards and product pages; guests are asked to sign in or create an account and come back to the product |
-| **B2B** | Company registration with approval, a company area in the account (members and roles, address book, orders), prices per company or customer group, prices hidden until sign-in or approval, order minimums and multiples |
+| **B2B** | Company registration with approval, a company area in the account (members and roles, address book, tax numbers and exemption certificates, orders), prices per company or customer group, prices hidden until sign-in or approval, order minimums and multiples |
 | **Multi-Region Support** | Country, currency, and language switching via URL segments, powered by [Spree Markets](https://spreecommerce.org/docs/developer/core-concepts/markets) |
 | **Responsive Design** | Mobile-first Tailwind CSS styling |
 | **Google Tag Manager** and **Google Analytics 4 Ecommerce events** | tracking supported natively |

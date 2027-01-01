@@ -38,6 +38,16 @@ export function formatDate(
   });
 }
 
+/**
+ * The locale to write dates in for a country: the language alone would write
+ * every English date month first.
+ */
+export function dateLocale(locale: string, country: string): string {
+  return new Intl.Locale(locale).region
+    ? locale
+    : `${locale}-${country.toUpperCase()}`;
+}
+
 export function formatDateTime(
   dateString: string | null,
   locale = "en-US",

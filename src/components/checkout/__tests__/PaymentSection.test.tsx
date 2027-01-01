@@ -90,6 +90,10 @@ const getCheckoutPaymentSession = vi.fn();
 const createDirectPayment = vi.fn(
   async (..._args: unknown[]): Promise<unknown> => ({ success: true }),
 );
+const getCart = vi.fn();
+vi.mock("@/lib/data/cart", () => ({
+  getCart: (...args: unknown[]) => getCart(...args),
+}));
 vi.mock("@/lib/data/payment", () => ({
   createCheckoutPaymentSession: (...args: unknown[]) =>
     createCheckoutPaymentSession(...args),
@@ -167,6 +171,7 @@ function section(
   handlers: {
     onUpdateBillingAddress?: () => Promise<Cart | null>;
     onPaymentComplete?: () => Promise<boolean>;
+    onCartChange?: (cart: Cart) => void;
     ref?: Ref<PaymentSectionHandle>;
     errors?: string[];
   } = {},
@@ -186,6 +191,7 @@ function section(
       onPaymentComplete={
         handlers.onPaymentComplete ?? vi.fn().mockResolvedValue(true)
       }
+      onCartChange={handlers.onCartChange}
       processing={false}
       setProcessing={setProcessing}
     />
@@ -802,6 +808,60 @@ describe("PaymentSection", () => {
       expect(screen.getByText("totalChanged")).toBeInTheDocument();
     });
 
+    it("shows the total a company's changed tax led to, and starts a session for it", async () => {
+      getCreditCards.mockResolvedValue({ data: [] });
+      createCheckoutPaymentSession.mockReset();
+      createCheckoutPaymentSession
+        .mockResolvedValueOnce({
+          success: false,
+          error: "The total changed",
+          code: "cart_changed",
+          changedCart: taxedCart,
+        })
+        .mockResolvedValue(stripeSession);
+      const onCartChange = vi.fn();
+      const { rerender } = render(section(cart, vi.fn(), { onCartChange }));
+      fireEvent.click(screen.getByRole("radio", { name: "Stripe" }));
+
+      expect(await screen.findByText("companyTaxChanged")).toBeInTheDocument();
+      expect(onCartChange).toHaveBeenCalledWith(taxedCart);
+      expect(screen.queryByText("The total changed")).not.toBeInTheDocument();
+
+      rerender(section(taxedCart, vi.fn(), { onCartChange }));
+      expect(await screen.findByTestId("stripe-form")).toBeInTheDocument();
+      expect(createCheckoutPaymentSession).toHaveBeenCalledTimes(2);
+      expect(screen.getByText("companyTaxChanged")).toBeInTheDocument();
+    });
+
+    it("reads the cart again when another change answered before the refusal", async () => {
+      getCreditCards.mockResolvedValue({ data: [] });
+      const creating = deferred<unknown>();
+      createCheckoutPaymentSession.mockReset();
+      createCheckoutPaymentSession.mockReturnValue(creating.promise);
+      const newest = { ...taxedCart };
+      getCart.mockResolvedValue(newest);
+      const onCartChange = vi.fn();
+      const { rerender } = render(section(cart, vi.fn(), { onCartChange }));
+      fireEvent.click(screen.getByRole("radio", { name: "Stripe" }));
+      await waitFor(() =>
+        expect(createCheckoutPaymentSession).toHaveBeenCalled(),
+      );
+      rerender(section({ ...cart }, vi.fn(), { onCartChange }));
+
+      await act(async () =>
+        creating.resolve({
+          success: false,
+          error: "The total changed",
+          code: "cart_changed",
+          changedCart: taxedCart,
+        }),
+      );
+
+      expect(onCartChange).toHaveBeenCalledTimes(1);
+      expect(onCartChange.mock.calls[0][0]).toBe(newest);
+      expect(screen.getByText("companyTaxChanged")).toBeInTheDocument();
+    });
+
     it("does not complete a PayPal approval when saving the billing address changed the total", async () => {
       getCreditCards.mockResolvedValue({ data: [] });
       createCheckoutPaymentSession.mockResolvedValue({
@@ -1398,6 +1458,26 @@ describe("PaymentSection with a direct payment method", () => {
     await act(async () => {});
 
     expect(createDirectPayment).not.toHaveBeenCalled();
+  });
+
+  it("shows the total a company's changed tax led to before a direct payment", async () => {
+    const changedCart = { ...codCart, total: "99.00", amount_due: "99.00" };
+    createDirectPayment.mockResolvedValue({
+      success: false,
+      error: "The total changed",
+      code: "cart_changed",
+      changedCart,
+    });
+    const { ref, onCartChange, onPaymentComplete } = renderDirect(codCart);
+
+    let result: { error?: string } | undefined;
+    await act(async () => {
+      result = await ref.current?.submit();
+    });
+
+    expect(result).toEqual({ error: "companyTaxChanged" });
+    expect(onCartChange).toHaveBeenCalledWith(changedCart);
+    expect(onPaymentComplete).not.toHaveBeenCalled();
   });
 
   it("places the order when the payment created at Pay now leaves the total as shown", async () => {

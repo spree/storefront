@@ -50,4 +50,5 @@ export {
 export { decodeJwtExp, isJwtExpired } from "./jwt";
 // Locale resolution (reads country/locale from cookies)
 export { getLocaleOptions } from "./locale";
+export { isPrefixedId, streamPrivateFile } from "./private-file";
 export type { SpreeNextConfig, SpreeNextOptions } from "./types";

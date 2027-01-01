@@ -61,3 +61,15 @@ export {
   type TradingBlock,
   tradingBlock,
 } from "./standing";
+export {
+  CERTIFICATE_FILE_TYPES,
+  type CertificateState,
+  certificateContentType,
+  certificateState,
+  likelyTaxNumberKind,
+  MAX_CERTIFICATE_BYTES,
+  type TaxAccess,
+  type TaxNumber,
+  taxAccess,
+  taxOwner,
+} from "./tax";

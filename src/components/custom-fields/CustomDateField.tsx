@@ -6,6 +6,7 @@ import { type FocusEvent, type ReactNode, useState } from "react";
 import { DatePicker } from "@/components/ui/date-picker";
 import { TimeInput } from "@/components/ui/time-input";
 import { fromDateTimeLocal, toDateTimeLocal } from "@/lib/custom-fields";
+import { dateLocale } from "@/lib/utils/format";
 
 export interface CustomDateFieldProps {
   id: string;
@@ -47,10 +48,7 @@ function useDatePickerProps({
   return {
     ...props,
     required: definition.validations.required,
-    // The language alone would write every English date month first.
-    locale: new Intl.Locale(locale).region
-      ? locale
-      : `${locale}-${country.toUpperCase()}`,
+    locale: dateLocale(locale, country),
     labels: {
       choose: t("chooseDate", { label: definition.label }),
       previousMonth: t("previousMonth"),

@@ -37,6 +37,7 @@ import { RadioGroup } from "@/components/ui/radio-group";
 import { useCountryStates } from "@/hooks/useCountryStates";
 import { useGatewayModule } from "@/hooks/useGatewayModule";
 import { billingFollowsShipping } from "@/lib/checkout";
+import { getCart } from "@/lib/data/cart";
 import { getCreditCards } from "@/lib/data/credit-cards";
 import {
   createCheckoutPaymentSession,
@@ -347,6 +348,36 @@ export function PaymentSection({
   // gatewayError, which a new session clears and which shows only under a
   // session-based method, so the buyer sees why nothing was charged.
   const [totalNotice, setTotalNotice] = useState<string | null>(null);
+  // Shows the total a company's changed tax moved the cart to. The session
+  // follows it like any other change of the total. False when the refusal was
+  // about something else.
+  const adoptChangedCart = useCallback(
+    async (
+      refused: { error: string; changedCart?: Cart | null },
+      cartAtRequest: Cart,
+    ): Promise<boolean> => {
+      let { changedCart } = refused;
+      let onScreen = cartAtRequest;
+      // Another change answered in the meantime, and either cart can be the
+      // older one.
+      if (changedCart && cartRef.current !== onScreen) {
+        onScreen = cartRef.current;
+        changedCart = await getCart(cart.id).catch(() => null);
+      }
+      // The buyer sees this total already, so no change will start a session.
+      if (
+        !changedCart ||
+        cartRef.current !== onScreen ||
+        sameAmount(amountDueOf(changedCart), amountDueRef.current)
+      ) {
+        return false;
+      }
+      onCartChangeRef.current?.(changedCart);
+      setTotalNotice(t("companyTaxChanged"));
+      return true;
+    },
+    [cart.id, t],
+  );
   const [loading, setLoading] = useState(false);
   // The form waits for its session and for its gateway's code.
   const formLoading = loading || gatewayLoading;
@@ -423,6 +454,8 @@ export function PaymentSection({
             setGatewayError(t("failedToInitPayment"));
           }
         } else if (!result.success) {
+          if (await adoptChangedCart(result, cartAtRequest)) return;
+          if (requestId !== sessionRequestIdRef.current) return;
           setGatewayError(result.error || t("failedToCreateSession"));
         }
       } catch {
@@ -434,7 +467,7 @@ export function PaymentSection({
         }
       }
     },
-    [adoptSessionCart, adoptSessionId, cart.id, t],
+    [adoptChangedCart, adoptSessionCart, adoptSessionId, cart.id, t],
   );
 
   // Track the cart total so we can recreate the session when it changes
@@ -533,9 +566,12 @@ export function PaymentSection({
             { amount: requestedAmount ?? undefined },
           );
           if (syncRequestId !== sessionRequestIdRef.current) return false;
-          if (!result.success || !result.session) {
+          if (!result.success) {
+            // The new total starts the next update.
+            if (await adoptChangedCart(result, cartAtRequest)) return false;
             throw new Error("session update rejected");
           }
+          if (!result.session) throw new Error("session update rejected");
           adoptSessionCart(result.cart, cartAtRequest);
           // Providers that can't update in place hand back fresh identifiers;
           // adopting them remounts the form (the `key` changes), which is the
@@ -583,7 +619,13 @@ export function PaymentSection({
       });
       amountSyncRef.current = syncing;
     },
-    [adoptSessionCart, adoptSessionId, cart.id, createSession],
+    [
+      adoptChangedCart,
+      adoptSessionCart,
+      adoptSessionId,
+      cart.id,
+      createSession,
+    ],
   );
 
   // When the cart total changes, sync the live payment session with the
@@ -847,17 +889,22 @@ export function PaymentSection({
       // A submit overtaking an amount update would pay the old figure.
       if (!(await awaitAmountSync())) throw new Error(t("failedToInitPayment"));
 
+      const cartAtRequest = cartRef.current;
       const result = await updateCheckoutPaymentSession(
         cart.id,
         paymentSessionId,
         { external_data: externalData },
       );
       if (!result.success) {
-        throw new Error(result.error || t("failedToInitPayment"));
+        throw new Error(
+          (await adoptChangedCart(result, cartAtRequest))
+            ? t("companyTaxChanged")
+            : result.error || t("failedToInitPayment"),
+        );
       }
       return result.session?.external_data;
     },
-    [awaitAmountSync, cart.id, paymentSessionId, t],
+    [adoptChangedCart, awaitAmountSync, cart.id, paymentSessionId, t],
   );
 
   // A failed completion leaves the form mounted while the provider keeps the
@@ -1058,11 +1105,16 @@ export function PaymentSection({
             // would keep its fee on the cart. A press that stopped for that
             // fee left its payment behind, and the next press reuses it.
             if (!hasOpenPayment(updatedCart, selectedMethod.id)) {
+              const cartAtRequest = cartRef.current;
               const paymentResult = await createDirectPayment(
                 cart.id,
                 selectedMethod.id,
               );
               if (!paymentResult.success) {
+                if (await adoptChangedCart(paymentResult, cartAtRequest)) {
+                  setProcessing(false);
+                  return { error: t("companyTaxChanged") };
+                }
                 const msg = paymentResult.error || t("failedToCreatePayment");
                 setGatewayError(msg);
                 setProcessing(false);
@@ -1111,6 +1163,7 @@ export function PaymentSection({
       saveBillingAddress,
       awaitAmountSync,
       syncSessionAmount,
+      adoptChangedCart,
       stopForNewTotal,
       onPaymentComplete,
       cart.id,

@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => ({
         delete: vi.fn(),
       },
       addresses: { delete: vi.fn() },
+      taxExemptionCertificates: { upload: vi.fn(), create: vi.fn() },
       orders: { get: vi.fn() },
     },
     companyInvitations: { lookup: vi.fn(), accept: vi.fn() },
@@ -62,6 +63,7 @@ import {
   inviteCompanyMember,
   leaveCompany,
   registerCompany,
+  sendExemptionCertificate,
 } from "../companies";
 
 const refused = (status: number, message = "Refused", code = "x") =>
@@ -162,6 +164,30 @@ describe("registerCompany", () => {
     );
     expect(renewSession).toHaveBeenCalledOnce();
     expect(mocks.noteBlockedCompanies).toHaveBeenCalledOnce();
+  });
+
+  it("sends the tax number and returns what the store refused about it", async () => {
+    client.companies.create.mockRejectedValue(
+      new SpreeError(
+        {
+          error: {
+            code: "validation_error",
+            message: "Tax identifiers[0] value is invalid",
+            details: { "tax_identifiers[0].value": ["is invalid"] },
+          },
+        },
+        422,
+      ),
+    );
+    const taxNumber = { kind: "eu_vat", value: "DE1" };
+
+    expect(
+      await registerCompany({ name: "Acme", customFields: [], taxNumber }),
+    ).toMatchObject({ success: false, taxNumberError: "is invalid" });
+    expect(client.companies.create).toHaveBeenCalledWith(
+      { name: "Acme", custom_fields: [], tax_identifiers: [taxNumber] },
+      AUTH_IN_LANGUAGE,
+    );
   });
 
   it("says when the store stopped taking registrations", async () => {
@@ -415,5 +441,55 @@ describe("getCompanyFields in a store that requires sign-in", () => {
       expect.objectContaining({ resource_type_eq: "company" }),
       { locale: "de", country: "DE" },
     );
+  });
+});
+
+describe("sendExemptionCertificate", () => {
+  const { taxExemptionCertificates } = client.companies;
+  const form = (file?: File): FormData => {
+    const data = new FormData();
+    data.set("certificate_number", " TX-1 ");
+    data.set("reason", "txr_1");
+    data.set("country_code", "US");
+    data.set("state_code", "");
+    data.set("expires_at", "2027-12-31");
+    if (file) data.set("file", file);
+    return data;
+  };
+
+  it("stores the document first and sends it with the rest", async () => {
+    taxExemptionCertificates.upload.mockResolvedValue({ signed_id: "signed" });
+    taxExemptionCertificates.create.mockResolvedValue({ id: "cert_1" });
+    const file = new File(["pdf"], "form.pdf", { type: "application/pdf" });
+
+    expect(await sendExemptionCertificate("comp_1", form(file))).toMatchObject({
+      success: true,
+    });
+    expect(taxExemptionCertificates.create).toHaveBeenCalledWith(
+      "comp_1",
+      {
+        certificate_number: "TX-1",
+        tax_exemption_reason_id: "txr_1",
+        country_code: "US",
+        state_code: null,
+        issuing_authority: null,
+        issued_at: null,
+        expires_at: "2027-12-31",
+        document_signed_id: "signed",
+      },
+      AUTH_IN_LANGUAGE,
+    );
+  });
+
+  it("sends nothing when the document was refused", async () => {
+    taxExemptionCertificates.upload.mockRejectedValue(refused(422, "Too big"));
+    const file = new File(["pdf"], "form.pdf", { type: "application/pdf" });
+
+    expect(await sendExemptionCertificate("comp_1", form(file))).toEqual({
+      success: false,
+      reason: "invalid",
+      error: "Too big",
+    });
+    expect(taxExemptionCertificates.create).not.toHaveBeenCalled();
   });
 });

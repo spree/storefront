@@ -1,5 +1,6 @@
 "use client";
 
+import type { TaxIdentifierKind } from "@spree/sdk";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -43,6 +44,8 @@ interface BusinessRegistrationProps {
   customerFields: ShopperFields;
   /** The company fields the store asks for. */
   companyFields: ShopperFields;
+  /** The kinds of tax number to offer. */
+  taxNumberKinds: TaxIdentifierKind[];
   /** Whether the browser holds a session, which may have expired. */
   hasSession: boolean;
   /** Shown instead while the store takes no registrations. */
@@ -64,6 +67,7 @@ function BusinessRegistrationForm({
   country,
   customerFields,
   companyFields,
+  taxNumberKinds,
   hasSession,
   unavailable,
   onFinished,
@@ -78,7 +82,7 @@ function BusinessRegistrationForm({
   const router = useRouter();
   const { isAuthenticated, loading } = useAuth();
   const person = useRegistrationForm(customerFields);
-  const company = useCompanyForm(companyFields);
+  const company = useCompanyForm(companyFields, taxNumberKinds, country);
   // The account and the company exist, and the store wants the email confirmed
   // before the first sign-in.
   const [inbox, setInbox] = useState<{ email: string; company: string }>();
@@ -151,7 +155,7 @@ function BusinessRegistrationForm({
     const result = await person.submit(params, undefined, details);
     if (!result?.success) {
       if (result?.companyErrors) {
-        company.customFieldsForm.refuse(result.companyErrors);
+        company.refuse(result.companyErrors);
       }
       setUnderWay(false);
     } else if (result.confirmEmail) {

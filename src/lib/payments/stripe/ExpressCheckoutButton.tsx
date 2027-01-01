@@ -22,7 +22,7 @@ import {
   ExpressCheckoutSpinner,
 } from "@/components/checkout/ExpressCheckoutPlaceholder";
 import { CircleAlert, Loader2 } from "@/components/ui/icons";
-import { requirementsBeforePayment } from "@/lib/checkout";
+import { CART_CHANGED, requirementsBeforePayment } from "@/lib/checkout";
 import {
   expressCheckoutCreateSession,
   expressCheckoutFinalize,
@@ -58,6 +58,7 @@ function ExpressCheckoutInner({
   onProcessingChange,
   onAvailabilityChange,
   onAddressWrite,
+  onCartChange,
   maxColumns = 1,
   showDivider = true,
 }: ExpressCheckoutInnerProps) {
@@ -80,6 +81,8 @@ function ExpressCheckoutInner({
   onAvailabilityChangeRef.current = onAvailabilityChange;
   const onAddressWriteRef = useRef(onAddressWrite);
   onAddressWriteRef.current = onAddressWrite;
+  const onCartChangeRef = useRef(onCartChange);
+  onCartChangeRef.current = onCartChange;
 
   const updateProcessing = useCallback((value: boolean) => {
     setProcessing(value);
@@ -402,6 +405,13 @@ function ExpressCheckoutInner({
           paymentMethod.id,
         );
 
+        if (!sessionResult.success && sessionResult.code === CART_CHANGED) {
+          fail("fail", t("totalChanged"), true);
+          if ("changedCart" in sessionResult && sessionResult.changedCart) {
+            onCartChangeRef.current?.(sessionResult.changedCart);
+          }
+          return;
+        }
         if (!sessionResult.success || !sessionResult.session) {
           fail(
             "fail",
@@ -584,6 +594,7 @@ function ExpressCheckoutWithElements({
   onProcessingChange,
   onAvailabilityChange,
   onAddressWrite,
+  onCartChange,
   maxColumns,
   showDivider,
 }: ExpressCheckoutInnerProps) {
@@ -622,6 +633,7 @@ function ExpressCheckoutWithElements({
         onProcessingChange={onProcessingChange}
         onAvailabilityChange={onAvailabilityChange}
         onAddressWrite={onAddressWrite}
+        onCartChange={onCartChange}
         maxColumns={maxColumns}
         showDivider={showDivider}
       />

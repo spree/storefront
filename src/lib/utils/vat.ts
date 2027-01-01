@@ -34,6 +34,16 @@ const EU_VAT_FORMATS: Record<string, RegExp> = {
   XI: /^(\d{9}|\d{12}|GD\d{3}|HA\d{3})$/,
 };
 
+/** Whether companies in this country have an EU VAT number. */
+export function isEuVatCountry(countryCode: string): boolean {
+  return (
+    countryCode === "GR" ||
+    (countryCode !== "EL" &&
+      countryCode !== "XI" &&
+      countryCode in EU_VAT_FORMATS)
+  );
+}
+
 /** The number without the spaces, dots and dashes people type into it, in capitals. */
 export function normalizeTaxId(value: string): string {
   return value.replace(/[\s.-]/g, "").toUpperCase();

@@ -40,10 +40,12 @@ import {
 import { noteBlockedCompanies, renewAfterApproval } from "./company-access";
 import { applySellerPagesChange } from "./seller-pages";
 import {
+  type CompanyDetailErrors,
   type CustomFieldErrors,
   customFieldErrors,
   listFillableFields,
   savedFieldValues,
+  taxNumberError,
 } from "./shopper-fields";
 import { applyStorefrontAccessChange } from "./storefront-access";
 
@@ -267,7 +269,7 @@ export async function register(
     /** The refusal is about the email, such as one that has an account. */
     emailRefused?: boolean;
     /** What the store refused of the company's fields. */
-    companyErrors?: CustomFieldErrors;
+    companyErrors?: CompanyDetailErrors;
   } & Partial<CustomFieldErrors>
 > {
   try {
@@ -288,7 +290,11 @@ export async function register(
       {
         ...params,
         ...(company && {
-          company: { name: company.name, custom_fields: company.customFields },
+          company: {
+            name: company.name,
+            custom_fields: company.customFields,
+            ...(company.taxNumber && { tax_identifiers: [company.taxNumber] }),
+          },
         }),
       },
       options,
@@ -309,11 +315,10 @@ export async function register(
         error.details?.email && { emailRefused: true }),
       ...customFieldErrors(error, params.custom_fields ?? []),
       ...(company && {
-        companyErrors: customFieldErrors(
-          error,
-          company.customFields,
-          "company.",
-        ),
+        companyErrors: {
+          ...customFieldErrors(error, company.customFields, "company."),
+          taxNumberError: taxNumberError(error, "company."),
+        },
       }),
     };
   }

@@ -58,6 +58,7 @@ export default async function CompanyPage({ params }: CompanyPageProps) {
         const descriptions = {
           members: t("membersDescription", { company: company.name }),
           addresses: t("addressesDescription", { company: company.name }),
+          tax: t("taxDescription", { company: company.name }),
           orders:
             companyOrdersScope(company) === "company"
               ? t("ordersDescription", { company: company.name })

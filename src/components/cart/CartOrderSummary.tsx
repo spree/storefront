@@ -9,6 +9,7 @@ import { ExpressCheckoutButton } from "@/components/checkout/ExpressCheckoutButt
 import { IntentLink } from "@/components/navigation/IntentLink";
 import { HiddenPriceNotice } from "@/components/products/HiddenPriceNotice";
 import { Button } from "@/components/ui/button";
+import { useCart } from "@/contexts/CartContext";
 import { useFormatMoney } from "@/hooks/useFormatMoney";
 
 const LINK_CLASS =
@@ -29,6 +30,7 @@ export function CartOrderSummary({
   const tc = useTranslations("common");
   const tp = useTranslations("policies");
   const formatMoney = useFormatMoney();
+  const { refreshCart } = useCart();
   const [expressProcessing, setExpressProcessing] = useState(false);
   const hasDiscount =
     cart.discount_total != null && Number.parseFloat(cart.discount_total) < 0;
@@ -125,6 +127,7 @@ export function CartOrderSummary({
               basePath={basePath}
               onComplete={() => {}}
               onProcessingChange={setExpressProcessing}
+              onCartChange={(changed) => void refreshCart(changed)}
             />
           </div>
         )}

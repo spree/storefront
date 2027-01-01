@@ -5,9 +5,10 @@ import { useId } from "react";
 import { AccountField } from "@/components/account/AccountUi";
 import { CustomFields } from "@/components/custom-fields/CustomFields";
 import { Building2 } from "@/components/ui/icons";
+import { TaxNumberFields } from "./TaxNumberFields";
 import type { CompanyFormState } from "./useCompanyForm";
 
-/** The company's name and the fields the store asks about a company. */
+/** The company's name, its tax number and the fields the store asks about a company. */
 export function CompanyFields({
   form,
   country,
@@ -43,6 +44,18 @@ export function CompanyFields({
         labelClassName={labelClassName}
         leadingIcon={<Building2 aria-hidden="true" className="h-4 w-4" />}
       />
+      {form.taxNumberKinds.length > 0 && (
+        <TaxNumberFields
+          kinds={form.taxNumberKinds}
+          number={form.taxNumber}
+          onChange={form.setTaxNumber}
+          error={form.taxNumberError}
+          optional
+          disabled={disabled}
+          className={className}
+          labelClassName={labelClassName}
+        />
+      )}
       <CustomFields
         form={form.customFieldsForm}
         country={country}
