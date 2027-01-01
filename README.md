@@ -10,7 +10,7 @@ A complete, open-source online store built with Next.js 16, React 19, TypeScript
 
 **[Live demo](https://demo.spreecommerce.org)** · **[Documentation](https://spreecommerce.org/docs/developer/storefront/nextjs/quickstart)** · **[Spree](https://github.com/spree/spree)** · **[TypeScript SDK](https://spreecommerce.org/docs/developer/sdk/quickstart)** · **[Discord](https://discord.spreecommerce.org)**
 
-[![The storefront's home page, with the store's categories in the header and a large picture of the New Arrivals collection](.github/images/home.webp)](https://demo.spreecommerce.org)
+[![The storefront's home page, with the store's categories in the header and a large picture of the New Arrivals collection](docs/images/home.webp)](https://demo.spreecommerce.org)
 
 ## Quick start
 
@@ -28,7 +28,7 @@ Already running Spree? [Connect this storefront to it](#connect-to-an-existing-s
 
 ## Three ways to sell
 
-Use one of these, or all of them in the same store. You turn them on in the Spree dashboard.
+Use one of these, or all of them in the same store. You turn them on in the Spree dashboard. Some features [need Spree 6.2](#connect-to-an-existing-spree).
 
 | [Sell to shoppers](https://spreecommerce.org/docs/developer/storefront/nextjs/quickstart#what-shoppers-get) | [Sell to businesses](https://spreecommerce.org/docs/developer/storefront/nextjs/b2b) | [Run a marketplace](https://spreecommerce.org/docs/developer/storefront/nextjs/marketplace) |
 |---|---|---|
@@ -41,8 +41,8 @@ Use one of these, or all of them in the same store. You turn them on in the Spre
 
 <table>
   <tr>
-    <td width="50%"><a href="https://spreecommerce.org/docs/developer/storefront/nextjs/b2b"><img src=".github/images/b2b.webp" alt="A product page for a business buyer, with lower prices from 24 and 48 pieces and a minimum order" /></a></td>
-    <td width="50%"><a href="https://spreecommerce.org/docs/developer/storefront/nextjs/marketplace"><img src=".github/images/marketplace.webp" alt="The seller directory of a marketplace, with a picture and a short description of each shop" /></a></td>
+    <td width="50%"><a href="https://spreecommerce.org/docs/developer/storefront/nextjs/b2b"><img src="docs/images/b2b.webp" alt="A product page for a business buyer, with lower prices from 24 and 48 pieces and a minimum order" /></a></td>
+    <td width="50%"><a href="https://spreecommerce.org/docs/developer/storefront/nextjs/marketplace"><img src="docs/images/marketplace.webp" alt="The seller directory of a marketplace, with a picture and a short description of each shop" /></a></td>
   </tr>
   <tr>
     <td align="center">Quantity discounts for business buyers</td>
@@ -90,7 +90,7 @@ Working with a coding agent? [AGENTS.md](AGENTS.md) explains the project to it, 
 
 ## Connect to an existing Spree
 
-You need Node.js 22.12 or newer, [pnpm](https://pnpm.io) and Spree 6.2. Spree 6.1 works too, without the features added in 6.2, such as seller pages, product feeds and quantity discounts.
+You need Node.js 22.12 or newer, [pnpm](https://pnpm.io) and Spree 6.1 or newer. The company area in the account, quantity discounts, seller pages, product feeds, checkout links from AI assistants and signing up in a store that requires sign-in need Spree 6.2.
 
 1. Clone the storefront and install its packages:
 
@@ -114,13 +114,14 @@ You need Node.js 22.12 or newer, [pnpm](https://pnpm.io) and Spree 6.2. Spree 6.
     pnpm dev
     ```
 
-All other settings are optional. See the [environment variables](https://spreecommerce.org/docs/developer/storefront/nextjs/environment-variables).
+On your computer, all other settings are optional. See the [environment variables](https://spreecommerce.org/docs/developer/storefront/nextjs/environment-variables).
 
 ## Going live
 
 - **[Deployment](https://spreecommerce.org/docs/developer/storefront/nextjs/deployment)** - Vercel, Docker or any Node.js host.
+- **[Site address](https://spreecommerce.org/docs/developer/storefront/nextjs/environment-variables)** - Set `NEXT_PUBLIC_SITE_URL` to your storefront's public address before you build. Without it, the sitemap is empty and the storefront cannot send password reset emails. On Vercel, it defaults to your project's production address.
 - **[Storefront sync](https://spreecommerce.org/docs/user/settings/storefront#storefront-sync)** - Show changes from the dashboard right away. Without it, they can take up to 10 minutes, or an hour for the category list and store settings.
-- **[Server-side key](https://spreecommerce.org/docs/api-reference/store-api/rate-limitting#server-side-storefronts)** - Lets Spree apply its rate limits to each shopper instead of to your whole storefront.
+- **[Server-side key](https://spreecommerce.org/docs/api-reference/store-api/rate-limitting#server-side-storefronts)** - Lets Spree apply its rate limits to each shopper instead of to your whole storefront. Product feeds and the MCP server don't work without it. New publishable keys are server-side.
 
 <details>
 <summary>Webhook events to choose when you don't use storefront sync</summary>
@@ -139,7 +140,7 @@ Create an endpoint in Spree for `/api/webhooks/spree` on your storefront, set it
 
 ## AI agents
 
-The storefront gives agents and AI search engines the same catalog a shopper sees, in formats they read easily. Two settings complete it: `NEXT_PUBLIC_SITE_URL`, for the links it publishes, and the storefront URL under **Settings → Storefront & checkout** in the dashboard, so assistants can find the store and send shoppers to checkout.
+The storefront gives agents and AI search engines the same catalog a shopper sees, in formats they read easily. Three settings complete it: a [server-side key](#going-live) in `SPREE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_SITE_URL` for the links it publishes, and the storefront URL under **Settings → Storefront & checkout** in the dashboard, so assistants can find the store and send shoppers to checkout.
 
 - **MCP server** at `/mcp`, with the [Universal Commerce Protocol](https://ucp.dev) catalog tools. [How it works](https://spreecommerce.org/docs/developer/mcp/store)
 - **Store index** at `/llms.txt`.
@@ -147,7 +148,7 @@ The storefront gives agents and AI search engines the same catalog a shopper see
 - **Structured data** with the price and stock of each variant.
 - **Browser agents** can use the page's controls directly, in browsers that support WebMCP.
 
-Agents see what a guest sees, never a signed-in customer's prices.
+Agents that read the store from outside see what a guest sees, never a signed-in customer's prices. A browser agent works in the shopper's own session, so it sees what that shopper sees.
 
 <details>
 <summary>What each format contains</summary>
