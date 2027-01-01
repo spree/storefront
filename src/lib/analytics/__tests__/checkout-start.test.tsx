@@ -9,6 +9,7 @@ import {
 } from "@/lib/data/checkout";
 import { isAuthenticated } from "@/lib/data/cookies";
 import { resolveMarket } from "@/lib/data/markets";
+import { clearConsent, setUpConsent } from "./shopper";
 
 vi.mock("next-intl", () => ({
   useLocale: () => "en",
@@ -123,6 +124,7 @@ describe("starting checkout, as the vendors see it", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    setUpConsent("gtm klaviyo", { analytics: true, marketing: true });
     sent = [];
     vendorWindow.dataLayer = {
       push: ({ event }: { event?: string }) => event && sent.push(event),
@@ -134,6 +136,7 @@ describe("starting checkout, as the vendors see it", () => {
   });
 
   afterEach(() => {
+    clearConsent();
     delete vendorWindow.dataLayer;
     delete vendorWindow.klaviyo;
   });

@@ -102,6 +102,22 @@
     "copyright": "© {year} {storeName}. Propulse par Spree Commerce.",
     "sellers": "Vendeurs"
   },
+  "consent": {
+    "title": "Cookies",
+    "description": "Choisissez les cookies facultatifs que cette boutique peut utiliser. Modifiez ce choix à tout moment dans « Paramètres des cookies », en bas de la page.",
+    "necessary": "Nécessaires",
+    "necessaryDescription": "Font fonctionner le panier, la connexion, la commande et le paiement.",
+    "alwaysOn": "Toujours actifs",
+    "analytics": "Statistiques",
+    "analyticsDescription": "Mesurent l’utilisation de la boutique, par exemple les produits consultés et achetés.",
+    "marketing": "Marketing",
+    "marketingDescription": "Enregistrent ce que vous consultez et achetez pour vous envoyer des offres et vous montrer des publicités.",
+    "acceptAll": "Tout accepter",
+    "rejectAll": "Tout refuser",
+    "save": "Enregistrer mes choix",
+    "settings": "Paramètres des cookies",
+    "close": "Fermer les paramètres des cookies"
+  },
   "home": {
     "heroEyebrow": "Nouveautés",
     "heroTitle": "Façonné par la lumière",

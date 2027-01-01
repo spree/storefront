@@ -5,7 +5,7 @@ import { Inter_Tight } from "next/font/google";
 import { Suspense } from "react";
 import { ThirdPartyScripts } from "@/components/layout/ThirdPartyScripts";
 import { localeDirection } from "@/i18n/locales";
-import { AnalyticsScripts } from "@/lib/analytics/scripts";
+import { AnalyticsScripts, configuredProviders } from "@/lib/analytics/scripts";
 
 const spreeApiOrigin = (() => {
   try {
@@ -49,6 +49,7 @@ export function DocumentShell({ children, locale }: DocumentShellProps) {
       lang={locale}
       dir={localeDirection(locale)}
       className={interTight.variable}
+      data-analytics={configuredProviders()}
       suppressHydrationWarning
     >
       {/* biome-ignore lint/style/noHeadElement: this shell is used only by Next.js root layouts */}

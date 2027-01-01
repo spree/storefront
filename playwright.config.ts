@@ -31,6 +31,24 @@ export default defineConfig({
   reporter: process.env.CI ? "github" : "list",
   use: {
     baseURL: "http://localhost:3001",
+    // Every spec starts as a shopper who refused optional cookies, so the
+    // banner is not in the way and no vendor loads. consent.spec.ts starts
+    // without a choice.
+    storageState: {
+      cookies: [
+        {
+          name: "_spree_consent",
+          value: "v=1&analytics=no&marketing=no",
+          domain: "localhost",
+          path: "/",
+          expires: -1,
+          httpOnly: false,
+          secure: false,
+          sameSite: "Lax",
+        },
+      ],
+      origins: [],
+    },
     trace: "on-first-retry",
     screenshot: "only-on-failure",
   },

@@ -96,6 +96,27 @@ input[type="search"]::-webkit-search-cancel-button {
   }
 }
 
+/*
+ * While the cookie banner covers the bottom of the screen, the page can scroll
+ * that much further, and an element scrolled into view stops above it. A
+ * margin, so nothing already on the page moves. Toasts lie over the banner
+ * unless it is a card in the opposite corner.
+ */
+html {
+  scroll-padding-bottom: var(--consent-banner-height, 0px);
+}
+body {
+  margin-bottom: var(--consent-banner-height, 0px);
+}
+html[dir="rtl"] {
+  --toast-lift: var(--consent-banner-height, 0px);
+}
+@media (width < 64rem) {
+  html {
+    --toast-lift: var(--consent-banner-height, 0px);
+  }
+}
+
 :root {
   --background: oklch(1 0 0);
   --foreground: oklch(0.17 0 0);

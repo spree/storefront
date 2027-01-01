@@ -15,6 +15,7 @@ import {
   forgetCustomer,
   reloadOnSignOutElsewhere,
   track,
+  useConsent,
 } from "@/lib/analytics";
 import {
   login as loginAction,
@@ -42,7 +43,8 @@ interface AuthContextType {
   logout: () => Promise<void>;
   /**
    * Reads the session again, renewing it when it expired. True when the
-   * customer is signed in; false when nobody is, or the store could not say.
+   * customer is signed in; false when nobody is, the store could not say, or a
+   * sign-in or sign-out overtook the answer.
    */
   refreshUser: () => Promise<boolean>;
   isAuthenticated: boolean;
@@ -64,12 +66,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const router = useRouter();
 
+  // Marketing providers drop the event that names the shopper until marketing is
+  // allowed. `unnamedRef` remembers that, so they are named once it is.
+  const marketingRef = useRef(false);
+  const unnamedRef = useRef(false);
+  const identify = useCallback((email: string) => {
+    if (marketingRef.current) unnamedRef.current = false;
+    track({ type: "customer_identified", email });
+  }, []);
+
+  // Counts sign-ins and sign-outs, so a session check that started before one
+  // doesn't undo it.
+  const sessionRef = useRef(0);
+
   // Fetch current user from server, refreshing an expired JWT when possible.
   // A transparent refresh persists a new token via a Server Action (cookie
   // writes aren't allowed during a Server Component render), so re-render the
   // server components afterwards to replace any data they fetched with the
   // stale session.
   const refreshUser = useCallback(async (): Promise<boolean> => {
+    const session = sessionRef.current;
     try {
       // It can write the company the customer buys for, so it must not overlap
       // with choosing one in another tab.
@@ -84,14 +100,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       // A transient fetch failure returns `stale` — keep the current session
       // rather than flashing the user to logged-out on a blip.
-      if (stale) return false;
+      if (stale || session !== sessionRef.current) return false;
       setUser(customer ? toUser(customer) : null);
+      if (customer && marketingRef.current && unnamedRef.current) {
+        identify(customer.email);
+      }
       return customer !== null;
     } catch {
       // Unexpected failure — leave the existing session untouched.
       return false;
     }
-  }, [router]);
+  }, [router, identify]);
 
   // Timestamp of the last session sync, used to throttle focus-driven re-syncs.
   const lastSyncRef = useRef(0);
@@ -128,19 +147,40 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => reloadOnSignOutElsewhere(), []);
 
+  // The shopper has just allowed marketing. This tab may still show someone who
+  // signed out in another one, so ask the server who to name. A background tab
+  // leaves it to the one they chose in, and checks when they return to it.
+  const consent = useConsent();
+  const marketing = consent === undefined ? undefined : !!consent?.marketing;
+  const email = user?.email;
+  useEffect(() => {
+    if (marketing === undefined) return;
+    marketingRef.current = marketing;
+    if (!marketing) unnamedRef.current = true;
+    else if (
+      unnamedRef.current &&
+      !loading &&
+      email &&
+      document.visibilityState === "visible"
+    ) {
+      void refreshUser();
+    }
+  }, [marketing, loading, email, refreshUser]);
+
   // Login
   const login = useCallback(
     async (email: string, password: string) => {
       // Signing in gives the browser's cart to the customer.
       const result = await whileUsingCart(() => loginAction(email, password));
       if (result.success && result.user) {
+        sessionRef.current += 1;
         setUser(toUser(result.user));
-        track({ type: "customer_identified", email: result.user.email });
+        identify(result.user.email);
         router.refresh();
       }
       return result;
     },
-    [router],
+    [router, identify],
   );
 
   // Register
@@ -148,13 +188,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async (...args: Parameters<typeof registerAction>) => {
       const result = await whileUsingCart(() => registerAction(...args));
       if (result.success && result.user) {
+        sessionRef.current += 1;
         setUser(toUser(result.user));
-        track({ type: "customer_identified", email: result.user.email });
+        identify(result.user.email);
         router.refresh();
       }
       return result;
     },
-    [router],
+    [router, identify],
   );
 
   // Logout
@@ -163,6 +204,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // late answer about a cart puts the customer's cart back.
     await whileReplacingCart(() => logoutAction());
     clearCachedCompletedOrders();
+    sessionRef.current += 1;
     setUser(null);
     // An analytics script can hold the shopper in memory too. It then takes a
     // full load before the next person on this browser browses anonymously.

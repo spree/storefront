@@ -102,6 +102,22 @@
     "copyright": "© {year} {storeName}. Impulsado por Spree Commerce.",
     "sellers": "Vendedores"
   },
+  "consent": {
+    "title": "Cookies",
+    "description": "Elige qué cookies opcionales puede usar esta tienda. Puedes cambiarlo cuando quieras en «Configuración de cookies», al final de la página.",
+    "necessary": "Necesarias",
+    "necessaryDescription": "Hacen que funcionen el carrito, el inicio de sesión, la compra y los pagos.",
+    "alwaysOn": "Siempre activas",
+    "analytics": "Analíticas",
+    "analyticsDescription": "Miden cómo se usa la tienda, por ejemplo qué productos se ven y se compran.",
+    "marketing": "Marketing",
+    "marketingDescription": "Registran lo que ves y compras para enviarte ofertas y mostrarte anuncios.",
+    "acceptAll": "Aceptar todas",
+    "rejectAll": "Rechazar todas",
+    "save": "Guardar selección",
+    "settings": "Configuración de cookies",
+    "close": "Cerrar la configuración de cookies"
+  },
   "home": {
     "heroEyebrow": "Novedades",
     "heroTitle": "Moldeado por la luz",

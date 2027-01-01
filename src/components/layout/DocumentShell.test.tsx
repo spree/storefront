@@ -11,6 +11,7 @@ vi.mock("next/font/google", () => ({
 
 vi.mock("@/lib/analytics/scripts", () => ({
   AnalyticsScripts: () => <i id="analytics-scripts" />,
+  configuredProviders: () => "gtm",
 }));
 
 vi.mock("@vercel/analytics/next", () => ({
@@ -70,6 +71,7 @@ describe("DocumentShell", () => {
     );
 
     expect(html).toContain('<i id="analytics-scripts"></i>');
+    expect(html).toContain('data-analytics="gtm"');
   });
 
   describe("Vercel Analytics", () => {

@@ -38,7 +38,13 @@ function CheckoutHeader() {
   );
 }
 
-function CheckoutFooter({ policyLinks }: { policyLinks: ReactNode }) {
+/** Rendered on the server by the layout. */
+interface FooterLinksProps {
+  policyLinks: ReactNode;
+  cookieSettings: ReactNode;
+}
+
+function CheckoutFooter({ policyLinks, cookieSettings }: FooterLinksProps) {
   const t = useTranslations("checkoutLayout");
   const { storeName } = useStore();
 
@@ -52,6 +58,7 @@ function CheckoutFooter({ policyLinks }: { policyLinks: ReactNode }) {
           })}
         </p>
         {policyLinks}
+        {cookieSettings}
       </div>
     </footer>
   );
@@ -105,13 +112,14 @@ function CheckoutSummaryAside() {
   );
 }
 
-interface CheckoutShellProps {
+interface CheckoutShellProps extends FooterLinksProps {
   children: ReactNode;
-  /** The store's policy links, rendered on the server by the layout. */
-  policyLinks: ReactNode;
 }
 
-function CheckoutLayoutContent({ children, policyLinks }: CheckoutShellProps) {
+function CheckoutLayoutContent({
+  children,
+  ...footerLinks
+}: CheckoutShellProps) {
   const { summaryContent } = useCheckout();
   const pathname = usePathname();
   // The order-placed page shows the order inline, so it gets the full width
@@ -153,18 +161,19 @@ function CheckoutLayoutContent({ children, policyLinks }: CheckoutShellProps) {
           </section>
         </div>
       </MainContent>
-      <CheckoutFooter policyLinks={policyLinks} />
+      <CheckoutFooter {...footerLinks} />
     </div>
   );
 }
 
 /** The client half of the checkout layout: header, summary and footer. */
-export function CheckoutShell({ children, policyLinks }: CheckoutShellProps) {
+export function CheckoutShell({
+  children,
+  ...footerLinks
+}: CheckoutShellProps) {
   return (
     <CheckoutProvider>
-      <CheckoutLayoutContent policyLinks={policyLinks}>
-        {children}
-      </CheckoutLayoutContent>
+      <CheckoutLayoutContent {...footerLinks}>{children}</CheckoutLayoutContent>
     </CheckoutProvider>
   );
 }

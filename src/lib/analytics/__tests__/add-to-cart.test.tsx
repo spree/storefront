@@ -8,6 +8,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ProductDetails } from "@/app/[country]/[locale]/(storefront)/products/[slug]/ProductDetails";
+import { clearConsent, setUpConsent } from "./shopper";
 
 const cart = vi.hoisted(() => ({ addItem: vi.fn() }));
 
@@ -52,6 +53,7 @@ describe("adding to the cart, as the vendors see it", () => {
   const klaviyoTrack = vi.fn();
 
   beforeEach(() => {
+    setUpConsent("gtm klaviyo", { analytics: true, marketing: true });
     klaviyoTrack.mockReset();
     cart.addItem.mockReset();
     vendorWindow.dataLayer = [];
@@ -59,6 +61,7 @@ describe("adding to the cart, as the vendors see it", () => {
   });
 
   afterEach(() => {
+    clearConsent();
     delete vendorWindow.dataLayer;
     delete vendorWindow.klaviyo;
   });

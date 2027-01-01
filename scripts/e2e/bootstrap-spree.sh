@@ -750,6 +750,10 @@ E2E_COMPANY_TAX=$company_tax
 E2E_BROWSE_AS_COMPANY=$browse_as_company
 E2E_CLOSED_SIGN_UP=$closed_sign_up
 E2E_SELLER_PAGES=$seller_pages
+# Made-up accounts, so the cookie banner has something to ask about. The specs
+# start with everything refused, and consent.spec.ts intercepts both vendors.
+GTM_ID=GTM-E2ETEST
+KLAVIYO_COMPANY_ID=E2ETST
 EOF
 
 echo

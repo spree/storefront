@@ -1,5 +1,6 @@
 import type { Cart, Product, Variant } from "@spree/sdk";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { clearConsent, setUpConsent } from "../__tests__/shopper";
 import type { CommerceEvent, CommerceEventType } from "../events";
 import { track } from "../index";
 import { klaviyo } from "./provider";
@@ -61,6 +62,7 @@ describe("Klaviyo onsite events", () => {
 
   afterEach(() => {
     delete (window as unknown as { klaviyo?: unknown }).klaviyo;
+    clearConsent();
     vi.restoreAllMocks();
   });
 
@@ -166,6 +168,7 @@ describe("Klaviyo onsite events", () => {
     });
 
     it("never lets Klaviyo break the page", () => {
+      setUpConsent("klaviyo", { marketing: true });
       onsiteTrack.mockImplementation(() => {
         throw new Error("blocked");
       });
@@ -173,5 +176,82 @@ describe("Klaviyo onsite events", () => {
       expect(() => track(viewed)).not.toThrow();
       expect(onsiteTrack).toHaveBeenCalledOnce();
     });
+  });
+});
+
+describe("Klaviyo and the shopper's choice", () => {
+  const page = window as unknown as {
+    klaviyo?: { track: (...args: unknown[]) => Promise<unknown> };
+    _klOnsite?: unknown[][];
+  };
+
+  afterEach(() => {
+    clearConsent();
+    delete page.klaviyo;
+    delete page._klOnsite;
+    vi.unstubAllGlobals();
+  });
+
+  it("drops the events Klaviyo held back only when marketing is refused", async () => {
+    const removeItem = vi.fn();
+    vi.stubGlobal("localStorage", { removeItem });
+
+    await klaviyo.forgetRefused?.({ marketing: true });
+    expect(removeItem).not.toHaveBeenCalled();
+
+    await klaviyo.forgetRefused?.({ marketing: false });
+    expect(removeItem).toHaveBeenCalledWith("kl-post-identification-sync");
+  });
+
+  it("queues events for the script as soon as marketing is allowed", async () => {
+    klaviyo.applyConsent?.({ analytics: true, marketing: true });
+
+    send({ type: "customer_identified", email: "ada@example.com" });
+    const done = vi.fn();
+    const result = page.klaviyo?.track("Viewed Product", { SKU: "A" }, done);
+
+    const [identified, tracked] = page._klOnsite ?? [];
+    expect(identified.slice(0, 2)).toEqual([
+      "identify",
+      { email: "ada@example.com" },
+    ]);
+    expect(tracked.slice(0, 3)).toEqual([
+      "track",
+      "Viewed Product",
+      { SKU: "A" },
+    ]);
+    // klaviyo.js runs the queued call, then calls its last argument.
+    (tracked.at(-1) as (value: unknown) => void)(true);
+    expect(await result).toBe(true);
+    expect(done).toHaveBeenCalledWith(true);
+  });
+
+  it("drops the calls still waiting when marketing is withdrawn", () => {
+    klaviyo.applyConsent?.({ marketing: true });
+    send({ type: "customer_identified", email: "ada@example.com" });
+    expect(page._klOnsite).toHaveLength(1);
+
+    klaviyo.applyConsent?.({ marketing: false });
+    expect(page._klOnsite).toEqual([]);
+  });
+
+  it("leaves no queue when marketing is refused", () => {
+    klaviyo.applyConsent?.({ analytics: true, marketing: false });
+
+    expect(page.klaviyo).toBeUndefined();
+    expect(page._klOnsite).toBeUndefined();
+  });
+
+  it("drops the identity cookies only when marketing is refused", async () => {
+    for (const name of ["__kla_id", "__kle_id", "cart"]) {
+      // biome-ignore lint/suspicious/noDocumentCookie: jsdom has no Cookie Store API
+      document.cookie = `${name}=1; path=/`;
+    }
+
+    await klaviyo.forgetRefused?.({ marketing: true });
+    expect(document.cookie).toContain("__kla_id=1");
+
+    await klaviyo.forgetRefused?.({ analytics: true, marketing: false });
+    expect(document.cookie).toBe("cart=1");
   });
 });

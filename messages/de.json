@@ -102,6 +102,22 @@
     "copyright": "© {year} {storeName}. Unterstützt durch Spree Commerce.",
     "sellers": "Verkäufer"
   },
+  "consent": {
+    "title": "Cookies",
+    "description": "Wählen Sie, welche optionalen Cookies dieser Shop verwenden darf. Ändern können Sie das jederzeit unter „Cookie-Einstellungen“ am Seitenende.",
+    "necessary": "Notwendig",
+    "necessaryDescription": "Damit Warenkorb, Anmeldung, Kasse und Zahlung funktionieren.",
+    "alwaysOn": "Immer aktiv",
+    "analytics": "Analyse",
+    "analyticsDescription": "Messen, wie der Shop genutzt wird, etwa welche Produkte angesehen und gekauft werden.",
+    "marketing": "Marketing",
+    "marketingDescription": "Erfassen, was Sie ansehen und kaufen, um Ihnen Angebote zu senden und Werbung zu zeigen.",
+    "acceptAll": "Alle akzeptieren",
+    "rejectAll": "Alle ablehnen",
+    "save": "Auswahl speichern",
+    "settings": "Cookie-Einstellungen",
+    "close": "Cookie-Einstellungen schließen"
+  },
   "home": {
     "heroEyebrow": "Neu eingetroffen",
     "heroTitle": "Vom Sonnenlicht geformt",

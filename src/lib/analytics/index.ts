@@ -1,8 +1,17 @@
+import { readConsent } from "./consent";
+import { guard, isConfigured, reportFailure, tellConsent } from "./delivery";
 import type { CommerceEvent, CommerceEventType } from "./events";
 import { providers } from "./providers";
 import type { AnalyticsProvider } from "./types";
 
+export {
+  CONSENT_CATEGORIES,
+  type Consent,
+  type ConsentCategory,
+  saveConsent,
+} from "./consent";
 export type { CommerceEvent, CommerceEventType } from "./events";
+export { useConsent } from "./use-consent";
 
 function send<Type extends CommerceEventType>(
   provider: AnalyticsProvider,
@@ -11,32 +20,21 @@ function send<Type extends CommerceEventType>(
   provider.handlers[event.type]?.(event);
 }
 
-/** Runs one provider's code, so that an error in it stays with it. */
-function guard<Result>(
-  provider: AnalyticsProvider,
-  run: () => Result,
-): Result | undefined {
-  try {
-    return run();
-  } catch (error) {
-    reportFailure(provider, error);
-    return undefined;
-  }
-}
-
-function reportFailure(provider: AnalyticsProvider, error: unknown): void {
-  if (process.env.NODE_ENV === "development") {
-    console.warn(`Analytics provider "${provider.id}" failed`, error);
-  }
-}
-
 /**
- * Sends an event to every provider that handles it, before it returns. A
- * provider that throws never reaches the page or stops the others.
+ * Sends an event to every provider that handles it and that the shopper
+ * allows, before it returns. For the others the event is dropped: it is not
+ * kept for later. A provider that throws never reaches the page or stops the
+ * others.
  */
 export function track(event: CommerceEvent): void {
+  const consent = readConsent();
+  if (!consent) return;
   for (const provider of providers) {
-    guard(provider, () => send(provider, event));
+    if (!consent[provider.consent] || !isConfigured(provider)) continue;
+    guard(provider, () => {
+      tellConsent(provider, consent);
+      send(provider, event);
+    });
   }
 }
 

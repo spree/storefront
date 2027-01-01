@@ -102,6 +102,22 @@
     "copyright": "© {year} {storeName}. Zasilany przez Spree Commerce.",
     "sellers": "Sprzedawcy"
   },
+  "consent": {
+    "title": "Pliki cookie",
+    "description": "Wybierz, z jakich opcjonalnych plików cookie może korzystać ten sklep. Zmienisz to w każdej chwili w „Ustawieniach plików cookie” na dole strony.",
+    "necessary": "Niezbędne",
+    "necessaryDescription": "Dzięki nim działają koszyk, logowanie, składanie zamówień i płatności.",
+    "alwaysOn": "Zawsze włączone",
+    "analytics": "Analityczne",
+    "analyticsDescription": "Mierzą, jak używany jest sklep, na przykład które produkty są oglądane i kupowane.",
+    "marketing": "Marketingowe",
+    "marketingDescription": "Zapisują, co oglądasz i kupujesz, aby wysyłać Ci oferty i pokazywać reklamy.",
+    "acceptAll": "Akceptuj wszystkie",
+    "rejectAll": "Odrzuć wszystkie",
+    "save": "Zapisz wybór",
+    "settings": "Ustawienia plików cookie",
+    "close": "Zamknij ustawienia plików cookie"
+  },
   "home": {
     "heroEyebrow": "Nowości",
     "heroTitle": "Ukształtowane przez słońce",

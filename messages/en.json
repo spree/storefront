@@ -102,6 +102,22 @@
     "copyright": "© {year} {storeName}. Powered by Spree Commerce.",
     "sellers": "Sellers"
   },
+  "consent": {
+    "title": "Cookies",
+    "description": "Choose which optional cookies this store may use. Change it any time under “Cookie settings” at the bottom of the page.",
+    "necessary": "Necessary",
+    "necessaryDescription": "Keep your cart, sign-in, checkout and payments working.",
+    "alwaysOn": "Always on",
+    "analytics": "Analytics",
+    "analyticsDescription": "Measure how the store is used and what people buy.",
+    "marketing": "Marketing",
+    "marketingDescription": "Record what you view and buy, for offers and ads.",
+    "acceptAll": "Accept all",
+    "rejectAll": "Reject all",
+    "save": "Save choices",
+    "settings": "Cookie settings",
+    "close": "Close cookie settings"
+  },
   "home": {
     "heroEyebrow": "New arrivals",
     "heroTitle": "Shaped by sunlight",
