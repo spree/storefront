@@ -6,7 +6,7 @@
 [![React 19](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)](https://react.dev)
 [![Discord](https://img.shields.io/badge/Discord-join-5865F2?logo=discord&logoColor=white)](https://discord.spreecommerce.org)
 
-A complete, open-source online store built with Next.js 16, React 19, TypeScript and UI SDK. Sell to shoppers, to AI agents, to businesses and on a marketplace from one codebase. It runs on [Spree](https://github.com/spree/spree), the open-source headless commerce platform.
+A complete, open-source online store built with Next.js 16, React 19, TypeScript and UI SDK. Sell to shoppers (DTC), to AI agents (agentic commerce), to businesses (B2B commerce) and run a multi vendor marketplace from one codebase. It runs on [Spree](https://github.com/spree/spree), the open-source headless commerce platform.
 
 **[Live demo](https://demo.spreecommerce.org)** · **[Documentation](https://spreecommerce.org/docs/developer/storefront/nextjs/quickstart)** · **[Spree](https://github.com/spree/spree)** · **[TypeScript SDK](https://spreecommerce.org/docs/developer/sdk/quickstart)** · **[Discord](https://discord.spreecommerce.org)**
 
@@ -30,12 +30,12 @@ Already running Spree? [Connect this storefront to it](#connect-to-an-existing-s
 
 Use one of these, or all of them in the same store. You turn them on in the Spree dashboard.
 
-| [Sell to shoppers](https://spreecommerce.org/docs/developer/storefront/nextjs/quickstart#what-shoppers-get) | [Sell to businesses](https://spreecommerce.org/docs/developer/storefront/nextjs/b2b) | [Run a marketplace](https://spreecommerce.org/docs/developer/storefront/nextjs/marketplace) |
+| [Sell to shoppers (DTC commerce)](https://spreecommerce.org/docs/developer/storefront/nextjs/quickstart#what-shoppers-get) | [Sell to businesses (B2B commerce)](https://spreecommerce.org/docs/developer/storefront/nextjs/b2b) | [Run a multi-vendor marketplace](https://spreecommerce.org/docs/developer/storefront/nextjs/marketplace) |
 |---|---|---|
 | Search with suggestions and filters | Company sign-up with your approval | Seller directory |
 | One-page checkout for guests and customers | Company members, addresses and tax documents | A profile for each seller, with their products and policies |
 | Coupon codes, gift cards and store credit | Company prices and quantity discounts | **Sold by** on product pages |
-| Order history, ordering again and invoices | Quick order by SKU, or from a pasted list | One cart and one payment for several sellers |
+| Order history, ordering again and invoices | Quick order by SKU, or from a pasted list | One cart and one payment for several sellers with automatic payment splitting |
 | Wishlist, saved addresses and saved cards | Purchase order numbers and payment by invoice | |
 | Delivery or store pickup | Prices, or the whole store, hidden until sign-in | |
 
