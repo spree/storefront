@@ -119,7 +119,7 @@ On your computer, all other settings are optional. See the [environment variable
 ## Going live
 
 - **[Deployment](https://spreecommerce.org/docs/developer/storefront/nextjs/deployment)** - Vercel, Docker or any Node.js host.
-- **[Site address](https://spreecommerce.org/docs/developer/storefront/nextjs/environment-variables)** - Set `NEXT_PUBLIC_SITE_URL` to your storefront's public address before you build. Without it, the sitemap is empty and the storefront cannot send password reset emails. On Vercel, it defaults to your project's production address.
+- **[Site address](https://spreecommerce.org/docs/developer/storefront/nextjs/environment-variables)** - Set `NEXT_PUBLIC_SITE_URL` to your storefront's public address before you build. Without it, the sitemap is empty and the storefront cannot send password reset emails. On Vercel, it defaults to your project's production address. For Docker, [add it to the `Dockerfile`](https://spreecommerce.org/docs/developer/storefront/nextjs/deployment#other-build-time-settings) first.
 - **[Storefront sync](https://spreecommerce.org/docs/user/settings/storefront#storefront-sync)** - Show changes from the dashboard right away. Without it, they can take up to 10 minutes, or an hour for the category list and store settings.
 - **[Server-side key](https://spreecommerce.org/docs/api-reference/store-api/rate-limitting#server-side-storefronts)** - Lets Spree apply its rate limits to each shopper instead of to your whole storefront. Product feeds and the MCP server don't work without it. New publishable keys are server-side. If you host the storefront yourself, run it behind a proxy that sets the `x-forwarded-for` header itself and doesn't keep the value a visitor sends. Vercel and most hosts do this for you.
 
