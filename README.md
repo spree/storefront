@@ -6,7 +6,7 @@
 [![React 19](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)](https://react.dev)
 [![Discord](https://img.shields.io/badge/Discord-join-5865F2?logo=discord&logoColor=white)](https://discord.spreecommerce.org)
 
-A complete, open-source online store built with Next.js 16, React 19, TypeScript and Tailwind CSS 4. Sell to shoppers, to businesses and on a marketplace from one codebase. It runs on [Spree](https://github.com/spree/spree), the open-source headless commerce platform.
+A complete, open-source online store built with Next.js 16, React 19, TypeScript and UI SDK. Sell to shoppers, to AI agents, to businesses and on a marketplace from one codebase. It runs on [Spree](https://github.com/spree/spree), the open-source headless commerce platform.
 
 **[Live demo](https://demo.spreecommerce.org)** · **[Documentation](https://spreecommerce.org/docs/developer/storefront/nextjs/quickstart)** · **[Spree](https://github.com/spree/spree)** · **[TypeScript SDK](https://spreecommerce.org/docs/developer/sdk/quickstart)** · **[Discord](https://discord.spreecommerce.org)**
 
@@ -28,7 +28,7 @@ Already running Spree? [Connect this storefront to it](#connect-to-an-existing-s
 
 ## Three ways to sell
 
-Use one of these, or all of them in the same store. You turn them on in the Spree dashboard. Some features [need Spree 6.2](#connect-to-an-existing-spree).
+Use one of these, or all of them in the same store. You turn them on in the Spree dashboard.
 
 | [Sell to shoppers](https://spreecommerce.org/docs/developer/storefront/nextjs/quickstart#what-shoppers-get) | [Sell to businesses](https://spreecommerce.org/docs/developer/storefront/nextjs/b2b) | [Run a marketplace](https://spreecommerce.org/docs/developer/storefront/nextjs/marketplace) |
 |---|---|---|
@@ -140,7 +140,7 @@ Create an endpoint in Spree for `/api/webhooks/spree` on your storefront, set it
 
 ## AI agents
 
-The storefront gives agents and AI search engines the same catalog a shopper sees, in formats they read easily. Three settings complete it: a [server-side key](#going-live) in `SPREE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_SITE_URL` for the links it publishes, and the storefront URL under **Settings → Storefront & checkout** in the dashboard, so assistants can find the store and send shoppers to checkout.
+The storefront gives agents and AI search engines the same catalog a shopper sees, in formats they read easily.
 
 - **MCP server** at `/mcp`, with the [Universal Commerce Protocol](https://ucp.dev) catalog tools. [How it works](https://spreecommerce.org/docs/developer/mcp/store)
 - **Store index** at `/llms.txt`.
